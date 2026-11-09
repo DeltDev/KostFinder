@@ -41,6 +41,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
 .AddDefaultTokenProviders();
 
 builder.Services.AddScoped<IdentityDataSeeder>();
+builder.Services.AddScoped<FacilityDataSeeder>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -117,8 +118,11 @@ var app = builder.Build();
 // 6. Seed initial Identity Roles and Admin User
 using (var scope = app.Services.CreateScope())
 {
-    var seeder = scope.ServiceProvider.GetRequiredService<IdentityDataSeeder>();
-    await seeder.SeedAsync();
+    var identitySeeder = scope.ServiceProvider.GetRequiredService<IdentityDataSeeder>();
+    await identitySeeder.SeedAsync();
+
+    var facilitySeeder = scope.ServiceProvider.GetRequiredService<FacilityDataSeeder>();
+    await facilitySeeder.SeedAsync();
 }
 
 // 7. Configure HTTP pipeline
