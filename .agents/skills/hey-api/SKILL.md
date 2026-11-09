@@ -88,7 +88,7 @@ Always use the object-spread pattern when calling `useQuery` or `useMutation`:
 
 ```tsx
 import { useQuery } from "@tanstack/react-query";
-import { getWeatherForecastOptions } from "#/api/@tanstack/react-query.gen";
+import { getWeatherForecastOptions } from "@/api/@tanstack/react-query.gen";
 
 // Basic query
 const query = useQuery({
