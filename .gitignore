@@ -482,3 +482,10 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Locally uploaded property/room images (keep folder placeholders)
+KostFinder.API/Storage/Images/**/*.jpg
+KostFinder.API/Storage/Images/**/*.jpeg
+KostFinder.API/Storage/Images/**/*.png
+KostFinder.API/Storage/Images/**/*.webp
+KostFinder.API/Storage/Images/**/*.tmp
