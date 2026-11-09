@@ -1,7 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { User, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/hooks";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -9,27 +6,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+  beforeLoad: () => {
+    const { isAuthenticated } = useAuth.getState();
+    if (!isAuthenticated) {
+      throw redirect({
+        to: "/auth/login",
+      });
+    }
+  },
+  component: Home,
+});
 
 function Home() {
-  const { user, isAuthenticated, isLoading } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      navigate({ to: "/auth/login" });
-    }
-  }, [isLoading, isAuthenticated, navigate]);
-
-  if (isLoading || !isAuthenticated) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-8">
-        <p className="text-sm text-muted-foreground">Loading session...</p>
-      </div>
-    );
-  }
+  const { user } = useAuth();
 
   // Authenticated user dashboard
   return (
@@ -39,7 +32,8 @@ function Home() {
           Welcome back, {user?.fullName}!
         </h1>
         <p className="text-muted-foreground">
-          Your session is active. Boarding house management and booking tools are available.
+          Your session is active. Boarding house management and booking tools
+          are available.
         </p>
       </div>
 
@@ -86,10 +80,12 @@ function Home() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
             <p className="text-muted-foreground">
-              JWT Bearer tokens are stored securely in local storage and automatically attached to outgoing KostFinder API requests.
+              JWT Bearer tokens are stored securely in local storage and
+              automatically attached to outgoing KostFinder API requests.
             </p>
             <div className="rounded-lg border bg-muted/20 p-3 text-xs text-muted-foreground">
-              To terminate your session, click the <strong>Logout</strong> button in the navigation header.
+              To terminate your session, click the <strong>Logout</strong>{" "}
+              button in the navigation header.
             </div>
           </CardContent>
         </Card>

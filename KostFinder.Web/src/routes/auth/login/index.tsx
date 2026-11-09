@@ -1,22 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { LoginForm } from "@/components/auth";
 import { useAuth } from "@/hooks";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/auth/login/")({
+  beforeLoad: () => {
+    const { isAuthenticated } = useAuth.getState();
+    if (isAuthenticated) {
+      throw redirect({
+        to: "/",
+      });
+    }
+  },
   component: LoginPage,
 });
 
 function LoginPage() {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate({ to: "/" });
-    }
-  }, [isAuthenticated, navigate]);
-
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <LoginForm />
