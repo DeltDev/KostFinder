@@ -4,31 +4,79 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
-export type WeatherForecast = {
-    date?: string;
-    temperatureC?: number;
-    readonly temperatureF?: number;
-    summary?: string | null;
+export type AuthUserDto = {
+    id?: string;
+    email?: string | null;
+    fullName?: string | null;
+    roles?: Array<string> | null;
 };
 
-export type WeatherForecastWritable = {
-    date?: string;
-    temperatureC?: number;
-    summary?: string | null;
+export type ErrorResponse = {
+    message?: string | null;
+    errors?: Array<string> | null;
 };
 
-export type GetWeatherForecastData = {
-    body?: never;
+export type LoginRequestDto = {
+    email?: string | null;
+    password?: string | null;
+};
+
+export type LoginResponseDto = {
+    accessToken?: string | null;
+    expiresIn?: number;
+    user?: AuthUserDto;
+};
+
+export type PostApiAuthLoginData = {
+    body?: LoginRequestDto;
     path?: never;
     query?: never;
-    url: '/WeatherForecast';
+    url: '/api/Auth/login';
 };
 
-export type GetWeatherForecastResponses = {
+export type PostApiAuthLoginErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+};
+
+export type PostApiAuthLoginError = PostApiAuthLoginErrors[keyof PostApiAuthLoginErrors];
+
+export type PostApiAuthLoginResponses = {
     /**
      * OK
      */
-    200: Array<WeatherForecast>;
+    200: LoginResponseDto;
 };
 
-export type GetWeatherForecastResponse = GetWeatherForecastResponses[keyof GetWeatherForecastResponses];
+export type PostApiAuthLoginResponse = PostApiAuthLoginResponses[keyof PostApiAuthLoginResponses];
+
+export type GetApiAuthMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Auth/me';
+};
+
+export type GetApiAuthMeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAuthMeError = GetApiAuthMeErrors[keyof GetApiAuthMeErrors];
+
+export type GetApiAuthMeResponses = {
+    /**
+     * OK
+     */
+    200: AuthUserDto;
+};
+
+export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
