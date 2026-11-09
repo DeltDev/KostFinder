@@ -1,0 +1,22 @@
+using KostFinder.Application.Configurations;
+using KostFinder.Application.Interfaces.Services;
+using KostFinder.Infrastructure.Services;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace KostFinder.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.Configure<FileStorageOptions>(
+            configuration.GetSection(FileStorageOptions.SectionName));
+
+        services.AddScoped<IFileStorageService, LocalFileStorageService>();
+
+        return services;
+    }
+}

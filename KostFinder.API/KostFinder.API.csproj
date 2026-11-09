@@ -20,4 +20,9 @@
       <ProjectReference Include="..\KostFinder.Infrastructure\KostFinder.Infrastructure.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="..\KostFinder.Application\KostFinder.Application.csproj"/>
+        <ProjectReference Include="..\KostFinder.Infrastructure\KostFinder.Infrastructure.csproj"/>
+    </ItemGroup>
+
 </Project>

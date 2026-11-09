@@ -113,6 +113,8 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+builder.Services.AddInfrastructure(builder.Configuration);
+
 var app = builder.Build();
 
 // 6. Seed initial Identity Roles and Admin User
@@ -133,6 +135,23 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+var storageRootPath = app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RootPath")
+                      ?? FileStorageOptions.DefaultRootPath;
+var storageRequestPath = app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RequestPath")
+                         ?? FileStorageOptions.DefaultRequestPath;
+
+var imagesPath = Path.IsPathRooted(storageRootPath)
+    ? storageRootPath
+    : Path.Combine(app.Environment.ContentRootPath, storageRootPath);
+
+Directory.CreateDirectory(imagesPath);
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(imagesPath),
+    RequestPath = "/" + storageRequestPath.Trim('/')
+});
 
 app.UseHttpsRedirection();
 
