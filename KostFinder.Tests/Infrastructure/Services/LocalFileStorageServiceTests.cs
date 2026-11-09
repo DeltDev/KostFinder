@@ -1,3 +1,4 @@
+using System.Text;
 using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
@@ -5,6 +6,7 @@ using KostFinder.Infrastructure.Services;
 using KostFinder.Tests.Support;
 using Microsoft.Extensions.Options;
 using NUnit.Framework;
+using SkiaSharp;
 
 namespace KostFinder.Tests.Infrastructure.Services;
 
@@ -37,7 +39,7 @@ public class LocalFileStorageServiceTests
     }
 
     [Test]
-    public async Task SaveFileAsync_ValidJpegFile_SavesFileAndReturnsPublicUrl()
+    public async Task SaveFileAsync_ValidJpegFile_ConvertsToWebpAndReturnsPublicUrl()
     {
         // Arrange
         var content = CreateJpeg();
@@ -48,17 +50,20 @@ public class LocalFileStorageServiceTests
 
         // Assert
         var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", result.FileName);
+        var savedBytes = await File.ReadAllBytesAsync(savedPath);
         Assert.Multiple(() =>
         {
             Assert.That(File.Exists(savedPath), Is.True);
+            Assert.That(result.FileName, Does.EndWith(".webp"));
             Assert.That(result.Url, Is.EqualTo($"/images/Kosts/{result.FileName}"));
-            Assert.That(result.SizeBytes, Is.EqualTo(content.Length));
-            Assert.That(new FileInfo(savedPath).Length, Is.EqualTo(content.Length));
+            Assert.That(result.SizeBytes, Is.EqualTo(new FileInfo(savedPath).Length));
+            Assert.That(Encoding.ASCII.GetString(savedBytes, 0, 4), Is.EqualTo("RIFF"));
+            Assert.That(Encoding.ASCII.GetString(savedBytes, 8, 4), Is.EqualTo("WEBP"));
         });
     }
 
     [Test]
-    public async Task SaveFileAsync_ValidPngFile_SavesWithPngExtension()
+    public async Task SaveFileAsync_ValidPngFile_ConvertsToWebp()
     {
         // Arrange
         var request = CreateRequest(CreatePng(), "photo.png", "image/png");
@@ -67,12 +72,15 @@ public class LocalFileStorageServiceTests
         var result = await _service.SaveFileAsync(request);
 
         // Assert
-        Assert.That(result.FileName, Does.EndWith(".png"));
-        Assert.That(result.Url, Does.EndWith(result.FileName));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.FileName, Does.EndWith(".webp"));
+            Assert.That(result.Url, Does.EndWith(result.FileName));
+        });
     }
 
     [Test]
-    public async Task SaveFileAsync_ValidWebpFile_SavesWithWebpExtension()
+    public async Task SaveFileAsync_ValidWebpFile_ReencodesAsWebp()
     {
         // Arrange
         var request = CreateRequest(CreateWebp(), "photo.webp", "image/webp");
@@ -82,6 +90,60 @@ public class LocalFileStorageServiceTests
 
         // Assert
         Assert.That(result.FileName, Does.EndWith(".webp"));
+    }
+
+    [Test]
+    public async Task SaveFileAsync_ImageLargerThanMaxDimension_DownscalesStoredImage()
+    {
+        // Arrange
+        _options.MaxImageDimension = 40;
+        var request = CreateRequest(CreateJpeg(width: 200, height: 100), "photo.jpg", "image/jpeg");
+
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", result.FileName);
+        using var codec = SKCodec.Create(savedPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(codec, Is.Not.Null);
+            Assert.That(codec.Info.Width, Is.EqualTo(40));
+            Assert.That(codec.Info.Height, Is.EqualTo(20));
+        });
+    }
+
+    [Test]
+    public async Task SaveFileAsync_ImageSmallerThanMaxDimension_KeepsOriginalDimensions()
+    {
+        // Arrange
+        _options.MaxImageDimension = 1920;
+        var request = CreateRequest(CreatePng(width: 64, height: 48), "photo.png", "image/png");
+
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", result.FileName);
+        using var codec = SKCodec.Create(savedPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(codec, Is.Not.Null);
+            Assert.That(codec.Info.Width, Is.EqualTo(64));
+            Assert.That(codec.Info.Height, Is.EqualTo(48));
+        });
+    }
+
+    [Test]
+    public void SaveFileAsync_SourceDimensionsExceedLimit_ThrowsExceptionAndLeavesNoFile()
+    {
+        // Arrange
+        _options.MaxSourceDimension = 100;
+        var request = CreateRequest(CreateJpeg(width: 200, height: 100), "photo.jpg", "image/jpeg");
+
+        // Act & Assert
+        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        Assert.That(GetStoredFiles("Kosts"), Is.Empty);
     }
 
     [Test]
@@ -172,10 +234,21 @@ public class LocalFileStorageServiceTests
     }
 
     [Test]
-    public async Task SaveFileAsync_SpoofedImageContent_ThrowsExceptionAndLeavesNoFile()
+    public void SaveFileAsync_ContentDoesNotMatchDeclaredFormat_ThrowsException()
     {
         // Arrange
-        var fakeImage = System.Text.Encoding.UTF8.GetBytes("this is definitely not an image");
+        var request = CreateRequest(CreatePng(), "photo.jpg", "image/jpeg");
+
+        // Act & Assert
+        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        Assert.That(GetStoredFiles("Kosts"), Is.Empty);
+    }
+
+    [Test]
+    public void SaveFileAsync_SpoofedImageContent_ThrowsExceptionAndLeavesNoFile()
+    {
+        // Arrange
+        var fakeImage = Encoding.UTF8.GetBytes("this is definitely not an image");
         var request = CreateRequest(fakeImage, "evil.jpg", "image/jpeg");
 
         // Act & Assert
@@ -184,7 +257,7 @@ public class LocalFileStorageServiceTests
     }
 
     [Test]
-    public async Task SaveFileAsync_EmptyFile_ThrowsException()
+    public void SaveFileAsync_EmptyFile_ThrowsException()
     {
         // Arrange
         var request = CreateRequest(Array.Empty<byte>(), "photo.jpg", "image/jpeg");
@@ -195,11 +268,11 @@ public class LocalFileStorageServiceTests
     }
 
     [Test]
-    public async Task SaveFileAsync_FileExceedsMaxSize_ThrowsExceptionAndLeavesNoFile()
+    public void SaveFileAsync_FileExceedsMaxSize_ThrowsExceptionAndLeavesNoFile()
     {
         // Arrange
         _options.MaxFileSizeBytes = 32;
-        var request = CreateRequest(CreateJpeg(length: 64), "photo.jpg", "image/jpeg");
+        var request = CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg");
 
         // Act & Assert
         Assert.ThrowsAsync<FileSizeExceededException>(() => _service.SaveFileAsync(request));
@@ -249,7 +322,7 @@ public class LocalFileStorageServiceTests
         // Arrange
         using var cancellationSource = new CancellationTokenSource();
         cancellationSource.Cancel();
-        var request = CreateRequest(CreateJpeg(length: 4096), "photo.jpg", "image/jpeg");
+        var request = CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg");
 
         // Act & Assert
         Assert.CatchAsync<OperationCanceledException>(
@@ -285,29 +358,35 @@ public class LocalFileStorageServiceTests
         return Directory.Exists(categoryPath) ? Directory.GetFiles(categoryPath) : Array.Empty<string>();
     }
 
-    private static byte[] CreateJpeg(int length = 64)
+    private static byte[] CreateJpeg(int width = 32, int height = 24)
     {
-        var buffer = new byte[length];
-        buffer[0] = 0xFF;
-        buffer[1] = 0xD8;
-        buffer[2] = 0xFF;
-        buffer[3] = 0xE0;
-        return buffer;
+        return CreateImage(SKEncodedImageFormat.Jpeg, width, height);
     }
 
-    private static byte[] CreatePng(int length = 64)
+    private static byte[] CreatePng(int width = 32, int height = 24)
     {
-        var buffer = new byte[length];
-        byte[] signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-        signature.CopyTo(buffer, 0);
-        return buffer;
+        return CreateImage(SKEncodedImageFormat.Png, width, height);
     }
 
-    private static byte[] CreateWebp(int length = 64)
+    private static byte[] CreateWebp(int width = 32, int height = 24)
     {
-        var buffer = new byte[length];
-        "RIFF"u8.CopyTo(buffer.AsSpan(0));
-        "WEBP"u8.CopyTo(buffer.AsSpan(8));
-        return buffer;
+        return CreateImage(SKEncodedImageFormat.Webp, width, height);
+    }
+
+    private static byte[] CreateImage(SKEncodedImageFormat format, int width, int height)
+    {
+        using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
+
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(SKColors.CornflowerBlue);
+        }
+
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(format, 90)
+                         ?? throw new InvalidOperationException(
+                             $"Could not encode the test image as {format}.");
+
+        return data.ToArray();
     }
 }

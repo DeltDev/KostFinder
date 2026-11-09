@@ -489,3 +489,5 @@ KostFinder.API/Storage/Images/**/*.jpeg
 KostFinder.API/Storage/Images/**/*.png
 KostFinder.API/Storage/Images/**/*.webp
 KostFinder.API/Storage/Images/**/*.tmp
+
+.freebuff

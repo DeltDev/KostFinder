@@ -5,19 +5,14 @@ using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Services;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using SkiaSharp;
 
 namespace KostFinder.Infrastructure.Services;
 
-/// <summary>
-/// Stores images on the local file system under a unique GUID name and returns a public,
-/// relative URL served by the API static files middleware.
-/// </summary>
 public sealed class LocalFileStorageService : IFileStorageService
 {
     private const int CopyBufferSize = 81920;
-    private const int SignatureLength = 12;
-
-    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    private const string WebpExtension = ".webp";
 
     private static readonly Dictionary<string, string> SupportedCategories = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -39,6 +34,13 @@ public sealed class LocalFileStorageService : IFileStorageService
         [".jpeg"] = ImageFormat.Jpeg,
         [".png"] = ImageFormat.Png,
         [".webp"] = ImageFormat.Webp
+    };
+
+    private static readonly Dictionary<SKEncodedImageFormat, ImageFormat> FormatsByEncodedFormat = new()
+    {
+        [SKEncodedImageFormat.Jpeg] = ImageFormat.Jpeg,
+        [SKEncodedImageFormat.Png] = ImageFormat.Png,
+        [SKEncodedImageFormat.Webp] = ImageFormat.Webp
     };
 
     private readonly FileStorageOptions _options;
@@ -79,11 +81,26 @@ public sealed class LocalFileStorageService : IFileStorageService
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Content);
 
+        cancellationToken.ThrowIfCancellationRequested();
+
         var category = ResolveCategory(request.Category);
         var format = ResolveFormat(request.OriginalFileName, request.ContentType);
+
         var maxFileSizeBytes = _options.MaxFileSizeBytes > 0
             ? _options.MaxFileSizeBytes
             : FileStorageOptions.DefaultMaxFileSizeBytes;
+
+        var webpQuality = _options.WebpQuality is >= 1 and <= 100
+            ? _options.WebpQuality
+            : FileStorageOptions.DefaultWebpQuality;
+
+        var maxImageDimension = _options.MaxImageDimension > 0
+            ? _options.MaxImageDimension
+            : FileStorageOptions.DefaultMaxImageDimension;
+
+        var maxSourceDimension = _options.MaxSourceDimension > 0
+            ? _options.MaxSourceDimension
+            : FileStorageOptions.DefaultMaxSourceDimension;
 
         if (request.Content.CanSeek && request.Content.Length == 0)
         {
@@ -101,34 +118,31 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         var baseName = Guid.NewGuid().ToString("N");
         var temporaryPath = Path.Combine(directory, $"{baseName}.tmp");
-        var finalPath = Path.Combine(directory, baseName + ToExtension(format));
+        var finalPath = Path.Combine(directory, baseName + WebpExtension);
 
         try
         {
-            long bytesWritten;
-            await using (var target = new FileStream(
-                             temporaryPath,
-                             FileMode.CreateNew,
-                             FileAccess.Write,
-                             FileShare.None,
-                             CopyBufferSize,
-                             FileOptions.Asynchronous))
-            {
-                bytesWritten = await CopyWithLimitAsync(
-                    request.Content, target, maxFileSizeBytes, cancellationToken);
-            }
+            await using var upload = new MemoryStream();
+            await CopyWithLimitAsync(request.Content, upload, maxFileSizeBytes, cancellationToken);
 
-            if (bytesWritten == 0)
+            if (upload.Length == 0)
             {
                 throw new UnsupportedFileTypeException("The uploaded file is empty.");
             }
 
-            await ValidateSignatureAsync(temporaryPath, format, cancellationToken);
+            var bytesWritten = WriteWebp(
+                upload,
+                format,
+                temporaryPath,
+                webpQuality,
+                maxImageDimension,
+                maxSourceDimension,
+                cancellationToken);
 
             File.Move(temporaryPath, finalPath);
 
             return new StoredFileDto(
-                $"{_requestPath}/{category}/{baseName}{ToExtension(format)}",
+                $"{_requestPath}/{category}/{baseName}{WebpExtension}",
                 Path.GetFileName(finalPath),
                 bytesWritten);
         }
@@ -153,37 +167,38 @@ public sealed class LocalFileStorageService : IFileStorageService
 
     private ImageFormat ResolveFormat(string? originalFileName, string? contentType)
     {
-        var extension = Path.GetExtension(originalFileName ?? string.Empty).ToLowerInvariant();
+        var extension = Path.GetExtension(originalFileName ?? string.Empty);
 
-        if (!string.IsNullOrWhiteSpace(extension) && !_allowedExtensions.Contains(extension))
+        if (string.IsNullOrEmpty(extension))
         {
             throw new UnsupportedFileTypeException(
-                $"File extension '{extension}' is not allowed. Allowed extensions: {string.Join(", ", _allowedExtensions)}.");
+                "The uploaded file must have a .jpg, .jpeg, .png or .webp extension.");
         }
 
-        var hasContentType = !string.IsNullOrWhiteSpace(contentType)
-            && FormatsByContentType.TryGetValue(contentType.Trim(), out _);
-        var contentTypeFormat = hasContentType ? FormatsByContentType[contentType!.Trim()] : default;
+        if (!_allowedExtensions.Contains(extension))
+        {
+            throw new UnsupportedFileTypeException(
+                $"File extension '{extension}' is not allowed. Allowed extensions: "
+                + string.Join(", ", _allowedExtensions.OrderBy(ext => ext, StringComparer.OrdinalIgnoreCase)) + ".");
+        }
 
-        var hasExtension = !string.IsNullOrWhiteSpace(extension)
-            && FormatsByExtension.TryGetValue(extension, out _);
-        var extensionFormat = hasExtension ? FormatsByExtension[extension] : default;
-
-        if (!hasContentType && !hasExtension)
+        if (!FormatsByExtension.TryGetValue(extension, out var formatByExtension))
         {
             throw new UnsupportedFileTypeException("Only JPG, PNG and WebP images are supported.");
         }
 
-        if (hasContentType && hasExtension && contentTypeFormat != extensionFormat)
+        if (!string.IsNullOrWhiteSpace(contentType)
+            && (!FormatsByContentType.TryGetValue(contentType, out var formatByContentType)
+                || formatByContentType != formatByExtension))
         {
             throw new UnsupportedFileTypeException(
                 "The file extension does not match the declared content type.");
         }
 
-        return hasContentType ? contentTypeFormat : extensionFormat;
+        return formatByExtension;
     }
 
-    private static async Task<long> CopyWithLimitAsync(
+    private static async Task CopyWithLimitAsync(
         Stream source,
         Stream destination,
         long maxFileSizeBytes,
@@ -209,8 +224,6 @@ public sealed class LocalFileStorageService : IFileStorageService
                 await destination.WriteAsync(
                     buffer.AsMemory(0, bytesRead), cancellationToken);
             }
-
-            return totalBytes;
         }
         finally
         {
@@ -218,58 +231,92 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
     }
 
-    private static async Task ValidateSignatureAsync(
-        string path,
+    /// <summary>
+    /// Decodes the upload, downscales it when needed and writes it to <paramref name="destinationPath"/>
+    /// as a lossy WebP. Returns the encoded size in bytes.
+    /// </summary>
+    private static long WriteWebp(
+        MemoryStream source,
         ImageFormat format,
+        string destinationPath,
+        int webpQuality,
+        int maxImageDimension,
+        int maxSourceDimension,
         CancellationToken cancellationToken)
     {
-        var header = new byte[SignatureLength];
-        int bytesRead;
+        cancellationToken.ThrowIfCancellationRequested();
+        source.Position = 0;
 
-        await using (var stream = new FileStream(
-                         path,
-                         FileMode.Open,
-                         FileAccess.Read,
-                         FileShare.Read,
-                         SignatureLength,
-                         FileOptions.Asynchronous))
-        {
-            bytesRead = await stream.ReadAsync(header.AsMemory(), cancellationToken);
-        }
+        using var codec = SKCodec.Create(source)
+                          ?? throw new UnsupportedFileTypeException("The file content is not a valid image.");
 
-        if (!HasValidSignature(header.AsSpan(0, bytesRead), format))
+        if (!FormatsByEncodedFormat.TryGetValue(codec.EncodedFormat, out var detectedFormat)
+            || detectedFormat != format)
         {
             throw new UnsupportedFileTypeException(
                 $"The file content is not a valid {format.ToString().ToUpperInvariant()} image.");
         }
+
+        var sourceInfo = codec.Info;
+        if (sourceInfo.Width > maxSourceDimension || sourceInfo.Height > maxSourceDimension)
+        {
+            throw new UnsupportedFileTypeException(
+                $"The image dimensions exceed the maximum allowed size of {maxSourceDimension} pixels per side.");
+        }
+
+        using var decoded = SKBitmap.Decode(codec)
+                            ?? throw new UnsupportedFileTypeException(
+                                "The file content could not be decoded as an image.");
+
+        using var bitmap = ScaleToFit(decoded, maxImageDimension);
+        using var pixels = bitmap.PeekPixels()
+                           ?? throw new UnsupportedFileTypeException(
+                               "The file content could not be decoded as an image.");
+
+        using var encoded = SKWebpEncoder.Encode(
+                                pixels,
+                                new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, webpQuality))
+                            ?? throw new InvalidOperationException(
+                                "The image could not be encoded as WebP.");
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using (var target = new FileStream(
+                   destinationPath,
+                   FileMode.CreateNew,
+                   FileAccess.Write,
+                   FileShare.None,
+                   CopyBufferSize,
+                   FileOptions.Asynchronous))
+        {
+            encoded.SaveTo(target);
+        }
+
+        return encoded.Size;
     }
 
-    private static bool HasValidSignature(ReadOnlySpan<byte> header, ImageFormat format)
+    /// <summary>
+    /// Returns a bitmap whose longest edge is at most <paramref name="maxDimension"/>.
+    /// The caller owns the returned bitmap.
+    /// </summary>
+    private static SKBitmap ScaleToFit(SKBitmap source, int maxDimension)
     {
-        return format switch
-        {
-            ImageFormat.Jpeg => header.Length >= 3
-                                && header[0] == 0xFF
-                                && header[1] == 0xD8
-                                && header[2] == 0xFF,
-            ImageFormat.Png => header.Length >= PngSignature.Length
-                               && header[..PngSignature.Length].SequenceEqual(PngSignature),
-            ImageFormat.Webp => header.Length >= 12
-                                && header[..4].SequenceEqual("RIFF"u8)
-                                && header[8..12].SequenceEqual("WEBP"u8),
-            _ => false
-        };
-    }
+        var longestEdge = Math.Max(source.Width, source.Height);
 
-    private static string ToExtension(ImageFormat format)
-    {
-        return format switch
+        if (longestEdge <= maxDimension)
         {
-            ImageFormat.Jpeg => ".jpg",
-            ImageFormat.Png => ".png",
-            ImageFormat.Webp => ".webp",
-            _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported image format.")
-        };
+            return source.Copy() ?? throw new UnsupportedFileTypeException(
+                "The file content could not be decoded as an image.");
+        }
+
+        var scale = (double)maxDimension / longestEdge;
+        var width = Math.Max(1, (int)Math.Round(source.Width * scale));
+        var height = Math.Max(1, (int)Math.Round(source.Height * scale));
+
+        return source.Resize(
+                   new SKImageInfo(width, height, source.ColorType, source.AlphaType),
+                   new SKSamplingOptions(SKCubicResampler.Mitchell))
+               ?? throw new InvalidOperationException("The image could not be resized.");
     }
 
     private static void TryDelete(string path)
@@ -289,12 +336,5 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             // Best-effort cleanup: a leftover temp file must not mask the original failure.
         }
-    }
-
-    private enum ImageFormat
-    {
-        Jpeg,
-        Png,
-        Webp
     }
 }
