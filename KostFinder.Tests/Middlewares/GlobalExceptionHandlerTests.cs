@@ -1,5 +1,7 @@
+using System.Text.Json;
 using FluentAssertions;
 using KostFinder.API.Middlewares;
+using KostFinder.Application.Common.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -34,6 +36,13 @@ public class GlobalExceptionHandlerTests
         // Assert
         handled.Should().BeTrue();
         context.Response.StatusCode.Should().Be(StatusCodes.Status500InternalServerError);
+
+        context.Response.Body.Seek(0, SeekOrigin.Begin);
+        var responseBody = await JsonSerializer.DeserializeAsync<ErrorResponse>(
+            context.Response.Body,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        responseBody.Should().NotBeNull();
+        responseBody!.Message.Should().Be("An unexpected error occurred while processing your request.");
     }
 
     [Test]

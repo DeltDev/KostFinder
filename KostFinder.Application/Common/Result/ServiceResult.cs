@@ -39,7 +39,7 @@ public class ServiceResult<T>
         return new ServiceResult<T>(
             false,
             default,
-            null,
+            errorMessage,
             [errorMessage]
         );
     }
