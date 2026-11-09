@@ -11,6 +11,11 @@ export type AuthUserDto = {
     roles?: Array<string> | null;
 };
 
+export type ErrorResponse = {
+    message?: string | null;
+    errors?: Array<string> | null;
+};
+
 export type LoginRequestDto = {
     email?: string | null;
     password?: string | null;
@@ -20,15 +25,6 @@ export type LoginResponseDto = {
     accessToken?: string | null;
     expiresIn?: number;
     user?: AuthUserDto;
-};
-
-export type ProblemDetails = {
-    type?: string | null;
-    title?: string | null;
-    status?: number | null;
-    detail?: string | null;
-    instance?: string | null;
-    [key: string]: unknown;
 };
 
 export type PostApiAuthLoginData = {
@@ -42,7 +38,7 @@ export type PostApiAuthLoginErrors = {
     /**
      * Unauthorized
      */
-    401: ProblemDetails;
+    401: ErrorResponse;
 };
 
 export type PostApiAuthLoginError = PostApiAuthLoginErrors[keyof PostApiAuthLoginErrors];
@@ -67,11 +63,11 @@ export type GetApiAuthMeErrors = {
     /**
      * Unauthorized
      */
-    401: ProblemDetails;
+    401: ErrorResponse;
     /**
      * Not Found
      */
-    404: ProblemDetails;
+    404: ErrorResponse;
 };
 
 export type GetApiAuthMeError = GetApiAuthMeErrors[keyof GetApiAuthMeErrors];
