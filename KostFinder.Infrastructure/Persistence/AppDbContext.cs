@@ -81,9 +81,6 @@ public class AppDbContext(
                 .IsRequired()
                 .HasMaxLength(30);
 
-            entity.Property(k => k.IsEmployeeRecommended)
-                .HasDefaultValue(false);
-
             entity.Property(k => k.Status)
                 .IsRequired()
                 .HasConversion<string>()

@@ -2,7 +2,7 @@ namespace KostFinder.Domain.Enums;
 
 public enum KostType
 {
-    Putra = 1,
-    Putri = 2,
-    Campur = 3
+    Male = 1,
+    Female = 2,
+    Mixed = 3
 }

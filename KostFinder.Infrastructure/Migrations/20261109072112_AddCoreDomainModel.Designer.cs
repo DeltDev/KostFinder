@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace KostFinder.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261109065915_AddCoreDomainModel")]
+    [Migration("20261109072112_AddCoreDomainModel")]
     partial class AddCoreDomainModel
     {
         /// <inheritdoc />
@@ -152,11 +152,6 @@ namespace KostFinder.Infrastructure.Migrations
                     b.Property<string>("GmapsUrl")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsEmployeeRecommended")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(false);
 
                     b.Property<decimal>("Latitude")
                         .HasPrecision(9, 6)

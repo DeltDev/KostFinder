@@ -46,7 +46,6 @@ namespace KostFinder.Infrastructure.Migrations
                     TotalRooms = table.Column<int>(type: "INTEGER", nullable: false, defaultValue: 0),
                     AvailableRooms = table.Column<int>(type: "INTEGER", nullable: false, defaultValue: 0),
                     ContactWhatsApp = table.Column<string>(type: "TEXT", maxLength: 30, nullable: false),
-                    IsEmployeeRecommended = table.Column<bool>(type: "INTEGER", nullable: false, defaultValue: false),
                     Status = table.Column<string>(type: "TEXT", maxLength: 20, nullable: false, defaultValue: "Draft"),
                     CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
                     UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true)

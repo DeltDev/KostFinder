@@ -20,7 +20,6 @@ public class KostProperty
     public int TotalRooms { get; set; }
     public int AvailableRooms { get; set; }
     public string ContactWhatsApp { get; set; } = string.Empty;
-    public bool IsEmployeeRecommended { get; set; }
     public KostStatus Status { get; set; } = KostStatus.Draft;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
