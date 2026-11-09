@@ -1,70 +1,108 @@
 ---
 name: kostfinder-web-routing
 description: >-
-  Enforces folder-based TanStack Router conventions in KostFinder.Web where every route file must end with index.tsx.
+  Enforces folder-based TanStack Router conventions in KostFinder.Web where every route file must end with index.tsx, with support for pathless layout routes (_<name>.tsx).
   Use whenever adding, modifying, or reviewing routes, pages, or navigation in KostFinder.Web.
 ---
 
 # KostFinder.Web Routing Guidelines (TanStack Router)
 
-This skill defines the mandatory file-based routing conventions and standards for [`KostFinder.Web`](file:///d:/code/projects/fmlx-kost-finder/KostFinder.Web) using **TanStack Router**.
+This skill defines the mandatory file-based routing conventions, pathless layout patterns, and standards for [`KostFinder.Web`](file:///d:/code/projects/fmlx-kost-finder/KostFinder.Web) using **TanStack Router**.
 
 ---
 
-## 1. Core Rule: Every Route Must End with `index.tsx`
+## 1. Core Rule: Every Page Route Must End with `index.tsx`
 
-In `KostFinder.Web/src/routes/`, **all routes must be folder-based and terminate with an `index.tsx` file**. Flat route files (e.g., `feature.tsx`) are strictly forbidden.
+In `KostFinder.Web/src/routes/`, **all page routes must be folder-based and terminate with an `index.tsx` file**. Flat page route files (e.g., `todos.tsx`, `details.tsx`) are strictly forbidden.
 
 ### Rule Breakdown:
 
-| Route Path        | ✅ CORRECT (Folder + `index.tsx`)     | ❌ FORBIDDEN (Flat `.tsx`)      |
-| :---------------- | :------------------------------------ | :------------------------------ |
-| `/`               | `src/routes/index.tsx`                | -                               |
-| `/todos`          | `src/routes/todos/index.tsx`          | `src/routes/todos.tsx`          |
-| `/todos/create`   | `src/routes/todos/create/index.tsx`   | `src/routes/todos/create.tsx`   |
-| `/todos/$id`      | `src/routes/todos/$id/index.tsx`      | `src/routes/todos/$id.tsx`      |
-| `/todos/$id/edit` | `src/routes/todos/$id/edit/index.tsx` | `src/routes/todos/$id/edit.tsx` |
-| `/kosts`          | `src/routes/kosts/index.tsx`          | `src/routes/kosts.tsx`          |
-| `/kosts/$kostId`  | `src/routes/kosts/$kostId/index.tsx`  | `src/routes/kosts/$kostId.tsx`  |
+| Route Path        | ✅ CORRECT (Folder + `index.tsx`)                     | ❌ FORBIDDEN (Flat `.tsx`)      |
+| :---------------- | :---------------------------------------------------- | :------------------------------ |
+| `/`               | `src/routes/_authenticated/index.tsx`                 | `src/routes/index.tsx` (flat)   |
+| `/todos`          | `src/routes/_authenticated/todos/index.tsx`           | `src/routes/todos.tsx`          |
+| `/todos/create`   | `src/routes/_authenticated/todos/create/index.tsx`    | `src/routes/todos/create.tsx`   |
+| `/todos/$id`      | `src/routes/_authenticated/todos/$id/index.tsx`       | `src/routes/todos/$id.tsx`      |
+| `/todos/$id/edit` | `src/routes/_authenticated/todos/$id/edit/index.tsx`  | `src/routes/todos/$id/edit.tsx` |
+| `/kosts`          | `src/routes/_authenticated/kosts/index.tsx`           | `src/routes/kosts.tsx`          |
+| `/kosts/$kostId`  | `src/routes/_authenticated/kosts/$kostId/index.tsx`   | `src/routes/kosts/$kostId.tsx`  |
+| `/auth/login`     | `src/routes/auth/login/index.tsx`                     | `src/routes/auth/login.tsx`     |
 
 > [!IMPORTANT]
-> The only exception is the root layout file, which is reserved as:
-> `src/routes/__root.tsx`
+> The only exceptions to the `index.tsx` rule are:
+> 1. The root route: `src/routes/__root.tsx`
+> 2. Pathless layout routes: `src/routes/_<name>.tsx` (e.g., `src/routes/_authenticated.tsx`), which provide shared layout UI and route guards without adding URL path segments.
 
 ---
 
-## 2. Directory Structure Example
+## 2. Pathless Layout Routes (`_*.tsx`)
+
+Use pathless layout routes (prefixed with an underscore `_`) to group routes under a shared layout (such as Navigation Header, Sidebar) and shared route guard logic (`beforeLoad` redirect) without impacting the URL structure:
+
+- **Layout File**: `src/routes/_authenticated.tsx`
+  ```tsx
+  import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+  import { Header } from "@/components/layout";
+  import { useAuth } from "@/hooks";
+
+  export const Route = createFileRoute("/_authenticated")({
+    beforeLoad: () => {
+      const { isAuthenticated } = useAuth.getState();
+      if (!isAuthenticated) {
+        throw redirect({ to: "/auth/login" });
+      }
+    },
+    component: AuthenticatedLayout,
+  });
+
+  function AuthenticatedLayout() {
+    return (
+      <div className="min-h-screen flex flex-col bg-background text-foreground">
+        <Header />
+        <main className="flex-1 flex flex-col">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
+  ```
+
+- **Child Directory**: `src/routes/_authenticated/` contains all protected page folders, each ending with `index.tsx`.
+
+---
+
+## 3. Directory Structure Example
 
 ```text
 src/routes/
-├── __root.tsx                    # Global root layout (header, footer, router devtools)
-├── index.tsx                     # Landing / Home page (/)
+├── __root.tsx                    # Minimal global root (Outlet, Toaster, devtools)
+├── _authenticated.tsx            # Pathless layout route for protected pages (Header, auth guard)
+├── _authenticated/
+│   ├── index.tsx                 # Route: / (protected home page)
+│   └── kosts/
+│       ├── index.tsx             # Route: /kosts
+│       ├── create/
+│       │   └── index.tsx         # Route: /kosts/create
+│       └── $kostId/
+│           └── index.tsx         # Route: /kosts/:kostId
 ├── auth/
 │   ├── login/
-│   │   └── index.tsx             # Route: /auth/login
+│   │   └── index.tsx             # Route: /auth/login (public login page, no header)
 │   └── register/
-│       └── index.tsx             # Route: /auth/register
-├── kosts/
-│   ├── index.tsx                 # Route: /kosts (list of kosts)
-│   ├── create/
-│   │   └── index.tsx             # Route: /kosts/create
-│   └── $kostId/
-│       ├── index.tsx             # Route: /kosts/:kostId (kost detail)
-│       └── edit/
-│           └── index.tsx         # Route: /kosts/:kostId/edit
+│       └── index.tsx             # Route: /auth/register (public register page, no header)
 └── routeTree.gen.ts              # Auto-generated by TanStack Router (do not manually edit)
 ```
 
 ---
 
-## 3. Route Component Template
+## 4. Route Component Template
 
 When creating a new route file (`.../index.tsx`), use the standard `createFileRoute` helper from `@tanstack/react-router`:
 
 ```tsx
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/todos/")({
+export const Route = createFileRoute("/_authenticated/todos/")({
   component: TodosPage,
 });
 
@@ -82,7 +120,7 @@ function TodosPage() {
 ```tsx
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/todos/$id/")({
+export const Route = createFileRoute("/_authenticated/todos/$id/")({
   component: TodoDetailPage,
 });
 
@@ -99,7 +137,7 @@ function TodoDetailPage() {
 
 ---
 
-## 4. Route Tree Generation Runbook
+## 5. Route Tree Generation Runbook
 
 After adding or removing route directories, regenerate the route tree:
 
@@ -108,13 +146,11 @@ cd KostFinder.Web
 npm run generate-routes
 ```
 
-_(Note: During `npm run dev`, Vite automatically watches the `src/routes/` directory and regenerates `routeTree.gen.ts` on file changes)._
-
 ---
 
-## 5. Summary Checklist Before Submitting Code
+## 6. Summary Checklist Before Submitting Code
 
-- [ ] Is the route placed inside a directory named after the path segment?
-- [ ] Is the route file named exactly `index.tsx`?
-- [ ] No flat route files (e.g., `todos.tsx`, `details.tsx`) exist in `src/routes/`?
+- [ ] Is the page route placed inside a directory named after the path segment?
+- [ ] Is the page route file named exactly `index.tsx`?
+- [ ] Are protected pages grouped under `_authenticated/`?
 - [ ] Has `npm run generate-routes` been executed and verified with `npm run build`?

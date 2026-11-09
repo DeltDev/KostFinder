@@ -7,24 +7,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/hooks";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({
-  beforeLoad: () => {
-    const { isAuthenticated } = useAuth.getState();
-    if (!isAuthenticated) {
-      throw redirect({
-        to: "/auth/login",
-      });
-    }
-  },
+export const Route = createFileRoute("/_authenticated/")({
   component: Home,
 });
 
 function Home() {
   const { user } = useAuth();
 
-  // Authenticated user dashboard
   return (
     <div className="container mx-auto flex flex-col gap-6 p-8">
       <div className="flex flex-col gap-1">
