@@ -15,6 +15,7 @@ public class AppDbContext(
     public DbSet<KostImage> KostImages => Set<KostImage>();
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<KostFacility> KostFacilities => Set<KostFacility>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -168,6 +169,36 @@ public class AppDbContext(
             entity.HasOne(kf => kf.Facility)
                 .WithMany(f => f.KostFacilities)
                 .HasForeignKey(kf => kf.FacilityId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<RefreshToken>(entity =>
+        {
+            entity.ToTable("RefreshTokens");
+
+            entity.HasKey(rt => rt.Id);
+
+            entity.Property(rt => rt.Token)
+                .IsRequired()
+                .HasMaxLength(256);
+
+            entity.Property(rt => rt.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.Property(rt => rt.ExpiresAt)
+                .IsRequired();
+
+            entity.Property(rt => rt.ReplacedByToken)
+                .HasMaxLength(256);
+
+            entity.HasIndex(rt => rt.Token)
+                .IsUnique();
+
+            entity.HasIndex(rt => rt.UserId);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(rt => rt.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

@@ -6,6 +6,7 @@ using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Application.Mappings;
 using KostFinder.Application.Validators.Auth;
+using KostFinder.Infrastructure;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Persistence.Seeders;
@@ -13,6 +14,7 @@ using KostFinder.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -21,6 +23,8 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Application Layer Registrations (Manual Registration)
 builder.Services.AddAutoMapper(typeof(AuthMappingProfile));
 builder.Services.AddScoped<IValidator<LoginRequestDto>, LoginRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<RefreshTokenRequestDto>, RefreshTokenRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<RevokeTokenRequestDto>, RevokeTokenRequestDtoValidator>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));

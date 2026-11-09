@@ -31,6 +31,38 @@ public class AuthController(
     }
 
     /// <summary>
+    ///     Refresh access token using a valid refresh token.
+    /// </summary>
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(RefreshTokenResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request)
+    {
+        var result = await authService.RefreshTokenAsync(request);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Revoke a refresh token.
+    /// </summary>
+    [HttpPost("revoke")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RevokeToken([FromBody] RevokeTokenRequestDto request)
+    {
+        var result = await authService.RevokeTokenAsync(request);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(new { message = result.Message });
+    }
+
+    /// <summary>
     ///     Get details of the currently authenticated user.
     /// </summary>
     [HttpGet("me")]
