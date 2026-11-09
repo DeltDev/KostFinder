@@ -1,120 +1,90 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
 import { client } from "@/api/client.gen";
 import { getApiAuthMe } from "@/api/sdk.gen";
 import type { AuthUserDto } from "@/api/types.gen";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
-const TOKEN_STORAGE_KEY = "kostfinder_token";
-const USER_STORAGE_KEY = "kostfinder_user";
-
-// Configure client interceptor to automatically add Authorization header
-client.interceptors.request.use((request) => {
-  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-  if (token) {
-    request.headers.set("Authorization", `Bearer ${token}`);
-  }
-  return request;
-});
-
-export interface AuthContextType {
+export interface AuthState {
   token: string | null;
   user: AuthUserDto | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (token: string, user: AuthUserDto) => void;
   logout: () => void;
+  refreshUser: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const useAuth = create<AuthState>()(
+  persist(
+    (set, get) => ({
+      token: null,
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem(TOKEN_STORAGE_KEY);
-  });
+      login: (token: string, user: AuthUserDto) => {
+        set({
+          token,
+          user,
+          isAuthenticated: true,
+          isLoading: false,
+        });
+      },
 
-  const [user, setUser] = useState<AuthUserDto | null>(() => {
-    const savedUser = localStorage.getItem(USER_STORAGE_KEY);
-    if (!savedUser) return null;
-    try {
-      return JSON.parse(savedUser) as AuthUserDto;
-    } catch {
-      return null;
-    }
-  });
+      logout: () => {
+        set({
+          token: null,
+          user: null,
+          isAuthenticated: false,
+          isLoading: false,
+        });
+      },
 
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+      refreshUser: async () => {
+        const { token } = get();
+        if (!token) return;
 
-  // Sync / refresh user profile on initial mount if token exists
-  useEffect(() => {
-    let isMounted = true;
-
-    async function initAuth() {
-      const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
-      if (!storedToken) {
-        if (isMounted) setIsLoading(false);
-        return;
-      }
-
-      try {
-        const { data } = await getApiAuthMe({ throwOnError: true });
-        if (isMounted && data) {
-          setUser(data);
-          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data));
+        try {
+          set({ isLoading: true });
+          const { data } = await getApiAuthMe({ throwOnError: true });
+          if (data) {
+            set({ user: data, isAuthenticated: true });
+          }
+        } catch {
+          // Token expired or invalid
+          get().logout();
+        } finally {
+          set({ isLoading: false });
         }
-      } catch (err) {
-        // Token expired or invalid
-        if (isMounted) {
-          setToken(null);
-          setUser(null);
-          localStorage.removeItem(TOKEN_STORAGE_KEY);
-          localStorage.removeItem(USER_STORAGE_KEY);
-        }
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
+      },
+    }),
+    {
+      name: "kostfinder_auth",
+      partialize: (state) => ({
+        token: state.token,
+        user: state.user,
+        isAuthenticated: !!state.token && !!state.user,
+      }),
+    },
+  ),
+);
 
-    initAuth();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const login = (newToken: string, newUser: AuthUserDto) => {
-    localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(newUser));
-    setToken(newToken);
-    setUser(newUser);
-  };
-
-  const logout = () => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    localStorage.removeItem(USER_STORAGE_KEY);
-    setToken(null);
-    setUser(null);
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        token,
-        user,
-        isAuthenticated: !!token && !!user,
-        isLoading,
-        login,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
-}
-
-export function useAuth(): AuthContextType {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
+// Interceptor attached outside React to automatically inject JWT Bearer token
+client.interceptors.request.use((request) => {
+  const token = useAuth.getState().token;
+  if (token) {
+    request.headers.set("Authorization", `Bearer ${token}`);
   }
-  return context;
-}
+  return request;
+});
 
+// Interceptor to automatically log out on 401 Unauthorized
+client.interceptors.response.use((response) => {
+  if (response.status === 401) {
+    const { isAuthenticated, logout } = useAuth.getState();
+    if (isAuthenticated) {
+      logout();
+    }
+  }
+  return response;
+});
