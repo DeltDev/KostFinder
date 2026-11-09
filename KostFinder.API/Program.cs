@@ -1,6 +1,6 @@
 using System.Text;
 using FluentValidation;
-using KostFinder.API;
+using KostFinder.API.Middlewares;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Services;

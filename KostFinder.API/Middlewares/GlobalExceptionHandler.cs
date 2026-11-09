@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace KostFinder.API;
+namespace KostFinder.API.Middlewares;
 
 public class GlobalExceptionHandler : IExceptionHandler
 {
@@ -33,3 +33,4 @@ public class GlobalExceptionHandler : IExceptionHandler
         return true;
     }
 }
+

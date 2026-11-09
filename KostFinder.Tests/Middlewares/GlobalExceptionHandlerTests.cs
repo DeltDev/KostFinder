@@ -1,5 +1,5 @@
 using FluentAssertions;
-using KostFinder.API;
+using KostFinder.API.Middlewares;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Moq;
