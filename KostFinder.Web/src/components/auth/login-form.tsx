@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
+import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -82,16 +83,13 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
         });
       }
     },
-    onError: (err: any) => {
-      const serverMessage =
-        err?.message ||
-        err?.detail ||
-        (Array.isArray(err?.errors) ? err.errors.join(", ") : null) ||
-        "Invalid email or password. Please verify your credentials and try again.";
-
+    onError: (err) => {
       toast.add({
         title: "Sign In Failed",
-        description: serverMessage,
+        description: getErrorMessage(
+          err,
+          "Invalid email or password. Please verify your credentials and try again.",
+        ),
         type: "error",
       });
     },

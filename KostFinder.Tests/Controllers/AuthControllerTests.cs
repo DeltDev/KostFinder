@@ -1,5 +1,6 @@
 using FluentAssertions;
 using KostFinder.API.Controllers;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Services;
@@ -76,5 +77,9 @@ public class AuthControllerTests
 
         // Assert
         result.Should().BeOfType<UnauthorizedObjectResult>();
+        var unauthorizedResult = result as UnauthorizedObjectResult;
+        unauthorizedResult!.Value.Should().BeOfType<ErrorResponse>();
+        var error = unauthorizedResult.Value as ErrorResponse;
+        error!.Message.Should().Be("Invalid email or password.");
     }
 }

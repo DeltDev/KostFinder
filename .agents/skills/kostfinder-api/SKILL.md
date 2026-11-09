@@ -13,11 +13,12 @@ Architecture rules, folder constraints, and coding standards for the `KostFinder
 
 ## 1. Strict Folder Structure Rules
 
-In `KostFinder.API`, **only two source folders are permitted**:
+In `KostFinder.API`, **only the following source folders are permitted**:
 
 ```text
 KostFinder.API/
 ├── Controllers/         # ONLY for API Controllers
+├── Middlewares/         # ONLY for HTTP pipeline middlewares and exception handlers
 ├── Storage/             # ONLY for file system storage (currently Images/ only)
 │   └── Images/          # Kost photos, room images, amenities, etc.
 ├── Program.cs           # Application entry point & DI configuration
@@ -26,7 +27,7 @@ KostFinder.API/
 ```
 
 > [!CAUTION]
-> **DO NOT** create any other folders inside `KostFinder.API` (such as `Services/`, `Models/`, `DTOs/`, `Repositories/`, `Entities/`, `Data/`, etc.).
+> **DO NOT** create business logic or data folders inside `KostFinder.API` (such as `Services/`, `Models/`, `DTOs/`, `Repositories/`, `Entities/`, `Data/`, etc.).
 > All domain models, business logic, application services, and database persistence belong to their respective Clean Architecture layers:
 >
 > - **`KostFinder.Domain`**: Entities, Enums, Value Objects, Domain Exceptions.

@@ -1,5 +1,6 @@
 using System.Text;
 using FluentValidation;
+using KostFinder.API.Middlewares;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Services;
@@ -70,7 +71,9 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-// 4. Add controllers
+// 4. Add controllers & exception handling
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
 
 // 5. Configure Swagger/OpenAPI with JWT Bearer support
@@ -123,6 +126,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 // 7. Configure HTTP pipeline
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
