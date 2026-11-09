@@ -34,7 +34,7 @@ Pass the generated options into `useQuery` using object spread syntax:
 
 ```tsx
 import { useQuery } from '@tanstack/react-query';
-import { getWeatherForecastOptions } from '#/api/@tanstack/react-query.gen';
+import { getWeatherForecastOptions } from '@/api/@tanstack/react-query.gen';
 
 export function WeatherWidget() {
   const query = useQuery({
@@ -75,7 +75,7 @@ Use the generated query key functions for exact cache invalidation:
 
 ```tsx
 import { useQueryClient } from "@tanstack/react-query";
-import { getWeatherForecastQueryKey } from "#/api/@tanstack/react-query.gen";
+import { getWeatherForecastQueryKey } from "@/api/@tanstack/react-query.gen";
 
 export function RefreshButton() {
   const queryClient = useQueryClient();
@@ -96,7 +96,7 @@ When API endpoints use `POST`, `PUT`, or `DELETE`, Hey API generates mutation op
 
 ```tsx
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-// import { createKostMutation } from '#/api/@tanstack/react-query.gen';
+// import { createKostMutation } from '@/api/@tanstack/react-query.gen';
 
 // const queryClient = useQueryClient();
 // const mutation = useMutation({

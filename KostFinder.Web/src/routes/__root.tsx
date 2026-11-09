@@ -1,7 +1,7 @@
-import { Outlet, createRootRoute } from '@tanstack/react-router'
-
+import { Outlet, createRootRoute, useLocation } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
+import { Header } from '@/components/layout'
 
 import '../styles.css'
 
@@ -10,9 +10,15 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
+  const location = useLocation()
+  const isAuthPage = location.pathname.startsWith('/auth')
+
   return (
-    <>
-      <Outlet />
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      {!isAuthPage && <Header />}
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
       <TanStackDevtools
         config={{
           position: 'bottom-right',
@@ -24,6 +30,6 @@ function RootComponent() {
           },
         ]}
       />
-    </>
+    </div>
   )
 }
