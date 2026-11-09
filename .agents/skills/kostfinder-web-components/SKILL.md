@@ -1,17 +1,38 @@
 ---
 name: kostfinder-web-components
 description: >-
-  Enforces frontend component architecture, folder organization, and barrel export conventions in KostFinder.Web.
+  Enforces frontend component architecture, folder organization, kebab-case file naming, and barrel export conventions in KostFinder.Web.
   Use whenever creating, refactoring, or organizing UI components in KostFinder.Web.
 ---
 
 # KostFinder.Web Component Architecture & Guidelines
 
-This skill defines the organization, folder structure, and barrel export standards for all React components in [`KostFinder.Web`](file:///d:/code/projects/fmlx-kost-finder/KostFinder.Web).
+This skill defines the organization, folder structure, kebab-case file naming standards, `@/` alias conventions, and barrel export standards for all React components in [`KostFinder.Web`](file:///d:/code/projects/fmlx-kost-finder/KostFinder.Web).
 
 ---
 
-## 1. Directory Structure Standards
+## 1. Core Rule: Component File Names Must Use `kebab-case`
+
+All component file names must be written in **`kebab-case.tsx` (all lowercase separated by hyphens)**.
+PascalCase or camelCase file names are strictly prohibited.
+
+### Breakdown:
+
+| Type / Component Name | ✅ CORRECT (`kebab-case.tsx`) | ❌ FORBIDDEN (PascalCase / camelCase) |
+| :-------------------- | :---------------------------- | :----------------------------------- |
+| `LoginForm`           | `login-form.tsx`              | `LoginForm.tsx`                      |
+| `Header`              | `header.tsx`                  | `Header.tsx`                         |
+| `ConfirmDialog`       | `confirm-dialog.tsx`          | `ConfirmDialog.tsx`                  |
+| `DeleteDialog`        | `delete-dialog.tsx`           | `DeleteDialog.tsx`                   |
+| `KostCard`            | `kost-card.tsx`               | `KostCard.tsx`                       |
+| `KostFilter`          | `kost-filter.tsx`             | `KostFilter.tsx`                     |
+
+> [!NOTE]
+> Inside the file, React component functions and types still use standard **PascalCase** (e.g., `export function LoginForm()`, `export interface LoginFormProps`). Only the physical file name on disk uses `kebab-case`.
+
+---
+
+## 2. Directory Structure Standards
 
 All components reside in `src/components/` and are organized into two distinct categories:
 
@@ -19,8 +40,8 @@ All components reside in `src/components/` and are organized into two distinct c
 src/components/
 ├── ui/                           # ONLY for shadcn/ui base primitives (button.tsx, dialog.tsx, etc.)
 └── <feature>/                    # Custom application components grouped by feature/domain
-    ├── ComponentA.tsx
-    ├── ComponentB.tsx
+    ├── component-a.tsx
+    ├── component-b.tsx
     └── index.ts                  # MANDATORY barrel file exporting all components in this folder
 ```
 
@@ -33,33 +54,33 @@ src/components/
 
 ---
 
-## 2. Mandatory Barrel File (`index.ts`)
+## 3. Mandatory Barrel File (`index.ts`)
 
 Every custom feature folder under `src/components/<feature>/` **must contain an `index.ts` barrel file**.
 
 ### Purpose:
 
 - Keeps imports clean, predictable, and encapsulated.
-- Prevents deep, brittle import paths like `import { ConfirmDialog } from '#/components/feedback/ConfirmDialog'`.
+- Prevents deep, brittle import paths like `import { ConfirmDialog } from '@/components/feedback/confirm-dialog'`.
 - Allows consumers to cleanly import multiple components from the folder root:
   ```tsx
-  import { ConfirmDialog, DeleteDialog } from "#/components/feedback";
+  import { ConfirmDialog, DeleteDialog } from "@/components/feedback";
   ```
 
 ---
 
-## 3. Structural Examples
+## 4. Structural Examples
 
 ### Example A: Feedback & Confirmation Dialogs (`components/feedback/`)
 
 ```text
 src/components/feedback/
-├── ConfirmDialog.tsx
-├── DeleteDialog.tsx
+├── confirm-dialog.tsx
+├── delete-dialog.tsx
 └── index.ts
 ```
 
-#### `ConfirmDialog.tsx`:
+#### `confirm-dialog.tsx`:
 
 ```tsx
 import {
@@ -69,8 +90,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "#/components/ui/dialog";
-import { Button } from "#/components/ui/button";
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -110,10 +131,10 @@ export function ConfirmDialog({
 }
 ```
 
-#### `DeleteDialog.tsx`:
+#### `delete-dialog.tsx`:
 
 ```tsx
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "./confirm-dialog";
 
 export interface DeleteDialogProps {
   open: boolean;
@@ -147,8 +168,8 @@ export function DeleteDialog({
 #### `index.ts` (Mandatory Barrel):
 
 ```typescript
-export * from "./ConfirmDialog";
-export * from "./DeleteDialog";
+export * from "./confirm-dialog";
+export * from "./delete-dialog";
 ```
 
 ---
@@ -157,40 +178,44 @@ export * from "./DeleteDialog";
 
 ```text
 src/components/kosts/
-├── KostCard.tsx
-├── KostFilter.tsx
-├── KostList.tsx
+├── kost-card.tsx
+├── kost-filter.tsx
+├── kost-list.tsx
 └── index.ts
 ```
 
 #### `index.ts`:
 
 ```typescript
-export * from "./KostCard";
-export * from "./KostFilter";
-export * from "./KostList";
+export * from "./kost-card";
+export * from "./kost-filter";
+export * from "./kost-list";
 ```
 
 ---
 
-## 4. Import Conventions
+## 5. Import Conventions (`@/` Alias)
 
-Always import custom components through their feature folder alias:
+Always use the **`@/` alias prefix** (never `#/` or deep relative parent paths `../../`) to import components and modules.
+Always import custom components through their feature folder root barrel:
 
 ```tsx
-// ✅ PREFERRED (Clean barrel import)
-import { ConfirmDialog, DeleteDialog } from "#/components/feedback";
-import { KostCard } from "#/components/kosts";
+// ✅ PREFERRED (Clean barrel import with @ alias)
+import { ConfirmDialog, DeleteDialog } from "@/components/feedback";
+import { KostCard } from "@/components/kosts";
 
-// ❌ DISCOURAGED (Deep file path imports)
-import { ConfirmDialog } from "#/components/feedback/ConfirmDialog";
-import { KostCard } from "#/components/kosts/KostCard";
+// ❌ FORBIDDEN (# alias or deep file path imports)
+import { ConfirmDialog } from "#/components/feedback";
+import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
+import { KostCard } from "@/components/kosts/kost-card";
 ```
 
 ---
 
-## 5. Prohibited Practices
+## 6. Prohibited Practices
 
-- ❌ **No Loose Root Components**: Never place component files directly in `src/components/` (e.g., `src/components/Header.tsx` is forbidden; place it in `src/components/layout/Header.tsx` with an `index.ts`).
+- ❌ **No `#` Alias**: Always use `@/` alias (e.g., `@/components/...`), never `#/components/...`.
+- ❌ **No PascalCase or camelCase File Names**: Component files must never be named `LoginForm.tsx` or `userProfile.tsx`. Always use `login-form.tsx`, `user-profile.tsx`.
+- ❌ **No Loose Root Components**: Never place component files directly in `src/components/` (e.g., `src/components/header.tsx` is forbidden; place it in `src/components/layout/header.tsx` with an `index.ts`).
 - ❌ **No Custom Logic in `ui/`**: Never place feature-specific or domain-aware dialogs/components in `src/components/ui/`. The `ui/` folder is reserved exclusively for shadcn primitives.
 - ❌ **No Missing `index.ts`**: Every folder under `src/components/<feature>/` must provide an `index.ts` file that re-exports its public members.
