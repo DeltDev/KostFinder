@@ -15,7 +15,7 @@ client.interceptors.request.use((request) => {
   return request;
 });
 
-interface AuthContextType {
+export interface AuthContextType {
   token: string | null;
   user: AuthUserDto | null;
   isAuthenticated: boolean;
@@ -117,3 +117,4 @@ export function useAuth(): AuthContextType {
   }
   return context;
 }
+

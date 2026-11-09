@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Building2, LogIn, LogOut, User } from "lucide-react";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/hooks";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { User, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/hooks";
 import {
   Card,
   CardContent,

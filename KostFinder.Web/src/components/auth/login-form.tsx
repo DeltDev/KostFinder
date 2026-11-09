@@ -9,7 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
   FieldError,
@@ -17,11 +16,30 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/lib/auth";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { useAuth } from "@/hooks";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
-import React, { useState } from "react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+const loginSchema = z.object({
+  email: z.email("Please enter a valid email address."),
+  password: z
+    .string()
+    .min(1, "Password is required.")
+    .min(6, "Password must be at least 6 characters."),
+});
+
+export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export interface LoginFormProps {
   redirectTo?: string;
@@ -30,16 +48,20 @@ export interface LoginFormProps {
 export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
   const navigate = useNavigate();
   const auth = useAuth();
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [validationErrors, setValidationErrors] = useState<{
-    email?: string;
-    password?: string;
-  }>({});
   const [apiError, setApiError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
   const loginMutation = useMutation({
     ...postApiAuthLoginMutation(),
@@ -66,43 +88,22 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
     },
   });
 
-  const validate = (): boolean => {
-    const errors: { email?: string; password?: string } = {};
-
-    if (!email.trim()) {
-      errors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.email = "Please enter a valid email address.";
-    }
-
-    if (!password) {
-      errors.password = "Password is required.";
-    } else if (password.length < 6) {
-      errors.password = "Password must be at least 6 characters.";
-    }
-
-    setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const onSubmit = (values: LoginFormValues) => {
     setApiError(null);
-
-    if (!validate()) {
-      return;
-    }
-
     loginMutation.mutate({
       body: {
-        email: email.trim(),
-        password,
+        email: values.email.trim(),
+        password: values.password,
       },
     });
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="w-full max-w-md">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="w-full max-w-md"
+    >
       <Card>
         <CardHeader>
           <CardTitle>Sign In</CardTitle>
@@ -122,104 +123,54 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
             )}
 
             <FieldGroup>
-              <Field data-invalid={!!validationErrors.email}>
+              <Field data-invalid={!!errors.email}>
                 <FieldLabel htmlFor="email">Email</FieldLabel>
                 <Input
                   id="email"
                   type="email"
                   placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (validationErrors.email) {
-                      setValidationErrors((prev) => ({
-                        ...prev,
-                        email: undefined,
-                      }));
-                    }
-                  }}
                   disabled={loginMutation.isPending}
-                  aria-invalid={!!validationErrors.email}
+                  aria-invalid={!!errors.email}
                   autoComplete="email"
                   autoFocus
+                  {...register("email")}
                 />
-                {validationErrors.email && (
-                  <FieldError errors={[{ message: validationErrors.email }]} />
+                {errors.email?.message && (
+                  <FieldError errors={[{ message: errors.email.message }]} />
                 )}
               </Field>
 
-              <Field data-invalid={!!validationErrors.password}>
+              <Field data-invalid={!!errors.password}>
                 <div className="flex items-center justify-between">
                   <FieldLabel htmlFor="password">Password</FieldLabel>
                 </div>
-                <div className="relative">
-                  <Input
+                <InputGroup>
+                  <InputGroupInput
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (validationErrors.password) {
-                        setValidationErrors((prev) => ({
-                          ...prev,
-                          password: undefined,
-                        }));
-                      }
-                    }}
                     disabled={loginMutation.isPending}
-                    aria-invalid={!!validationErrors.password}
+                    aria-invalid={!!errors.password}
                     autoComplete="current-password"
-                    className="pr-10"
+                    {...register("password")}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    tabIndex={-1}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                  >
-                    {showPassword ? (
-                      <EyeOff className="size-4" />
-                    ) : (
-                      <Eye className="size-4" />
-                    )}
-                  </button>
-                </div>
-                {validationErrors.password && (
-                  <FieldError
-                    errors={[{ message: validationErrors.password }]}
-                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      type="button"
+                      size="icon-xs"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                    >
+                      {showPassword ? <EyeOff /> : <Eye />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
+                {errors.password?.message && (
+                  <FieldError errors={[{ message: errors.password.message }]} />
                 )}
               </Field>
-
-              <div className="flex items-center justify-between text-sm">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <Checkbox
-                    checked={rememberMe}
-                    onCheckedChange={(checked) =>
-                      setRememberMe(checked === true)
-                    }
-                  />
-                  <span className="text-muted-foreground text-xs font-medium">
-                    Remember me
-                  </span>
-                </label>
-
-                <button
-                  type="button"
-                  className="text-xs text-primary hover:underline underline-offset-4"
-                  onClick={() =>
-                    alert(
-                      "Password reset can be requested through your system administrator.",
-                    )
-                  }
-                >
-                  Forgot password?
-                </button>
-              </div>
             </FieldGroup>
           </div>
         </CardContent>
