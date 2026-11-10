@@ -12,9 +12,14 @@ public class AppDbContext(
 ) : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<KostProperty> KostProperties => Set<KostProperty>();
+    public DbSet<Room> Rooms => Set<Room>();
     public DbSet<KostImage> KostImages => Set<KostImage>();
+    public DbSet<RoomImage> RoomImages => Set<RoomImage>();
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<KostFacility> KostFacilities => Set<KostFacility>();
+    public DbSet<RoomFacility> RoomFacilities => Set<RoomFacility>();
+    public DbSet<Office> Offices => Set<Office>();
+    public DbSet<KostOfficeDistance> KostOfficeDistances => Set<KostOfficeDistance>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -59,25 +64,14 @@ public class AppDbContext(
             entity.Property(k => k.GmapsUrl)
                 .HasMaxLength(500);
 
-            entity.Property(k => k.DistanceToOfficeMeters)
-                .HasDefaultValue(0);
-
             entity.Property(k => k.BasePriceMonthly)
                 .HasPrecision(18, 2);
 
-            entity.Property(k => k.ElectricityIncluded)
-                .HasDefaultValue(false);
+            entity.Property(k => k.ContactName)
+                .IsRequired()
+                .HasMaxLength(150);
 
-            entity.Property(k => k.WaterIncluded)
-                .HasDefaultValue(false);
-
-            entity.Property(k => k.TotalRooms)
-                .HasDefaultValue(0);
-
-            entity.Property(k => k.AvailableRooms)
-                .HasDefaultValue(0);
-
-            entity.Property(k => k.ContactWhatsApp)
+            entity.Property(k => k.ContactNumber)
                 .IsRequired()
                 .HasMaxLength(30);
 
@@ -85,7 +79,7 @@ public class AppDbContext(
                 .IsRequired()
                 .HasConversion<string>()
                 .HasMaxLength(20)
-                .HasDefaultValue(KostStatus.Draft);
+                .HasDefaultValue(PublicationStatus.Draft);
 
             entity.Property(k => k.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -95,9 +89,55 @@ public class AppDbContext(
                 .HasForeignKey(k => k.OwnerId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(k => k.CreatedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(k => k.UpdatedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             entity.HasIndex(k => k.OwnerId);
             entity.HasIndex(k => k.Status);
             entity.HasIndex(k => k.Type);
+        });
+
+        builder.Entity<Room>(entity =>
+        {
+            entity.ToTable("Rooms");
+
+            entity.HasKey(r => r.Id);
+
+            entity.Property(r => r.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(r => r.AvailableRooms)
+                .HasDefaultValue(0);
+
+            entity.Property(r => r.PriceMonthly)
+                .HasPrecision(18, 2);
+
+            entity.Property(r => r.Length)
+                .HasPrecision(4, 2);
+
+            entity.Property(r => r.Width)
+                .HasPrecision(4, 2);
+
+            entity.Property(r => r.Description)
+                .HasMaxLength(1000);
+
+            entity.Property(r => r.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(r => r.Kost)
+                .WithMany(k => k.Rooms)
+                .HasForeignKey(r => r.KostId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(r => r.KostId);
         });
 
         builder.Entity<KostImage>(entity =>
@@ -117,9 +157,6 @@ public class AppDbContext(
             entity.Property(i => i.Caption)
                 .HasMaxLength(255);
 
-            entity.Property(i => i.IsPrimary)
-                .HasDefaultValue(false);
-
             entity.Property(i => i.DisplayOrder)
                 .HasDefaultValue(0);
 
@@ -129,6 +166,34 @@ public class AppDbContext(
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(i => new { i.KostId, i.DisplayOrder });
+        });
+
+        builder.Entity<RoomImage>(entity =>
+        {
+            entity.ToTable("RoomImages");
+
+            entity.HasKey(i => i.Id);
+
+            entity.Property(i => i.ImagePath)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(i => i.ThumbnailPath)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(i => i.Caption)
+                .HasMaxLength(255);
+
+            entity.Property(i => i.DisplayOrder)
+                .HasDefaultValue(0);
+
+            entity.HasOne(i => i.Room)
+                .WithMany(r => r.Images)
+                .HasForeignKey(i => i.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(i => new { i.RoomId, i.DisplayOrder });
         });
 
         builder.Entity<Facility>(entity =>
@@ -168,6 +233,71 @@ public class AppDbContext(
             entity.HasOne(kf => kf.Facility)
                 .WithMany(f => f.KostFacilities)
                 .HasForeignKey(kf => kf.FacilityId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<RoomFacility>(entity =>
+        {
+            entity.ToTable("RoomFacilities");
+
+            entity.HasKey(rf => new { rf.RoomId, rf.FacilityId });
+
+            entity.HasOne(rf => rf.Room)
+                .WithMany(r => r.RoomFacilities)
+                .HasForeignKey(rf => rf.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(rf => rf.Facility)
+                .WithMany(f => f.RoomFacilities)
+                .HasForeignKey(rf => rf.FacilityId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Office>(entity =>
+        {
+            entity.ToTable("Offices");
+
+            entity.HasKey(o => o.Id);
+
+            entity.Property(o => o.Name)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(o => o.Address)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(o => o.City)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(o => o.Latitude)
+                .HasPrecision(9, 6);
+
+            entity.Property(o => o.Longitude)
+                .HasPrecision(9, 6);
+
+            entity.Property(o => o.IsActive)
+                .HasDefaultValue(true);
+
+            entity.Property(o => o.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+        });
+
+        builder.Entity<KostOfficeDistance>(entity =>
+        {
+            entity.ToTable("KostOfficeDistances");
+
+            entity.HasKey(kod => new { kod.KostId, kod.OfficeId });
+
+            entity.HasOne(kod => kod.Kost)
+                .WithMany(k => k.KostOfficeDistances)
+                .HasForeignKey(kod => kod.KostId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(kod => kod.Office)
+                .WithMany(o => o.KostOfficeDistances)
+                .HasForeignKey(kod => kod.OfficeId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

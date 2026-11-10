@@ -68,6 +68,7 @@ namespace KostFinder.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Caption")
+                        .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("TEXT");
 
@@ -80,11 +81,6 @@ namespace KostFinder.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsPrimary")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(false);
 
                     b.Property<Guid>("KostId")
                         .HasColumnType("TEXT");
@@ -101,6 +97,27 @@ namespace KostFinder.Infrastructure.Migrations
                     b.ToTable("KostImages", (string)null);
                 });
 
+            modelBuilder.Entity("KostFinder.Domain.Models.KostOfficeDistance", b =>
+                {
+                    b.Property<Guid>("KostId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OfficeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DistanceMeters")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("KostId", "OfficeId");
+
+                    b.HasIndex("OfficeId");
+
+                    b.ToTable("KostOfficeDistances", (string)null);
+                });
+
             modelBuilder.Entity("KostFinder.Domain.Models.KostProperty", b =>
                 {
                     b.Property<Guid>("Id")
@@ -112,16 +129,16 @@ namespace KostFinder.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("AvailableRooms")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(0);
-
                     b.Property<decimal>("BasePriceMonthly")
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ContactWhatsApp")
+                    b.Property<string>("ContactName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContactNumber")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
@@ -131,22 +148,16 @@ namespace KostFinder.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(3000)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("DistanceToOfficeMeters")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(0);
-
-                    b.Property<bool>("ElectricityIncluded")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(false);
-
                     b.Property<string>("GmapsUrl")
+                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
@@ -173,11 +184,6 @@ namespace KostFinder.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("Draft");
 
-                    b.Property<int>("TotalRooms")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(0);
-
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -186,12 +192,12 @@ namespace KostFinder.Infrastructure.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("WaterIncluded")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(false);
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("OwnerId");
 
@@ -199,7 +205,158 @@ namespace KostFinder.Infrastructure.Migrations
 
                     b.HasIndex("Type");
 
+                    b.HasIndex("UpdatedByUserId");
+
                     b.ToTable("KostProperties", (string)null);
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.Office", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<decimal>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Offices", (string)null);
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.Room", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AvailableRooms")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("KostId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Length")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PriceMonthly")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Width")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KostId");
+
+                    b.ToTable("Rooms", (string)null);
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.RoomFacility", b =>
+                {
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FacilityId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RoomId", "FacilityId");
+
+                    b.HasIndex("FacilityId");
+
+                    b.ToTable("RoomFacilities", (string)null);
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.RoomImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DisplayOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ThumbnailPath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId", "DisplayOrder");
+
+                    b.ToTable("RoomImages", (string)null);
                 });
 
             modelBuilder.Entity("KostFinder.Infrastructure.Models.ApplicationUser", b =>
@@ -434,12 +591,82 @@ namespace KostFinder.Infrastructure.Migrations
                     b.Navigation("Kost");
                 });
 
+            modelBuilder.Entity("KostFinder.Domain.Models.KostOfficeDistance", b =>
+                {
+                    b.HasOne("KostFinder.Domain.Models.KostProperty", "Kost")
+                        .WithMany("KostOfficeDistances")
+                        .HasForeignKey("KostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KostFinder.Domain.Models.Office", "Office")
+                        .WithMany("KostOfficeDistances")
+                        .HasForeignKey("OfficeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kost");
+
+                    b.Navigation("Office");
+                });
+
             modelBuilder.Entity("KostFinder.Domain.Models.KostProperty", b =>
                 {
                     b.HasOne("KostFinder.Infrastructure.Models.ApplicationUser", null)
                         .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("KostFinder.Infrastructure.Models.ApplicationUser", null)
+                        .WithMany()
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("KostFinder.Infrastructure.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.Room", b =>
+                {
+                    b.HasOne("KostFinder.Domain.Models.KostProperty", "Kost")
+                        .WithMany("Rooms")
+                        .HasForeignKey("KostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kost");
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.RoomFacility", b =>
+                {
+                    b.HasOne("KostFinder.Domain.Models.Facility", "Facility")
+                        .WithMany("RoomFacilities")
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KostFinder.Domain.Models.Room", "Room")
+                        .WithMany("RoomFacilities")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Facility");
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.RoomImage", b =>
+                {
+                    b.HasOne("KostFinder.Domain.Models.Room", "Room")
+                        .WithMany("Images")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -496,6 +723,8 @@ namespace KostFinder.Infrastructure.Migrations
             modelBuilder.Entity("KostFinder.Domain.Models.Facility", b =>
                 {
                     b.Navigation("KostFacilities");
+
+                    b.Navigation("RoomFacilities");
                 });
 
             modelBuilder.Entity("KostFinder.Domain.Models.KostProperty", b =>
@@ -503,6 +732,22 @@ namespace KostFinder.Infrastructure.Migrations
                     b.Navigation("Images");
 
                     b.Navigation("KostFacilities");
+
+                    b.Navigation("KostOfficeDistances");
+
+                    b.Navigation("Rooms");
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.Office", b =>
+                {
+                    b.Navigation("KostOfficeDistances");
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.Room", b =>
+                {
+                    b.Navigation("Images");
+
+                    b.Navigation("RoomFacilities");
                 });
 #pragma warning restore 612, 618
         }
