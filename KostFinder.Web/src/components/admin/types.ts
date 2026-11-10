@@ -1,7 +1,7 @@
 export type ListingStatus =
   "Published" | "PendingApproval" | "Rejected" | "Archived";
 
-export type AdminRole = "Admin" | "HumanResources" | "KostOwner";
+export type AdminRole = "Admin" | "HumanResources" | "KostOwner" | "User";
 
 export interface AdminKostListing {
   id: string;

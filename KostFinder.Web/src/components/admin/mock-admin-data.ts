@@ -166,6 +166,26 @@ export const MOCK_ADMIN_USERS: AdminUser[] = [
     joinedAt: "2026-10-01",
     propertiesCount: 1,
   },
+  {
+    id: "usr-7",
+    fullName: "Maya Putri (Staff)",
+    email: "maya.putri@formulatrix.com",
+    phoneNumber: "081344556677",
+    role: "User",
+    status: "Active",
+    joinedAt: "2026-11-01",
+    propertiesCount: 0,
+  },
+  {
+    id: "usr-8",
+    fullName: "Dimas Pratama",
+    email: "dimas.pratama@formulatrix.com",
+    phoneNumber: "081988776655",
+    role: "User",
+    status: "Active",
+    joinedAt: "2026-11-08",
+    propertiesCount: 0,
+  },
 ];
 
 export const MOCK_ADMIN_FACILITIES: AdminFacility[] = [

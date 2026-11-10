@@ -1,18 +1,52 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import {
   CheckCircle2,
-  Mail,
-  Phone,
+  Filter,
+  MoreVertical,
   Search,
   Shield,
   ShieldAlert,
@@ -22,6 +56,14 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { AdminRole, AdminUser } from "./types";
+
+const ROLE_FILTER_LABELS: Record<string, string> = {
+  All: "Semua Role",
+  User: "User",
+  KostOwner: "Kost Owner",
+  HumanResources: "HR Onboarding",
+  Admin: "Administrator",
+};
 
 export interface AdminUserTableProps {
   users: AdminUser[];
@@ -36,6 +78,9 @@ export function AdminUserTable({
 }: AdminUserTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<AdminRole | "All">("All");
+  const [statusFilter, setStatusFilter] = useState<
+    "All" | "Active" | "Suspended"
+  >("All");
 
   const handleRoleChange = (userId: string, newRole: AdminRole) => {
     const updated = users.map((u) =>
@@ -67,267 +112,381 @@ export function AdminUserTable({
     onUpdateUsers(updated);
   };
 
+  const [selectedUserForRole, setSelectedUserForRole] =
+    useState<AdminUser | null>(null);
+  const [selectedRole, setSelectedRole] = useState<AdminRole>("User");
+
+  const handleOpenRoleDialog = (user: AdminUser) => {
+    setSelectedUserForRole(user);
+    setSelectedRole(user.role);
+  };
+
+  const handleSaveRole = () => {
+    if (!selectedUserForRole) return;
+    handleRoleChange(selectedUserForRole.id, selectedRole);
+    setSelectedUserForRole(null);
+  };
+
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
       const matchesSearch =
         searchQuery === "" ||
         u.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        u.email.toLowerCase().includes(searchQuery.toLowerCase());
+        u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (u.phoneNumber && u.phoneNumber.includes(searchQuery));
 
       const matchesRole = roleFilter === "All" || u.role === roleFilter;
+      const matchesStatus = statusFilter === "All" || u.status === statusFilter;
 
-      return matchesSearch && matchesRole;
+      return matchesSearch && matchesRole && matchesStatus;
     });
-  }, [users, searchQuery, roleFilter]);
+  }, [users, searchQuery, roleFilter, statusFilter]);
 
   const getRoleBadge = (role: AdminRole) => {
     switch (role) {
       case "Admin":
-        return (
-          <Badge
-            variant="outline"
-            className="border-purple-500/40 bg-purple-500/10 text-purple-700 dark:text-purple-300 font-semibold text-xs"
-          >
-            Admin (System)
-          </Badge>
-        );
+        return <Badge variant="default">Admin</Badge>;
       case "HumanResources":
-        return (
-          <Badge
-            variant="outline"
-            className="border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300 font-semibold text-xs"
-          >
-            HR Onboarding
-          </Badge>
-        );
+        return <Badge variant="secondary">HR Onboarding</Badge>;
       case "KostOwner":
+        return <Badge variant="outline">Kost Owner</Badge>;
+      case "User":
       default:
-        return (
-          <Badge
-            variant="outline"
-            className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold text-xs"
-          >
-            Kost-Owner
-          </Badge>
-        );
+        return <Badge variant="outline">User</Badge>;
     }
   };
 
   return (
-    <Card className={`overflow-hidden ${className ?? ""}`}>
-      <CardHeader className="border-b bg-card">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <CardTitle className="text-lg font-bold">
-              Manajemen Pengguna & Penetapan Role
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Kelola akun terdaftar, otorisasi RBAC (Admin, HR, Kost Owner), dan
-              status akun
-            </CardDescription>
-          </div>
-
-          {/* Role Filter Tabs */}
-          <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 p-1 text-xs self-start sm:self-auto">
-            {(
-              [
-                { label: "Semua", value: "All" },
-                { label: "Admin", value: "Admin" },
-                { label: "HR", value: "HumanResources" },
-                { label: "Kost Owner", value: "KostOwner" },
-              ] as const
-            ).map((r) => {
-              const isSelected = roleFilter === r.value;
-              return (
-                <button
-                  key={r.value}
-                  type="button"
-                  onClick={() => setRoleFilter(r.value)}
-                  className={`rounded-md px-2.5 py-1 font-medium transition-all ${
-                    isSelected
-                      ? "bg-background text-foreground shadow-2xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {r.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
+    <div className={`flex flex-col gap-4 ${className ?? ""}`}>
+      {/* Search & Filter Toolbar (Outside Card) */}
+      <div className="flex items-center gap-2">
         {/* Search */}
-        <div className="relative mt-3">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
+        <InputGroup className="w-full sm:w-80">
+          <InputGroupAddon align="inline-start">
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari berdasarkan nama atau email pengguna..."
-            className="pl-9 pr-8 text-xs h-9 bg-background"
           />
           {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                onClick={() => setSearchQuery("")}
+              >
+                <X />
+                <span className="sr-only">Hapus pencarian</span>
+              </InputGroupButton>
+            </InputGroupAddon>
           )}
-        </div>
-      </CardHeader>
+        </InputGroup>
 
-      <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Nama & Kontak</th>
-                <th className="px-4 py-3">Hak Akses (Role)</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Listing Milik</th>
-                <th className="px-4 py-3">Terdaftar Sejak</th>
-                <th className="px-4 py-3 text-right">Ubah Role / Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {filteredUsers.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="p-8 text-center text-muted-foreground"
+        {/* Grouped Filter Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant={
+                  roleFilter !== "All" || statusFilter !== "All"
+                    ? "default"
+                    : "outline"
+                }
+                size="icon"
+                className="shrink-0"
+              />
+            }
+          >
+            <Filter />
+            <span className="sr-only">Filter</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Filter Role</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={roleFilter}
+                  onValueChange={(val) =>
+                    setRoleFilter(val as AdminRole | "All")
+                  }
+                >
+                  <DropdownMenuRadioItem value="All">
+                    Semua Role
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="User">
+                    User
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="KostOwner">
+                    Kost Owner
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="HumanResources">
+                    HR Onboarding
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Admin">
+                    Administrator
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Filter Status</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={statusFilter}
+                  onValueChange={(val) =>
+                    setStatusFilter(val as "All" | "Active" | "Suspended")
+                  }
+                >
+                  <DropdownMenuRadioItem value="All">
+                    Semua Status
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Active">
+                    Aktif
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Suspended">
+                    Dinonaktifkan
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+              {(roleFilter !== "All" || statusFilter !== "All") && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setRoleFilter("All");
+                      setStatusFilter("All");
+                    }}
+                    className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
-                    Tidak ada pengguna yang cocok dengan kriteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredUsers.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="hover:bg-muted/30 transition-colors"
-                  >
-                    {/* User Identity */}
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-semibold text-foreground text-sm">
-                          {user.fullName}
-                        </span>
-                        <span className="flex items-center gap-1 text-muted-foreground text-[11px]">
-                          <Mail className="size-3 text-muted-foreground shrink-0" />
-                          {user.email}
-                        </span>
-                        {user.phoneNumber && (
-                          <span className="flex items-center gap-1 text-muted-foreground text-[11px]">
-                            <Phone className="size-3 text-muted-foreground shrink-0" />
-                            {user.phoneNumber}
-                          </span>
-                        )}
-                      </div>
-                    </td>
+                    Reset Filter
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+      </div>
 
-                    {/* Role */}
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      {getRoleBadge(user.role)}
-                    </td>
+      {/* Card containing only the Table */}
+      <Card className="p-0 gap-0 overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Nama Lengkap
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Email
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                No. Telepon
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Hak Akses (Role)
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Status
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Listing Milik
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Terdaftar Sejak
+              </TableHead>
+              <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Aksi
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredUsers.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={8}
+                  className="p-8 text-center text-xs text-muted-foreground"
+                >
+                  Tidak ada pengguna yang cocok dengan kriteria.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredUsers.map((user) => (
+                <TableRow
+                  key={user.id}
+                  className="hover:bg-muted/30 transition-colors"
+                >
+                  {/* Full Name */}
+                  <TableCell className="px-4 py-3.5 font-semibold text-foreground whitespace-nowrap text-sm">
+                    {user.fullName}
+                  </TableCell>
 
-                    {/* Status */}
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <Badge
-                        variant={user.status === "Active" ? "outline" : "destructive"}
-                        className={
-                          user.status === "Active"
-                            ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/10 gap-1 text-[11px]"
-                            : "gap-1 text-[11px]"
+                  {/* Email */}
+                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
+                    {user.email}
+                  </TableCell>
+
+                  {/* Phone Number */}
+                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
+                    {user.phoneNumber || "-"}
+                  </TableCell>
+
+                  {/* Role */}
+                  <TableCell className="px-4 py-3.5 whitespace-nowrap">
+                    {getRoleBadge(user.role)}
+                  </TableCell>
+
+                  {/* Status */}
+                  <TableCell className="px-4 py-3.5 whitespace-nowrap">
+                    <Badge
+                      variant={user.status === "Active" ? "outline" : "destructive"}
+                    >
+                      {user.status === "Active" ? (
+                        <>
+                          <CheckCircle2 />
+                          Aktif
+                        </>
+                      ) : (
+                        <>
+                          <ShieldAlert />
+                          Suspended
+                        </>
+                      )}
+                    </Badge>
+                  </TableCell>
+
+                  {/* Properties Count */}
+                  <TableCell className="px-4 py-3.5 whitespace-nowrap text-muted-foreground text-xs">
+                    {user.propertiesCount > 0 ? (
+                      <span className="font-medium text-foreground">
+                        {user.propertiesCount} listing
+                      </span>
+                    ) : (
+                      "-"
+                    )}
+                  </TableCell>
+
+                  {/* Joined At */}
+                  <TableCell className="px-4 py-3.5 whitespace-nowrap text-muted-foreground text-[11px]">
+                    {user.joinedAt}
+                  </TableCell>
+
+                  {/* Actions */}
+                  <TableCell className="px-4 py-3.5 text-right whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                          />
                         }
                       >
-                        {user.status === "Active" ? (
-                          <>
-                            <CheckCircle2 className="size-3" />
-                            Aktif
-                          </>
-                        ) : (
-                          <>
-                            <ShieldAlert className="size-3" />
-                            Suspended
-                          </>
-                        )}
-                      </Badge>
-                    </td>
+                        <MoreVertical />
+                        <span className="sr-only">Menu Aksi</span>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuGroup>
+                          <DropdownMenuLabel>Aksi Pengguna</DropdownMenuLabel>
+                          <DropdownMenuItem
+                            onClick={() => handleOpenRoleDialog(user)}
+                            className="cursor-pointer"
+                          >
+                            <Shield />
+                            <span>Ubah Role</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => handleToggleStatus(user.id)}
+                            className="cursor-pointer"
+                          >
+                            {user.status === "Active" ? (
+                              <>
+                                <UserX className="text-destructive" />
+                                <span className="text-destructive">
+                                  Nonaktifkan Akun
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck />
+                                <span>Aktifkan Akun</span>
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
 
-                    {/* Properties Count */}
-                    <td className="px-4 py-3.5 whitespace-nowrap text-muted-foreground">
-                      {user.propertiesCount > 0 ? (
-                        <span className="font-medium text-foreground">
-                          {user.propertiesCount} listing
-                        </span>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
+      {/* Role Change Dialog */}
+      <Dialog
+        open={!!selectedUserForRole}
+        onOpenChange={(open) => {
+          if (!open) setSelectedUserForRole(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ubah Role Pengguna</DialogTitle>
+            <DialogDescription>
+              Pilih hak akses (role) baru untuk akun{" "}
+              <span className="font-semibold text-foreground">
+                {selectedUserForRole?.fullName}
+              </span>
+              .
+            </DialogDescription>
+          </DialogHeader>
 
-                    {/* Joined At */}
-                    <td className="px-4 py-3.5 whitespace-nowrap text-muted-foreground text-[11px]">
-                      {user.joinedAt}
-                    </td>
+          <div className="flex flex-col gap-2 py-2">
+            <label className="text-xs font-semibold text-foreground">
+              Hak Akses (Role)
+            </label>
+            <Select
+              items={ROLE_FILTER_LABELS}
+              value={selectedRole}
+              onValueChange={(val) => {
+                if (val && val !== "All") {
+                  setSelectedRole(val as AdminRole);
+                }
+              }}
+            >
+              <SelectTrigger className="w-full text-xs h-9 justify-between bg-background">
+                <SelectValue placeholder="Pilih role...">
+                  {(value: string | null) =>
+                    value ? ROLE_FILTER_LABELS[value] ?? value : "Pilih role..."
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="User">User</SelectItem>
+                  <SelectItem value="KostOwner">Kost Owner</SelectItem>
+                  <SelectItem value="HumanResources">HR Onboarding</SelectItem>
+                  <SelectItem value="Admin">Administrator</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
 
-                    {/* Actions */}
-                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {/* Quick Role Select buttons */}
-                        <div className="inline-flex rounded-md border p-0.5 bg-muted/20">
-                          {(
-                            [
-                              { label: "Admin", val: "Admin" as AdminRole },
-                              { label: "HR", val: "HumanResources" as AdminRole },
-                              { label: "Owner", val: "KostOwner" as AdminRole },
-                            ] as const
-                          ).map((btn) => (
-                            <button
-                              key={btn.val}
-                              type="button"
-                              onClick={() => handleRoleChange(user.id, btn.val)}
-                              className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${
-                                user.role === btn.val
-                                  ? "bg-primary text-primary-foreground font-semibold"
-                                  : "text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              {btn.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Toggle Status */}
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => handleToggleStatus(user.id)}
-                          className={`size-7 ${
-                            user.status === "Active"
-                              ? "text-muted-foreground hover:text-amber-600"
-                              : "text-amber-600 hover:text-emerald-600"
-                          }`}
-                          title={
-                            user.status === "Active"
-                              ? "Nonaktifkan Akun"
-                              : "Aktifkan Akun"
-                          }
-                        >
-                          {user.status === "Active" ? (
-                            <UserX className="size-3.5" />
-                          ) : (
-                            <UserCheck className="size-3.5" />
-                          )}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setSelectedUserForRole(null)}
+            >
+              Batal
+            </Button>
+            <Button type="button" onClick={handleSaveRole}>
+              Simpan Perubahan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
 
