@@ -148,7 +148,7 @@ function Dashboard() {
             </CardHeader>
             <CardContent className="pt-0">
               <Button
-                render={<Link to="/admin" />}
+                render={<Link to="/admin/users" />}
                 variant="default"
                 size="sm"
                 className="w-full justify-between gap-2 bg-purple-600 hover:bg-purple-700"

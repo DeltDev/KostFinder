@@ -1,14 +1,13 @@
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Building2, LayoutDashboard, MapPin, Settings, Shield, Users } from "lucide-react";
+import { MapPin, Settings, Shield, Users } from "lucide-react";
 
 export function AdminHeader() {
   const { user } = useAuth();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
 
-  const isExactAdmin = currentPath === "/admin" || currentPath === "/admin/";
   const isUsers = currentPath.startsWith("/admin/users");
   const isFacilities = currentPath.startsWith("/admin/facilities");
   const isOffice = currentPath.startsWith("/admin/office");
@@ -33,8 +32,8 @@ export function AdminHeader() {
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Kelola moderasi listing kost, otorisasi peran pengguna (RBAC),
-            master data fasilitas, dan titik acuan kantor Formulatrix.
+            Kelola otorisasi peran pengguna (RBAC), master data fasilitas, dan
+            titik acuan kantor Formulatrix.
           </p>
         </div>
 
@@ -56,18 +55,6 @@ export function AdminHeader() {
 
       {/* Sub-Page Navigation Links (True Page Routes) */}
       <div className="flex items-center gap-2 overflow-x-auto border-b pb-2 scrollbar-none">
-        <Link
-          to="/admin"
-          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-all whitespace-nowrap ${
-            isExactAdmin
-              ? "bg-primary text-primary-foreground shadow-2xs font-semibold"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-          }`}
-        >
-          <LayoutDashboard className="size-3.5" />
-          <span>Ringkasan & Moderasi Kost</span>
-        </Link>
-
         <Link
           to="/admin/users"
           className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-all whitespace-nowrap ${

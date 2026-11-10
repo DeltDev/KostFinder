@@ -128,10 +128,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       currentPath === "/manage/kosts" ||
                       currentPath === "/manage/kosts/"
                     }
-                    tooltip="Daftar Kost Saya"
+                    tooltip={isAdmin || isHr ? "Kelola & Delegasi Kost" : "Daftar Kost Saya"}
                   >
                     <Building2 />
-                    <span>Daftar Kost Saya</span>
+                    <span>{isAdmin || isHr ? "Kelola & Delegasi Kost" : "Daftar Kost Saya"}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -177,19 +177,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarGroupLabel>Admin & GA Center</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    render={<Link to="/admin" />}
-                    isActive={
-                      currentPath === "/admin" || currentPath === "/admin/"
-                    }
-                    tooltip="Moderasi Listing Kost"
-                  >
-                    <Shield />
-                    <span>Moderasi Listing Kost</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     render={<Link to="/admin/users" />}

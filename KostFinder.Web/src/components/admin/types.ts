@@ -7,9 +7,10 @@ export interface AdminKostListing {
   id: string;
   name: string;
   type: "Male" | "Female" | "Mixed";
+  ownerId?: string;
   ownerName: string;
-  ownerEmail: string;
-  ownerPhone: string;
+  ownerEmail?: string;
+  ownerPhone?: string;
   address: string;
   area: string;
   basePriceMonthly: number;

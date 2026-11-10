@@ -20,6 +20,7 @@ import {
   Plus,
   Power,
   Sparkles,
+  UserCheck,
 } from "lucide-react";
 import type { ManagedKost } from "./types";
 
@@ -27,6 +28,8 @@ export interface ManageKostCardProps {
   kost: ManagedKost;
   onUpdateRooms: (id: string, delta: number) => void;
   onToggleStatus: (id: string) => void;
+  canAssignOwner?: boolean;
+  onAssignOwner?: (kost: ManagedKost) => void;
   className?: string;
 }
 
@@ -34,6 +37,8 @@ export function ManageKostCard({
   kost,
   onUpdateRooms,
   onToggleStatus,
+  canAssignOwner,
+  onAssignOwner,
   className,
 }: ManageKostCardProps) {
   const formatPrice = (price: number) => {
@@ -163,6 +168,27 @@ export function ManageKostCard({
               </div>
             </div>
           </div>
+
+          {/* Owner Delegation Info for Admins/HR */}
+          {canAssignOwner && (
+            <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-xs">
+              <div className="flex flex-col min-w-0">
+                <span className="text-[11px] text-muted-foreground">Pemilik Kost:</span>
+                <span className="font-medium text-foreground truncate">
+                  {kost.ownerId ? kost.ownerName : "Belum Ditautkan"}
+                </span>
+              </div>
+              <Button
+                size="sm"
+                variant={kost.ownerId ? "outline" : "default"}
+                className="h-7 text-[11px] px-2.5 gap-1 shrink-0"
+                onClick={() => onAssignOwner?.(kost)}
+              >
+                <UserCheck className="size-3" />
+                <span>{kost.ownerId ? "Ubah Owner" : "Assign Owner"}</span>
+              </Button>
+            </div>
+          )}
         </CardContent>
       </div>
 

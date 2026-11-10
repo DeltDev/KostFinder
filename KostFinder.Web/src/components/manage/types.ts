@@ -33,6 +33,7 @@ export interface ManagedKost {
   facilities: string[];
   status: ManageListingStatus;
   isOfficialPartner?: boolean;
+  ownerId?: string;
   ownerName: string;
   createdAt: string;
   updatedAt: string;
