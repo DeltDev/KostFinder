@@ -1,6 +1,21 @@
-import { Header } from "@/components/layout";
+import { AppSidebar } from "@/components/layout";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks";
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useRouterState,
+} from "@tanstack/react-router";
+import { Globe } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: () => {
@@ -15,12 +30,57 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
+  const routerState = useRouterState();
+  const currentPath = routerState.location.pathname;
+
+  const getPageTitle = () => {
+    if (currentPath.startsWith("/manage/kosts/create"))
+      return "Tambah Kost Baru";
+    if (currentPath.startsWith("/manage/kosts") && currentPath.includes("/edit"))
+      return "Edit Kost";
+    if (currentPath.startsWith("/manage/kosts")) return "Kelola Properti Kost";
+    if (currentPath.startsWith("/hr/export")) return "Cetak Onboarding Kit";
+    if (currentPath.startsWith("/hr")) return "Portal HR Onboarding";
+    if (currentPath.startsWith("/admin/users")) return "Pengguna & Role (RBAC)";
+    if (currentPath.startsWith("/admin/facilities")) return "Master Fasilitas";
+    if (currentPath.startsWith("/admin/office")) return "Manajemen Kantor FMLX";
+    if (currentPath.startsWith("/admin")) return "Admin & GA Control Center";
+    return "Dashboard Hub";
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Header />
-      <main className="flex-1 flex flex-col">
-        <Outlet />
-      </main>
-    </div>
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        {/* Top Header inside SidebarInset */}
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-card px-4">
+          <div className="flex items-center gap-2">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 h-4" />
+            <span className="text-sm font-semibold text-foreground">
+              {getPageTitle()}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              render={<Link to="/" />}
+              className="hidden sm:inline-flex text-xs gap-1.5 text-muted-foreground hover:text-foreground"
+            >
+              <Globe className="size-3.5 text-emerald-600" />
+              <span>Lihat Katalog Publik</span>
+            </Button>
+            <ThemeToggle />
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <div className="flex flex-1 flex-col overflow-y-auto">
+          <Outlet />
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
