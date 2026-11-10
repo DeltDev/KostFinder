@@ -1,15 +1,21 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using FluentValidation;
 using KostFinder.API.Middlewares;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
+using KostFinder.Application.DTOs.Kosts;
+using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Application.Mappings;
+using KostFinder.Application.Services;
 using KostFinder.Application.Validators.Auth;
+using KostFinder.Application.Validators.Kosts;
 using KostFinder.Infrastructure;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Persistence.Seeders;
+using KostFinder.Infrastructure.Repositories;
 using KostFinder.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -21,10 +27,12 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Application Layer Registrations (Manual Registration)
-builder.Services.AddAutoMapper(typeof(AuthMappingProfile));
+builder.Services.AddAutoMapper(typeof(AuthMappingProfile), typeof(KostMappingProfile));
 builder.Services.AddScoped<IValidator<LoginRequestDto>, LoginRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RefreshTokenRequestDto>, RefreshTokenRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RevokeTokenRequestDto>, RevokeTokenRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<CreateKostRequestDto>, CreateKostRequestDtoValidator>();
+builder.Services.AddScoped<IKostService, KostService>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
@@ -44,8 +52,14 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
 
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IdentityDataSeeder>();
 builder.Services.AddScoped<FacilityDataSeeder>();
+builder.Services.AddScoped<OfficeDataSeeder>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<IKostRepository, KostRepository>();
+builder.Services.AddScoped<IOfficeRepository, OfficeRepository>();
+builder.Services.AddScoped<IUserLookupRepository, UserLookupRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -78,7 +92,11 @@ builder.Services.AddAuthorization();
 // 4. Add controllers & exception handling
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 // 5. Configure Swagger/OpenAPI with JWT Bearer support
 builder.Services.AddEndpointsApiExplorer();
@@ -133,6 +151,9 @@ using (var scope = app.Services.CreateScope())
 
     var facilitySeeder = scope.ServiceProvider.GetRequiredService<FacilityDataSeeder>();
     await facilitySeeder.SeedAsync();
+
+    var officeSeeder = scope.ServiceProvider.GetRequiredService<OfficeDataSeeder>();
+    await officeSeeder.SeedAsync();
 }
 
 // 7. Configure HTTP pipeline

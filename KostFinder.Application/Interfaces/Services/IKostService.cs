@@ -1,0 +1,11 @@
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Kosts;
+
+namespace KostFinder.Application.Interfaces.Services;
+
+public interface IKostService
+{
+    Task<ServiceResult<KostDetailResponseDto>> CreateAsync(
+        CreateKostRequestDto request,
+        CancellationToken cancellationToken = default);
+}

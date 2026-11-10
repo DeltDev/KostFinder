@@ -1,4 +1,4 @@
-﻿using KostFinder.Application.Interfaces.Repositories;
+using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +11,23 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
     {
         return await context.Facilities
             .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Facility>> GetByIdsAsync(
+        IEnumerable<int> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var idList = ids.Distinct().ToList();
+        if (idList.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Facilities
+            .AsNoTracking()
+            .Where(f => idList.Contains(f.Id))
+            .OrderBy(f => f.Id)
             .ToListAsync(cancellationToken);
     }
 }
