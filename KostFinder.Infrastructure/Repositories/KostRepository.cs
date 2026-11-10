@@ -13,6 +13,13 @@ public class KostRepository(AppDbContext context) : IKostRepository
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<KostProperty?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await context.KostProperties
+            .AsNoTracking()
+            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+    }
+
     public async Task<KostProperty?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await context.KostProperties
