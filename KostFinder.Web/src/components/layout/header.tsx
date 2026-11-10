@@ -10,6 +10,7 @@ import {
   Shield,
   User,
 } from "lucide-react";
+import { ThemeToggle } from "./theme-toggle";
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -64,7 +65,10 @@ export function Header() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Theme Toggle Button */}
+          <ThemeToggle />
+
           {isAuthenticated && user ? (
             <div className="flex items-center gap-3">
               <Link

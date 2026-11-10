@@ -1,10 +1,34 @@
-
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KostFinder</title>
+    <title>KostFinder • Formulatrix Kost Platform</title>
+    <!-- Prevent Flash of Unstyled Theme matching shadcn Vite dark mode -->
+    <script>
+      (function () {
+        try {
+          const stored = localStorage.getItem("vite-ui-theme");
+          let theme = "system";
+          if (stored) {
+            try {
+              const parsed = JSON.parse(stored);
+              theme = parsed?.state?.theme || stored;
+            } catch {
+              theme = stored;
+            }
+          }
+          const root = document.documentElement;
+          root.classList.remove("light", "dark");
+          if (theme === "system") {
+            const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+            root.classList.add(systemDark ? "dark" : "light");
+          } else {
+            root.classList.add(theme);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
