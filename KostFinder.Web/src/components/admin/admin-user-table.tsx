@@ -20,6 +20,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -47,6 +49,7 @@ import {
   CheckCircle2,
   Filter,
   MoreVertical,
+  Plus,
   Search,
   Shield,
   ShieldAlert,
@@ -127,6 +130,48 @@ export function AdminUserTable({
     setSelectedUserForRole(null);
   };
 
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [newFullName, setNewFullName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newRole, setNewRole] = useState<AdminRole>("User");
+
+  const handleCreateUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newFullName.trim() || !newEmail.trim() || !newPassword.trim()) {
+      toast.add({
+        title: "Validasi Gagal",
+        description: "Semua kolom wajib diisi.",
+        type: "error",
+      });
+      return;
+    }
+
+    const newUser: AdminUser = {
+      id: `usr_${Date.now()}`,
+      fullName: newFullName.trim(),
+      email: newEmail.trim(),
+      phoneNumber: "-",
+      role: newRole,
+      status: "Active",
+      joinedAt: new Date().toISOString(),
+      propertiesCount: 0,
+    };
+
+    onUpdateUsers([newUser, ...users]);
+    toast.add({
+      title: "Pengguna Ditambahkan",
+      description: `Akun ${newUser.fullName} berhasil dibuat.`,
+      type: "success",
+    });
+
+    setNewFullName("");
+    setNewEmail("");
+    setNewPassword("");
+    setNewRole("User");
+    setIsCreateDialogOpen(false);
+  };
+
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
       const matchesSearch =
@@ -158,50 +203,51 @@ export function AdminUserTable({
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
-      {/* Search & Filter Toolbar (Outside Card) */}
-      <div className="flex items-center gap-2">
-        {/* Search */}
-        <InputGroup className="w-full sm:w-80">
-          <InputGroupAddon align="inline-start">
-            <Search />
-          </InputGroupAddon>
-          <InputGroupInput
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari berdasarkan nama atau email pengguna..."
-          />
-          {searchQuery && (
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton
-                size="icon-xs"
-                onClick={() => setSearchQuery("")}
-              >
-                <X />
-                <span className="sr-only">Hapus pencarian</span>
-              </InputGroupButton>
+      {/* Search, Filter & Actions Toolbar (Outside Card) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {/* Search */}
+          <InputGroup className="w-full sm:w-80">
+            <InputGroupAddon align="inline-start">
+              <Search />
             </InputGroupAddon>
-          )}
-        </InputGroup>
+            <InputGroupInput
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari berdasarkan nama atau email pengguna..."
+            />
+            {searchQuery && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  onClick={() => setSearchQuery("")}
+                >
+                  <X />
+                  <span className="sr-only">Hapus pencarian</span>
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
 
-        {/* Grouped Filter Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant={
-                  roleFilter !== "All" || statusFilter !== "All"
-                    ? "default"
-                    : "outline"
-                }
-                size="icon"
-                className="shrink-0"
-              />
-            }
-          >
-            <Filter />
-            <span className="sr-only">Filter</span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
+          {/* Grouped Filter Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant={
+                    roleFilter !== "All" || statusFilter !== "All"
+                      ? "default"
+                      : "outline"
+                  }
+                  size="icon"
+                  className="shrink-0"
+                />
+              }
+            >
+              <Filter />
+              <span className="sr-only">Filter</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Filter Role</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
@@ -263,6 +309,13 @@ export function AdminUserTable({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+        </div>
+
+        {/* Create User Button */}
+        <Button onClick={() => setIsCreateDialogOpen(true)}>
+          <Plus />
+          <span>Tambah Pengguna</span>
+        </Button>
       </div>
 
       {/* Card containing only the Table */}
@@ -442,34 +495,34 @@ export function AdminUserTable({
           </DialogHeader>
 
           <div className="flex flex-col gap-2 py-2">
-            <label className="text-xs font-semibold text-foreground">
-              Hak Akses (Role)
-            </label>
-            <Select
-              items={ROLE_FILTER_LABELS}
-              value={selectedRole}
-              onValueChange={(val) => {
-                if (val && val !== "All") {
-                  setSelectedRole(val as AdminRole);
-                }
-              }}
-            >
-              <SelectTrigger className="w-full text-xs h-9 justify-between bg-background">
-                <SelectValue placeholder="Pilih role...">
-                  {(value: string | null) =>
-                    value ? ROLE_FILTER_LABELS[value] ?? value : "Pilih role..."
+            <Field>
+              <FieldLabel htmlFor="change-role">Hak Akses (Role)</FieldLabel>
+              <Select
+                items={ROLE_FILTER_LABELS}
+                value={selectedRole}
+                onValueChange={(val) => {
+                  if (val && val !== "All") {
+                    setSelectedRole(val as AdminRole);
                   }
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="User">User</SelectItem>
-                  <SelectItem value="KostOwner">Kost Owner</SelectItem>
-                  <SelectItem value="HumanResources">HR Onboarding</SelectItem>
-                  <SelectItem value="Admin">Administrator</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+                }}
+              >
+                <SelectTrigger id="change-role" className="w-full">
+                  <SelectValue placeholder="Pilih role...">
+                    {(value: string | null) =>
+                      value ? ROLE_FILTER_LABELS[value] ?? value : "Pilih role..."
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="User">User</SelectItem>
+                    <SelectItem value="KostOwner">Kost Owner</SelectItem>
+                    <SelectItem value="HumanResources">HR Onboarding</SelectItem>
+                    <SelectItem value="Admin">Administrator</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
           </div>
 
           <DialogFooter>
@@ -484,6 +537,99 @@ export function AdminUserTable({
               Simpan Perubahan
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create User Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent>
+          <form onSubmit={handleCreateUser} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>Tambah Pengguna Baru</DialogTitle>
+              <DialogDescription>
+                Masukkan data pengguna untuk membuat akun baru.
+              </DialogDescription>
+            </DialogHeader>
+
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="create-fullname">Nama Lengkap</FieldLabel>
+                <Input
+                  id="create-fullname"
+                  value={newFullName}
+                  onChange={(e) => setNewFullName(e.target.value)}
+                  placeholder="Contoh: Budi Santoso"
+                  required
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="create-email">Email</FieldLabel>
+                <Input
+                  id="create-email"
+                  type="email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="Contoh: budi.santoso@formulatrix.com"
+                  required
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="create-password">Password</FieldLabel>
+                <Input
+                  id="create-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Masukkan password awal..."
+                  required
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="create-role">Hak Akses (Role)</FieldLabel>
+                <Select
+                  items={ROLE_FILTER_LABELS}
+                  value={newRole}
+                  onValueChange={(val) => {
+                    if (val && val !== "All") {
+                      setNewRole(val as AdminRole);
+                    }
+                  }}
+                >
+                  <SelectTrigger id="create-role" className="w-full">
+                    <SelectValue placeholder="Pilih role...">
+                      {(value: string | null) =>
+                        value ? ROLE_FILTER_LABELS[value] ?? value : "Pilih role..."
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="User">User</SelectItem>
+                      <SelectItem value="KostOwner">Kost Owner</SelectItem>
+                      <SelectItem value="HumanResources">
+                        HR Onboarding
+                      </SelectItem>
+                      <SelectItem value="Admin">Administrator</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </FieldGroup>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setIsCreateDialogOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit">Simpan</Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
