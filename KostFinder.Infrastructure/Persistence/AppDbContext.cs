@@ -188,9 +188,6 @@ public class AppDbContext(
             entity.Property(rt => rt.ExpiresAt)
                 .IsRequired();
 
-            entity.Property(rt => rt.ReplacedByToken)
-                .HasMaxLength(256);
-
             entity.HasIndex(rt => rt.Token)
                 .IsUnique();
 

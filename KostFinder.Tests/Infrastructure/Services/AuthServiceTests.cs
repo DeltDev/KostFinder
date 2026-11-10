@@ -1,15 +1,13 @@
 using FluentAssertions;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
+using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
-using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
@@ -19,32 +17,23 @@ namespace KostFinder.Tests.Infrastructure.Services;
 [TestFixture]
 public class AuthServiceTests
 {
-    private SqliteConnection _connection = null!;
-    private AppDbContext _context = null!;
     private Mock<UserManager<ApplicationUser>> _userManagerMock = null!;
     private Mock<IJwtTokenService> _jwtTokenServiceMock = null!;
+    private Mock<IRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private IOptions<JwtOptions> _jwtOptions = null!;
     private AuthService _authService = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
-
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(_connection)
-            .Options;
-
-        _context = new AppDbContext(options);
-        _context.Database.EnsureCreated();
-
         var userStoreMock = new Mock<IUserStore<ApplicationUser>>();
         _userManagerMock = new Mock<UserManager<ApplicationUser>>(
             userStoreMock.Object, null!, null!, null!, null!, null!, null!, null!, null!
         );
 
         _jwtTokenServiceMock = new Mock<IJwtTokenService>();
+        _refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+
         _jwtOptions = Options.Create(new JwtOptions
         {
             SecretKey = "super-secret-key-for-testing-purposes-only!",
@@ -58,16 +47,8 @@ public class AuthServiceTests
             _userManagerMock.Object,
             _jwtTokenServiceMock.Object,
             _jwtOptions,
-            _context
+            _refreshTokenRepositoryMock.Object
         );
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        _context.Dispose();
-        _connection.Close();
-        _connection.Dispose();
     }
 
     [Test]
@@ -81,9 +62,6 @@ public class AuthServiceTests
             Email = "admin@kostfinder.com",
             FullName = "Admin User"
         };
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
-
         var request = new LoginRequestDto
         {
             Email = "admin@kostfinder.com",
@@ -113,10 +91,10 @@ public class AuthServiceTests
         result.Data.ExpiresIn.Should().Be(3600);
         result.Data.User.Id.Should().Be(userId);
 
-        var savedToken = await _context.RefreshTokens.FirstOrDefaultAsync(rt => rt.Token == "refresh-token-123");
-        savedToken.Should().NotBeNull();
-        savedToken!.UserId.Should().Be(userId);
-        savedToken.IsActive.Should().BeTrue();
+        _refreshTokenRepositoryMock.Verify(
+            r => r.AddAsync(It.Is<RefreshToken>(rt => rt.Token == "refresh-token-123" && rt.UserId == userId)),
+            Times.Once
+        );
     }
 
     [Test]
@@ -138,6 +116,7 @@ public class AuthServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("Invalid email or password.");
+        _refreshTokenRepositoryMock.Verify(r => r.AddAsync(It.IsAny<RefreshToken>()), Times.Never);
     }
 
     [Test]
@@ -167,6 +146,7 @@ public class AuthServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("Invalid email or password.");
+        _refreshTokenRepositoryMock.Verify(r => r.AddAsync(It.IsAny<RefreshToken>()), Times.Never);
     }
 
     [Test]
@@ -180,9 +160,6 @@ public class AuthServiceTests
             Email = "admin@kostfinder.com",
             FullName = "Admin User"
         };
-
-        // Add user to DB to satisfy foreign key
-        _context.Users.Add(user);
         var initialRefreshToken = new RefreshToken
         {
             Id = Guid.NewGuid(),
@@ -191,8 +168,9 @@ public class AuthServiceTests
             ExpiresAt = DateTime.UtcNow.AddDays(7),
             CreatedAt = DateTime.UtcNow
         };
-        _context.RefreshTokens.Add(initialRefreshToken);
-        await _context.SaveChangesAsync();
+
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("old-refresh-token"))
+            .ReturnsAsync(initialRefreshToken);
 
         _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
             .ReturnsAsync(user);
@@ -218,15 +196,11 @@ public class AuthServiceTests
         result.Data!.AccessToken.Should().Be("new-access-token");
         result.Data.RefreshToken.Should().Be("new-refresh-token");
 
-        // Old token must be revoked and replaced
-        var oldTokenInDb = await _context.RefreshTokens.FirstAsync(rt => rt.Token == "old-refresh-token");
-        oldTokenInDb.IsRevoked.Should().BeTrue();
-        oldTokenInDb.ReplacedByToken.Should().Be("new-refresh-token");
-
-        // New token must exist and be active
-        var newTokenInDb = await _context.RefreshTokens.FirstAsync(rt => rt.Token == "new-refresh-token");
-        newTokenInDb.IsActive.Should().BeTrue();
-        newTokenInDb.UserId.Should().Be(userId);
+        // Existing token must be updated with new token string and fresh expiration
+        _refreshTokenRepositoryMock.Verify(
+            r => r.UpdateAsync(It.Is<RefreshToken>(rt => rt.Token == "new-refresh-token" && rt.UserId == userId)),
+            Times.Once
+        );
     }
 
     [Test]
@@ -241,6 +215,7 @@ public class AuthServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("Refresh token is required.");
+        _refreshTokenRepositoryMock.Verify(r => r.GetByTokenAsync(It.IsAny<string>()), Times.Never);
     }
 
     [Test]
@@ -248,6 +223,8 @@ public class AuthServiceTests
     {
         // Arrange
         var request = new RefreshTokenRequestDto { RefreshToken = "nonexistent-token" };
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("nonexistent-token"))
+            .ReturnsAsync((RefreshToken?)null);
 
         // Act
         var result = await _authService.RefreshTokenAsync(request);
@@ -261,24 +238,16 @@ public class AuthServiceTests
     public async Task RefreshTokenAsync_ExpiredToken_ReturnsFailure()
     {
         // Arrange
-        var userId = Guid.NewGuid();
-        var user = new ApplicationUser
-        {
-            Id = userId,
-            Email = "admin@kostfinder.com",
-            FullName = "Admin User"
-        };
-        _context.Users.Add(user);
         var expiredToken = new RefreshToken
         {
             Id = Guid.NewGuid(),
-            UserId = userId,
+            UserId = Guid.NewGuid(),
             Token = "expired-token",
             ExpiresAt = DateTime.UtcNow.AddMinutes(-10),
             CreatedAt = DateTime.UtcNow.AddDays(-7)
         };
-        _context.RefreshTokens.Add(expiredToken);
-        await _context.SaveChangesAsync();
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("expired-token"))
+            .ReturnsAsync(expiredToken);
 
         var request = new RefreshTokenRequestDto { RefreshToken = "expired-token" };
 
@@ -288,31 +257,24 @@ public class AuthServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("Invalid or expired refresh token.");
+        _refreshTokenRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<RefreshToken>()), Times.Never);
     }
 
     [Test]
     public async Task RefreshTokenAsync_RevokedToken_ReturnsFailure()
     {
         // Arrange
-        var userId = Guid.NewGuid();
-        var user = new ApplicationUser
-        {
-            Id = userId,
-            Email = "admin@kostfinder.com",
-            FullName = "Admin User"
-        };
-        _context.Users.Add(user);
         var revokedToken = new RefreshToken
         {
             Id = Guid.NewGuid(),
-            UserId = userId,
+            UserId = Guid.NewGuid(),
             Token = "revoked-token",
             ExpiresAt = DateTime.UtcNow.AddDays(7),
             CreatedAt = DateTime.UtcNow,
             RevokedAt = DateTime.UtcNow.AddMinutes(-5)
         };
-        _context.RefreshTokens.Add(revokedToken);
-        await _context.SaveChangesAsync();
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("revoked-token"))
+            .ReturnsAsync(revokedToken);
 
         var request = new RefreshTokenRequestDto { RefreshToken = "revoked-token" };
 
@@ -322,30 +284,23 @@ public class AuthServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("Invalid or expired refresh token.");
+        _refreshTokenRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<RefreshToken>()), Times.Never);
     }
 
     [Test]
     public async Task RevokeTokenAsync_ValidActiveToken_RevokesTokenSuccessfully()
     {
         // Arrange
-        var userId = Guid.NewGuid();
-        var user = new ApplicationUser
-        {
-            Id = userId,
-            Email = "admin@kostfinder.com",
-            FullName = "Admin User"
-        };
-        _context.Users.Add(user);
         var token = new RefreshToken
         {
             Id = Guid.NewGuid(),
-            UserId = userId,
+            UserId = Guid.NewGuid(),
             Token = "token-to-revoke",
             ExpiresAt = DateTime.UtcNow.AddDays(7),
             CreatedAt = DateTime.UtcNow
         };
-        _context.RefreshTokens.Add(token);
-        await _context.SaveChangesAsync();
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("token-to-revoke"))
+            .ReturnsAsync(token);
 
         var request = new RevokeTokenRequestDto { RefreshToken = "token-to-revoke" };
 
@@ -356,9 +311,10 @@ public class AuthServiceTests
         result.IsSuccess.Should().BeTrue();
         result.Message.Should().Be("Token revoked successfully.");
 
-        var tokenInDb = await _context.RefreshTokens.FirstAsync(rt => rt.Token == "token-to-revoke");
-        tokenInDb.IsRevoked.Should().BeTrue();
-        tokenInDb.RevokedAt.Should().NotBeNull();
+        _refreshTokenRepositoryMock.Verify(
+            r => r.UpdateAsync(It.Is<RefreshToken>(rt => rt.Token == "token-to-revoke" && rt.IsRevoked)),
+            Times.Once
+        );
     }
 
     [Test]
@@ -366,6 +322,8 @@ public class AuthServiceTests
     {
         // Arrange
         var request = new RevokeTokenRequestDto { RefreshToken = "nonexistent-token" };
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("nonexistent-token"))
+            .ReturnsAsync((RefreshToken?)null);
 
         // Act
         var result = await _authService.RevokeTokenAsync(request);
@@ -373,31 +331,24 @@ public class AuthServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("Refresh token not found.");
+        _refreshTokenRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<RefreshToken>()), Times.Never);
     }
 
     [Test]
     public async Task RevokeTokenAsync_AlreadyRevokedToken_ReturnsFailure()
     {
         // Arrange
-        var userId = Guid.NewGuid();
-        var user = new ApplicationUser
-        {
-            Id = userId,
-            Email = "admin@kostfinder.com",
-            FullName = "Admin User"
-        };
-        _context.Users.Add(user);
         var token = new RefreshToken
         {
             Id = Guid.NewGuid(),
-            UserId = userId,
+            UserId = Guid.NewGuid(),
             Token = "already-revoked-token",
             ExpiresAt = DateTime.UtcNow.AddDays(7),
             CreatedAt = DateTime.UtcNow,
             RevokedAt = DateTime.UtcNow.AddHours(-1)
         };
-        _context.RefreshTokens.Add(token);
-        await _context.SaveChangesAsync();
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("already-revoked-token"))
+            .ReturnsAsync(token);
 
         var request = new RevokeTokenRequestDto { RefreshToken = "already-revoked-token" };
 
@@ -407,6 +358,7 @@ public class AuthServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("Refresh token is already revoked.");
+        _refreshTokenRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<RefreshToken>()), Times.Never);
     }
 
     [Test]

@@ -1,12 +1,11 @@
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
+using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
-using KostFinder.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace KostFinder.Infrastructure.Services;
@@ -15,7 +14,7 @@ public class AuthService(
     UserManager<ApplicationUser> userManager,
     IJwtTokenService jwtTokenService,
     IOptions<JwtOptions> jwtOptions,
-    AppDbContext context
+    IRefreshTokenRepository refreshTokenRepository
 ) : IAuthService
 {
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
@@ -48,8 +47,7 @@ public class AuthService(
             CreatedAt = DateTime.UtcNow
         };
 
-        context.RefreshTokens.Add(refreshToken);
-        await context.SaveChangesAsync();
+        await refreshTokenRepository.AddAsync(refreshToken);
 
         var response = new LoginResponseDto
         {
@@ -76,8 +74,7 @@ public class AuthService(
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
             return ServiceResult<RefreshTokenResponseDto>.Failure("Refresh token is required.");
 
-        var existingToken = await context.RefreshTokens
-            .FirstOrDefaultAsync(rt => rt.Token == request.RefreshToken);
+        var existingToken = await refreshTokenRepository.GetByTokenAsync(request.RefreshToken);
 
         if (existingToken is not { IsActive: true })
             return ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.");
@@ -88,20 +85,10 @@ public class AuthService(
 
         var newRefreshTokenString = jwtTokenService.GenerateRefreshToken();
 
-        existingToken.RevokedAt = DateTime.UtcNow;
-        existingToken.ReplacedByToken = newRefreshTokenString;
-
-        var newRefreshToken = new RefreshToken
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            Token = newRefreshTokenString,
-            ExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenExpiryInDays),
-            CreatedAt = DateTime.UtcNow
-        };
-
-        context.RefreshTokens.Add(newRefreshToken);
-        await context.SaveChangesAsync();
+        existingToken.Token = newRefreshTokenString;
+        existingToken.ExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenExpiryInDays);
+        existingToken.CreatedAt = DateTime.UtcNow;
+        await refreshTokenRepository.UpdateAsync(existingToken);
 
         var roles = await userManager.GetRolesAsync(user);
         var accessToken = jwtTokenService.GenerateToken(
@@ -129,8 +116,7 @@ public class AuthService(
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
             return ServiceResult<bool>.Failure("Refresh token is required.");
 
-        var existingToken = await context.RefreshTokens
-            .FirstOrDefaultAsync(rt => rt.Token == request.RefreshToken);
+        var existingToken = await refreshTokenRepository.GetByTokenAsync(request.RefreshToken);
 
         if (existingToken == null)
             return ServiceResult<bool>.Failure("Refresh token not found.");
@@ -139,7 +125,7 @@ public class AuthService(
             return ServiceResult<bool>.Failure("Refresh token is already revoked.");
 
         existingToken.RevokedAt = DateTime.UtcNow;
-        await context.SaveChangesAsync();
+        await refreshTokenRepository.UpdateAsync(existingToken);
 
         return ServiceResult<bool>.Success(true, "Token revoked successfully.");
     }
