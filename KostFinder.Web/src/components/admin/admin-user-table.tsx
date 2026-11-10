@@ -29,6 +29,14 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
   Select,
   SelectContent,
   SelectGroup,
@@ -57,7 +65,7 @@ import {
   UserX,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AdminRole, AdminUser } from "./types";
 
 const ROLE_FILTER_LABELS: Record<string, string> = {
@@ -186,6 +194,20 @@ export function AdminUserTable({
       return matchesSearch && matchesRole && matchesStatus;
     });
   }, [users, searchQuery, roleFilter, statusFilter]);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / itemsPerPage));
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, roleFilter, statusFilter]);
+
+  const paginatedUsers = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredUsers.slice(start, start + itemsPerPage);
+  }, [filteredUsers, currentPage, itemsPerPage]);
 
   const getRoleBadge = (role: AdminRole) => {
     switch (role) {
@@ -360,7 +382,7 @@ export function AdminUserTable({
                 </TableCell>
               </TableRow>
             ) : (
-              filteredUsers.map((user) => (
+              paginatedUsers.map((user) => (
                 <TableRow
                   key={user.id}
                   className="hover:bg-muted/30 transition-colors"
@@ -474,6 +496,79 @@ export function AdminUserTable({
           </TableBody>
         </Table>
       </Card>
+
+      {/* Pagination (Below Card) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
+        <div>
+          Menampilkan{" "}
+          <span className="font-medium text-foreground">
+            {filteredUsers.length === 0
+              ? 0
+              : (currentPage - 1) * itemsPerPage + 1}
+          </span>
+          {" - "}
+          <span className="font-medium text-foreground">
+            {Math.min(currentPage * itemsPerPage, filteredUsers.length)}
+          </span>
+          {" dari "}
+          <span className="font-medium text-foreground">
+            {filteredUsers.length}
+          </span>{" "}
+          pengguna
+        </div>
+
+        {totalPages > 1 && (
+          <Pagination className="mx-0 w-auto justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage > 1) setCurrentPage((p) => p - 1);
+                  }}
+                  className={
+                    currentPage === 1
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      isActive={currentPage === page}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setCurrentPage(page);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                )
+              )}
+
+              <PaginationItem>
+                <PaginationNext
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage < totalPages)
+                      setCurrentPage((p) => p + 1);
+                  }}
+                  className={
+                    currentPage === totalPages
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
+      </div>
 
       {/* Role Change Dialog */}
       <Dialog

@@ -5,7 +5,6 @@ import {
 import type { AdminUser } from "@/components/admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { createFileRoute } from "@tanstack/react-router";
-import { Shield, ShieldAlert, User, UserCheck, Users } from "lucide-react";
 import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/_admin/admin/users/")({
@@ -33,81 +32,58 @@ function AdminUsersPage() {
       </div>
 
       {/* Quick Role Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Card className="p-4">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-muted-foreground uppercase font-semibold">
-                Total Akun
-              </span>
-              <div className="text-xl font-bold">{users.length} Akun</div>
-            </div>
-            <div className="flex size-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600">
-              <Users className="size-4" />
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              Total Akun
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {users.length}
             </div>
           </CardContent>
         </Card>
 
         <Card className="p-4">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-muted-foreground uppercase font-semibold">
-                User
-              </span>
-              <div className="text-xl font-bold text-slate-600 dark:text-slate-300">
-                {userCount} User
-              </div>
-            </div>
-            <div className="flex size-8 items-center justify-center rounded-lg bg-slate-500/10 text-slate-600 dark:text-slate-400">
-              <User className="size-4" />
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              User
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {userCount}
             </div>
           </CardContent>
         </Card>
 
         <Card className="p-4">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-muted-foreground uppercase font-semibold">
-                Kost Owner
-              </span>
-              <div className="text-xl font-bold text-emerald-600">
-                {ownerCount} Pemilik
-              </div>
-            </div>
-            <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
-              <UserCheck className="size-4" />
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              Kost Owner
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {ownerCount}
             </div>
           </CardContent>
         </Card>
 
         <Card className="p-4">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-muted-foreground uppercase font-semibold">
-                Tim HR FMLX
-              </span>
-              <div className="text-xl font-bold text-blue-600">
-                {hrCount} Petugas
-              </div>
-            </div>
-            <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
-              <Shield className="size-4" />
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              HR Onboarding
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {hrCount}
             </div>
           </CardContent>
         </Card>
 
         <Card className="p-4 col-span-2 sm:col-span-1">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-muted-foreground uppercase font-semibold">
-                Administrator
-              </span>
-              <div className="text-xl font-bold text-purple-600">
-                {adminCount} Admin
-              </div>
-            </div>
-            <div className="flex size-8 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600">
-              <ShieldAlert className="size-4" />
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              Administrator
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {adminCount}
             </div>
           </CardContent>
         </Card>
