@@ -19,6 +19,8 @@ import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authe
 import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
 import { Route as AuthenticatedAdminAdminIndexRouteImport } from './routes/_authenticated/_admin/admin/index'
 import { Route as AuthenticatedHrHrIndexRouteImport } from './routes/_authenticated/_hr/hr/index'
+import { Route as AuthenticatedAdminAdminFacilitiesIndexRouteImport } from './routes/_authenticated/_admin/admin/facilities/index'
+import { Route as AuthenticatedAdminAdminUsersIndexRouteImport } from './routes/_authenticated/_admin/admin/users/index'
 import { Route as AuthenticatedHrHrExportIndexRouteImport } from './routes/_authenticated/_hr/hr/export/index'
 import { Route as AuthenticatedManageManageKostsIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/index'
 import { Route as AuthenticatedManageManageKostsCreateIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/create/index'
@@ -71,6 +73,18 @@ const AuthenticatedHrHrIndexRoute = AuthenticatedHrHrIndexRouteImport.update({
   path: '/hr/',
   getParentRoute: () => AuthenticatedHrRoute,
 } as any)
+const AuthenticatedAdminAdminFacilitiesIndexRoute =
+  AuthenticatedAdminAdminFacilitiesIndexRouteImport.update({
+    id: '/admin/facilities/',
+    path: '/admin/facilities/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminAdminUsersIndexRoute =
+  AuthenticatedAdminAdminUsersIndexRouteImport.update({
+    id: '/admin/users/',
+    path: '/admin/users/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedHrHrExportIndexRoute =
   AuthenticatedHrHrExportIndexRouteImport.update({
     id: '/hr/export/',
@@ -102,6 +116,8 @@ export interface FileRoutesByFullPath {
   '/auth/login/': typeof AuthLoginIndexRoute
   '/admin/': typeof AuthenticatedAdminAdminIndexRoute
   '/hr/': typeof AuthenticatedHrHrIndexRoute
+  '/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/hr/export/': typeof AuthenticatedHrHrExportIndexRoute
   '/manage/kosts/': typeof AuthenticatedManageManageKostsIndexRoute
   '/manage/kosts/create/': typeof AuthenticatedManageManageKostsCreateIndexRoute
@@ -113,6 +129,8 @@ export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginIndexRoute
   '/admin': typeof AuthenticatedAdminAdminIndexRoute
   '/hr': typeof AuthenticatedHrHrIndexRoute
+  '/admin/facilities': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/admin/users': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/hr/export': typeof AuthenticatedHrHrExportIndexRoute
   '/manage/kosts': typeof AuthenticatedManageManageKostsIndexRoute
   '/manage/kosts/create': typeof AuthenticatedManageManageKostsCreateIndexRoute
@@ -130,6 +148,8 @@ export interface FileRoutesById {
   '/auth/login/': typeof AuthLoginIndexRoute
   '/_authenticated/_admin/admin/': typeof AuthenticatedAdminAdminIndexRoute
   '/_authenticated/_hr/hr/': typeof AuthenticatedHrHrIndexRoute
+  '/_authenticated/_admin/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/_authenticated/_admin/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/_authenticated/_hr/hr/export/': typeof AuthenticatedHrHrExportIndexRoute
   '/_authenticated/_manage/manage/kosts/': typeof AuthenticatedManageManageKostsIndexRoute
   '/_authenticated/_manage/manage/kosts/create/': typeof AuthenticatedManageManageKostsCreateIndexRoute
@@ -143,6 +163,8 @@ export interface FileRouteTypes {
     | '/auth/login/'
     | '/admin/'
     | '/hr/'
+    | '/admin/facilities/'
+    | '/admin/users/'
     | '/hr/export/'
     | '/manage/kosts/'
     | '/manage/kosts/create/'
@@ -154,6 +176,8 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/admin'
     | '/hr'
+    | '/admin/facilities'
+    | '/admin/users'
     | '/hr/export'
     | '/manage/kosts'
     | '/manage/kosts/create'
@@ -170,6 +194,8 @@ export interface FileRouteTypes {
     | '/auth/login/'
     | '/_authenticated/_admin/admin/'
     | '/_authenticated/_hr/hr/'
+    | '/_authenticated/_admin/admin/facilities/'
+    | '/_authenticated/_admin/admin/users/'
     | '/_authenticated/_hr/hr/export/'
     | '/_authenticated/_manage/manage/kosts/'
     | '/_authenticated/_manage/manage/kosts/create/'
@@ -254,6 +280,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHrHrIndexRouteImport
       parentRoute: typeof AuthenticatedHrRoute
     }
+    '/_authenticated/_admin/admin/facilities/': {
+      id: '/_authenticated/_admin/admin/facilities/'
+      path: '/admin/facilities'
+      fullPath: '/admin/facilities/'
+      preLoaderRoute: typeof AuthenticatedAdminAdminFacilitiesIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/admin/users/': {
+      id: '/_authenticated/_admin/admin/users/'
+      path: '/admin/users'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AuthenticatedAdminAdminUsersIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_hr/hr/export/': {
       id: '/_authenticated/_hr/hr/export/'
       path: '/hr/export'
@@ -287,10 +327,16 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAdminIndexRoute: typeof AuthenticatedAdminAdminIndexRoute
+  AuthenticatedAdminAdminFacilitiesIndexRoute: typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  AuthenticatedAdminAdminUsersIndexRoute: typeof AuthenticatedAdminAdminUsersIndexRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAdminIndexRoute: AuthenticatedAdminAdminIndexRoute,
+  AuthenticatedAdminAdminFacilitiesIndexRoute:
+    AuthenticatedAdminAdminFacilitiesIndexRoute,
+  AuthenticatedAdminAdminUsersIndexRoute:
+    AuthenticatedAdminAdminUsersIndexRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =
