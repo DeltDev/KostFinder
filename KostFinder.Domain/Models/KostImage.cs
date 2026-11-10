@@ -6,8 +6,7 @@ public class KostImage
     public Guid KostId { get; set; }
     public string ImagePath { get; set; } = string.Empty;
     public string ThumbnailPath { get; set; } = string.Empty;
-    public string? Caption { get; set; }
-    public bool IsPrimary { get; set; }
+    public string Caption { get; set; } = string.Empty;
     public int DisplayOrder { get; set; }
 
     public KostProperty? Kost { get; set; }

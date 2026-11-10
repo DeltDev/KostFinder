@@ -1,6 +1,6 @@
 namespace KostFinder.Domain.Enums;
 
-public enum KostStatus
+public enum PublicationStatus
 {
     Draft = 0,
     Published = 1,

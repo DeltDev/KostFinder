@@ -10,4 +10,5 @@ public class Facility
     public string IconName { get; set; } = string.Empty;
 
     public ICollection<KostFacility> KostFacilities { get; set; } = new List<KostFacility>();
+    public ICollection<RoomFacility> RoomFacilities { get; set; } = new List<RoomFacility>();
 }
