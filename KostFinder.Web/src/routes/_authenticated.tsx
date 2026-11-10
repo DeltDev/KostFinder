@@ -52,8 +52,8 @@ function AuthenticatedLayout() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        {/* Top Header inside SidebarInset */}
-        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-card px-4">
+        {/* Top Header inside SidebarInset - Sticky / Fixed at top */}
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-[width,height] ease-linear">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 h-4" />
@@ -77,7 +77,7 @@ function AuthenticatedLayout() {
         </header>
 
         {/* Page Content */}
-        <div className="flex flex-1 flex-col overflow-y-auto">
+        <div className="flex flex-1 flex-col">
           <Outlet />
         </div>
       </SidebarInset>
