@@ -59,8 +59,9 @@ public class KostServiceTests
 
         var facilities = new List<Facility>
         {
-            new() { Id = 1, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" },
-            new() { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }
+            new() { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" },
+            new() { Id = 14, Name = "CCTV", Category = FacilityCategory.Environment, IconName = "cctv" },
+            new() { Id = 17, Name = "Jam Malam", Category = FacilityCategory.Policy, IconName = "moon" }
         };
         var offices = new List<Office>
         {
@@ -108,7 +109,7 @@ public class KostServiceTests
         result.Data!.OwnerId.Should().Be(ownerId);
         result.Data.CreatedByUserId.Should().Be(ownerId);
         result.Data.ContactNumber.Should().Be("6281234567890");
-        result.Data.Facilities.Should().HaveCount(2);
+        result.Data.Facilities.Should().HaveCount(3);
         result.Data.OfficeDistances.Should().HaveCount(2);
         result.Data.OfficeDistances.Should().BeInAscendingOrder(d => d.DistanceMeters);
         result.Data.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
@@ -117,7 +118,7 @@ public class KostServiceTests
 
         persistedKost.Should().NotBeNull();
         persistedKost!.OwnerId.Should().Be(ownerId);
-        persistedKost.KostFacilities.Should().HaveCount(2);
+        persistedKost.KostFacilities.Should().HaveCount(3);
         persistedKost.KostOfficeDistances.Should().HaveCount(2);
         persistedKost.Images.Should().HaveCount(2);
 
@@ -261,9 +262,9 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _facilityRepositoryMock
             .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new Facility { Id = 1, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" }]);
+            .ReturnsAsync([new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }]);
 
-        var request = CreateValidRequest(facilityIds: [1, 999]);
+        var request = CreateValidRequest(facilityIds: [3, 999]);
 
         // Act
         var result = await _service.CreateAsync(request, CancellationToken.None);
@@ -278,13 +279,39 @@ public class KostServiceTests
     }
 
     [Test]
+    public async Task CreateAsync_RoomCategoryFacilitySelected_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new Facility { Id = 1, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" },
+                new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }
+            ]);
+
+        var request = CreateValidRequest(facilityIds: [1, 3]);
+
+        // Act
+        var result = await _service.CreateAsync(request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain("AC");
+        _kostRepositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<KostProperty>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task CreateAsync_DuplicateFacilityIds_DeduplicatesBeforePersisting()
     {
         // Arrange
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _facilityRepositoryMock
             .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new Facility { Id = 1, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" }]);
+            .ReturnsAsync([new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }]);
         _officeRepositoryMock
             .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
@@ -295,14 +322,14 @@ public class KostServiceTests
             .Callback<KostProperty, CancellationToken>((kost, _) => persistedKost = kost)
             .Returns(Task.CompletedTask);
 
-        var request = CreateValidRequest(facilityIds: [1, 1, 1], images: []);
+        var request = CreateValidRequest(facilityIds: [3, 3, 3], images: []);
 
         // Act
         var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        persistedKost!.KostFacilities.Should().ContainSingle(kf => kf.FacilityId == 1);
+        persistedKost!.KostFacilities.Should().ContainSingle(kf => kf.FacilityId == 3);
     }
 
     private void SetupCurrentUser(Guid userId, string role)
@@ -334,7 +361,7 @@ public class KostServiceTests
             ContactName = "",
             ContactNumber = "0812-3456-7890",
             Status = PublicationStatus.Published,
-            FacilityIds = facilityIds ?? [1, 3],
+            FacilityIds = facilityIds ?? [3, 14, 17],
             Images = images ??
             [
                 new CreateKostImageDto

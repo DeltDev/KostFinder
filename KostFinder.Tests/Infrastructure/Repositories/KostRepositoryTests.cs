@@ -55,7 +55,7 @@ public class KostRepositoryTests
             Longitude = 110.514347m,
             IsActive = true
         };
-        var facility = new Facility { Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" };
+        var facility = new Facility { Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" };
 
         _context.Users.Add(owner);
         _context.Offices.Add(office);
@@ -126,7 +126,7 @@ public class KostRepositoryTests
         loaded.Images.Should().HaveCount(2);
         loaded.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
         loaded.KostFacilities.Should().ContainSingle()
-            .Which.Facility!.Name.Should().Be("AC");
+            .Which.Facility!.Name.Should().Be("Wi-Fi");
         loaded.KostOfficeDistances.Should().ContainSingle()
             .Which.Office!.Name.Should().Be("PT. Formulatrix Indonesia Salatiga");
     }

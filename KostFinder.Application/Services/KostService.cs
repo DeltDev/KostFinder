@@ -145,6 +145,18 @@ public class KostService(
                 ServiceErrorType.Validation);
         }
 
+        var invalidRoomFacilities = facilities
+            .Where(f => f.Category == FacilityCategory.Room)
+            .Select(f => $"{f.Id} ({f.Name})")
+            .ToList();
+
+        if (invalidRoomFacilities.Count > 0)
+        {
+            return ServiceResult<IReadOnlyList<Facility>>.Failure(
+                $"Room-category facilities cannot be assigned at the kost level: {string.Join(", ", invalidRoomFacilities)}.",
+                ServiceErrorType.Validation);
+        }
+
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
     }
 
