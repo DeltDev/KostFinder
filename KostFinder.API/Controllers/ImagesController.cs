@@ -1,4 +1,5 @@
-using KostFinder.Application.Common.Exceptions;
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -16,17 +17,23 @@ public class ImagesController : ControllerBase
         _fileStorageService = fileStorageService;
     }
 
+    /// <summary>
+    ///     Upload a kost photo. The image is converted to WebP before it is stored.
+    /// </summary>
     [HttpPost("kosts")]
     [ProducesResponseType(typeof(StoredFileDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public Task<IActionResult> UploadKostImage(IFormFile? file, CancellationToken cancellationToken)
     {
         return UploadAsync(file, "Kosts", cancellationToken);
     }
 
+    /// <summary>
+    ///     Upload a room photo. The image is converted to WebP before it is stored.
+    /// </summary>
     [HttpPost("rooms")]
     [ProducesResponseType(typeof(StoredFileDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public Task<IActionResult> UploadRoomImage(IFormFile? file, CancellationToken cancellationToken)
     {
         return UploadAsync(file, "Rooms", cancellationToken);
@@ -39,26 +46,20 @@ public class ImagesController : ControllerBase
     {
         if (file is null || file.Length == 0)
         {
-            return Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "A non-empty image file is required.");
+            return BadRequest(new ErrorResponse("A non-empty image file is required."));
         }
 
         await using var stream = file.OpenReadStream();
 
-        try
-        {
-            var storedFile = await _fileStorageService.SaveFileAsync(
-                new FileUploadRequest(stream, file.FileName, file.ContentType, category),
-                cancellationToken);
+        var result = await _fileStorageService.SaveFileAsync(
+            new FileUploadRequest(stream, file.FileName, file.ContentType, category),
+            cancellationToken);
 
-            return Created(storedFile.Url, storedFile);
-        }
-        catch (FileStorageException exception)
+        if (!result.IsSuccess)
         {
-            return Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                title: exception.Message);
+            return BadRequest(result.ToErrorResponse());
         }
+
+        return Created(result.Data!.Url, result.Data);
     }
 }
