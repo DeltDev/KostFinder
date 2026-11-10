@@ -1,6 +1,32 @@
 @KostFinder.API_HostAddress = http://localhost:5144
 
-GET {{KostFinder.API_HostAddress}}/weatherforecast/
+### 1. Login Admin
+POST {{KostFinder.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@kostfinder.com",
+  "password": "Admin@123456"
+}
+
+### 2. Refresh Token
+POST {{KostFinder.API_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "YOUR_REFRESH_TOKEN_HERE"
+}
+
+### 3. Revoke Token
+POST {{KostFinder.API_HostAddress}}/api/auth/revoke
+Content-Type: application/json
+
+{
+  "refreshToken": "YOUR_REFRESH_TOKEN_HERE"
+}
+
+### 4. Get Current User
+GET {{KostFinder.API_HostAddress}}/api/auth/me
+Authorization: Bearer YOUR_ACCESS_TOKEN_HERE
 Accept: application/json
 
-###

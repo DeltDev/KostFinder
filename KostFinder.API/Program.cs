@@ -23,6 +23,8 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Application Layer Registrations (Manual Registration)
 builder.Services.AddAutoMapper(typeof(AuthMappingProfile));
 builder.Services.AddScoped<IValidator<LoginRequestDto>, LoginRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<RefreshTokenRequestDto>, RefreshTokenRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<RevokeTokenRequestDto>, RevokeTokenRequestDtoValidator>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
