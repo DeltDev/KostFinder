@@ -113,14 +113,12 @@ public sealed class LocalFileStorageService : IFileStorageService
             ? _options.MaxSourceDimension
             : FileStorageOptions.DefaultMaxSourceDimension;
 
-        if (request.Content.CanSeek && request.Content.Length == 0)
+        switch (request.Content.CanSeek)
         {
-            return Failure("The uploaded file is empty.");
-        }
-
-        if (request.Content.CanSeek && request.Content.Length > maxFileSizeBytes)
-        {
-            return Failure(SizeExceededMessage(maxFileSizeBytes));
+            case true when request.Content.Length == 0:
+                return Failure("The uploaded file is empty.");
+            case true when request.Content.Length > maxFileSizeBytes:
+                return Failure(SizeExceededMessage(maxFileSizeBytes));
         }
 
         var directory = Path.Combine(_rootPath, category.Data!);
@@ -150,7 +148,7 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         var bytesWritten = WriteWebp(
             upload,
-            format.Data!,
+            format.Data,
             temporaryPath,
             webpQuality,
             maxImageDimension,

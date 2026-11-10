@@ -5,7 +5,6 @@ using KostFinder.Application.DTOs.Files;
 using KostFinder.Infrastructure.Services;
 using KostFinder.Tests.Support;
 using Microsoft.Extensions.Options;
-using NUnit.Framework;
 using SkiaSharp;
 
 namespace KostFinder.Tests.Infrastructure.Services;
@@ -176,11 +175,14 @@ public class LocalFileStorageServiceTests
         // Act
         var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
-        // Assert
-        Assert.That(storedFile.Url, Is.EqualTo($"/images/Rooms/{storedFile.FileName}"));
-        Assert.That(
-            File.Exists(Path.Combine(_contentRoot, "Storage", "Images", "Rooms", storedFile.FileName)),
-            Is.True);
+        Assert.Multiple(() =>
+        {
+            // Assert
+            Assert.That(storedFile.Url, Is.EqualTo($"/images/Rooms/{storedFile.FileName}"));
+            Assert.That(
+                File.Exists(Path.Combine(_contentRoot, "Storage", "Images", "Rooms", storedFile.FileName)),
+                Is.True);
+        });
     }
 
     [Test]
@@ -269,7 +271,7 @@ public class LocalFileStorageServiceTests
     public async Task SaveFileAsync_SpoofedImageContent_ReturnsFailureAndLeavesNoFile()
     {
         // Arrange
-        var fakeImage = Encoding.UTF8.GetBytes("this is definitely not an image");
+        var fakeImage = "this is definitely not an image"u8.ToArray();
         var request = CreateRequest(fakeImage, "evil.jpg", "image/jpeg");
 
         // Act
@@ -284,7 +286,7 @@ public class LocalFileStorageServiceTests
     public async Task SaveFileAsync_EmptyFile_ReturnsFailure()
     {
         // Arrange
-        var request = CreateRequest(Array.Empty<byte>(), "photo.jpg", "image/jpeg");
+        var request = CreateRequest([], "photo.jpg", "image/jpeg");
 
         // Act
         var result = await _service.SaveFileAsync(request);
@@ -375,8 +377,11 @@ public class LocalFileStorageServiceTests
 
     private static StoredFileDto AssertSuccess(ServiceResult<StoredFileDto> result)
     {
-        Assert.That(result.IsSuccess, Is.True, result.Message);
-        Assert.That(result.Data, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True, result.Message);
+            Assert.That(result.Data, Is.Not.Null);
+        });
 
         return result.Data!;
     }
@@ -404,7 +409,7 @@ public class LocalFileStorageServiceTests
     private string[] GetStoredFiles(string category)
     {
         var categoryPath = Path.Combine(_contentRoot, "Storage", "Images", category);
-        return Directory.Exists(categoryPath) ? Directory.GetFiles(categoryPath) : Array.Empty<string>();
+        return Directory.Exists(categoryPath) ? Directory.GetFiles(categoryPath) : [];
     }
 
     private static byte[] CreateJpeg(int width = 32, int height = 24)
