@@ -9,18 +9,18 @@ import {
 import { useAuth } from "@/hooks";
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/_authenticated/")({
-  component: Home,
+export const Route = createFileRoute("/_authenticated/dashboard/")({
+  component: Dashboard,
 });
 
-function Home() {
+function Dashboard() {
   const { user } = useAuth();
 
   return (
     <div className="container mx-auto flex flex-col gap-6 p-8">
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-bold tracking-tight">
-          Welcome back, {user?.fullName}!
+          Welcome back, {user?.fullName || user?.email}!
         </h1>
         <p className="text-muted-foreground">
           Your session is active. Boarding house management and booking tools
@@ -84,3 +84,4 @@ function Home() {
     </div>
   );
 }
+
