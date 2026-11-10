@@ -1,5 +1,5 @@
 using System.Text;
-using KostFinder.Application.Common.Exceptions;
+using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
 using KostFinder.Infrastructure.Services;
@@ -46,17 +46,17 @@ public class LocalFileStorageServiceTests
         var request = CreateRequest(content, "photo.jpg", "image/jpeg");
 
         // Act
-        var result = await _service.SaveFileAsync(request);
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", result.FileName);
+        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", storedFile.FileName);
         var savedBytes = await File.ReadAllBytesAsync(savedPath);
         Assert.Multiple(() =>
         {
             Assert.That(File.Exists(savedPath), Is.True);
-            Assert.That(result.FileName, Does.EndWith(".webp"));
-            Assert.That(result.Url, Is.EqualTo($"/images/Kosts/{result.FileName}"));
-            Assert.That(result.SizeBytes, Is.EqualTo(new FileInfo(savedPath).Length));
+            Assert.That(storedFile.FileName, Does.EndWith(".webp"));
+            Assert.That(storedFile.Url, Is.EqualTo($"/images/Kosts/{storedFile.FileName}"));
+            Assert.That(storedFile.SizeBytes, Is.EqualTo(new FileInfo(savedPath).Length));
             Assert.That(Encoding.ASCII.GetString(savedBytes, 0, 4), Is.EqualTo("RIFF"));
             Assert.That(Encoding.ASCII.GetString(savedBytes, 8, 4), Is.EqualTo("WEBP"));
         });
@@ -69,13 +69,13 @@ public class LocalFileStorageServiceTests
         var request = CreateRequest(CreatePng(), "photo.png", "image/png");
 
         // Act
-        var result = await _service.SaveFileAsync(request);
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.That(result.FileName, Does.EndWith(".webp"));
-            Assert.That(result.Url, Does.EndWith(result.FileName));
+            Assert.That(storedFile.FileName, Does.EndWith(".webp"));
+            Assert.That(storedFile.Url, Does.EndWith(storedFile.FileName));
         });
     }
 
@@ -86,10 +86,10 @@ public class LocalFileStorageServiceTests
         var request = CreateRequest(CreateWebp(), "photo.webp", "image/webp");
 
         // Act
-        var result = await _service.SaveFileAsync(request);
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        Assert.That(result.FileName, Does.EndWith(".webp"));
+        Assert.That(storedFile.FileName, Does.EndWith(".webp"));
     }
 
     [Test]
@@ -100,10 +100,10 @@ public class LocalFileStorageServiceTests
         var request = CreateRequest(CreateJpeg(width: 200, height: 100), "photo.jpg", "image/jpeg");
 
         // Act
-        var result = await _service.SaveFileAsync(request);
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", result.FileName);
+        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", storedFile.FileName);
         using var codec = SKCodec.Create(savedPath);
         Assert.Multiple(() =>
         {
@@ -121,10 +121,10 @@ public class LocalFileStorageServiceTests
         var request = CreateRequest(CreatePng(width: 64, height: 48), "photo.png", "image/png");
 
         // Act
-        var result = await _service.SaveFileAsync(request);
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", result.FileName);
+        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", storedFile.FileName);
         using var codec = SKCodec.Create(savedPath);
         Assert.Multiple(() =>
         {
@@ -135,14 +135,17 @@ public class LocalFileStorageServiceTests
     }
 
     [Test]
-    public void SaveFileAsync_SourceDimensionsExceedLimit_ThrowsExceptionAndLeavesNoFile()
+    public async Task SaveFileAsync_SourceDimensionsExceedLimit_ReturnsFailureAndLeavesNoFile()
     {
         // Arrange
         _options.MaxSourceDimension = 100;
         var request = CreateRequest(CreateJpeg(width: 200, height: 100), "photo.jpg", "image/jpeg");
 
-        // Act & Assert
-        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "dimensions exceed");
         Assert.That(GetStoredFiles("Kosts"), Is.Empty);
     }
 
@@ -153,14 +156,14 @@ public class LocalFileStorageServiceTests
         var request = CreateRequest(CreateJpeg(), "my holiday photo!!!.jpg", "image/jpeg");
 
         // Act
-        var result = await _service.SaveFileAsync(request);
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(result.FileName);
+        var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(storedFile.FileName);
         Assert.Multiple(() =>
         {
             Assert.That(Guid.TryParseExact(fileNameWithoutExtension, "N", out _), Is.True);
-            Assert.That(result.FileName, Does.Not.Contain("holiday"));
+            Assert.That(storedFile.FileName, Does.Not.Contain("holiday"));
         });
     }
 
@@ -171,11 +174,13 @@ public class LocalFileStorageServiceTests
         var request = CreateRequest(CreateJpeg(), "room.jpg", "image/jpeg", "Rooms");
 
         // Act
-        var result = await _service.SaveFileAsync(request);
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        Assert.That(result.Url, Is.EqualTo($"/images/Rooms/{result.FileName}"));
-        Assert.That(File.Exists(Path.Combine(_contentRoot, "Storage", "Images", "Rooms", result.FileName)), Is.True);
+        Assert.That(storedFile.Url, Is.EqualTo($"/images/Rooms/{storedFile.FileName}"));
+        Assert.That(
+            File.Exists(Path.Combine(_contentRoot, "Storage", "Images", "Rooms", storedFile.FileName)),
+            Is.True);
     }
 
     [Test]
@@ -186,96 +191,121 @@ public class LocalFileStorageServiceTests
         Assert.That(Directory.Exists(categoryPath), Is.False);
 
         // Act
-        var result = await _service.SaveFileAsync(CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg"));
+        var storedFile = AssertSuccess(
+            await _service.SaveFileAsync(CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg")));
 
         // Assert
-        Assert.That(File.Exists(Path.Combine(categoryPath, result.FileName)), Is.True);
+        Assert.That(File.Exists(Path.Combine(categoryPath, storedFile.FileName)), Is.True);
     }
 
     [Test]
-    public void SaveFileAsync_UnknownCategory_ThrowsException()
+    public async Task SaveFileAsync_UnknownCategory_ReturnsFailure()
     {
         // Arrange
         var request = CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "Garages");
 
-        // Act & Assert
-        Assert.ThrowsAsync<InvalidStorageCategoryException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "Unsupported storage category");
         Assert.That(Directory.Exists(Path.Combine(_contentRoot, "Storage", "Images", "Garages")), Is.False);
     }
 
     [Test]
-    public void SaveFileAsync_UnsupportedExtension_ThrowsException()
+    public async Task SaveFileAsync_UnsupportedExtension_ReturnsFailure()
     {
         // Arrange
         var request = CreateRequest(CreateJpeg(), "animation.gif", "image/gif");
 
-        // Act & Assert
-        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "is not allowed");
     }
 
     [Test]
-    public void SaveFileAsync_UnsupportedContentTypeWithoutExtension_ThrowsException()
+    public async Task SaveFileAsync_UnsupportedContentTypeWithoutExtension_ReturnsFailure()
     {
         // Arrange
         var request = CreateRequest(CreateJpeg(), "photo", "image/gif");
 
-        // Act & Assert
-        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "must have a .jpg");
     }
 
     [Test]
-    public void SaveFileAsync_ExtensionDoesNotMatchContentType_ThrowsException()
+    public async Task SaveFileAsync_ExtensionDoesNotMatchContentType_ReturnsFailure()
     {
         // Arrange
         var request = CreateRequest(CreateJpeg(), "photo.png", "image/jpeg");
 
-        // Act & Assert
-        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "does not match the declared content type");
     }
 
     [Test]
-    public void SaveFileAsync_ContentDoesNotMatchDeclaredFormat_ThrowsException()
+    public async Task SaveFileAsync_ContentDoesNotMatchDeclaredFormat_ReturnsFailureAndLeavesNoFile()
     {
         // Arrange
         var request = CreateRequest(CreatePng(), "photo.jpg", "image/jpeg");
 
-        // Act & Assert
-        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "is not a valid JPEG image");
         Assert.That(GetStoredFiles("Kosts"), Is.Empty);
     }
 
     [Test]
-    public void SaveFileAsync_SpoofedImageContent_ThrowsExceptionAndLeavesNoFile()
+    public async Task SaveFileAsync_SpoofedImageContent_ReturnsFailureAndLeavesNoFile()
     {
         // Arrange
         var fakeImage = Encoding.UTF8.GetBytes("this is definitely not an image");
         var request = CreateRequest(fakeImage, "evil.jpg", "image/jpeg");
 
-        // Act & Assert
-        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "is not a valid image");
         Assert.That(GetStoredFiles("Kosts"), Is.Empty);
     }
 
     [Test]
-    public void SaveFileAsync_EmptyFile_ThrowsException()
+    public async Task SaveFileAsync_EmptyFile_ReturnsFailure()
     {
         // Arrange
         var request = CreateRequest(Array.Empty<byte>(), "photo.jpg", "image/jpeg");
 
-        // Act & Assert
-        Assert.ThrowsAsync<UnsupportedFileTypeException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "The uploaded file is empty.");
         Assert.That(GetStoredFiles("Kosts"), Is.Empty);
     }
 
     [Test]
-    public void SaveFileAsync_FileExceedsMaxSize_ThrowsExceptionAndLeavesNoFile()
+    public async Task SaveFileAsync_FileExceedsMaxSize_ReturnsFailureAndLeavesNoFile()
     {
         // Arrange
         _options.MaxFileSizeBytes = 32;
         var request = CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg");
 
-        // Act & Assert
-        Assert.ThrowsAsync<FileSizeExceededException>(() => _service.SaveFileAsync(request));
+        // Act
+        var result = await _service.SaveFileAsync(request);
+
+        // Assert
+        AssertFailure(result, "exceeds the maximum allowed size of 32 bytes");
         Assert.That(GetStoredFiles("Kosts"), Is.Empty);
     }
 
@@ -286,14 +316,14 @@ public class LocalFileStorageServiceTests
         var request = CreateRequest(CreateJpeg(), "../../../evil.jpg", "image/jpeg");
 
         // Act
-        var result = await _service.SaveFileAsync(request);
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
         var categoryPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts");
         Assert.Multiple(() =>
         {
-            Assert.That(result.Url, Does.StartWith("/images/Kosts/"));
-            Assert.That(File.Exists(Path.Combine(categoryPath, result.FileName)), Is.True);
+            Assert.That(storedFile.Url, Does.StartWith("/images/Kosts/"));
+            Assert.That(File.Exists(Path.Combine(categoryPath, storedFile.FileName)), Is.True);
             Assert.That(File.Exists(Path.Combine(_contentRoot, "evil.jpg")), Is.False);
         });
     }
@@ -305,8 +335,8 @@ public class LocalFileStorageServiceTests
         var content = CreateJpeg();
 
         // Act
-        var first = await _service.SaveFileAsync(CreateRequest(content, "photo.jpg", "image/jpeg"));
-        var second = await _service.SaveFileAsync(CreateRequest(content, "photo.jpg", "image/jpeg"));
+        var first = AssertSuccess(await _service.SaveFileAsync(CreateRequest(content, "photo.jpg", "image/jpeg")));
+        var second = AssertSuccess(await _service.SaveFileAsync(CreateRequest(content, "photo.jpg", "image/jpeg")));
 
         // Assert
         Assert.Multiple(() =>
@@ -341,6 +371,25 @@ public class LocalFileStorageServiceTests
 
         // Assert
         Assert.That(request.Content.CanRead, Is.True);
+    }
+
+    private static StoredFileDto AssertSuccess(ServiceResult<StoredFileDto> result)
+    {
+        Assert.That(result.IsSuccess, Is.True, result.Message);
+        Assert.That(result.Data, Is.Not.Null);
+
+        return result.Data!;
+    }
+
+    private static void AssertFailure(ServiceResult<StoredFileDto> result, string expectedMessagePart)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.False);
+            Assert.That(result.Data, Is.Null);
+            Assert.That(result.Message, Does.Contain(expectedMessagePart));
+            Assert.That(result.Errors, Is.Not.Empty);
+        });
     }
 
     private static FileUploadRequest CreateRequest(

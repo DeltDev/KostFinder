@@ -20,6 +20,7 @@ public class AppDbContext(
     public DbSet<RoomFacility> RoomFacilities => Set<RoomFacility>();
     public DbSet<Office> Offices => Set<Office>();
     public DbSet<KostOfficeDistance> KostOfficeDistances => Set<KostOfficeDistance>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -283,8 +284,7 @@ public class AppDbContext(
             entity.Property(o => o.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
         });
-
-        builder.Entity<KostOfficeDistance>(entity =>
+builder.Entity<KostOfficeDistance>(entity =>
         {
             entity.ToTable("KostOfficeDistances");
 
@@ -298,6 +298,32 @@ public class AppDbContext(
             entity.HasOne(kod => kod.Office)
                 .WithMany(o => o.KostOfficeDistances)
                 .HasForeignKey(kod => kod.OfficeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<RefreshToken>(entity =>
+        {
+            entity.ToTable("RefreshTokens");
+
+            entity.HasKey(rt => rt.Id);
+
+            entity.Property(rt => rt.Token)
+                .IsRequired()
+                .HasMaxLength(256);
+
+            entity.Property(rt => rt.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.Property(rt => rt.ExpiresAt)
+                .IsRequired();
+
+            entity.HasIndex(rt => rt.Token)
+                .IsUnique();
+
+            entity.HasIndex(rt => rt.UserId);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(rt => rt.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

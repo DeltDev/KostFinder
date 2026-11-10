@@ -1,13 +1,6 @@
 import { postApiAuthLoginMutation } from "@/api/@tanstack/react-query.gen";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
   FieldError,
@@ -15,20 +8,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
 import { getErrorMessage } from "@/lib/error";
+import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
-import { useState } from "react";
+import { Building2, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -44,12 +31,12 @@ export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export interface LoginFormProps {
   redirectTo?: string;
+  className?: string;
 }
 
-export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
+export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
   const navigate = useNavigate();
   const auth = useAuth();
-  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -67,7 +54,7 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
     ...postApiAuthLoginMutation(),
     onSuccess: (data) => {
       if (data?.accessToken && data?.user) {
-        auth.login(data.accessToken, data.user);
+        auth.login(data.accessToken, data.refreshToken ?? "", data.user);
         toast.add({
           title: "Sign In Successful",
           description: `Welcome back, ${data.user.fullName || data.user.email}!`,
@@ -105,92 +92,127 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      noValidate
-      className="w-full max-w-md"
-    >
-      <Card>
-        <CardHeader>
-          <CardTitle>Sign In</CardTitle>
-          <CardDescription>
-            Enter your email and password to access your account
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <FieldGroup>
-            <Field data-invalid={!!errors.email}>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input
-                id="email"
-                type="email"
-                placeholder="name@company.com"
-                disabled={loginMutation.isPending}
-                aria-invalid={!!errors.email}
-                autoComplete="email"
-                autoFocus
-                {...register("email")}
-              />
-              {errors.email?.message && (
-                <FieldError errors={[{ message: errors.email.message }]} />
-              )}
-            </Field>
-
-            <Field data-invalid={!!errors.password}>
-              <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="password">Password</FieldLabel>
+    <div className={cn("flex flex-col gap-6", className)}>
+      <Card className="overflow-hidden p-0 py-0 ring-1 ring-border shadow-sm">
+        <CardContent className="grid p-0 md:grid-cols-2">
+          {/* Left Column: Form */}
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            className="flex flex-col justify-center gap-6 p-6 md:p-8"
+          >
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Building2 className="size-5" />
               </div>
-              <InputGroup>
-                <InputGroupInput
+              <h1 className="text-2xl font-bold tracking-tight">
+                Welcome back
+              </h1>
+              <p className="text-sm text-muted-foreground text-balance">
+                Login to your KostFinder account
+              </p>
+            </div>
+
+            <FieldGroup className="gap-4">
+              <Field data-invalid={!!errors.email}>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="m@example.com"
+                  disabled={loginMutation.isPending}
+                  aria-invalid={!!errors.email}
+                  autoComplete="email"
+                  autoFocus
+                  {...register("email")}
+                />
+                {errors.email?.message && (
+                  <FieldError errors={[{ message: errors.email.message }]} />
+                )}
+              </Field>
+
+              <Field data-invalid={!!errors.password}>
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <Input
                   id="password"
-                  type={showPassword ? "text" : "password"}
+                  type="password"
                   placeholder="Enter your password"
                   disabled={loginMutation.isPending}
                   aria-invalid={!!errors.password}
                   autoComplete="current-password"
                   {...register("password")}
                 />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    type="button"
-                    size="icon-xs"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                  >
-                    {showPassword ? <EyeOff /> : <Eye />}
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
-              {errors.password?.message && (
-                <FieldError errors={[{ message: errors.password.message }]} />
-              )}
-            </Field>
-          </FieldGroup>
-        </CardContent>
+                {errors.password?.message && (
+                  <FieldError errors={[{ message: errors.password.message }]} />
+                )}
+              </Field>
 
-        <CardFooter>
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={loginMutation.isPending}
-          >
-            {loginMutation.isPending ? (
-              <>
-                <Loader2 className="animate-spin" data-icon="inline-start" />
-                Signing in...
-              </>
-            ) : (
-              <>
-                <LogIn data-icon="inline-start" />
-                Sign In
-              </>
-            )}
-          </Button>
-        </CardFooter>
+              <Button
+                type="submit"
+                className="w-full bg-primary font-medium text-primary-foreground hover:bg-primary/90 mt-2"
+                disabled={loginMutation.isPending}
+              >
+                {loginMutation.isPending ? (
+                  <>
+                    <Loader2
+                      className="animate-spin"
+                      data-icon="inline-start"
+                    />
+                    Signing in...
+                  </>
+                ) : (
+                  "Login"
+                )}
+              </Button>
+            </FieldGroup>
+          </form>
+
+          {/* Right Column: Architectural Image (Unsplash: Luke van Zyl koH7IVuwRLw) */}
+          <div className="relative hidden md:block bg-muted overflow-hidden">
+            <img
+              src="/auth-bg.jpg"
+              alt="Black and white concrete building low-angle photography by Luke van Zyl"
+              className="absolute inset-0 h-full w-full object-cover grayscale contrast-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
+            <div className="relative z-10 flex h-full flex-col justify-between p-8 text-white">
+              <div className="flex items-center gap-2 font-semibold tracking-wide text-sm">
+                <Building2 className="size-4" />
+                <span>KostFinder</span>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium leading-relaxed text-neutral-100">
+                  &ldquo;Find comfortable rooms near your workplace with
+                  ease.&rdquo;
+                </p>
+                <p className="text-xs text-neutral-400">
+                  Office Area Kost Search
+                </p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
       </Card>
-    </form>
+
+      <p className="text-balance text-center text-xs text-muted-foreground">
+        By clicking continue, you agree to our{" "}
+        <a
+          href="#"
+          onClick={(e) => e.preventDefault()}
+          className="underline underline-offset-4 hover:text-primary"
+        >
+          Terms of Service
+        </a>{" "}
+        and{" "}
+        <a
+          href="#"
+          onClick={(e) => e.preventDefault()}
+          className="underline underline-offset-4 hover:text-primary"
+        >
+          Privacy Policy
+        </a>
+        .
+      </p>
+    </div>
   );
 }

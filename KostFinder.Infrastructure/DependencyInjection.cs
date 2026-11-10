@@ -1,5 +1,7 @@
 using KostFinder.Application.Configurations;
+using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Infrastructure.Repositories;
 using KostFinder.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +18,7 @@ public static class DependencyInjection
             configuration.GetSection(FileStorageOptions.SectionName));
 
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
         return services;
     }
