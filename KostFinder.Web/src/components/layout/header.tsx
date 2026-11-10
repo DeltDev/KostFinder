@@ -1,8 +1,15 @@
-import { Link } from "@tanstack/react-router";
-import { Building2, LayoutDashboard, LogIn, LogOut, User } from "lucide-react";
-import { useAuth } from "@/hooks";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks";
+import { Link } from "@tanstack/react-router";
+import {
+  Building2,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Shield,
+  User,
+} from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -29,6 +36,31 @@ export function Header() {
             >
               Jelajah Kost
             </Link>
+            {isAuthenticated && (
+              <>
+                <Link
+                  to="/manage/kosts"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  activeProps={{ className: "text-primary font-semibold" }}
+                >
+                  Kelola Kost
+                </Link>
+                <Link
+                  to="/hr"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  activeProps={{ className: "text-primary font-semibold" }}
+                >
+                  HR Portal
+                </Link>
+                <Link
+                  to="/admin"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  activeProps={{ className: "text-primary font-semibold" }}
+                >
+                  Admin
+                </Link>
+              </>
+            )}
           </nav>
         </div>
 
@@ -36,8 +68,17 @@ export function Header() {
           {isAuthenticated && user ? (
             <div className="flex items-center gap-3">
               <Link
+                to="/admin"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                activeProps={{ className: "text-primary font-semibold" }}
+              >
+                <Shield className="size-3.5" />
+                <span>Admin</span>
+              </Link>
+              <Link
                 to="/dashboard"
                 className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                activeProps={{ className: "text-primary font-semibold" }}
               >
                 <LayoutDashboard className="size-3.5" />
                 <span>Dashboard</span>
@@ -69,4 +110,3 @@ export function Header() {
     </header>
   );
 }
-
