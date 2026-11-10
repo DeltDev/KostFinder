@@ -1,0 +1,133 @@
+using FluentAssertions;
+using KostFinder.Domain.Enums;
+using KostFinder.Domain.Models;
+using KostFinder.Infrastructure.Persistence;
+using KostFinder.Infrastructure.Repositories;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace KostFinder.Tests.Infrastructure.Repositories;
+
+[TestFixture]
+public class FacilityRepositoryTests
+{
+    private SqliteConnection _connection = null!;
+    private AppDbContext _context = null!;
+    private FacilityRepository _repository = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        _connection.Open();
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(_connection)
+            .Options;
+
+        _context = new AppDbContext(options);
+        _context.Database.EnsureCreated();
+
+        _repository = new FacilityRepository(_context);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _context.Dispose();
+        _connection.Close();
+        _connection.Dispose();
+    }
+
+    [Test]
+    public async Task GetAllAsync_FacilitiesExist_ReturnsAllFacilities()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
+            CreateFacility("CCTV", FacilityCategory.Environment, "cctv"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var facilities = await _repository.GetAllAsync();
+
+        // Assert
+        facilities.Should().HaveCount(3);
+        facilities.Select(f => f.Name).Should().BeEquivalentTo("AC", "Wi-Fi", "CCTV");
+    }
+
+    [Test]
+    public async Task GetAllAsync_FacilitiesInAllCategories_ReturnsEveryCategory()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
+            CreateFacility("CCTV", FacilityCategory.Environment, "cctv"),
+            CreateFacility("Pet Friendly", FacilityCategory.Policy, "paw-print"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var facilities = await _repository.GetAllAsync();
+
+        // Assert
+        facilities.Select(f => f.Category).Distinct().Should().BeEquivalentTo([
+            FacilityCategory.Room,
+            FacilityCategory.Shared,
+            FacilityCategory.Environment,
+            FacilityCategory.Policy
+        ]);
+    }
+
+    [Test]
+    public async Task GetAllAsync_NoFacilitiesExist_ReturnsEmptyList()
+    {
+        // Act
+        var facilities = await _repository.GetAllAsync();
+
+        // Assert
+        facilities.Should().NotBeNull();
+        facilities.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetAllAsync_FacilityHasCategory_ReturnsCategoryFromStringColumn()
+    {
+        // Arrange
+        _context.Facilities.Add(CreateFacility("Jam Malam", FacilityCategory.Policy, "moon"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var facilities = await _repository.GetAllAsync();
+
+        // Assert
+        facilities.Should().ContainSingle()
+            .Which.Category.Should().Be(FacilityCategory.Policy);
+    }
+
+    [Test]
+    public async Task GetAllAsync_FacilityHasIcon_ReturnsIconName()
+    {
+        // Arrange
+        _context.Facilities.Add(CreateFacility("Mesin Cuci", FacilityCategory.Shared, "washing-machine"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var facilities = await _repository.GetAllAsync();
+
+        // Assert
+        facilities.Should().ContainSingle()
+            .Which.IconName.Should().Be("washing-machine");
+    }
+
+    private static Facility CreateFacility(string name, FacilityCategory category, string iconName)
+    {
+        return new Facility
+        {
+            Name = name,
+            Category = category,
+            IconName = iconName
+        };
+    }
+}

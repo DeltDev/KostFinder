@@ -3,7 +3,7 @@ using KostFinder.Application.DTOs.Facilities;
 
 namespace KostFinder.Application.Interfaces.Services;
 
-public interface IFacilityServices
+public interface IFacilityService
 {
     Task<ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>> GetFacilitiesAsync(CancellationToken cancellationToken = default);
 }

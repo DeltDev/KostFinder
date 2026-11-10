@@ -8,15 +8,8 @@ namespace KostFinder.API.Controllers;
 
 [ApiController]
 [Route("api/images")]
-public class ImagesController : ControllerBase
+public class ImagesController(IFileStorageService fileStorageService) : ControllerBase
 {
-    private readonly IFileStorageService _fileStorageService;
-
-    public ImagesController(IFileStorageService fileStorageService)
-    {
-        _fileStorageService = fileStorageService;
-    }
-
     /// <summary>
     ///     Upload a kost photo. The image is converted to WebP before it is stored.
     /// </summary>
@@ -51,7 +44,7 @@ public class ImagesController : ControllerBase
 
         await using var stream = file.OpenReadStream();
 
-        var result = await _fileStorageService.SaveFileAsync(
+        var result = await fileStorageService.SaveFileAsync(
             new FileUploadRequest(stream, file.FileName, file.ContentType, category),
             cancellationToken);
 

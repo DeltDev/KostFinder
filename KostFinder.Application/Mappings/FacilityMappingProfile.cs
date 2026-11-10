@@ -1,6 +1,13 @@
-﻿namespace KostFinder.Infrastructure.Mappings;
+﻿using AutoMapper;
+using KostFinder.Application.DTOs.Facilities;
+using KostFinder.Domain.Models;
 
-public class FacilityMappingProfile
+namespace KostFinder.Application.Mappings;
+
+public class FacilityMappingProfile : Profile
 {
-    
+    public FacilityMappingProfile()
+    {
+        CreateMap<Facility, FacilityDto>();
+    }    
 }
