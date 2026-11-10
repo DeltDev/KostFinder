@@ -115,6 +115,10 @@ builder.Services.AddSwaggerGen(options =>
             Array.Empty<string>()
         }
     });
+
+    var xmlDocumentationPath = Path.Combine(AppContext.BaseDirectory, "KostFinder.API.xml");
+    if (File.Exists(xmlDocumentationPath))
+        options.IncludeXmlComments(xmlDocumentationPath, includeControllerXmlComments: true);
 });
 
 builder.Services.AddInfrastructure(builder.Configuration);

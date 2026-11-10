@@ -5,7 +5,7 @@ using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NUnit.Framework;
+
 
 namespace KostFinder.Tests.Infrastructure.Repositories;
 

@@ -16,12 +16,12 @@ public sealed class FileStorageOptions
     /// <summary>
     /// Root directory on disk. Relative paths are resolved against the host content root.
     /// </summary>
-    public string RootPath { get; set; } = DefaultRootPath;
+    public string RootPath { get; init; } = DefaultRootPath;
 
     /// <summary>
     /// Request path the root directory is served from by the static files middleware.
     /// </summary>
-    public string RequestPath { get; set; } = DefaultRequestPath;
+    public string RequestPath { get; init; } = DefaultRequestPath;
 
     /// <summary>
     /// Maximum accepted file size in bytes.
@@ -31,12 +31,12 @@ public sealed class FileStorageOptions
     /// <summary>
     /// Allowed file extensions, including the leading dot.
     /// </summary>
-    public string[] AllowedExtensions { get; set; } = [".jpg", ".jpeg", ".png", ".webp"];
+    public string[] AllowedExtensions { get; init; } = [".jpg", ".jpeg", ".png", ".webp"];
 
     /// <summary>
     /// WebP encoder quality from 1 to 100. Higher values keep more detail and produce larger files.
     /// </summary>
-    public int WebpQuality { get; set; } = DefaultWebpQuality;
+    public int WebpQuality { get; init; } = DefaultWebpQuality;
 
     /// <summary>
     /// Longest edge of the stored WebP, in pixels. Larger images are downscaled proportionally.
