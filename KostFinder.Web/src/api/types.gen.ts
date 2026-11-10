@@ -23,8 +23,29 @@ export type LoginRequestDto = {
 
 export type LoginResponseDto = {
     accessToken?: string | null;
+    refreshToken?: string | null;
     expiresIn?: number;
     user?: AuthUserDto;
+};
+
+export type RefreshTokenRequestDto = {
+    refreshToken?: string | null;
+};
+
+export type RefreshTokenResponseDto = {
+    accessToken?: string | null;
+    refreshToken?: string | null;
+    expiresIn?: number;
+};
+
+export type RevokeTokenRequestDto = {
+    refreshToken?: string | null;
+};
+
+export type StoredFileDto = {
+    url?: string | null;
+    fileName?: string | null;
+    sizeBytes?: number;
 };
 
 export type PostApiAuthLoginData = {
@@ -51,6 +72,54 @@ export type PostApiAuthLoginResponses = {
 };
 
 export type PostApiAuthLoginResponse = PostApiAuthLoginResponses[keyof PostApiAuthLoginResponses];
+
+export type PostApiAuthRefreshData = {
+    body?: RefreshTokenRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/Auth/refresh';
+};
+
+export type PostApiAuthRefreshErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+};
+
+export type PostApiAuthRefreshError = PostApiAuthRefreshErrors[keyof PostApiAuthRefreshErrors];
+
+export type PostApiAuthRefreshResponses = {
+    /**
+     * OK
+     */
+    200: RefreshTokenResponseDto;
+};
+
+export type PostApiAuthRefreshResponse = PostApiAuthRefreshResponses[keyof PostApiAuthRefreshResponses];
+
+export type PostApiAuthRevokeData = {
+    body?: RevokeTokenRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/Auth/revoke';
+};
+
+export type PostApiAuthRevokeErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+};
+
+export type PostApiAuthRevokeError = PostApiAuthRevokeErrors[keyof PostApiAuthRevokeErrors];
+
+export type PostApiAuthRevokeResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
 
 export type GetApiAuthMeData = {
     body?: never;
@@ -80,3 +149,57 @@ export type GetApiAuthMeResponses = {
 };
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
+
+export type PostApiImagesKostsData = {
+    body?: {
+        file?: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/images/kosts';
+};
+
+export type PostApiImagesKostsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+};
+
+export type PostApiImagesKostsError = PostApiImagesKostsErrors[keyof PostApiImagesKostsErrors];
+
+export type PostApiImagesKostsResponses = {
+    /**
+     * Created
+     */
+    201: StoredFileDto;
+};
+
+export type PostApiImagesKostsResponse = PostApiImagesKostsResponses[keyof PostApiImagesKostsResponses];
+
+export type PostApiImagesRoomsData = {
+    body?: {
+        file?: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/images/rooms';
+};
+
+export type PostApiImagesRoomsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+};
+
+export type PostApiImagesRoomsError = PostApiImagesRoomsErrors[keyof PostApiImagesRoomsErrors];
+
+export type PostApiImagesRoomsResponses = {
+    /**
+     * Created
+     */
+    201: StoredFileDto;
+};
+
+export type PostApiImagesRoomsResponse = PostApiImagesRoomsResponses[keyof PostApiImagesRoomsResponses];

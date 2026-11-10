@@ -1,6 +1,6 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { Header } from "@/components/layout";
 import { useAuth } from "@/hooks";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: () => {
@@ -24,4 +24,3 @@ function AuthenticatedLayout() {
     </div>
   );
 }
-
