@@ -457,7 +457,7 @@ export function AdminUserTable({
                         <MoreVertical />
                         <span className="sr-only">Menu Aksi</span>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
+                      <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuGroup>
                           <DropdownMenuLabel>Aksi Pengguna</DropdownMenuLabel>
                           <DropdownMenuItem
