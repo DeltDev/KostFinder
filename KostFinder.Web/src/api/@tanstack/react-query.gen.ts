@@ -3,13 +3,41 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getApiAuthMe, type Options, postApiAuthLogin } from '../sdk.gen';
-import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse } from '../types.gen';
+import { getApiAuthMe, type Options, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiImagesKosts, postApiImagesRooms } from '../sdk.gen';
+import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse } from '../types.gen';
 
 export const postApiAuthLoginMutation = (options?: Partial<Options<PostApiAuthLoginData>>): UseMutationOptions<PostApiAuthLoginResponse, PostApiAuthLoginError, Options<PostApiAuthLoginData>> => {
     const mutationOptions: UseMutationOptions<PostApiAuthLoginResponse, PostApiAuthLoginError, Options<PostApiAuthLoginData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiAuthLogin({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const postApiAuthRefreshMutation = (options?: Partial<Options<PostApiAuthRefreshData>>): UseMutationOptions<PostApiAuthRefreshResponse, PostApiAuthRefreshError, Options<PostApiAuthRefreshData>> => {
+    const mutationOptions: UseMutationOptions<PostApiAuthRefreshResponse, PostApiAuthRefreshError, Options<PostApiAuthRefreshData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiAuthRefresh({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const postApiAuthRevokeMutation = (options?: Partial<Options<PostApiAuthRevokeData>>): UseMutationOptions<unknown, PostApiAuthRevokeError, Options<PostApiAuthRevokeData>> => {
+    const mutationOptions: UseMutationOptions<unknown, PostApiAuthRevokeError, Options<PostApiAuthRevokeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiAuthRevoke({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -67,3 +95,31 @@ export const getApiAuthMeOptions = (options?: Options<GetApiAuthMeData>) => quer
     },
     queryKey: getApiAuthMeQueryKey(options)
 });
+
+export const postApiImagesKostsMutation = (options?: Partial<Options<PostApiImagesKostsData>>): UseMutationOptions<PostApiImagesKostsResponse, PostApiImagesKostsError, Options<PostApiImagesKostsData>> => {
+    const mutationOptions: UseMutationOptions<PostApiImagesKostsResponse, PostApiImagesKostsError, Options<PostApiImagesKostsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiImagesKosts({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const postApiImagesRoomsMutation = (options?: Partial<Options<PostApiImagesRoomsData>>): UseMutationOptions<PostApiImagesRoomsResponse, PostApiImagesRoomsError, Options<PostApiImagesRoomsData>> => {
+    const mutationOptions: UseMutationOptions<PostApiImagesRoomsResponse, PostApiImagesRoomsError, Options<PostApiImagesRoomsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiImagesRooms({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};

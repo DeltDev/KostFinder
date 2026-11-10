@@ -12,7 +12,8 @@ Write-Host "==> Building KostFinder.API..." -ForegroundColor Cyan
 dotnet build KostFinder.API/KostFinder.API.csproj -c $Configuration
 
 Write-Host "==> Exporting Swagger JSON..." -ForegroundColor Cyan
-dotnet swagger tofile --output KostFinder.API/swagger.json KostFinder.API/bin/$Configuration/net8.0/KostFinder.API.dll v1
+Set-Location "$rootDir/KostFinder.API"
+dotnet swagger tofile --output swagger.json bin/$Configuration/net8.0/KostFinder.API.dll v1
 
 Write-Host "==> Generating TypeScript SDK & TanStack Query Options via Hey API..." -ForegroundColor Cyan
 Set-Location "$rootDir/KostFinder.Web"
