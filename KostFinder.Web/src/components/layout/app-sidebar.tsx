@@ -1,4 +1,15 @@
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -239,14 +250,34 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
 
           <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={logout}
-              tooltip="Keluar Akun"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-            >
-              <LogOut />
-              <span>Keluar Akun</span>
-            </SidebarMenuButton>
+            <AlertDialog>
+              <AlertDialogTrigger
+                render={
+                  <SidebarMenuButton
+                    tooltip="Keluar Akun"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  />
+                }
+              >
+                <LogOut />
+                <span>Keluar Akun</span>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Konfirmasi Keluar</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Apakah Anda yakin ingin keluar dari akun? Sesi Anda akan
+                    berakhir.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Batal</AlertDialogCancel>
+                  <AlertDialogAction variant="destructive" onClick={logout}>
+                    Keluar
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

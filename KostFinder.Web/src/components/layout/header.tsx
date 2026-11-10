@@ -1,3 +1,14 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks";
 import { Link } from "@tanstack/react-router";
@@ -49,15 +60,35 @@ export function Header() {
                 <span className="sm:hidden">Portal</span>
               </Button>
 
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={logout}
-                className="size-8 text-muted-foreground hover:text-destructive"
-                title="Keluar akun"
-              >
-                <LogOut className="size-3.5" />
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-8 text-muted-foreground hover:text-destructive"
+                      title="Keluar akun"
+                    />
+                  }
+                >
+                  <LogOut className="size-3.5" />
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Konfirmasi Keluar</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Apakah Anda yakin ingin keluar dari akun? Sesi Anda akan
+                      berakhir.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Batal</AlertDialogCancel>
+                    <AlertDialogAction variant="destructive" onClick={logout}>
+                      Keluar
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           ) : (
             <Button
