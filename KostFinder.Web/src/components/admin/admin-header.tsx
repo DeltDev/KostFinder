@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Building2, LayoutDashboard, Settings, Shield, Users } from "lucide-react";
+import { Building2, LayoutDashboard, MapPin, Settings, Shield, Users } from "lucide-react";
 
 export function AdminHeader() {
   const { user } = useAuth();
@@ -11,6 +11,7 @@ export function AdminHeader() {
   const isExactAdmin = currentPath === "/admin" || currentPath === "/admin/";
   const isUsers = currentPath.startsWith("/admin/users");
   const isFacilities = currentPath.startsWith("/admin/facilities");
+  const isOffice = currentPath.startsWith("/admin/office");
 
   return (
     <div className="flex flex-col gap-6">
@@ -89,6 +90,18 @@ export function AdminHeader() {
         >
           <Settings className="size-3.5" />
           <span>Master Fasilitas</span>
+        </Link>
+
+        <Link
+          to="/admin/office"
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-all whitespace-nowrap ${
+            isOffice
+              ? "bg-primary text-primary-foreground shadow-2xs font-semibold"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          }`}
+        >
+          <MapPin className="size-3.5" />
+          <span>Titik Acuan Kantor</span>
         </Link>
       </div>
     </div>

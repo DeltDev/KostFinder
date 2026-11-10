@@ -20,6 +20,7 @@ import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
 import { Route as AuthenticatedAdminAdminIndexRouteImport } from './routes/_authenticated/_admin/admin/index'
 import { Route as AuthenticatedHrHrIndexRouteImport } from './routes/_authenticated/_hr/hr/index'
 import { Route as AuthenticatedAdminAdminFacilitiesIndexRouteImport } from './routes/_authenticated/_admin/admin/facilities/index'
+import { Route as AuthenticatedAdminAdminOfficeIndexRouteImport } from './routes/_authenticated/_admin/admin/office/index'
 import { Route as AuthenticatedAdminAdminUsersIndexRouteImport } from './routes/_authenticated/_admin/admin/users/index'
 import { Route as AuthenticatedHrHrExportIndexRouteImport } from './routes/_authenticated/_hr/hr/export/index'
 import { Route as AuthenticatedManageManageKostsIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/index'
@@ -79,6 +80,12 @@ const AuthenticatedAdminAdminFacilitiesIndexRoute =
     path: '/admin/facilities/',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminAdminOfficeIndexRoute =
+  AuthenticatedAdminAdminOfficeIndexRouteImport.update({
+    id: '/admin/office/',
+    path: '/admin/office/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminAdminUsersIndexRoute =
   AuthenticatedAdminAdminUsersIndexRouteImport.update({
     id: '/admin/users/',
@@ -117,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminAdminIndexRoute
   '/hr/': typeof AuthenticatedHrHrIndexRoute
   '/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/admin/office/': typeof AuthenticatedAdminAdminOfficeIndexRoute
   '/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/hr/export/': typeof AuthenticatedHrHrExportIndexRoute
   '/manage/kosts/': typeof AuthenticatedManageManageKostsIndexRoute
@@ -130,6 +138,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminAdminIndexRoute
   '/hr': typeof AuthenticatedHrHrIndexRoute
   '/admin/facilities': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/admin/office': typeof AuthenticatedAdminAdminOfficeIndexRoute
   '/admin/users': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/hr/export': typeof AuthenticatedHrHrExportIndexRoute
   '/manage/kosts': typeof AuthenticatedManageManageKostsIndexRoute
@@ -149,6 +158,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/admin/': typeof AuthenticatedAdminAdminIndexRoute
   '/_authenticated/_hr/hr/': typeof AuthenticatedHrHrIndexRoute
   '/_authenticated/_admin/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/_authenticated/_admin/admin/office/': typeof AuthenticatedAdminAdminOfficeIndexRoute
   '/_authenticated/_admin/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/_authenticated/_hr/hr/export/': typeof AuthenticatedHrHrExportIndexRoute
   '/_authenticated/_manage/manage/kosts/': typeof AuthenticatedManageManageKostsIndexRoute
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/hr/'
     | '/admin/facilities/'
+    | '/admin/office/'
     | '/admin/users/'
     | '/hr/export/'
     | '/manage/kosts/'
@@ -177,6 +188,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/hr'
     | '/admin/facilities'
+    | '/admin/office'
     | '/admin/users'
     | '/hr/export'
     | '/manage/kosts'
@@ -195,6 +207,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/admin/'
     | '/_authenticated/_hr/hr/'
     | '/_authenticated/_admin/admin/facilities/'
+    | '/_authenticated/_admin/admin/office/'
     | '/_authenticated/_admin/admin/users/'
     | '/_authenticated/_hr/hr/export/'
     | '/_authenticated/_manage/manage/kosts/'
@@ -287,6 +300,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAdminFacilitiesIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/admin/office/': {
+      id: '/_authenticated/_admin/admin/office/'
+      path: '/admin/office'
+      fullPath: '/admin/office/'
+      preLoaderRoute: typeof AuthenticatedAdminAdminOfficeIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/admin/users/': {
       id: '/_authenticated/_admin/admin/users/'
       path: '/admin/users'
@@ -328,6 +348,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAdminIndexRoute: typeof AuthenticatedAdminAdminIndexRoute
   AuthenticatedAdminAdminFacilitiesIndexRoute: typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  AuthenticatedAdminAdminOfficeIndexRoute: typeof AuthenticatedAdminAdminOfficeIndexRoute
   AuthenticatedAdminAdminUsersIndexRoute: typeof AuthenticatedAdminAdminUsersIndexRoute
 }
 
@@ -335,6 +356,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAdminIndexRoute: AuthenticatedAdminAdminIndexRoute,
   AuthenticatedAdminAdminFacilitiesIndexRoute:
     AuthenticatedAdminAdminFacilitiesIndexRoute,
+  AuthenticatedAdminAdminOfficeIndexRoute:
+    AuthenticatedAdminAdminOfficeIndexRoute,
   AuthenticatedAdminAdminUsersIndexRoute:
     AuthenticatedAdminAdminUsersIndexRoute,
 }

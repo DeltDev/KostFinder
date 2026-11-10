@@ -3,6 +3,7 @@ import type {
   AdminKostListing,
   AdminOfficeConfig,
   AdminUser,
+  OfficeBranch,
 } from "./types";
 
 export const MOCK_ADMIN_LISTINGS: AdminKostListing[] = [
@@ -179,6 +180,57 @@ export const MOCK_ADMIN_FACILITIES: AdminFacility[] = [
   { id: 9, name: "CCTV 24 Jam", category: "Environment", iconName: "Video", kostCount: 5 },
 ];
 
+export const MOCK_OFFICE_BRANCHES: OfficeBranch[] = [
+  {
+    id: "branch-1",
+    name: "PT Formulatrix Indonesia - Salatiga Head Office & Factory",
+    code: "FMLX-SLT-HQ",
+    city: "Salatiga",
+    address: "Jl. Soekarno Hatta No. 25, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
+    latitude: -7.3482,
+    longitude: 110.5186,
+    radiusKm: 5,
+    isPrimary: true,
+    phoneNumber: "0298-321123",
+    employeeCount: 260,
+    status: "Active",
+    updatedAt: "2026-11-08 14:30 WIB",
+    updatedBy: "Ahmad Faisal (Admin)",
+  },
+  {
+    id: "branch-2",
+    name: "Formulatrix R&D Software Lab & Tech Center",
+    code: "FMLX-SLT-RND",
+    city: "Salatiga",
+    address: "Jl. Diponegoro No. 54, Sidorejo Lor, Kec. Sidorejo, Kota Salatiga, Jawa Tengah 50714",
+    latitude: -7.3305,
+    longitude: 110.5042,
+    radiusKm: 4,
+    isPrimary: false,
+    phoneNumber: "0298-345678",
+    employeeCount: 85,
+    status: "Active",
+    updatedAt: "2026-11-05 09:15 WIB",
+    updatedBy: "Ahmad Faisal (Admin)",
+  },
+  {
+    id: "branch-3",
+    name: "Formulatrix Semarang Representative & Logistics Hub",
+    code: "FMLX-SMG-HUB",
+    city: "Semarang",
+    address: "Jl. Pemuda No. 120, Sekayu, Kec. Semarang Tengah, Kota Semarang, Jawa Tengah 50132",
+    latitude: -6.9825,
+    longitude: 110.4095,
+    radiusKm: 7,
+    isPrimary: false,
+    phoneNumber: "024-8765432",
+    employeeCount: 30,
+    status: "Active",
+    updatedAt: "2026-10-20 16:00 WIB",
+    updatedBy: "Ahmad Faisal (Admin)",
+  },
+];
+
 export const MOCK_OFFICE_CONFIG: AdminOfficeConfig = {
   officeName: "PT Formulatrix Indonesia - Salatiga",
   address: "Jl. Soekarno Hatta No. 25, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
@@ -188,4 +240,3 @@ export const MOCK_OFFICE_CONFIG: AdminOfficeConfig = {
   updatedAt: "2026-11-08 14:30 WIB",
   updatedBy: "Ahmad Faisal (Admin)",
 };
-

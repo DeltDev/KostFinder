@@ -1,4 +1,5 @@
-export type ListingStatus = "Published" | "PendingApproval" | "Rejected" | "Archived";
+export type ListingStatus =
+  "Published" | "PendingApproval" | "Rejected" | "Archived";
 
 export type AdminRole = "Admin" | "HumanResources" | "KostOwner";
 
@@ -38,6 +39,23 @@ export interface AdminFacility {
   kostCount: number;
 }
 
+export interface OfficeBranch {
+  id: string;
+  name: string;
+  code: string;
+  city: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+  isPrimary: boolean;
+  phoneNumber?: string;
+  employeeCount?: number;
+  status: "Active" | "Inactive";
+  updatedAt: string;
+  updatedBy: string;
+}
+
 export interface AdminOfficeConfig {
   officeName: string;
   address: string;
@@ -47,4 +65,3 @@ export interface AdminOfficeConfig {
   updatedAt: string;
   updatedBy: string;
 }
-

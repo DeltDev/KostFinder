@@ -6,3 +6,4 @@ export * from "./admin-kost-table";
 export * from "./admin-user-table";
 export * from "./admin-facility-table";
 export * from "./admin-office-settings";
+export * from "./admin-office-manager";
