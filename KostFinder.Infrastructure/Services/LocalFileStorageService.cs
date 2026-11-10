@@ -1,5 +1,5 @@
 using System.Buffers;
-using KostFinder.Application.Common.Exceptions;
+using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Services;
@@ -76,7 +76,9 @@ public sealed class LocalFileStorageService : IFileStorageService
             StringComparer.OrdinalIgnoreCase);
     }
 
-    public async Task<StoredFileDto> SaveFileAsync(FileUploadRequest request, CancellationToken cancellationToken = default)
+    public async Task<ServiceResult<StoredFileDto>> SaveFileAsync(
+        FileUploadRequest request,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Content);
@@ -84,7 +86,16 @@ public sealed class LocalFileStorageService : IFileStorageService
         cancellationToken.ThrowIfCancellationRequested();
 
         var category = ResolveCategory(request.Category);
+        if (!category.IsSuccess)
+        {
+            return Failure(category.Message!);
+        }
+
         var format = ResolveFormat(request.OriginalFileName, request.ContentType);
+        if (!format.IsSuccess)
+        {
+            return Failure(format.Message!);
+        }
 
         var maxFileSizeBytes = _options.MaxFileSizeBytes > 0
             ? _options.MaxFileSizeBytes
@@ -104,101 +115,119 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         if (request.Content.CanSeek && request.Content.Length == 0)
         {
-            throw new UnsupportedFileTypeException("The uploaded file is empty.");
+            return Failure("The uploaded file is empty.");
         }
 
         if (request.Content.CanSeek && request.Content.Length > maxFileSizeBytes)
         {
-            throw new FileSizeExceededException(
-                $"The uploaded file exceeds the maximum allowed size of {maxFileSizeBytes} bytes.");
+            return Failure(SizeExceededMessage(maxFileSizeBytes));
         }
 
-        var directory = Path.Combine(_rootPath, category);
+        var directory = Path.Combine(_rootPath, category.Data!);
         Directory.CreateDirectory(directory);
 
         var baseName = Guid.NewGuid().ToString("N");
         var temporaryPath = Path.Combine(directory, $"{baseName}.tmp");
         var finalPath = Path.Combine(directory, baseName + WebpExtension);
 
-        try
+        await using var upload = new MemoryStream();
+
+        var copiedBytes = await CopyWithLimitAsync(
+            request.Content,
+            upload,
+            maxFileSizeBytes,
+            cancellationToken);
+
+        if (copiedBytes < 0)
         {
-            await using var upload = new MemoryStream();
-            await CopyWithLimitAsync(request.Content, upload, maxFileSizeBytes, cancellationToken);
-
-            if (upload.Length == 0)
-            {
-                throw new UnsupportedFileTypeException("The uploaded file is empty.");
-            }
-
-            var bytesWritten = WriteWebp(
-                upload,
-                format,
-                temporaryPath,
-                webpQuality,
-                maxImageDimension,
-                maxSourceDimension,
-                cancellationToken);
-
-            File.Move(temporaryPath, finalPath);
-
-            return new StoredFileDto(
-                $"{_requestPath}/{category}/{baseName}{WebpExtension}",
-                Path.GetFileName(finalPath),
-                bytesWritten);
+            return Failure(SizeExceededMessage(maxFileSizeBytes));
         }
-        catch
+
+        if (upload.Length == 0)
+        {
+            return Failure("The uploaded file is empty.");
+        }
+
+        var bytesWritten = WriteWebp(
+            upload,
+            format.Data!,
+            temporaryPath,
+            webpQuality,
+            maxImageDimension,
+            maxSourceDimension,
+            cancellationToken);
+
+        if (!bytesWritten.IsSuccess)
         {
             TryDelete(temporaryPath);
-            throw;
+            return Failure(bytesWritten.Message!);
         }
+
+        File.Move(temporaryPath, finalPath);
+
+        return ServiceResult<StoredFileDto>.Success(
+            new StoredFileDto(
+                $"{_requestPath}/{category.Data}/{baseName}{WebpExtension}",
+                Path.GetFileName(finalPath),
+                bytesWritten.Data));
     }
 
-    private static string ResolveCategory(string? category)
+    private static ServiceResult<StoredFileDto> Failure(string message) =>
+        ServiceResult<StoredFileDto>.Failure(message);
+
+    private static string SizeExceededMessage(long maxFileSizeBytes) =>
+        $"The uploaded file exceeds the maximum allowed size of {maxFileSizeBytes} bytes.";
+
+    private static ServiceResult<string> ResolveCategory(string? category)
     {
         if (!string.IsNullOrWhiteSpace(category)
             && SupportedCategories.TryGetValue(category.Trim(), out var resolvedCategory))
         {
-            return resolvedCategory;
+            return ServiceResult<string>.Success(resolvedCategory);
         }
 
-        throw new InvalidStorageCategoryException(
+        return ServiceResult<string>.Failure(
             $"Unsupported storage category '{category}'. Allowed categories: Kosts, Rooms.");
     }
 
-    private ImageFormat ResolveFormat(string? originalFileName, string? contentType)
+    private ServiceResult<ImageFormat> ResolveFormat(string? originalFileName, string? contentType)
     {
         var extension = Path.GetExtension(originalFileName ?? string.Empty);
 
         if (string.IsNullOrEmpty(extension))
         {
-            throw new UnsupportedFileTypeException(
+            return ServiceResult<ImageFormat>.Failure(
                 "The uploaded file must have a .jpg, .jpeg, .png or .webp extension.");
         }
 
         if (!_allowedExtensions.Contains(extension))
         {
-            throw new UnsupportedFileTypeException(
+            return ServiceResult<ImageFormat>.Failure(
                 $"File extension '{extension}' is not allowed. Allowed extensions: "
                 + string.Join(", ", _allowedExtensions.OrderBy(ext => ext, StringComparer.OrdinalIgnoreCase)) + ".");
         }
 
         if (!FormatsByExtension.TryGetValue(extension, out var formatByExtension))
         {
-            throw new UnsupportedFileTypeException("Only JPG, PNG and WebP images are supported.");
+            return ServiceResult<ImageFormat>.Failure("Only JPG, PNG and WebP images are supported.");
         }
 
         if (!string.IsNullOrWhiteSpace(contentType)
             && (!FormatsByContentType.TryGetValue(contentType, out var formatByContentType)
                 || formatByContentType != formatByExtension))
         {
-            throw new UnsupportedFileTypeException(
+            return ServiceResult<ImageFormat>.Failure(
                 "The file extension does not match the declared content type.");
         }
 
-        return formatByExtension;
+        return ServiceResult<ImageFormat>.Success(formatByExtension);
     }
 
-    private static async Task CopyWithLimitAsync(
+    /// <summary>
+    /// Buffers <paramref name="source"/> into <paramref name="destination"/> while enforcing the size limit.
+    /// Returns the number of bytes copied, or <c>-1</c> when the limit is exceeded.
+    /// </summary>
+    private static async Task<long> CopyWithLimitAsync(
         Stream source,
         Stream destination,
         long maxFileSizeBytes,
@@ -217,13 +246,14 @@ public sealed class LocalFileStorageService : IFileStorageService
 
                 if (totalBytes > maxFileSizeBytes)
                 {
-                    throw new FileSizeExceededException(
-                        $"The uploaded file exceeds the maximum allowed size of {maxFileSizeBytes} bytes.");
+                    return -1;
                 }
 
                 await destination.WriteAsync(
                     buffer.AsMemory(0, bytesRead), cancellationToken);
             }
+
+            return totalBytes;
         }
         finally
         {
@@ -235,7 +265,7 @@ public sealed class LocalFileStorageService : IFileStorageService
     /// Decodes the upload, downscales it when needed and writes it to <paramref name="destinationPath"/>
     /// as a lossy WebP. Returns the encoded size in bytes.
     /// </summary>
-    private static long WriteWebp(
+    private static ServiceResult<long> WriteWebp(
         MemoryStream source,
         ImageFormat format,
         string destinationPath,
@@ -247,37 +277,42 @@ public sealed class LocalFileStorageService : IFileStorageService
         cancellationToken.ThrowIfCancellationRequested();
         source.Position = 0;
 
-        using var codec = SKCodec.Create(source)
-                          ?? throw new UnsupportedFileTypeException("The file content is not a valid image.");
+        using var codec = SKCodec.Create(source);
+        if (codec is null)
+        {
+            return ServiceResult<long>.Failure("The file content is not a valid image.");
+        }
 
         if (!FormatsByEncodedFormat.TryGetValue(codec.EncodedFormat, out var detectedFormat)
             || detectedFormat != format)
         {
-            throw new UnsupportedFileTypeException(
+            return ServiceResult<long>.Failure(
                 $"The file content is not a valid {format.ToString().ToUpperInvariant()} image.");
         }
 
         var sourceInfo = codec.Info;
         if (sourceInfo.Width > maxSourceDimension || sourceInfo.Height > maxSourceDimension)
         {
-            throw new UnsupportedFileTypeException(
+            return ServiceResult<long>.Failure(
                 $"The image dimensions exceed the maximum allowed size of {maxSourceDimension} pixels per side.");
         }
 
-        using var decoded = SKBitmap.Decode(codec)
-                            ?? throw new UnsupportedFileTypeException(
-                                "The file content could not be decoded as an image.");
+        using var decoded = SKBitmap.Decode(codec);
+        if (decoded is null)
+        {
+            return ServiceResult<long>.Failure("The file content could not be decoded as an image.");
+        }
 
-        using var bitmap = ScaleToFit(decoded, maxImageDimension);
+        using var bitmap = ScaleToFit(decoded, maxImageDimension)
+                           ?? throw new InvalidOperationException("The image could not be resized.");
+
         using var pixels = bitmap.PeekPixels()
-                           ?? throw new UnsupportedFileTypeException(
-                               "The file content could not be decoded as an image.");
+                           ?? throw new InvalidOperationException("The image could not be decoded.");
 
         using var encoded = SKWebpEncoder.Encode(
                                 pixels,
                                 new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, webpQuality))
-                            ?? throw new InvalidOperationException(
-                                "The image could not be encoded as WebP.");
+                            ?? throw new InvalidOperationException("The image could not be encoded as WebP.");
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -292,21 +327,20 @@ public sealed class LocalFileStorageService : IFileStorageService
             encoded.SaveTo(target);
         }
 
-        return encoded.Size;
+        return ServiceResult<long>.Success(encoded.Size);
     }
 
     /// <summary>
     /// Returns a bitmap whose longest edge is at most <paramref name="maxDimension"/>.
     /// The caller owns the returned bitmap.
     /// </summary>
-    private static SKBitmap ScaleToFit(SKBitmap source, int maxDimension)
+    private static SKBitmap? ScaleToFit(SKBitmap source, int maxDimension)
     {
         var longestEdge = Math.Max(source.Width, source.Height);
 
         if (longestEdge <= maxDimension)
         {
-            return source.Copy() ?? throw new UnsupportedFileTypeException(
-                "The file content could not be decoded as an image.");
+            return source.Copy();
         }
 
         var scale = (double)maxDimension / longestEdge;
@@ -314,11 +348,14 @@ public sealed class LocalFileStorageService : IFileStorageService
         var height = Math.Max(1, (int)Math.Round(source.Height * scale));
 
         return source.Resize(
-                   new SKImageInfo(width, height, source.ColorType, source.AlphaType),
-                   new SKSamplingOptions(SKCubicResampler.Mitchell))
-               ?? throw new InvalidOperationException("The image could not be resized.");
+            new SKImageInfo(width, height, source.ColorType, source.AlphaType),
+            new SKSamplingOptions(SKCubicResampler.Mitchell));
     }
 
+    /// <summary>
+    /// Best-effort removal of a partially written temporary file. The caught I/O errors are
+    /// intentionally swallowed: a leftover temp file must not replace the failure returned to the caller.
+    /// </summary>
     private static void TryDelete(string path)
     {
         try
@@ -330,11 +367,9 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
         catch (IOException)
         {
-            // Best-effort cleanup: a leftover temp file must not mask the original failure.
         }
         catch (UnauthorizedAccessException)
         {
-            // Best-effort cleanup: a leftover temp file must not mask the original failure.
         }
     }
 }
