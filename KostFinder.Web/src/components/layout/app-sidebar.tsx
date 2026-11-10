@@ -21,7 +21,6 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
-  Plus,
   Settings,
   Shield,
   Sparkles,
@@ -97,7 +96,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   render={<Link to="/" />}
                   tooltip="Katalog Pencarian Publik"
                 >
-                  <Globe className="text-emerald-600" />
+                  <Globe />
                   <span>Katalog Pencarian</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -124,17 +123,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <span>Daftar Kost Saya</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    render={<Link to="/manage/kosts/create" />}
-                    isActive={currentPath.startsWith("/manage/kosts/create")}
-                    tooltip="Tambah Kost Baru"
-                  >
-                    <Plus className="text-primary" />
-                    <span>Tambah Kost Baru</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -152,7 +140,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     isActive={currentPath === "/hr" || currentPath === "/hr/"}
                     tooltip="Kurasi Kost Rekanan"
                   >
-                    <Sparkles className="text-sky-500" />
+                    <Sparkles />
                     <span>Kurasi Rekanan</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -163,7 +151,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     isActive={currentPath.startsWith("/hr/export")}
                     tooltip="Cetak Onboarding Kit"
                   >
-                    <FileText className="text-sky-500" />
+                    <FileText />
                     <span>Cetak Onboarding Kit</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -186,7 +174,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     }
                     tooltip="Moderasi Listing Kost"
                   >
-                    <Shield className="text-purple-500" />
+                    <Shield />
                     <span>Moderasi Listing Kost</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -197,7 +185,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     isActive={currentPath.startsWith("/admin/users")}
                     tooltip="Pengguna & Role (RBAC)"
                   >
-                    <Users className="text-purple-500" />
+                    <Users />
                     <span>Pengguna & Role (RBAC)</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -208,7 +196,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     isActive={currentPath.startsWith("/admin/facilities")}
                     tooltip="Master Fasilitas"
                   >
-                    <Settings className="text-purple-500" />
+                    <Settings />
                     <span>Master Fasilitas</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -219,7 +207,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     isActive={currentPath.startsWith("/admin/office")}
                     tooltip="Cabang Kantor FMLX"
                   >
-                    <MapPin className="text-purple-500" />
+                    <MapPin />
                     <span>Cabang Kantor FMLX</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
