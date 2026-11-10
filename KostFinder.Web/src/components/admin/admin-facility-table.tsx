@@ -17,6 +17,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import {
   Bath,
@@ -54,6 +62,21 @@ const AVAILABLE_ICONS = [
   { name: "ShieldAlert", label: "Keamanan", icon: ShieldAlert },
   { name: "Video", label: "CCTV", icon: Video },
 ];
+
+const FACILITY_CATEGORY_LABELS: Record<AdminFacility["category"], string> = {
+  Room: "Kamar (Room) - Pribadi dalam kamar",
+  Shared: "Fasilitas Bersama (Shared) - Digunakan bersama",
+  Policy: "Kebijakan & Akses (Policy) - Jam malam, akses 24 jam",
+  Environment: "Keamanan & Sekitar (Environment) - CCTV, portal",
+};
+
+const CATEGORY_FILTER_LABELS: Record<string, string> = {
+  all: "Semua Kategori",
+  Room: "Kamar Pribadi",
+  Shared: "Fasilitas Bersama",
+  Policy: "Aturan & Akses",
+  Environment: "Keamanan & Sekitar",
+};
 
 export function AdminFacilityTable({
   facilities,
@@ -237,32 +260,47 @@ export function AdminFacilityTable({
 
                 <div className="flex flex-col gap-1.5">
                   <label
-                    htmlFor="facility-category"
                     className="text-xs font-semibold text-foreground"
                   >
                     Kategori Fasilitas <span className="text-destructive">*</span>
                   </label>
-                  <select
-                    id="facility-category"
+                  <Select
+                    items={FACILITY_CATEGORY_LABELS}
                     value={newCategory}
-                    onChange={(e) =>
-                      setNewCategory(
-                        e.target.value as AdminFacility["category"]
-                      )
-                    }
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    onValueChange={(val) => {
+                      if (val) {
+                        setNewCategory(val as AdminFacility["category"]);
+                      }
+                    }}
                   >
-                    <option value="Room">Kamar (Room) - Pribadi dalam kamar</option>
-                    <option value="Shared">
-                      Fasilitas Bersama (Shared) - Digunakan bersama
-                    </option>
-                    <option value="Policy">
-                      Kebijakan & Akses (Policy) - Jam malam, akses 24 jam, dll.
-                    </option>
-                    <option value="Environment">
-                      Keamanan & Sekitar (Environment) - CCTV, portal, dll.
-                    </option>
-                  </select>
+                    <SelectTrigger className="w-full text-xs h-9 justify-between">
+                      <SelectValue placeholder="Pilih kategori...">
+                        {(value: string | null) =>
+                          value
+                            ? FACILITY_CATEGORY_LABELS[
+                                value as AdminFacility["category"]
+                              ]
+                            : "Pilih kategori..."
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="Room">
+                          Kamar (Room) - Pribadi dalam kamar
+                        </SelectItem>
+                        <SelectItem value="Shared">
+                          Fasilitas Bersama (Shared) - Digunakan bersama
+                        </SelectItem>
+                        <SelectItem value="Policy">
+                          Kebijakan & Akses (Policy) - Jam malam, akses 24 jam
+                        </SelectItem>
+                        <SelectItem value="Environment">
+                          Keamanan & Sekitar (Environment) - CCTV, portal
+                        </SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -331,17 +369,32 @@ export function AdminFacilityTable({
             <span className="text-xs text-muted-foreground shrink-0 hidden sm:inline">
               Kategori:
             </span>
-            <select
+            <Select
+              items={CATEGORY_FILTER_LABELS}
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring w-full sm:w-auto"
+              onValueChange={(val) => {
+                if (val) setCategoryFilter(val);
+              }}
             >
-              <option value="all">Semua Kategori ({facilities.length})</option>
-              <option value="Room">Kamar Pribadi</option>
-              <option value="Shared">Fasilitas Bersama</option>
-              <option value="Policy">Aturan & Akses</option>
-              <option value="Environment">Keamanan & Sekitar</option>
-            </select>
+              <SelectTrigger className="w-full sm:w-48 text-xs h-8 justify-between">
+                <SelectValue placeholder="Semua Kategori">
+                  {(value: string | null) =>
+                    value
+                      ? CATEGORY_FILTER_LABELS[value] ?? value
+                      : "Semua Kategori"
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">Semua Kategori</SelectItem>
+                  <SelectItem value="Room">Kamar Pribadi</SelectItem>
+                  <SelectItem value="Shared">Fasilitas Bersama</SelectItem>
+                  <SelectItem value="Policy">Aturan & Akses</SelectItem>
+                  <SelectItem value="Environment">Keamanan & Sekitar</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

@@ -1,6 +1,5 @@
 import { AppSidebar } from "@/components/layout";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Separator } from "@/components/ui/separator";
 import {
   SidebarInset,
   SidebarProvider,
@@ -51,12 +50,8 @@ function AuthenticatedLayout() {
       <SidebarInset>
         {/* Top Header inside SidebarInset - Sticky / Fixed at top */}
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-[width,height] ease-linear">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <SidebarTrigger className="-ml-1" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 h-4 my-auto self-center"
-            />
             <span className="text-sm font-semibold text-foreground">
               {getPageTitle()}
             </span>

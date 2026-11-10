@@ -13,6 +13,8 @@ export const MOCK_MANAGED_KOSTS: ManagedKost[] = [
     waterIncluded: true,
     totalRooms: 12,
     availableRooms: 3,
+    contactName: "Budi Santoso",
+    contactNumber: "081234567890",
     contactWhatsApp: "081234567890",
     primaryImage:
       "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80",
@@ -44,6 +46,8 @@ export const MOCK_MANAGED_KOSTS: ManagedKost[] = [
     waterIncluded: true,
     totalRooms: 8,
     availableRooms: 4,
+    contactName: "Budi Santoso",
+    contactNumber: "087712345678",
     contactWhatsApp: "087712345678",
     primaryImage:
       "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80",
@@ -75,6 +79,8 @@ export const MOCK_MANAGED_KOSTS: ManagedKost[] = [
     waterIncluded: true,
     totalRooms: 10,
     availableRooms: 0,
+    contactName: "Budi Santoso",
+    contactNumber: "081234567890",
     contactWhatsApp: "081234567890",
     primaryImage:
       "https://images.unsplash.com/photo-1540518614846-7ede433c4ef3?auto=format&fit=crop&w=800&q=80",

@@ -35,14 +35,29 @@ function EditKostPage() {
           type: existing.type,
           address: existing.address,
           area: existing.area,
+          latitude: existing.latitude ?? -7.3482,
+          longitude: existing.longitude ?? 110.5186,
+          gmapsUrl:
+            existing.gmapsUrl ??
+            `https://www.google.com/maps?q=${existing.latitude ?? -7.3482},${existing.longitude ?? 110.5186}`,
           basePriceMonthly: existing.basePriceMonthly,
           electricityIncluded: existing.electricityIncluded,
           waterIncluded: existing.waterIncluded,
           totalRooms: existing.totalRooms,
           availableRooms: existing.availableRooms,
+          contactName: existing.contactName ?? existing.ownerName ?? "Budi Santoso",
+          contactNumber: existing.contactNumber ?? existing.contactWhatsApp ?? "081234567890",
           contactWhatsApp: existing.contactWhatsApp,
           facilities: existing.facilities,
           primaryImage: existing.primaryImage,
+          images: existing.images ?? (existing.primaryImage ? [existing.primaryImage] : []),
+          kostImages:
+            existing.kostImages ??
+            (existing.images ?? [existing.primaryImage]).filter(Boolean).map((img, idx) => ({
+              url: img,
+              caption: idx === 0 ? "Foto Utama / Fasad Depan" : `Foto Area Kost ${idx + 1}`,
+              displayOrder: idx,
+            })),
           isOfficialPartner: existing.isOfficialPartner,
           status: existing.status,
         }}

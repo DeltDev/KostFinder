@@ -2,21 +2,34 @@ import type { KostType } from "@/components/kosts";
 
 export type ManageListingStatus = "Draft" | "Published" | "Archived";
 
+export interface KostImageItem {
+  id?: string;
+  url: string;
+  caption?: string;
+  displayOrder: number;
+}
+
 export interface ManagedKost {
   id: string;
   name: string;
   type: KostType;
   address: string;
-  area: string;
+  area?: string;
+  latitude?: number;
+  longitude?: number;
+  gmapsUrl?: string;
   distanceMeters: number;
   basePriceMonthly: number;
   electricityIncluded: boolean;
   waterIncluded: boolean;
   totalRooms: number;
   availableRooms: number;
+  contactName?: string;
+  contactNumber?: string;
   contactWhatsApp: string;
   primaryImage: string;
   images: string[];
+  kostImages?: KostImageItem[];
   facilities: string[];
   status: ManageListingStatus;
   isOfficialPartner?: boolean;
@@ -29,19 +42,24 @@ export interface KostFormData {
   name: string;
   type: KostType;
   address: string;
-  area: string;
-  description: string;
   latitude: number;
   longitude: number;
+  gmapsUrl?: string;
+  description: string;
   basePriceMonthly: number;
   electricityIncluded: boolean;
   waterIncluded: boolean;
   totalRooms: number;
   availableRooms: number;
-  contactWhatsApp: string;
+  contactName: string;
+  contactNumber: string;
+  contactWhatsApp?: string;
   facilities: string[];
   primaryImage: string;
+  images?: string[];
+  kostImages?: KostImageItem[];
   isOfficialPartner?: boolean;
   status: ManageListingStatus;
+  area?: string;
 }
 
