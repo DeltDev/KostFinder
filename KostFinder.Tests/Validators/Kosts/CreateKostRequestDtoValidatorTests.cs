@@ -171,20 +171,6 @@ public class CreateKostRequestDtoValidatorTests
     }
 
     [Test]
-    public void Validate_NonPositiveBasePriceMonthly_HasValidationError()
-    {
-        // Arrange
-        var dto = CreateValidDto(basePriceMonthly: 0m);
-
-        // Act
-        var result = _validator.Validate(dto);
-
-        // Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateKostRequestDto.BasePriceMonthly));
-    }
-
-    [Test]
     public void Validate_InvalidContactNumber_HasValidationError()
     {
         // Arrange
@@ -196,20 +182,6 @@ public class CreateKostRequestDtoValidatorTests
         // Assert
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateKostRequestDto.ContactNumber));
-    }
-
-    [Test]
-    public void Validate_ArchivedStatusOnCreate_HasValidationError()
-    {
-        // Arrange
-        var dto = CreateValidDto(status: PublicationStatus.Archived);
-
-        // Act
-        var result = _validator.Validate(dto);
-
-        // Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateKostRequestDto.Status));
     }
 
     [Test]
@@ -326,10 +298,8 @@ public class CreateKostRequestDtoValidatorTests
         decimal latitude = -7.3550m,
         decimal longitude = 110.5100m,
         string gmapsUrl = "https://maps.google.com/?q=-7.3550,110.5100",
-        decimal basePriceMonthly = 1200000m,
         string contactName = "Ibu Sari",
         string contactNumber = "0812-3456-7890",
-        PublicationStatus status = PublicationStatus.Published,
         IReadOnlyList<int>? facilityIds = null,
         IReadOnlyList<CreateKostImageDto>? images = null)
     {
@@ -342,10 +312,8 @@ public class CreateKostRequestDtoValidatorTests
             Latitude = latitude,
             Longitude = longitude,
             GmapsUrl = gmapsUrl,
-            BasePriceMonthly = basePriceMonthly,
             ContactName = contactName,
             ContactNumber = contactNumber,
-            Status = status,
             FacilityIds = facilityIds ?? [1, 2],
             Images = images ??
             [

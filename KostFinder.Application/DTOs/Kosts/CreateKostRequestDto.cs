@@ -12,10 +12,8 @@ public class CreateKostRequestDto
     public decimal Latitude { get; init; }
     public decimal Longitude { get; init; }
     public string GmapsUrl { get; init; } = string.Empty;
-    public decimal BasePriceMonthly { get; init; }
     public string ContactName { get; init; } = string.Empty;
     public string ContactNumber { get; init; } = string.Empty;
-    public PublicationStatus Status { get; init; } = PublicationStatus.Draft;
     public IReadOnlyList<int> FacilityIds { get; init; } = [];
     public IReadOnlyList<CreateKostImageDto> Images { get; init; } = [];
 }

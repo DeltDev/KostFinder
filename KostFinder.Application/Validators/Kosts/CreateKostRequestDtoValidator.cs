@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using FluentValidation;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.DTOs.Kosts;
-using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.Validators.Kosts;
 
@@ -41,9 +40,6 @@ public partial class CreateKostRequestDtoValidator : AbstractValidator<CreateKos
             .When(x => !string.IsNullOrWhiteSpace(x.GmapsUrl))
             .WithMessage("Google Maps URL must be a valid HTTP or HTTPS URL.");
 
-        RuleFor(x => x.BasePriceMonthly)
-            .GreaterThan(0m).WithMessage("Base monthly price must be greater than zero.");
-
         RuleFor(x => x.ContactName)
             .NotNull().WithMessage("Contact name cannot be null.")
             .MaximumLength(150).WithMessage("Contact name must not exceed 150 characters.");
@@ -53,11 +49,6 @@ public partial class CreateKostRequestDtoValidator : AbstractValidator<CreateKos
             .MaximumLength(30).WithMessage("Contact number must not exceed 30 characters.")
             .Must(BeValidIndonesianWhatsAppNumber)
             .WithMessage("Contact number must be a valid Indonesian phone or WhatsApp number.");
-
-        RuleFor(x => x.Status)
-            .IsInEnum().WithMessage("Publication status is invalid.")
-            .Must(status => status is PublicationStatus.Draft or PublicationStatus.Published)
-            .WithMessage("Initial publication status must be Draft or Published.");
 
         RuleFor(x => x.FacilityIds)
             .NotNull().WithMessage("FacilityIds cannot be null.");

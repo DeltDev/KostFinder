@@ -171,6 +171,8 @@ public class KostService(
         var kost = mapper.Map<KostProperty>(request);
         kost.Id = Guid.NewGuid();
         kost.OwnerId = ownerId;
+        kost.BasePriceMonthly = 0m;
+        kost.Status = PublicationStatus.Draft;
         kost.CreatedByUserId = currentUserId;
         kost.CreatedAt = timestamp;
         kost.UpdatedAt = null;

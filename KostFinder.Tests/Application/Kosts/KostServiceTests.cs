@@ -108,6 +108,8 @@ public class KostServiceTests
         result.Data.Should().NotBeNull();
         result.Data!.OwnerId.Should().Be(ownerId);
         result.Data.CreatedByUserId.Should().Be(ownerId);
+        result.Data.BasePriceMonthly.Should().Be(0m);
+        result.Data.Status.Should().Be(PublicationStatus.Draft);
         result.Data.ContactNumber.Should().Be("6281234567890");
         result.Data.Facilities.Should().HaveCount(3);
         result.Data.OfficeDistances.Should().HaveCount(2);
@@ -118,6 +120,8 @@ public class KostServiceTests
 
         persistedKost.Should().NotBeNull();
         persistedKost!.OwnerId.Should().Be(ownerId);
+        persistedKost.BasePriceMonthly.Should().Be(0m);
+        persistedKost.Status.Should().Be(PublicationStatus.Draft);
         persistedKost.KostFacilities.Should().HaveCount(3);
         persistedKost.KostOfficeDistances.Should().HaveCount(2);
         persistedKost.Images.Should().HaveCount(2);
@@ -241,7 +245,7 @@ public class KostServiceTests
     {
         // Arrange
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
-        var request = CreateValidRequest(name: "", basePriceMonthly: 0m);
+        var request = CreateValidRequest(name: "", address: "");
 
         // Act
         var result = await _service.CreateAsync(request, CancellationToken.None);
@@ -343,7 +347,7 @@ public class KostServiceTests
     private static CreateKostRequestDto CreateValidRequest(
         Guid? ownerId = null,
         string name = "Kost Melati",
-        decimal basePriceMonthly = 1100000m,
+        string address = "Jl. Soekarno Hatta No. 50, Salatiga",
         IReadOnlyList<int>? facilityIds = null,
         IReadOnlyList<CreateKostImageDto>? images = null)
     {
@@ -353,14 +357,12 @@ public class KostServiceTests
             Name = name,
             Description = "Bersih dan tenang",
             Type = KostType.Mixed,
-            Address = "Jl. Soekarno Hatta No. 50, Salatiga",
+            Address = address,
             Latitude = -7.3545766m,
             Longitude = 110.5097915m,
             GmapsUrl = "https://maps.google.com/?q=-7.3545766,110.5097915",
-            BasePriceMonthly = basePriceMonthly,
             ContactName = "",
             ContactNumber = "0812-3456-7890",
-            Status = PublicationStatus.Published,
             FacilityIds = facilityIds ?? [3, 14, 17],
             Images = images ??
             [

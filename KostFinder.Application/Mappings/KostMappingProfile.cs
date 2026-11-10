@@ -20,6 +20,8 @@ public class KostMappingProfile : Profile
         CreateMap<CreateKostRequestDto, KostProperty>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())
             .ForMember(dest => dest.OwnerId, opt => opt.Ignore())
+            .ForMember(dest => dest.BasePriceMonthly, opt => opt.Ignore())
+            .ForMember(dest => dest.Status, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.UpdatedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())

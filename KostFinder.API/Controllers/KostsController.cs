@@ -15,7 +15,8 @@ public class KostsController(
 ) : ControllerBase
 {
     /// <summary>
-    ///     Create a new kost property with facilities, images, and computed distances to active Formulatrix offices.
+    ///     Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),
+    ///     along with facilities, images, and computed distances to active Formulatrix offices.
     /// </summary>
     [HttpPost]
     [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
