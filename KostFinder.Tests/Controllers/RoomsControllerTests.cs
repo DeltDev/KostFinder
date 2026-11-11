@@ -26,6 +26,114 @@ public class RoomsControllerTests
     }
 
     [Test]
+    public async Task GetById_ExistingRoom_ReturnsOkWithRoomDetailResponseDto()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        var responseDto = new RoomDetailResponseDto { Id = roomId, KostId = Guid.NewGuid(), Name = "Deluxe AC" };
+
+        _roomServiceMock
+            .Setup(s => s.GetByIdAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Success(responseDto));
+
+        // Act
+        var result = await _controller.GetById(roomId, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(responseDto);
+    }
+
+    [Test]
+    public async Task GetById_EmptyGuid_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _roomServiceMock
+            .Setup(s => s.GetByIdAsync(Guid.Empty, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
+                "Room ID is required.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.GetById(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Room ID is required.");
+    }
+
+    [Test]
+    public async Task GetById_NonExistentOrInaccessibleRoom_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        _roomServiceMock
+            .Setup(s => s.GetByIdAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
+                $"Room '{roomId}' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.GetById(roomId, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be($"Room '{roomId}' was not found.");
+    }
+
+    [Test]
+    public async Task GetById_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        _roomServiceMock
+            .Setup(s => s.GetByIdAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Success(new RoomDetailResponseDto { Id = roomId }));
+
+        // Act
+        await _controller.GetById(roomId, cancellationTokenSource.Token);
+
+        // Assert
+        _roomServiceMock.Verify(
+            s => s.GetByIdAsync(roomId, cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void GetById_ActionIsDecorated_AllowsAnonymousAccess()
+    {
+        // Arrange
+        var method = typeof(RoomsController).GetMethod(nameof(RoomsController.GetById));
+
+        // Act
+        var allowAnonymousAttribute = method?.GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
+
+        // Assert
+        method.Should().NotBeNull();
+        allowAnonymousAttribute.Should().NotBeEmpty();
+    }
+
+    [Test]
+    public void GetById_HttpGetAttribute_UsesAbsoluteRoomsRouteTemplate()
+    {
+        // Arrange
+        var method = typeof(RoomsController).GetMethod(nameof(RoomsController.GetById));
+
+        // Act
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("/api/Rooms/{id:guid}");
+    }
+
+    [Test]
     public async Task Create_ValidRequest_ReturnsCreatedWithRoomDetailResponseDto()
     {
         // Arrange

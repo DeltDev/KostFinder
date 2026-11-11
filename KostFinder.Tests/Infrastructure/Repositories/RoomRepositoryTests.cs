@@ -183,6 +183,10 @@ public class RoomRepositoryTests
         // Assert
         loaded.Should().NotBeNull();
         loaded!.Name.Should().Be("Deluxe");
+        loaded.Kost.Should().NotBeNull();
+        loaded.Kost!.Id.Should().Be(kostId);
+        loaded.Kost.OwnerId.Should().Be(ownerId);
+        loaded.Kost.Status.Should().Be(PublicationStatus.Published);
         loaded.Images.Should().HaveCount(2);
         loaded.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
         loaded.RoomFacilities.Should().ContainSingle()

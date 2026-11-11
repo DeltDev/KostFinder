@@ -548,6 +548,349 @@ public class RoomServiceTests
             Times.Never);
     }
 
+    [Test]
+    public async Task GetByIdAsync_PublishedKostRoomAsGuest_ReturnsDetailWithOrderedImagesAndFacilities()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupGuestUser();
+
+        var room = CreateDetailedRoom(roomId, kostId, ownerId: Guid.NewGuid(), PublicationStatus.Published);
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(room);
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(roomId);
+        result.Data.KostId.Should().Be(kostId);
+        result.Data.Name.Should().Be("Deluxe AC");
+        result.Data.AvailableRooms.Should().Be(3);
+        result.Data.PriceMonthly.Should().Be(1500000m);
+        result.Data.Length.Should().Be(3.50m);
+        result.Data.Width.Should().Be(4.00m);
+        result.Data.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
+        result.Data.Images[0].ImagePath.Should().Be("/images/Rooms/first.webp");
+        result.Data.Facilities.Select(f => f.Name).Should().ContainInOrder("AC", "Kamar Mandi Dalam");
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostRoomAsOwningKostOwner_ReturnsDetail()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Id.Should().Be(roomId);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostRoomAsAdmin_ReturnsDetail()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Id.Should().Be(roomId);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostRoomAsHumanResources_ReturnsDetail()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Id.Should().Be(roomId);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostRoomAsGuest_ReturnsNotFound()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupGuestUser();
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostRoomAsDifferentKostOwner_ReturnsNotFound()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostRoomAsUserRoleMatchingOwnerId_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(userId, nameof(UserRole.User));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: userId, PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostRoomAsOwningKostOwner_ReturnsDetail()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Id.Should().Be(roomId);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostRoomAsAdmin_ReturnsDetail()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Id.Should().Be(roomId);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostRoomAsHumanResources_ReturnsDetail()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Id.Should().Be(roomId);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostRoomAsGuest_ReturnsNotFound()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupGuestUser();
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostRoomAsDifferentKostOwner_ReturnsNotFound()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_MissingParentKost_ReturnsNotFound()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        var room = CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Published);
+        room.Kost = null;
+
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(room);
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_EmptyGuid_ReturnsValidationFailureWithoutQueryingRepository()
+    {
+        // Act
+        var result = await _service.GetByIdAsync(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _roomRepositoryMock.Verify(
+            r => r.GetByIdWithDetailsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_NonExistentId_ReturnsNotFound()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Room?)null);
+
+        // Act
+        var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    private void SetupGuestUser()
+    {
+        _currentUserServiceMock.SetupGet(s => s.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.SetupGet(s => s.UserId).Returns((Guid?)null);
+        _currentUserServiceMock.SetupGet(s => s.Roles).Returns([]);
+    }
+
+    private static Room CreateDetailedRoom(Guid roomId, Guid kostId, Guid? ownerId, PublicationStatus kostStatus)
+    {
+        var bath = new Facility { Id = 1, Name = "Kamar Mandi Dalam", Category = FacilityCategory.Room, IconName = "bath" };
+        var ac = new Facility { Id = 2, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" };
+
+        return new Room
+        {
+            Id = roomId,
+            KostId = kostId,
+            Name = "Deluxe AC",
+            AvailableRooms = 3,
+            PriceMonthly = 1500000m,
+            Length = 3.50m,
+            Width = 4.00m,
+            Description = "Kamar bersih dan nyaman.",
+            CreatedAt = DateTime.UtcNow,
+            Kost = new KostProperty
+            {
+                Id = kostId,
+                OwnerId = ownerId,
+                Status = kostStatus,
+                Name = "Kost Melati"
+            },
+            Images =
+            [
+                new RoomImage
+                {
+                    Id = Guid.NewGuid(),
+                    RoomId = roomId,
+                    ImagePath = "/images/Rooms/second.webp",
+                    ThumbnailPath = "/images/Rooms/second-thumb.webp",
+                    Caption = "Second",
+                    DisplayOrder = 1
+                },
+                new RoomImage
+                {
+                    Id = Guid.NewGuid(),
+                    RoomId = roomId,
+                    ImagePath = "/images/Rooms/first.webp",
+                    ThumbnailPath = "/images/Rooms/first-thumb.webp",
+                    Caption = "First",
+                    DisplayOrder = 0
+                }
+            ],
+            RoomFacilities =
+            [
+                new RoomFacility { RoomId = roomId, FacilityId = bath.Id, Facility = bath },
+                new RoomFacility { RoomId = roomId, FacilityId = ac.Id, Facility = ac }
+            ]
+        };
+    }
+
     private void SetupCurrentUser(Guid userId, string role)
     {
         _currentUserServiceMock.SetupGet(s => s.IsAuthenticated).Returns(true);
