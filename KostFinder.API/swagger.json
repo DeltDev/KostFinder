@@ -8,9 +8,7 @@
   "paths": {
     "/api/Auth/login": {
       "post": {
-        "tags": [
-          "Auth"
-        ],
+        "tags": ["Auth"],
         "summary": "Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.",
         "requestBody": {
           "content": {
@@ -77,9 +75,7 @@
     },
     "/api/Auth/refresh": {
       "post": {
-        "tags": [
-          "Auth"
-        ],
+        "tags": ["Auth"],
         "summary": "Refresh access token using a valid refresh token.",
         "requestBody": {
           "content": {
@@ -146,9 +142,7 @@
     },
     "/api/Auth/revoke": {
       "post": {
-        "tags": [
-          "Auth"
-        ],
+        "tags": ["Auth"],
         "summary": "Revoke a refresh token.",
         "requestBody": {
           "content": {
@@ -198,9 +192,7 @@
     },
     "/api/Auth/me": {
       "get": {
-        "tags": [
-          "Auth"
-        ],
+        "tags": ["Auth"],
         "summary": "Get details of the currently authenticated user.",
         "responses": {
           "200": {
@@ -268,9 +260,7 @@
     },
     "/api/facilities": {
       "get": {
-        "tags": [
-          "Facility"
-        ],
+        "tags": ["Facility"],
         "summary": "Get the public facility master data, grouped by category.",
         "description": "Sample response:\r\n            \r\n    [\r\n      {\r\n        \"category\": \"Room\",\r\n        \"facilities\": [ { \"id\": 1, \"name\": \"AC\", \"iconName\": \"air-vent\" } ]\r\n      },\r\n      {\r\n        \"category\": \"Shared\",\r\n        \"facilities\": [ { \"id\": 3, \"name\": \"Wi-Fi\", \"iconName\": \"wifi\" } ]\r\n      }\r\n    ]\r\n            \r\nGroups are ordered Room, Shared, Environment, Policy; a category with no facility is omitted.\r\nThe endpoint is anonymous because catalog filters are shown before the user signs in.",
         "responses": {
@@ -346,9 +336,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Facility"
-        ],
+        "tags": ["Facility"],
         "summary": "Create a new facility in the master data.",
         "description": "The facility name is unique: a name that already exists (compared case-insensitively, after\r\ntrimming) is rejected with 409 Conflict. Only KostOwner, HumanResources and Admin may create\r\nfacilities; the catalog itself stays readable anonymously through GET /api/facilities.\r\n            \r\nSample request:\r\n            \r\n    {\r\n      \"name\": \"Mesin Cuci\",\r\n      \"iconName\": \"washing-machine\",\r\n      \"facilityCategory\": \"Shared\"\r\n    }\r\n            \r\nSample response (201 Created, Location: /api/facilities/21):\r\n            \r\n    {\r\n      \"id\": 21,\r\n      \"name\": \"Mesin Cuci\",\r\n      \"facilityCategory\": \"Shared\",\r\n      \"iconName\": \"washing-machine\"\r\n    }",
         "requestBody": {
@@ -487,9 +475,7 @@
     },
     "/api/images/kosts": {
       "post": {
-        "tags": [
-          "Images"
-        ],
+        "tags": ["Images"],
         "summary": "Upload a kost photo. The image is converted to WebP before it is stored.",
         "requestBody": {
           "content": {
@@ -557,9 +543,7 @@
     },
     "/api/images/rooms": {
       "post": {
-        "tags": [
-          "Images"
-        ],
+        "tags": ["Images"],
         "summary": "Upload a room photo. The image is converted to WebP before it is stored.",
         "requestBody": {
           "content": {
@@ -627,9 +611,7 @@
     },
     "/api/Kosts": {
       "get": {
-        "tags": [
-          "Kosts"
-        ],
+        "tags": ["Kosts"],
         "summary": "Get a paginated, filtered, and sorted public catalog of published kost properties.",
         "description": "Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,\r\noptional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).",
         "parameters": [
@@ -781,9 +763,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Kosts"
-        ],
+        "tags": ["Kosts"],
         "summary": "Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),\r\nalong with facilities, images, and computed distances to active Formulatrix offices.",
         "requestBody": {
           "content": {
@@ -910,9 +890,7 @@
     },
     "/api/Kosts/{id}": {
       "get": {
-        "tags": [
-          "Kosts"
-        ],
+        "tags": ["Kosts"],
         "summary": "Get detailed information for a kost property by ID, including images, facilities,\r\ncomputed office distances, and room tiers.",
         "parameters": [
           {
@@ -1009,11 +987,108 @@
         }
       }
     },
+    "/api/Rooms/{id}": {
+      "get": {
+        "tags": ["Rooms"],
+        "summary": "Get detailed information for a room tier by ID, including images and room facilities.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDetailResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDetailResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDetailResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Kosts/{kostId}/Rooms": {
       "post": {
-        "tags": [
-          "Rooms"
-        ],
+        "tags": ["Rooms"],
         "summary": "Create a new room tier under a kost property with room facilities, images, and automatic base price sync.",
         "parameters": [
           {
@@ -1171,9 +1246,7 @@
     },
     "/api/Users": {
       "get": {
-        "tags": [
-          "Users"
-        ],
+        "tags": ["Users"],
         "summary": "Get all registered users (Administrator only).",
         "responses": {
           "200": {
@@ -1268,9 +1341,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Users"
-        ],
+        "tags": ["Users"],
         "summary": "Create a new user with an assigned role (Administrator only).",
         "requestBody": {
           "description": "User creation details including email, password, full name, and role.",
@@ -1398,9 +1469,7 @@
     },
     "/api/Users/summary": {
       "get": {
-        "tags": [
-          "Users"
-        ],
+        "tags": ["Users"],
         "summary": "Get summary counts of registered users grouped by role (Administrator only).",
         "responses": {
           "200": {
@@ -1744,12 +1813,7 @@
         "additionalProperties": false
       },
       "FacilityCategory": {
-        "enum": [
-          "Room",
-          "Shared",
-          "Environment",
-          "Policy"
-        ],
+        "enum": ["Room", "Shared", "Environment", "Policy"],
         "type": "string"
       },
       "FacilityCategoryGroupDto": {
@@ -2062,12 +2126,7 @@
         "additionalProperties": false
       },
       "KostType": {
-        "enum": [
-          "Unknown",
-          "Male",
-          "Female",
-          "Mixed"
-        ],
+        "enum": ["Unknown", "Male", "Female", "Mixed"],
         "type": "string"
       },
       "LoginRequestDto": {
@@ -2106,11 +2165,7 @@
         "additionalProperties": false
       },
       "PublicationStatus": {
-        "enum": [
-          "Draft",
-          "Published",
-          "Archived"
-        ],
+        "enum": ["Draft", "Published", "Archived"],
         "type": "string"
       },
       "RefreshTokenRequestDto": {
@@ -2305,76 +2360,8 @@
         "additionalProperties": false
       },
       "UserRole": {
-        "enum": [
-          "Admin",
-          "HumanResources",
-          "KostOwner",
-          "User"
-        ],
+        "enum": ["Admin", "HumanResources", "KostOwner", "User"],
         "type": "string"
-      },
-      "UserSummaryDto": {
-        "type": "object",
-        "properties": {
-          "totalUsers": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "userCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "kostOwnerCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "humanResourcesCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "adminCount": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
-      "ValidationProblemDetails": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "nullable": true
-          },
-          "title": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "detail": {
-            "type": "string",
-            "nullable": true
-          },
-          "instance": {
-            "type": "string",
-            "nullable": true
-          },
-          "errors": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": { }
       }
     },
     "securitySchemes": {
@@ -2388,7 +2375,7 @@
   },
   "security": [
     {
-      "Bearer": [ ]
+      "Bearer": []
     }
   ]
 }
