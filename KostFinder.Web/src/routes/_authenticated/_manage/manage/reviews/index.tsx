@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import {
   MOCK_KOST_REVIEWS,
@@ -8,13 +8,6 @@ import {
 } from "@/components/manage";
 import { useAuth } from "@/hooks";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  MessageSquareQuote,
-  Shield,
-  Sparkles,
-  Star,
-  Users,
-} from "lucide-react";
 import { useMemo, useState } from "react";
 
 export const Route = createFileRoute(
@@ -38,7 +31,6 @@ function ManageReviewsPage() {
     if (canModerate) {
       return reviews;
     }
-    // Filter by Kost Owner
     return reviews.filter(
       (r) =>
         r.kostOwnerId === user?.id ||
@@ -58,7 +50,7 @@ function ManageReviewsPage() {
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
   }, [scopedReviews]);
 
-  // KPI Metrics Calculation
+  // Metrics calculation
   const totalReviews = scopedReviews.length;
   const averageRating =
     totalReviews > 0
@@ -80,6 +72,7 @@ function ManageReviewsPage() {
           totalReviews
         ).toFixed(1)
       : "0.0";
+  const lowRatingCount = scopedReviews.filter((r) => r.rating <= 2).length;
 
   const handleDeleteReview = (id: string) => {
     const target = reviews.find((r) => r.id === id);
@@ -94,122 +87,84 @@ function ManageReviewsPage() {
   };
 
   return (
-    <div className="container mx-auto flex flex-col gap-8 p-4 py-8 md:p-8">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            {canModerate ? "Ulasan & Moderasi Penghuni" : "Ulasan Penghuni"}
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            {canModerate
-              ? "Pantau kepuasan penghuni Formulatrix di semua properti, periksa keluhan, dan moderasi/hapus ulasan yang bermasalah atau melanggar kebijakan."
-              : "Pantau ulasan dan tingkat kepuasan penghuni pada properti kost Anda untuk terus meningkatkan kualitas hunian."}
-          </p>
-        </div>
+    <div className="container mx-auto flex flex-col gap-6 p-4 py-6 md:p-8">
+      {/* Page Header */}
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          {canModerate ? "Moderasi Ulasan" : "Ulasan Penghuni"}
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          {canModerate
+            ? "Pantau dan moderasi ulasan, keluhan, serta rating kepuasan penghuni di seluruh properti kost."
+            : "Pantau ulasan dan rating kepuasan penghuni pada properti kost Anda."}
+        </p>
       </div>
 
-      {/* KPI Highlight Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Reviews */}
-        <Card className="gap-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Total Ulasan Masuk
-            </CardTitle>
-            <Users className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
+      {/* Quick Metrics */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <Card className="p-4">
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              Total Ulasan
+            </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {totalReviews}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Dari seluruh penghuni terverifikasi
-            </p>
           </CardContent>
         </Card>
 
-        {/* Average Rating */}
-        <Card className="gap-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <Card className="p-4">
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
               Rating Rata-rata
-            </CardTitle>
-            <Star className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-1.5">
-              <span>{averageRating}</span>
-              <span className="text-xs font-normal text-muted-foreground">
-                / 5.0
-              </span>
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {averageRating}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Skor kepuasan keseluruhan
-            </p>
           </CardContent>
         </Card>
 
-        {/* Cleanliness Rating */}
-        <Card className="gap-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Skor Kebersihan
-            </CardTitle>
-            <Sparkles className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-1.5">
-              <span>{averageCleanliness}</span>
-              <span className="text-xs font-normal text-muted-foreground">
-                / 5.0
-              </span>
+        <Card className="p-4">
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              Kebersihan
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {averageCleanliness}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Rata-rata aspek kebersihan unit & fasilitas
-            </p>
           </CardContent>
         </Card>
 
-        {/* Safety Rating */}
-        <Card className="gap-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Skor Keamanan
-            </CardTitle>
-            <Shield className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-1.5">
-              <span>{averageSafety}</span>
-              <span className="text-xs font-normal text-muted-foreground">
-                / 5.0
-              </span>
+        <Card className="p-4">
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              Keamanan
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {averageSafety}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Rata-rata aspek keamanan & lingkungan
-            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="p-4 col-span-2 sm:col-span-1">
+          <CardContent className="p-0 flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground font-medium">
+              Perlu Moderasi (≤2★)
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {lowRatingCount}
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Main Reviews Table */}
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <MessageSquareQuote className="size-5 text-muted-foreground" />
-          <h2 className="text-base sm:text-lg font-bold text-foreground">
-            Daftar Ulasan & Masukan Penghuni
-          </h2>
-        </div>
-
-        <ManageReviewTable
-          reviews={scopedReviews}
-          onDeleteReview={canModerate ? handleDeleteReview : undefined}
-          canModerate={canModerate}
-          availableKosts={availableKosts}
-        />
-      </div>
+      <ManageReviewTable
+        reviews={scopedReviews}
+        onDeleteReview={canModerate ? handleDeleteReview : undefined}
+        canModerate={canModerate}
+        availableKosts={availableKosts}
+      />
     </div>
   );
 }
-

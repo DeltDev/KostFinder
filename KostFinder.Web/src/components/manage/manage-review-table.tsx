@@ -8,13 +8,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -24,11 +32,10 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
   InputGroupAddon,
@@ -46,6 +53,7 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -58,17 +66,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import {
   Building2,
   Calendar,
   Eye,
   Filter,
   Image as ImageIcon,
-  Mail,
   MoreVertical,
   Search,
-  Shield,
-  Sparkles,
   Star,
   Trash2,
   User,
@@ -85,6 +91,19 @@ export interface ManageReviewTableProps {
   className?: string;
 }
 
+interface KostOption {
+  value: string;
+  label: string;
+}
+
+const RATING_FILTER_LABELS: Record<string, string> = {
+  all: "Semua Rating",
+  "5": "Bintang 5",
+  "4": "Bintang 4",
+  "3": "Bintang 3",
+  low: "Bintang 1 - 2 (Rendah)",
+};
+
 export function ManageReviewTable({
   reviews,
   onDeleteReview,
@@ -93,14 +112,59 @@ export function ManageReviewTable({
   className,
 }: ManageReviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [ratingFilter, setRatingFilter] = useState<"all" | "5" | "4" | "3" | "low">("all");
+  const [ratingFilter, setRatingFilter] = useState<
+    "all" | "5" | "4" | "3" | "low"
+  >("all");
   const [kostFilter, setKostFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
 
-  // Dialog States
-  const [selectedReviewForDetail, setSelectedReviewForDetail] = useState<KostReview | null>(null);
+  // Filter Dialog States
+  const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
+  const [draftRating, setDraftRating] = useState<
+    "all" | "5" | "4" | "3" | "low"
+  >("all");
+  const [draftKost, setDraftKost] = useState<string>("all");
+
+  // Review Detail and Delete States
+  const [selectedReviewForDetail, setSelectedReviewForDetail] =
+    useState<KostReview | null>(null);
   const [reviewToDelete, setReviewToDelete] = useState<KostReview | null>(null);
+
+  const isFilterActive = ratingFilter !== "all" || kostFilter !== "all";
+
+  // Available kost options for Combobox in { value, label } shape for Base UI
+  const kostOptions: KostOption[] = useMemo(
+    () => [
+      { value: "all", label: "Semua Properti Kos" },
+      ...availableKosts.map((k) => ({ value: k.id, label: k.name })),
+    ],
+    [availableKosts],
+  );
+
+  const selectedDraftKostOption = useMemo(() => {
+    return kostOptions.find((k) => k.value === draftKost) ?? kostOptions[0];
+  }, [kostOptions, draftKost]);
+
+  const handleOpenFilterDialog = () => {
+    setDraftRating(ratingFilter);
+    setDraftKost(kostFilter);
+    setIsFilterDialogOpen(true);
+  };
+
+  const handleApplyFilter = () => {
+    setRatingFilter(draftRating);
+    setKostFilter(draftKost);
+    setIsFilterDialogOpen(false);
+  };
+
+  const handleResetFilter = () => {
+    setDraftRating("all");
+    setDraftKost("all");
+    setRatingFilter("all");
+    setKostFilter("all");
+    setIsFilterDialogOpen(false);
+  };
 
   const filteredReviews = useMemo(() => {
     return reviews.filter((r) => {
@@ -124,7 +188,10 @@ export function ManageReviewTable({
     });
   }, [reviews, searchQuery, kostFilter, ratingFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredReviews.length / itemsPerPage));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredReviews.length / itemsPerPage),
+  );
 
   useEffect(() => {
     setCurrentPage(1);
@@ -157,8 +224,8 @@ export function ManageReviewTable({
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
       {/* Search & Filter Toolbar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Search Box */}
+        <div className="flex items-center gap-2">
+          {/* Search Input */}
           <InputGroup className="w-full sm:w-80">
             <InputGroupAddon align="inline-start">
               <Search />
@@ -166,7 +233,7 @@ export function ManageReviewTable({
             <InputGroupInput
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari pengulas, kost, atau ulasan..."
+              placeholder="Cari berdasarkan nama, kost, atau ulasan..."
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
@@ -181,83 +248,37 @@ export function ManageReviewTable({
             )}
           </InputGroup>
 
-          {/* Rating Filter Dropdown Menu (Icon button) */}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant={ratingFilter !== "all" ? "default" : "outline"}
-                  size="icon"
-                  className="shrink-0"
-                />
-              }
-            >
-              <Filter />
-              <span className="sr-only">Filter Rating</span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Filter Rating Bintang</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={ratingFilter}
-                  onValueChange={(v) =>
-                    setRatingFilter(v as "all" | "5" | "4" | "3" | "low")
-                  }
-                >
-                  <DropdownMenuRadioItem value="all">
-                    Semua Rating
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="5">
-                    ⭐⭐⭐⭐⭐ Bintang 5
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="4">
-                    ⭐⭐⭐⭐ Bintang 4
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="3">
-                    ⭐⭐⭐ Bintang 3
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="low">
-                    ⚠️ Bintang 1 - 2 (Rendah)
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
-              {ratingFilter !== "all" && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={() => setRatingFilter("all")}
-                    className="cursor-pointer justify-center text-xs text-muted-foreground"
-                  >
-                    Reset Filter
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* Filter Dialog Trigger (Icon Button) */}
+          <Button
+            variant={isFilterActive ? "default" : "outline"}
+            size="icon"
+            onClick={handleOpenFilterDialog}
+            className="shrink-0 relative"
+            title="Filter Ulasan"
+          >
+            <Filter />
+            {isFilterActive && (
+              <span className="absolute -top-1 -right-1 size-2 rounded-full bg-primary ring-2 ring-background" />
+            )}
+            <span className="sr-only">Filter</span>
+          </Button>
 
-          {/* Kost Filter Select (If multiple kosts available) */}
-          {availableKosts.length > 1 && (
-            <Select
-              value={kostFilter}
-              onValueChange={(val) => setKostFilter(val ?? "all")}
+          {/* Inline Reset Button when filter is active */}
+          {isFilterActive && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleResetFilter}
+              className="text-xs text-muted-foreground h-9 px-2.5 gap-1 hover:text-foreground"
             >
-              <SelectTrigger className="w-[180px] sm:w-[220px] text-xs">
-                <SelectValue placeholder="Semua Properti Kos" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Properti Kos</SelectItem>
-                {availableKosts.map((kost) => (
-                  <SelectItem key={kost.id} value={kost.id}>
-                    {kost.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <X className="size-3.5" />
+              <span>Reset</span>
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Table Card */}
+      {/* Card containing only the Table */}
       <Card className="p-0 gap-0 overflow-hidden">
         <Table>
           <TableHeader>
@@ -272,12 +293,12 @@ export function ManageReviewTable({
                 Rating
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Isi Komentar
+                Isi Ulasan
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Tanggal
               </TableHead>
-              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">
+              <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Aksi
               </TableHead>
             </TableRow>
@@ -287,87 +308,76 @@ export function ManageReviewTable({
               <TableRow>
                 <TableCell
                   colSpan={6}
-                  className="h-32 text-center text-xs text-muted-foreground"
+                  className="p-8 text-center text-xs text-muted-foreground"
                 >
-                  Tidak ada ulasan yang sesuai dengan pencarian atau filter.
+                  Tidak ada ulasan yang cocok dengan kriteria.
                 </TableCell>
               </TableRow>
             ) : (
               paginatedReviews.map((review) => (
                 <TableRow
                   key={review.id}
-                  className="hover:bg-muted/50 transition-colors"
+                  className="hover:bg-muted/30 transition-colors"
                 >
-                  {/* Reviewer Info */}
+                  {/* Reviewer */}
                   <TableCell className="px-4 py-3.5 whitespace-nowrap">
-                    <div className="flex items-center gap-2.5">
-                      <div className="size-8 rounded-full bg-muted flex items-center justify-center font-semibold text-xs text-muted-foreground shrink-0 border">
-                        {review.userName.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-semibold text-foreground text-xs truncate">
-                          {review.userName}
-                        </span>
-                        <span className="text-muted-foreground text-[11px] truncate flex items-center gap-1">
-                          <Mail className="size-3 shrink-0" />
-                          {review.userEmail}
-                        </span>
-                      </div>
-                    </div>
-                  </TableCell>
-
-                  {/* Kost Name */}
-                  <TableCell className="px-4 py-3.5 whitespace-nowrap text-xs">
-                    <div className="flex items-center gap-1.5 font-medium text-foreground">
-                      <Building2 className="size-3.5 text-muted-foreground shrink-0" />
-                      <span className="truncate max-w-[180px]">
-                        {review.kostName}
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-foreground text-sm">
+                        {review.userName}
+                      </span>
+                      <span className="text-muted-foreground text-xs">
+                        {review.userEmail}
                       </span>
                     </div>
                   </TableCell>
 
-                  {/* Rating Breakdown */}
-                  <TableCell className="px-4 py-3.5 whitespace-nowrap text-xs">
+                  {/* Kost Name */}
+                  <TableCell className="px-4 py-3.5 whitespace-nowrap text-xs text-foreground font-medium">
+                    <div className="flex items-center gap-1.5">
+                      <Building2 className="size-3.5 text-muted-foreground shrink-0" />
+                      <span>{review.kostName}</span>
+                    </div>
+                  </TableCell>
+
+                  {/* Rating */}
+                  <TableCell className="px-4 py-3.5 whitespace-nowrap">
                     <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-1">
-                        <Badge
-                          variant={
-                            review.rating >= 4
-                              ? "default"
-                              : review.rating === 3
-                              ? "outline"
-                              : "destructive"
-                          }
-                          className="gap-1 py-0 px-1.5 text-[11px]"
-                        >
-                          <Star className="size-3 fill-current" />
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={cn(
+                                "size-3",
+                                star <= review.rating
+                                  ? "fill-foreground text-foreground"
+                                  : "text-muted-foreground/25",
+                              )}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-xs font-semibold text-foreground">
                           {review.rating}.0
-                        </Badge>
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                        <span title="Rating Kebersihan" className="flex items-center gap-0.5">
-                          <Sparkles className="size-2.5" />
-                          {review.cleanlinessRating}/5
-                        </span>
-                        <span>•</span>
-                        <span title="Rating Keamanan" className="flex items-center gap-0.5">
-                          <Shield className="size-2.5" />
-                          {review.safetyRating}/5
-                        </span>
+                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <span>Bersih {review.cleanlinessRating}/5</span>
+                        <span className="text-muted-foreground/40">•</span>
+                        <span>Aman {review.safetyRating}/5</span>
                       </div>
                     </div>
                   </TableCell>
 
-                  {/* Comment Preview */}
-                  <TableCell className="px-4 py-3.5 max-w-[260px] text-xs">
+                  {/* Comment */}
+                  <TableCell className="px-4 py-3.5 max-w-[280px] text-xs">
                     <div className="flex flex-col gap-1">
-                      <p className="line-clamp-2 text-foreground/90 text-xs">
+                      <p className="line-clamp-2 text-foreground">
                         {review.comment}
                       </p>
                       {review.images && review.images.length > 0 && (
                         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                           <ImageIcon className="size-3" />
-                          {review.images.length} Foto
+                          {review.images.length} Foto Terlampir
                         </span>
                       )}
                     </div>
@@ -381,7 +391,7 @@ export function ManageReviewTable({
                     </div>
                   </TableCell>
 
-                  {/* Actions Dropdown */}
+                  {/* Action Menu */}
                   <TableCell className="px-4 py-3.5 text-right whitespace-nowrap">
                     <DropdownMenu>
                       <DropdownMenuTrigger
@@ -396,9 +406,9 @@ export function ManageReviewTable({
                         <MoreVertical />
                         <span className="sr-only">Menu Aksi</span>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuGroup>
-                          <DropdownMenuLabel>Aksi Ulasan</DropdownMenuLabel>
+                          <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                           <DropdownMenuItem
                             onClick={() => setSelectedReviewForDetail(review)}
                             className="cursor-pointer"
@@ -466,20 +476,22 @@ export function ManageReviewTable({
                 />
               </PaginationItem>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    isActive={currentPage === page}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setCurrentPage(page);
-                    }}
-                    className="cursor-pointer"
-                  >
-                    {page}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      isActive={currentPage === page}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setCurrentPage(page);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                ),
+              )}
 
               <PaginationItem>
                 <PaginationNext
@@ -498,6 +510,95 @@ export function ManageReviewTable({
           </Pagination>
         )}
       </div>
+
+      {/* Filter Modal Dialog */}
+      <Dialog open={isFilterDialogOpen} onOpenChange={setIsFilterDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Filter Ulasan</DialogTitle>
+            <DialogDescription>
+              Saring daftar ulasan berdasarkan rating bintang dan properti kost.
+            </DialogDescription>
+          </DialogHeader>
+
+          <FieldGroup>
+            {/* Rating Filter */}
+            <Field>
+              <FieldLabel htmlFor="rating-filter">Rating Bintang</FieldLabel>
+              <Select
+                items={RATING_FILTER_LABELS}
+                value={draftRating}
+                onValueChange={(val) => {
+                  if (val) {
+                    setDraftRating(val as "all" | "5" | "4" | "3" | "low");
+                  }
+                }}
+              >
+                <SelectTrigger id="rating-filter" className="w-full">
+                  <SelectValue placeholder="Pilih Rating Bintang">
+                    {(value: string | null) =>
+                      value
+                        ? (RATING_FILTER_LABELS[value] ?? value)
+                        : "Semua Rating"
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">Semua Rating</SelectItem>
+                    <SelectItem value="5">Bintang 5</SelectItem>
+                    <SelectItem value="4">Bintang 4</SelectItem>
+                    <SelectItem value="3">Bintang 3</SelectItem>
+                    <SelectItem value="low">Bintang 1 - 2 (Rendah)</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            {/* Kost Filter via Official Shadcn Base UI Combobox */}
+            {availableKosts.length > 1 && (
+              <Field>
+                <FieldLabel htmlFor="kost-filter">Properti Kost</FieldLabel>
+                <Combobox
+                  items={kostOptions}
+                  value={selectedDraftKostOption}
+                  onValueChange={(item: KostOption | null) => {
+                    setDraftKost(item?.value ?? "all");
+                  }}
+                >
+                  <ComboboxInput
+                    id="kost-filter"
+                    placeholder="Cari atau pilih properti kost..."
+                  />
+                  <ComboboxContent>
+                    <ComboboxEmpty>Properti tidak ditemukan.</ComboboxEmpty>
+                    <ComboboxList>
+                      {kostOptions.map((item) => (
+                        <ComboboxItem key={item.value} value={item}>
+                          {item.label}
+                        </ComboboxItem>
+                      ))}
+                    </ComboboxList>
+                  </ComboboxContent>
+                </Combobox>
+              </Field>
+            )}
+          </FieldGroup>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={handleResetFilter}
+              disabled={
+                !isFilterActive && draftRating === "all" && draftKost === "all"
+              }
+            >
+              Reset
+            </Button>
+            <Button onClick={handleApplyFilter}>Terapkan Filter</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Review Detail Dialog */}
       <Dialog
@@ -541,7 +642,7 @@ export function ManageReviewTable({
                     Skor Utama
                   </span>
                   <div className="flex items-center gap-1 font-bold text-sm text-foreground">
-                    <Star className="size-3.5 fill-current text-foreground" />
+                    <Star className="size-3.5 fill-current" />
                     {selectedReviewForDetail.rating}.0 / 5
                   </div>
                 </div>
@@ -549,8 +650,7 @@ export function ManageReviewTable({
                   <span className="text-[10px] text-muted-foreground mb-1">
                     Kebersihan
                   </span>
-                  <div className="flex items-center gap-1 font-bold text-sm text-foreground">
-                    <Sparkles className="size-3.5 text-muted-foreground" />
+                  <div className="font-bold text-sm text-foreground">
                     {selectedReviewForDetail.cleanlinessRating} / 5
                   </div>
                 </div>
@@ -558,8 +658,7 @@ export function ManageReviewTable({
                   <span className="text-[10px] text-muted-foreground mb-1">
                     Keamanan
                   </span>
-                  <div className="flex items-center gap-1 font-bold text-sm text-foreground">
-                    <Shield className="size-3.5 text-muted-foreground" />
+                  <div className="font-bold text-sm text-foreground">
                     {selectedReviewForDetail.safetyRating} / 5
                   </div>
                 </div>
@@ -568,7 +667,7 @@ export function ManageReviewTable({
               {/* Full Comment */}
               <div className="flex flex-col gap-1.5">
                 <span className="font-semibold text-foreground">
-                  Isi Ulasan & Masukan:
+                  Isi Ulasan:
                 </span>
                 <p className="p-3 rounded-lg border bg-muted/20 text-foreground leading-relaxed">
                   {selectedReviewForDetail.comment}
@@ -580,7 +679,7 @@ export function ManageReviewTable({
                 selectedReviewForDetail.images.length > 0 && (
                   <div className="flex flex-col gap-1.5">
                     <span className="font-semibold text-foreground">
-                      Foto Lampiran ({selectedReviewForDetail.images.length}):
+                      Foto Lampiran ({selectedReviewForDetail.images.length})
                     </span>
                     <div className="grid grid-cols-2 gap-2">
                       {selectedReviewForDetail.images.map((img, idx) => (
@@ -616,7 +715,7 @@ export function ManageReviewTable({
               <strong className="text-foreground">
                 "{reviewToDelete?.kostName}"
               </strong>
-              ? Ulasan yang dihapus tidak dapat dipulihkan kembali.
+              ? Tindakan ini tidak dapat dibatalkan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -625,7 +724,7 @@ export function ManageReviewTable({
               onClick={handleConfirmDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Ya, Hapus Ulasan
+              Hapus Ulasan
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
