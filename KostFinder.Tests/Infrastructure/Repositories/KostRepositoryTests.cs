@@ -174,6 +174,168 @@ public class KostRepositoryTests
     }
 
     [Test]
+    public async Task GetByIdWithDetailsAsync_ExistingKostWithRoomsAndRelations_LoadsCompleteGraph()
+    {
+        // Arrange
+        var office = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "PT. Formulatrix Indonesia Salatiga",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m,
+            IsActive = true
+        };
+        var sharedFacility = new Facility { Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" };
+        var roomFacility = new Facility { Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" };
+
+        _context.Offices.Add(office);
+        _context.Facilities.AddRange(sharedFacility, roomFacility);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        var kost = new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Kenanga",
+            Description = "Lengkap dengan kamar AC",
+            Type = KostType.Mixed,
+            Address = "Jl. Kenanga No. 8",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            GmapsUrl = string.Empty,
+            BasePriceMonthly = 1200000m,
+            ContactName = "Pak Budi",
+            ContactNumber = "6281234567890",
+            Status = PublicationStatus.Published,
+            KostFacilities = [new KostFacility { KostId = kostId, FacilityId = sharedFacility.Id }],
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance
+                {
+                    KostId = kostId,
+                    OfficeId = office.Id,
+                    DistanceMeters = 600,
+                    UpdatedAt = DateTime.UtcNow
+                }
+            ],
+            Rooms =
+            [
+                new Room
+                {
+                    Id = roomId,
+                    KostId = kostId,
+                    Name = "Deluxe AC",
+                    AvailableRooms = 2,
+                    PriceMonthly = 1200000m,
+                    Length = 3.5m,
+                    Width = 4.0m,
+                    Description = "Kamar luas",
+                    Images =
+                    [
+                        new RoomImage
+                        {
+                            Id = Guid.NewGuid(),
+                            RoomId = roomId,
+                            ImagePath = "/images/Rooms/second.webp",
+                            ThumbnailPath = "/images/Rooms/second-thumb.webp",
+                            Caption = "Second",
+                            DisplayOrder = 1
+                        },
+                        new RoomImage
+                        {
+                            Id = Guid.NewGuid(),
+                            RoomId = roomId,
+                            ImagePath = "/images/Rooms/first.webp",
+                            ThumbnailPath = "/images/Rooms/first-thumb.webp",
+                            Caption = "First",
+                            DisplayOrder = 0
+                        }
+                    ],
+                    RoomFacilities = [new RoomFacility { RoomId = roomId, FacilityId = roomFacility.Id }]
+                }
+            ]
+        };
+
+        await _repository.AddAsync(kost);
+
+        // Act
+        var loaded = await _repository.GetByIdWithDetailsAsync(kostId);
+
+        // Assert
+        loaded.Should().NotBeNull();
+        loaded!.Rooms.Should().ContainSingle();
+        var loadedRoom = loaded.Rooms.Single();
+        loadedRoom.Name.Should().Be("Deluxe AC");
+        loadedRoom.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
+        loadedRoom.RoomFacilities.Should().ContainSingle()
+            .Which.Facility!.Name.Should().Be("AC");
+    }
+
+    [Test]
+    public async Task GetByIdWithDetailsAsync_KostWithInactiveOfficeDistance_ExcludesInactiveOffice()
+    {
+        // Arrange
+        var activeOffice = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Active Office",
+            Address = "Jl. Aktif No. 1",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m,
+            IsActive = true
+        };
+        var inactiveOffice = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Closed Office",
+            Address = "Jl. Tutup No. 2",
+            City = "Salatiga",
+            Latitude = -7.370000m,
+            Longitude = 110.520000m,
+            IsActive = false
+        };
+
+        _context.Offices.AddRange(activeOffice, inactiveOffice);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var kost = new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Cempaka",
+            Description = string.Empty,
+            Type = KostType.Female,
+            Address = "Jl. Cempaka No. 10",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            GmapsUrl = string.Empty,
+            BasePriceMonthly = 1000000m,
+            ContactName = "Bu Sari",
+            ContactNumber = "6281234567890",
+            Status = PublicationStatus.Published,
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance { KostId = kostId, OfficeId = activeOffice.Id, DistanceMeters = 500 },
+                new KostOfficeDistance { KostId = kostId, OfficeId = inactiveOffice.Id, DistanceMeters = 300 }
+            ]
+        };
+
+        await _repository.AddAsync(kost);
+
+        // Act
+        var loaded = await _repository.GetByIdWithDetailsAsync(kostId);
+
+        // Assert
+        loaded.Should().NotBeNull();
+        loaded!.KostOfficeDistances.Should().ContainSingle()
+            .Which.OfficeId.Should().Be(activeOffice.Id);
+    }
+
+    [Test]
     public async Task GetByIdWithDetailsAsync_NonExistentId_ReturnsNull()
     {
         // Act

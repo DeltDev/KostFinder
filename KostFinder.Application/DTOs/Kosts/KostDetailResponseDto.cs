@@ -1,3 +1,4 @@
+using KostFinder.Application.DTOs.Rooms;
 using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.DTOs.Kosts;
@@ -24,4 +25,5 @@ public record KostDetailResponseDto
     public IReadOnlyList<KostImageDto> Images { get; init; } = [];
     public IReadOnlyList<KostFacilityItemDto> Facilities { get; init; } = [];
     public IReadOnlyList<KostOfficeDistanceDto> OfficeDistances { get; init; } = [];
+    public IReadOnlyList<RoomDetailResponseDto> Rooms { get; init; } = [];
 }

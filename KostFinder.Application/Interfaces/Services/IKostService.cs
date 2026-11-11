@@ -8,4 +8,8 @@ public interface IKostService
     Task<ServiceResult<KostDetailResponseDto>> CreateAsync(
         CreateKostRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<KostDetailResponseDto>> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

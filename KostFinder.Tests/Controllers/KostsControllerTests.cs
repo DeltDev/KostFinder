@@ -26,6 +26,98 @@ public class KostsControllerTests
     }
 
     [Test]
+    public async Task GetById_ExistingKost_ReturnsOkWithKostDetailResponseDto()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var responseDto = new KostDetailResponseDto { Id = kostId, Name = "Kost Mawar" };
+
+        _kostServiceMock
+            .Setup(s => s.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(responseDto));
+
+        // Act
+        var result = await _controller.GetById(kostId, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(responseDto);
+    }
+
+    [Test]
+    public async Task GetById_EmptyGuid_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _kostServiceMock
+            .Setup(s => s.GetByIdAsync(Guid.Empty, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.GetById(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost ID is required.");
+    }
+
+    [Test]
+    public async Task GetById_NonExistentOrInaccessibleKost_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostServiceMock
+            .Setup(s => s.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{kostId}' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.GetById(kostId, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be($"Kost property '{kostId}' was not found.");
+    }
+
+    [Test]
+    public async Task GetById_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        _kostServiceMock
+            .Setup(s => s.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(new KostDetailResponseDto { Id = kostId }));
+
+        // Act
+        await _controller.GetById(kostId, cancellationTokenSource.Token);
+
+        // Assert
+        _kostServiceMock.Verify(
+            s => s.GetByIdAsync(kostId, cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void GetById_ActionIsDecorated_AllowsAnonymousAccess()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetById));
+
+        // Act
+        var allowAnonymousAttribute = method?.GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
+
+        // Assert
+        method.Should().NotBeNull();
+        allowAnonymousAttribute.Should().NotBeEmpty();
+    }
+
+    [Test]
     public async Task Create_ValidRequest_ReturnsCreatedWithKostDetailResponseDto()
     {
         // Arrange

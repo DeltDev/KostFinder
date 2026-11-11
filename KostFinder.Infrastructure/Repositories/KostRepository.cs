@@ -27,8 +27,13 @@ public class KostRepository(AppDbContext context) : IKostRepository
             .Include(k => k.Images.OrderBy(i => i.DisplayOrder))
             .Include(k => k.KostFacilities)
                 .ThenInclude(kf => kf.Facility)
-            .Include(k => k.KostOfficeDistances)
+            .Include(k => k.KostOfficeDistances.Where(kod => kod.Office != null && kod.Office.IsActive))
                 .ThenInclude(kod => kod.Office)
+            .Include(k => k.Rooms)
+                .ThenInclude(r => r.Images.OrderBy(i => i.DisplayOrder))
+            .Include(k => k.Rooms)
+                .ThenInclude(r => r.RoomFacilities)
+                    .ThenInclude(rf => rf.Facility)
             .AsSplitQuery()
             .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
     }
