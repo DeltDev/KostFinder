@@ -1,4 +1,5 @@
 import { Toaster } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { Outlet, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
@@ -11,7 +12,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   return (
-    <>
+    <TooltipProvider>
       <Outlet />
       <Toaster />
       <TanStackDevtools
@@ -25,6 +26,6 @@ function RootComponent() {
           },
         ]}
       />
-    </>
+    </TooltipProvider>
   );
 }

@@ -496,3 +496,6 @@ KostFinder.API/Storage/Images/**/*.webp
 KostFinder.API/Storage/Images/**/*.tmp
 
 .freebuff
+
+PRD.md
+ERD.md

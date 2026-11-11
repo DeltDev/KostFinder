@@ -10,48 +10,227 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
-import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as PublicRouteImport } from './routes/_public'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/_admin'
+import { Route as AuthenticatedHrRouteImport } from './routes/_authenticated/_hr'
+import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/_manage'
+import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
+import { Route as AuthenticatedAdminAdminIndexRouteImport } from './routes/_authenticated/_admin/admin/index'
+import { Route as AuthenticatedHrHrIndexRouteImport } from './routes/_authenticated/_hr/hr/index'
+import { Route as AuthenticatedAdminAdminFacilitiesIndexRouteImport } from './routes/_authenticated/_admin/admin/facilities/index'
+import { Route as AuthenticatedAdminAdminOfficeIndexRouteImport } from './routes/_authenticated/_admin/admin/office/index'
+import { Route as AuthenticatedAdminAdminUsersIndexRouteImport } from './routes/_authenticated/_admin/admin/users/index'
+import { Route as AuthenticatedHrHrRecommendationsIndexRouteImport } from './routes/_authenticated/_hr/hr/recommendations/index'
+import { Route as AuthenticatedManageManageKostsIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/index'
+import { Route as AuthenticatedManageManageReviewsIndexRouteImport } from './routes/_authenticated/_manage/manage/reviews/index'
+import { Route as AuthenticatedManageManageKostsCreateIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/create/index'
+import { Route as AuthenticatedManageManageKostsKostIdEditIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/$kostId/edit/index'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const PublicRoute = PublicRouteImport.update({
+  id: '/_public',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/_admin',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedHrRoute = AuthenticatedHrRouteImport.update({
+  id: '/_hr',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedManageRoute = AuthenticatedManageRouteImport.update({
+  id: '/_manage',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const PublicIndexRoute = PublicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const AuthenticatedDashboardIndexRoute =
+  AuthenticatedDashboardIndexRouteImport.update({
+    id: '/dashboard/',
+    path: '/dashboard/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthLoginIndexRoute = AuthLoginIndexRouteImport.update({
   id: '/auth/login/',
   path: '/auth/login/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminAdminIndexRoute =
+  AuthenticatedAdminAdminIndexRouteImport.update({
+    id: '/admin/',
+    path: '/admin/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedHrHrIndexRoute = AuthenticatedHrHrIndexRouteImport.update({
+  id: '/hr/',
+  path: '/hr/',
+  getParentRoute: () => AuthenticatedHrRoute,
+} as any)
+const AuthenticatedAdminAdminFacilitiesIndexRoute =
+  AuthenticatedAdminAdminFacilitiesIndexRouteImport.update({
+    id: '/admin/facilities/',
+    path: '/admin/facilities/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminAdminOfficeIndexRoute =
+  AuthenticatedAdminAdminOfficeIndexRouteImport.update({
+    id: '/admin/office/',
+    path: '/admin/office/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminAdminUsersIndexRoute =
+  AuthenticatedAdminAdminUsersIndexRouteImport.update({
+    id: '/admin/users/',
+    path: '/admin/users/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedHrHrRecommendationsIndexRoute =
+  AuthenticatedHrHrRecommendationsIndexRouteImport.update({
+    id: '/hr/recommendations/',
+    path: '/hr/recommendations/',
+    getParentRoute: () => AuthenticatedHrRoute,
+  } as any)
+const AuthenticatedManageManageKostsIndexRoute =
+  AuthenticatedManageManageKostsIndexRouteImport.update({
+    id: '/manage/kosts/',
+    path: '/manage/kosts/',
+    getParentRoute: () => AuthenticatedManageRoute,
+  } as any)
+const AuthenticatedManageManageReviewsIndexRoute =
+  AuthenticatedManageManageReviewsIndexRouteImport.update({
+    id: '/manage/reviews/',
+    path: '/manage/reviews/',
+    getParentRoute: () => AuthenticatedManageRoute,
+  } as any)
+const AuthenticatedManageManageKostsCreateIndexRoute =
+  AuthenticatedManageManageKostsCreateIndexRouteImport.update({
+    id: '/manage/kosts/create/',
+    path: '/manage/kosts/create/',
+    getParentRoute: () => AuthenticatedManageRoute,
+  } as any)
+const AuthenticatedManageManageKostsKostIdEditIndexRoute =
+  AuthenticatedManageManageKostsKostIdEditIndexRouteImport.update({
+    id: '/manage/kosts/$kostId/edit/',
+    path: '/manage/kosts/$kostId/edit/',
+    getParentRoute: () => AuthenticatedManageRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthenticatedIndexRoute
+  '/': typeof PublicIndexRoute
+  '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/auth/login/': typeof AuthLoginIndexRoute
+  '/admin/': typeof AuthenticatedAdminAdminIndexRoute
+  '/hr/': typeof AuthenticatedHrHrIndexRoute
+  '/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/admin/office/': typeof AuthenticatedAdminAdminOfficeIndexRoute
+  '/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
+  '/hr/recommendations/': typeof AuthenticatedHrHrRecommendationsIndexRoute
+  '/manage/kosts/': typeof AuthenticatedManageManageKostsIndexRoute
+  '/manage/reviews/': typeof AuthenticatedManageManageReviewsIndexRoute
+  '/manage/kosts/create/': typeof AuthenticatedManageManageKostsCreateIndexRoute
+  '/manage/kosts/$kostId/edit/': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof AuthenticatedIndexRoute
+  '/': typeof PublicIndexRoute
+  '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/auth/login': typeof AuthLoginIndexRoute
+  '/admin': typeof AuthenticatedAdminAdminIndexRoute
+  '/hr': typeof AuthenticatedHrHrIndexRoute
+  '/admin/facilities': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/admin/office': typeof AuthenticatedAdminAdminOfficeIndexRoute
+  '/admin/users': typeof AuthenticatedAdminAdminUsersIndexRoute
+  '/hr/recommendations': typeof AuthenticatedHrHrRecommendationsIndexRoute
+  '/manage/kosts': typeof AuthenticatedManageManageKostsIndexRoute
+  '/manage/reviews': typeof AuthenticatedManageManageReviewsIndexRoute
+  '/manage/kosts/create': typeof AuthenticatedManageManageKostsCreateIndexRoute
+  '/manage/kosts/$kostId/edit': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_public': typeof PublicRouteWithChildren
+  '/_authenticated/_admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/_hr': typeof AuthenticatedHrRouteWithChildren
+  '/_authenticated/_manage': typeof AuthenticatedManageRouteWithChildren
+  '/_public/': typeof PublicIndexRoute
+  '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/auth/login/': typeof AuthLoginIndexRoute
+  '/_authenticated/_admin/admin/': typeof AuthenticatedAdminAdminIndexRoute
+  '/_authenticated/_hr/hr/': typeof AuthenticatedHrHrIndexRoute
+  '/_authenticated/_admin/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  '/_authenticated/_admin/admin/office/': typeof AuthenticatedAdminAdminOfficeIndexRoute
+  '/_authenticated/_admin/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
+  '/_authenticated/_hr/hr/recommendations/': typeof AuthenticatedHrHrRecommendationsIndexRoute
+  '/_authenticated/_manage/manage/kosts/': typeof AuthenticatedManageManageKostsIndexRoute
+  '/_authenticated/_manage/manage/reviews/': typeof AuthenticatedManageManageReviewsIndexRoute
+  '/_authenticated/_manage/manage/kosts/create/': typeof AuthenticatedManageManageKostsCreateIndexRoute
+  '/_authenticated/_manage/manage/kosts/$kostId/edit/': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth/login/'
+  fullPaths:
+    | '/'
+    | '/dashboard/'
+    | '/auth/login/'
+    | '/admin/'
+    | '/hr/'
+    | '/admin/facilities/'
+    | '/admin/office/'
+    | '/admin/users/'
+    | '/hr/recommendations/'
+    | '/manage/kosts/'
+    | '/manage/reviews/'
+    | '/manage/kosts/create/'
+    | '/manage/kosts/$kostId/edit/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth/login'
-  id: '__root__' | '/_authenticated' | '/_authenticated/' | '/auth/login/'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/auth/login'
+    | '/admin'
+    | '/hr'
+    | '/admin/facilities'
+    | '/admin/office'
+    | '/admin/users'
+    | '/hr/recommendations'
+    | '/manage/kosts'
+    | '/manage/reviews'
+    | '/manage/kosts/create'
+    | '/manage/kosts/$kostId/edit'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/_public'
+    | '/_authenticated/_admin'
+    | '/_authenticated/_hr'
+    | '/_authenticated/_manage'
+    | '/_public/'
+    | '/_authenticated/dashboard/'
+    | '/auth/login/'
+    | '/_authenticated/_admin/admin/'
+    | '/_authenticated/_hr/hr/'
+    | '/_authenticated/_admin/admin/facilities/'
+    | '/_authenticated/_admin/admin/office/'
+    | '/_authenticated/_admin/admin/users/'
+    | '/_authenticated/_hr/hr/recommendations/'
+    | '/_authenticated/_manage/manage/kosts/'
+    | '/_authenticated/_manage/manage/reviews/'
+    | '/_authenticated/_manage/manage/kosts/create/'
+    | '/_authenticated/_manage/manage/kosts/$kostId/edit/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  PublicRoute: typeof PublicRouteWithChildren
   AuthLoginIndexRoute: typeof AuthLoginIndexRoute
 }
 
@@ -64,11 +243,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/': {
-      id: '/_authenticated/'
+    '/_public': {
+      id: '/_public'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PublicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/_admin': {
+      id: '/_authenticated/_admin'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/_hr': {
+      id: '/_authenticated/_hr'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedHrRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/_manage': {
+      id: '/_authenticated/_manage'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedManageRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_public/': {
+      id: '/_public/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_authenticated/dashboard/': {
+      id: '/_authenticated/dashboard/'
+      path: '/dashboard'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/auth/login/': {
@@ -78,23 +292,167 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/_admin/admin/': {
+      id: '/_authenticated/_admin/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_hr/hr/': {
+      id: '/_authenticated/_hr/hr/'
+      path: '/hr'
+      fullPath: '/hr/'
+      preLoaderRoute: typeof AuthenticatedHrHrIndexRouteImport
+      parentRoute: typeof AuthenticatedHrRoute
+    }
+    '/_authenticated/_admin/admin/facilities/': {
+      id: '/_authenticated/_admin/admin/facilities/'
+      path: '/admin/facilities'
+      fullPath: '/admin/facilities/'
+      preLoaderRoute: typeof AuthenticatedAdminAdminFacilitiesIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/admin/office/': {
+      id: '/_authenticated/_admin/admin/office/'
+      path: '/admin/office'
+      fullPath: '/admin/office/'
+      preLoaderRoute: typeof AuthenticatedAdminAdminOfficeIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/admin/users/': {
+      id: '/_authenticated/_admin/admin/users/'
+      path: '/admin/users'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AuthenticatedAdminAdminUsersIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_hr/hr/recommendations/': {
+      id: '/_authenticated/_hr/hr/recommendations/'
+      path: '/hr/recommendations'
+      fullPath: '/hr/recommendations/'
+      preLoaderRoute: typeof AuthenticatedHrHrRecommendationsIndexRouteImport
+      parentRoute: typeof AuthenticatedHrRoute
+    }
+    '/_authenticated/_manage/manage/kosts/': {
+      id: '/_authenticated/_manage/manage/kosts/'
+      path: '/manage/kosts'
+      fullPath: '/manage/kosts/'
+      preLoaderRoute: typeof AuthenticatedManageManageKostsIndexRouteImport
+      parentRoute: typeof AuthenticatedManageRoute
+    }
+    '/_authenticated/_manage/manage/reviews/': {
+      id: '/_authenticated/_manage/manage/reviews/'
+      path: '/manage/reviews'
+      fullPath: '/manage/reviews/'
+      preLoaderRoute: typeof AuthenticatedManageManageReviewsIndexRouteImport
+      parentRoute: typeof AuthenticatedManageRoute
+    }
+    '/_authenticated/_manage/manage/kosts/create/': {
+      id: '/_authenticated/_manage/manage/kosts/create/'
+      path: '/manage/kosts/create'
+      fullPath: '/manage/kosts/create/'
+      preLoaderRoute: typeof AuthenticatedManageManageKostsCreateIndexRouteImport
+      parentRoute: typeof AuthenticatedManageRoute
+    }
+    '/_authenticated/_manage/manage/kosts/$kostId/edit/': {
+      id: '/_authenticated/_manage/manage/kosts/$kostId/edit/'
+      path: '/manage/kosts/$kostId/edit'
+      fullPath: '/manage/kosts/$kostId/edit/'
+      preLoaderRoute: typeof AuthenticatedManageManageKostsKostIdEditIndexRouteImport
+      parentRoute: typeof AuthenticatedManageRoute
+    }
   }
 }
 
+interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAdminIndexRoute: typeof AuthenticatedAdminAdminIndexRoute
+  AuthenticatedAdminAdminFacilitiesIndexRoute: typeof AuthenticatedAdminAdminFacilitiesIndexRoute
+  AuthenticatedAdminAdminOfficeIndexRoute: typeof AuthenticatedAdminAdminOfficeIndexRoute
+  AuthenticatedAdminAdminUsersIndexRoute: typeof AuthenticatedAdminAdminUsersIndexRoute
+}
+
+const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAdminIndexRoute: AuthenticatedAdminAdminIndexRoute,
+  AuthenticatedAdminAdminFacilitiesIndexRoute:
+    AuthenticatedAdminAdminFacilitiesIndexRoute,
+  AuthenticatedAdminAdminOfficeIndexRoute:
+    AuthenticatedAdminAdminOfficeIndexRoute,
+  AuthenticatedAdminAdminUsersIndexRoute:
+    AuthenticatedAdminAdminUsersIndexRoute,
+}
+
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
+
+interface AuthenticatedHrRouteChildren {
+  AuthenticatedHrHrIndexRoute: typeof AuthenticatedHrHrIndexRoute
+  AuthenticatedHrHrRecommendationsIndexRoute: typeof AuthenticatedHrHrRecommendationsIndexRoute
+}
+
+const AuthenticatedHrRouteChildren: AuthenticatedHrRouteChildren = {
+  AuthenticatedHrHrIndexRoute: AuthenticatedHrHrIndexRoute,
+  AuthenticatedHrHrRecommendationsIndexRoute:
+    AuthenticatedHrHrRecommendationsIndexRoute,
+}
+
+const AuthenticatedHrRouteWithChildren = AuthenticatedHrRoute._addFileChildren(
+  AuthenticatedHrRouteChildren,
+)
+
+interface AuthenticatedManageRouteChildren {
+  AuthenticatedManageManageKostsIndexRoute: typeof AuthenticatedManageManageKostsIndexRoute
+  AuthenticatedManageManageReviewsIndexRoute: typeof AuthenticatedManageManageReviewsIndexRoute
+  AuthenticatedManageManageKostsCreateIndexRoute: typeof AuthenticatedManageManageKostsCreateIndexRoute
+  AuthenticatedManageManageKostsKostIdEditIndexRoute: typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
+}
+
+const AuthenticatedManageRouteChildren: AuthenticatedManageRouteChildren = {
+  AuthenticatedManageManageKostsIndexRoute:
+    AuthenticatedManageManageKostsIndexRoute,
+  AuthenticatedManageManageReviewsIndexRoute:
+    AuthenticatedManageManageReviewsIndexRoute,
+  AuthenticatedManageManageKostsCreateIndexRoute:
+    AuthenticatedManageManageKostsCreateIndexRoute,
+  AuthenticatedManageManageKostsKostIdEditIndexRoute:
+    AuthenticatedManageManageKostsKostIdEditIndexRoute,
+}
+
+const AuthenticatedManageRouteWithChildren =
+  AuthenticatedManageRoute._addFileChildren(AuthenticatedManageRouteChildren)
+
 interface AuthenticatedRouteChildren {
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedHrRoute: typeof AuthenticatedHrRouteWithChildren
+  AuthenticatedManageRoute: typeof AuthenticatedManageRouteWithChildren
+  AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedHrRoute: AuthenticatedHrRouteWithChildren,
+  AuthenticatedManageRoute: AuthenticatedManageRouteWithChildren,
+  AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface PublicRouteChildren {
+  PublicIndexRoute: typeof PublicIndexRoute
+}
+
+const PublicRouteChildren: PublicRouteChildren = {
+  PublicIndexRoute: PublicIndexRoute,
+}
+
+const PublicRouteWithChildren =
+  PublicRoute._addFileChildren(PublicRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  PublicRoute: PublicRouteWithChildren,
   AuthLoginIndexRoute: AuthLoginIndexRoute,
 }
 export const routeTree = rootRouteImport
