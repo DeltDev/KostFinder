@@ -16,6 +16,28 @@ public class UsersController(
 ) : ControllerBase
 {
     /// <summary>
+    ///     Get all registered users (Administrator only).
+    /// </summary>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">List of users retrieved successfully.</response>
+    /// <response code="400">Failed to retrieve users.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can view users.</response>
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<UserResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var result = await userService.GetAllUsersAsync(cancellationToken);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Create a new user with an assigned role (Administrator only).
     /// </summary>
     /// <param name="request">User creation details including email, password, full name, and role.</param>

@@ -1,9 +1,13 @@
+using AutoMapper;
 using FluentAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
+using KostFinder.Application.Interfaces.Repositories;
+using KostFinder.Application.Mappings;
 using KostFinder.Domain.Enums;
+using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
@@ -28,17 +32,25 @@ public class UserServiceTests
         );
 
         _validatorMock = new Mock<IValidator<CreateUserRequestDto>>();
+        _userRepositoryMock = new Mock<IUserRepository>();
+
+        var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<UserMappingProfile>());
+        _mapper = mapperConfig.CreateMapper();
 
         _userService = new UserService(
             _userManagerMock.Object,
             _roleManagerMock.Object,
-            _validatorMock.Object
+            _validatorMock.Object,
+            _userRepositoryMock.Object,
+            _mapper
         );
     }
 
     private Mock<UserManager<ApplicationUser>> _userManagerMock = null!;
     private Mock<RoleManager<IdentityRole<Guid>>> _roleManagerMock = null!;
     private Mock<IValidator<CreateUserRequestDto>> _validatorMock = null!;
+    private Mock<IUserRepository> _userRepositoryMock = null!;
+    private IMapper _mapper = null!;
     private UserService _userService = null!;
 
     [Test]
@@ -251,5 +263,99 @@ public class UserServiceTests
         result.Data.FullName.Should().Be("New Admin");
         result.Data.Role.Should().Be(UserRole.Admin);
         result.Data.Id.Should().NotBeEmpty();
+    }
+
+    [Test]
+    public async Task GetAllUsersAsync_UsersExist_ReturnsSuccessWithMappedUserList()
+    {
+        // Arrange
+        var userId1 = Guid.NewGuid();
+        var userId2 = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+
+        var users = new List<User>
+        {
+            new()
+            {
+                Id = userId1,
+                Email = "admin@kostfinder.com",
+                FullName = "Admin User",
+                Role = UserRole.Admin,
+                CreatedAt = now
+            },
+            new()
+            {
+                Id = userId2,
+                Email = "user@kostfinder.com",
+                FullName = "Regular User",
+                Role = UserRole.User,
+                CreatedAt = now.AddMinutes(-5)
+            }
+        };
+
+        _userRepositoryMock.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(users);
+
+        // Act
+        var result = await _userService.GetAllUsersAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Should().HaveCount(2);
+        result.Data![0].Id.Should().Be(userId1);
+        result.Data[0].Email.Should().Be("admin@kostfinder.com");
+        result.Data[0].FullName.Should().Be("Admin User");
+        result.Data[0].Role.Should().Be(UserRole.Admin);
+        result.Data[1].Id.Should().Be(userId2);
+        result.Data[1].Email.Should().Be("user@kostfinder.com");
+        result.Data[1].FullName.Should().Be("Regular User");
+        result.Data[1].Role.Should().Be(UserRole.User);
+    }
+
+    [Test]
+    public async Task GetAllUsersAsync_NoUsers_ReturnsSuccessWithEmptyList()
+    {
+        // Arrange
+        _userRepositoryMock.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<User>());
+
+        // Act
+        var result = await _userService.GetAllUsersAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetAllUsersAsync_CancellationTokenProvided_PassesTokenToRepository()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        _userRepositoryMock.Setup(r => r.GetAllAsync(cts.Token))
+            .ReturnsAsync(new List<User>());
+
+        // Act
+        await _userService.GetAllUsersAsync(cts.Token);
+
+        // Assert
+        _userRepositoryMock.Verify(r => r.GetAllAsync(cts.Token), Times.Once);
+    }
+
+    [Test]
+    public void GetAllUsersAsync_RepositoryThrows_ExceptionPropagates()
+    {
+        // Arrange
+        _userRepositoryMock.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("DB error"));
+
+        // Act
+        Func<Task> act = () => _userService.GetAllUsersAsync();
+
+        // Assert
+        act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("DB error");
     }
 }

@@ -145,11 +145,11 @@ public class FacilityControllerTests
     {
         // Arrange
         var request = CreateFacilityRequest();
-        var createdFacility = new FacilityDto { Id = 21, Name = "Mesin Cuci", IconName = "washing-machine" };
+        var createdFacility = new CreateFacilityDtoResponse { Id = 21, Name = "Mesin Cuci", IconName = "washing-machine", FacilityCategory = "Shared" };
 
         _facilityServiceMock
             .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<FacilityDto>.Success(createdFacility));
+            .ReturnsAsync(ServiceResult<CreateFacilityDtoResponse>.Success(createdFacility));
 
         // Act
         var result = await _controller.CreateFacilityAsync(request, CancellationToken.None);
@@ -193,7 +193,7 @@ public class FacilityControllerTests
         // Arrange
         _facilityServiceMock
             .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<FacilityDto>.Failure(
+            .ReturnsAsync(ServiceResult<CreateFacilityDtoResponse>.Failure(
                 "A facility named 'AC' already exists.",
                 ServiceErrorType.Conflict));
 
@@ -213,7 +213,7 @@ public class FacilityControllerTests
         // Arrange
         _facilityServiceMock
             .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<FacilityDto>.Failure("Facility could not be saved."));
+            .ReturnsAsync(ServiceResult<CreateFacilityDtoResponse>.Failure("Facility could not be saved."));
 
         // Act
         var result = await _controller.CreateFacilityAsync(CreateFacilityRequest(), CancellationToken.None);
@@ -233,7 +233,7 @@ public class FacilityControllerTests
 
         _facilityServiceMock
             .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<FacilityDto>.Success(new FacilityDto { Id = 1 }));
+            .ReturnsAsync(ServiceResult<CreateFacilityDtoResponse>.Success(new CreateFacilityDtoResponse { Id = 1 }));
 
         // Act
         await _controller.CreateFacilityAsync(CreateFacilityRequest(), cancellationTokenSource.Token);
@@ -262,7 +262,7 @@ public class FacilityControllerTests
         // Assert
         action.Should().NotBeNull();
         authorizeAttribute.Should().NotBeNull();
-        authorizeAttribute!.Roles.Should().Be("KostOwner,HumanResources,Admin");
+        authorizeAttribute!.Roles.Should().Be($"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
     }
 
     [Test]

@@ -164,4 +164,86 @@ public class UsersControllerTests
         createdResult!.Location.Should().Be($"/api/users/{newUserId}");
         createdResult.Value.Should().BeEquivalentTo(responseDto);
     }
+
+    [Test]
+    public async Task GetAll_ServiceFails_ReturnsBadRequest()
+    {
+        // Arrange
+        var serviceResult = ServiceResult<IReadOnlyList<UserResponseDto>>.Failure(
+            "Database error.",
+            ServiceErrorType.Validation);
+
+        _userServiceMock.Setup(s => s.GetAllUsersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.GetAll(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
+        var errorResponse = badRequestResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("Database error.");
+    }
+
+    [Test]
+    public async Task GetAll_ServiceSucceeds_ReturnsOkWithUsersList()
+    {
+        // Arrange
+        var users = new List<UserResponseDto>
+        {
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Email = "admin@kostfinder.com",
+                FullName = "Admin User",
+                Role = UserRole.Admin,
+                CreatedAt = DateTime.UtcNow
+            },
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Email = "user@kostfinder.com",
+                FullName = "Regular User",
+                Role = UserRole.User,
+                CreatedAt = DateTime.UtcNow
+            }
+        };
+
+        var serviceResult = ServiceResult<IReadOnlyList<UserResponseDto>>.Success(
+            users,
+            "Users retrieved successfully.");
+
+        _userServiceMock.Setup(s => s.GetAllUsersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.GetAll(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(users);
+    }
+
+    [Test]
+    public async Task GetAll_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        var serviceResult = ServiceResult<IReadOnlyList<UserResponseDto>>.Success(
+            new List<UserResponseDto>(),
+            "Users retrieved successfully.");
+
+        _userServiceMock.Setup(s => s.GetAllUsersAsync(cts.Token))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        await _controller.GetAll(cts.Token);
+
+        // Assert
+        _userServiceMock.Verify(s => s.GetAllUsersAsync(cts.Token), Times.Once);
+    }
 }

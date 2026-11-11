@@ -1,6 +1,8 @@
+using AutoMapper;
 using FluentValidation;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
+using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Infrastructure.Models;
 using Microsoft.AspNetCore.Identity;
@@ -10,9 +12,24 @@ namespace KostFinder.Infrastructure.Services;
 public class UserService(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole<Guid>> roleManager,
-    IValidator<CreateUserRequestDto> validator
+    IValidator<CreateUserRequestDto> validator,
+    IUserRepository userRepository,
+    IMapper mapper
 ) : IUserService
 {
+    public async Task<ServiceResult<IReadOnlyList<UserResponseDto>>> GetAllUsersAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var users = await userRepository.GetAllAsync(cancellationToken);
+        var response = mapper.Map<IReadOnlyList<UserResponseDto>>(users);
+
+        return ServiceResult<IReadOnlyList<UserResponseDto>>.Success(
+            response,
+            "Users retrieved successfully."
+        );
+    }
+
     public async Task<ServiceResult<UserResponseDto>> CreateUserAsync(
         CreateUserRequestDto request,
         CancellationToken cancellationToken = default

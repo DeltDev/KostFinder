@@ -9,4 +9,8 @@ public interface IUserService
         CreateUserRequestDto request,
         CancellationToken cancellationToken = default
     );
+
+    Task<ServiceResult<IReadOnlyList<UserResponseDto>>> GetAllUsersAsync(
+        CancellationToken cancellationToken = default
+    );
 }
