@@ -13,7 +13,7 @@ import {
 import { getErrorMessage } from "@/lib/error";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
@@ -86,26 +86,14 @@ function AdminUsersPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Manajemen Pengguna
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Kelola akun terdaftar, otorisasi RBAC (Admin, HR, Kost Owner, User),
-            dan status akun pengguna.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={isFetching}
-          className="self-start sm:self-auto"
-        >
-          <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
-          <span>Muat Ulang</span>
-        </Button>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          Manajemen Pengguna
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          Kelola akun terdaftar, otorisasi RBAC (Admin, HR, Kost Owner, User),
+          dan status akun pengguna.
+        </p>
       </div>
 
       {/* Error Banner */}

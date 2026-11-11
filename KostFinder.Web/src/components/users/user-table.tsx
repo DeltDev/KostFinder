@@ -55,6 +55,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
+import { getRouteApi } from "@tanstack/react-router";
 import {
   Edit2,
   Filter,
@@ -66,7 +67,6 @@ import {
   UserX,
   X,
 } from "lucide-react";
-import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { CreateUserDialog } from "./create-user-dialog";
 import type { ManagedUser, UserRole } from "./types";
@@ -306,11 +306,18 @@ export function UserTable({
 
   const resolvedTotalCount = totalCount ?? users.length;
   const resolvedTotalPages = Math.max(1, totalPages ?? 1);
-  const safeCurrentPage = Math.min(Math.max(1, currentPage), resolvedTotalPages);
+  const safeCurrentPage = Math.min(
+    Math.max(1, currentPage),
+    resolvedTotalPages,
+  );
 
   // Automatically reset to page 1 if current page exceeds total pages after filtering
   useEffect(() => {
-    if (!isLoading && resolvedTotalPages > 0 && currentPage > resolvedTotalPages) {
+    if (
+      !isLoading &&
+      resolvedTotalPages > 0 &&
+      currentPage > resolvedTotalPages
+    ) {
       navigate({
         search: (prev) => ({
           ...prev,
@@ -347,10 +354,7 @@ export function UserTable({
             />
             {searchInput && (
               <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  size="icon-xs"
-                  onClick={handleClearSearch}
-                >
+                <InputGroupButton size="icon-xs" onClick={handleClearSearch}>
                   <X />
                   <span className="sr-only">Hapus pencarian</span>
                 </InputGroupButton>
@@ -655,7 +659,8 @@ export function UserTable({
                 <PaginationPrevious
                   onClick={(e) => {
                     e.preventDefault();
-                    if (safeCurrentPage > 1) handlePageChange(safeCurrentPage - 1);
+                    if (safeCurrentPage > 1)
+                      handlePageChange(safeCurrentPage - 1);
                   }}
                   className={
                     safeCurrentPage === 1
