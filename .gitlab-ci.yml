@@ -1,3 +1,7 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "feat/OP-164960_implement-frontend-pages-ui-using-dummy-data"
+
 stages:
   - build
   - test
@@ -8,10 +12,6 @@ variables:
   NUGET_PACKAGES_DIRECTORY: '.nuget'
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
-
-default:
-  rules:
-    - if: $CI_COMMIT_BRANCH == "feat/OP-164960_implement-frontend-pages-ui-using-dummy-data"
 
 cache:
   key:
