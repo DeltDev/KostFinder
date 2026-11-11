@@ -1,6 +1,7 @@
 using AutoMapper;
 using FluentAssertions;
 using FluentValidation;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
@@ -18,6 +19,7 @@ namespace KostFinder.Tests.Application.Kosts;
 public class KostServiceTests
 {
     private IValidator<CreateKostRequestDto> _validator = null!;
+    private IValidator<KostFilterQueryDto> _filterValidator = null!;
     private Mock<IKostRepository> _kostRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
     private Mock<IOfficeRepository> _officeRepositoryMock = null!;
@@ -30,6 +32,7 @@ public class KostServiceTests
     public void SetUp()
     {
         _validator = new CreateKostRequestDtoValidator();
+        _filterValidator = new KostFilterQueryDtoValidator();
         _kostRepositoryMock = new Mock<IKostRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
         _officeRepositoryMock = new Mock<IOfficeRepository>();
@@ -46,6 +49,7 @@ public class KostServiceTests
 
         _service = new KostService(
             _validator,
+            _filterValidator,
             _kostRepositoryMock.Object,
             _facilityRepositoryMock.Object,
             _officeRepositoryMock.Object,
@@ -602,6 +606,104 @@ public class KostServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_ValidQuery_NormalizesFilterAndReturnsPagedResult()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SearchTerm = "  Mawar  ",
+            FacilityIds = " 1,2 ",
+            SortBy = "  PRICE_ASC ",
+            PageNumber = 1,
+            PageSize = 10
+        };
+        var expected = new PagedResult<KostSummaryDto>
+        {
+            Items = [new KostSummaryDto { Id = Guid.NewGuid(), Name = "Kost Mawar" }],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 1
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(expected);
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(expected);
+        capturedFilter.Should().NotBeNull();
+        capturedFilter!.SearchTerm.Should().Be("Mawar");
+        capturedFilter.FacilityIds.Should().Be("1,2");
+        capturedFilter.SortBy.Should().Be("price_asc");
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_WhitespaceSearchAndSort_DefaultsSortByToDistanceAsc()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SearchTerm = "   ",
+            FacilityIds = "   ",
+            SortBy = null
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(new PagedResult<KostSummaryDto>());
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capturedFilter!.SearchTerm.Should().BeNull();
+        capturedFilter.FacilityIds.Should().BeNull();
+        capturedFilter.SortBy.Should().Be("distance_asc");
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_InvalidQuery_ReturnsValidationFailureWithoutQueryingRepository()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            MinPrice = 2000000m,
+            MaxPrice = 1000000m,
+            PageNumber = 0
+        };
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().HaveCountGreaterThanOrEqualTo(2);
+        _kostRepositoryMock.Verify(
+            r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_NullQuery_ThrowsArgumentNullException()
+    {
+        // Act
+        var act = async () => await _service.GetCatalogAsync(null!, CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentNullException>();
     }
 
     private void SetupGuestUser()

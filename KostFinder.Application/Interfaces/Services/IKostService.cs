@@ -1,3 +1,4 @@
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Kosts;
 
@@ -11,5 +12,9 @@ public interface IKostService
 
     Task<ServiceResult<KostDetailResponseDto>> GetByIdAsync(
         Guid id,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<PagedResult<KostSummaryDto>>> GetCatalogAsync(
+        KostFilterQueryDto query,
         CancellationToken cancellationToken = default);
 }

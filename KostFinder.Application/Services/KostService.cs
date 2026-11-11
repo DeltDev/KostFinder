@@ -1,6 +1,7 @@
 using AutoMapper;
 using FluentValidation;
 using KostFinder.Application.Common.Helpers;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
@@ -12,6 +13,7 @@ namespace KostFinder.Application.Services;
 
 public class KostService(
     IValidator<CreateKostRequestDto> createValidator,
+    IValidator<KostFilterQueryDto> filterValidator,
     IKostRepository kostRepository,
     IFacilityRepository facilityRepository,
     IOfficeRepository officeRepository,
@@ -103,6 +105,40 @@ public class KostService(
 
         var response = mapper.Map<KostDetailResponseDto>(kost);
         return ServiceResult<KostDetailResponseDto>.Success(response);
+    }
+
+    public async Task<ServiceResult<PagedResult<KostSummaryDto>>> GetCatalogAsync(
+        KostFilterQueryDto query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var validationResult = await filterValidator.ValidateAsync(query, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            return ServiceResult<PagedResult<KostSummaryDto>>.Failure(
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
+                "Validation failed.",
+                ServiceErrorType.Validation);
+        }
+
+        var normalizedQuery = new KostFilterQueryDto
+        {
+            SearchTerm = string.IsNullOrWhiteSpace(query.SearchTerm) ? null : query.SearchTerm.Trim(),
+            Type = query.Type,
+            MinPrice = query.MinPrice,
+            MaxPrice = query.MaxPrice,
+            MaxDistanceKm = query.MaxDistanceKm,
+            OfficeId = query.OfficeId,
+            FacilityIds = string.IsNullOrWhiteSpace(query.FacilityIds) ? null : query.FacilityIds.Trim(),
+            AvailableOnly = query.AvailableOnly,
+            SortBy = string.IsNullOrWhiteSpace(query.SortBy) ? "distance_asc" : query.SortBy.Trim().ToLowerInvariant(),
+            PageNumber = query.PageNumber,
+            PageSize = query.PageSize
+        };
+
+        var result = await kostRepository.GetPagedAsync(normalizedQuery, cancellationToken);
+        return ServiceResult<PagedResult<KostSummaryDto>>.Success(result);
     }
 
     private bool CanViewKost(KostProperty kost)
