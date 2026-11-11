@@ -1,4 +1,4 @@
-using System.Buffers;
+﻿using System.Buffers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
@@ -13,6 +13,17 @@ public sealed class LocalFileStorageService : IFileStorageService
 {
     private const int CopyBufferSize = 81920;
     private const string WebpExtension = ".webp";
+    /// <summary>Folder under the storage root that holds the uploaded images, one subfolder per category.</summary>
+    private const string StorageSubfolderName = "temp";
+    /// <summary>Spool folder next to the storage root; partially written uploads never live inside the root.</summary>
+    private const string SpoolDirectoryName = "tmp";
+    private const string StagingFileExtension = ".staging";
+    private const string ThumbnailSuffix = "_thumb";
+
+    /// <summary>
+    /// Sizes of the two files produced from a single upload.
+    /// </summary>
+    private readonly record struct EncodedSizes(long SizeBytes, long ThumbnailSizeBytes);
 
     private static readonly Dictionary<string, string> SupportedCategories = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -45,6 +56,7 @@ public sealed class LocalFileStorageService : IFileStorageService
 
     private readonly FileStorageOptions _options;
     private readonly string _rootPath;
+    private readonly string _spoolPath;
     private readonly string _requestPath;
     private readonly HashSet<string> _allowedExtensions;
 
@@ -62,6 +74,10 @@ public sealed class LocalFileStorageService : IFileStorageService
         _rootPath = Path.IsPathRooted(configuredRootPath)
             ? Path.GetFullPath(configuredRootPath)
             : Path.GetFullPath(Path.Combine(environment.ContentRootPath, configuredRootPath));
+
+        // Spooled uploads live next to the served root, never inside it, so a partially written
+        // file is never reachable through the static files middleware.
+        _spoolPath = Path.Combine(Path.GetDirectoryName(_rootPath) ?? _rootPath, SpoolDirectoryName);
 
         var configuredRequestPath = string.IsNullOrWhiteSpace(_options.RequestPath)
             ? FileStorageOptions.DefaultRequestPath
@@ -113,6 +129,14 @@ public sealed class LocalFileStorageService : IFileStorageService
             ? _options.MaxSourceDimension
             : FileStorageOptions.DefaultMaxSourceDimension;
 
+        var thumbnailQuality = _options.ThumbnailWebpQuality is >= 1 and <= 100
+            ? _options.ThumbnailWebpQuality
+            : FileStorageOptions.DefaultThumbnailWebpQuality;
+
+        var thumbnailMaxDimension = _options.ThumbnailMaxDimension > 0
+            ? _options.ThumbnailMaxDimension
+            : FileStorageOptions.DefaultThumbnailMaxDimension;
+
         switch (request.Content.CanSeek)
         {
             case true when request.Content.Length == 0:
@@ -121,57 +145,158 @@ public sealed class LocalFileStorageService : IFileStorageService
                 return Failure(SizeExceededMessage(maxFileSizeBytes));
         }
 
-        var directory = Path.Combine(_rootPath, category.Data!);
+        var directory = Path.Combine(_rootPath, StorageSubfolderName, category.Data!);
         Directory.CreateDirectory(directory);
+        Directory.CreateDirectory(_spoolPath);
 
         var baseName = Guid.NewGuid().ToString("N");
-        var temporaryPath = Path.Combine(directory, $"{baseName}.tmp");
-        var finalPath = Path.Combine(directory, baseName + WebpExtension);
+        var uploadPath = Path.Combine(_spoolPath, $"{baseName}.upload");
+        var imageName = baseName + WebpExtension;
+        var thumbnailName = baseName + ThumbnailSuffix + WebpExtension;
 
-        await using var upload = new MemoryStream();
+        // The encoded WebP is staged in the spool folder and published into the category folder under its
+        // final .webp name, so a reader never sees a partially written image.
+        var stagedImagePath = Path.Combine(_spoolPath, imageName + StagingFileExtension);
+        var stagedThumbnailPath = Path.Combine(_spoolPath, thumbnailName + StagingFileExtension);
+        var storedImagePath = Path.Combine(directory, imageName);
+        var storedThumbnailPath = Path.Combine(directory, thumbnailName);
 
-        var copiedBytes = await CopyWithLimitAsync(
-            request.Content,
-            upload,
-            maxFileSizeBytes,
-            cancellationToken);
-
-        if (copiedBytes < 0)
+        try
         {
-            return Failure(SizeExceededMessage(maxFileSizeBytes));
-        }
+            // Every upload is spooled to a temporary file first; it is the only source used for
+            // decoding, so the WebP conversion always runs against the bytes actually received.
+            var copiedBytes = await CopyWithLimitAsync(
+                request.Content,
+                uploadPath,
+                maxFileSizeBytes,
+                cancellationToken);
 
-        if (upload.Length == 0)
+            if (copiedBytes < 0)
+            {
+                return Failure(SizeExceededMessage(maxFileSizeBytes));
+            }
+
+            if (copiedBytes == 0)
+            {
+                return Failure("The uploaded file is empty.");
+            }
+
+            var bytesWritten = await ConvertToWebpAsync(
+                uploadPath,
+                stagedImagePath,
+                stagedThumbnailPath,
+                format.Data,
+                webpQuality,
+                thumbnailQuality,
+                maxImageDimension,
+                thumbnailMaxDimension,
+                maxSourceDimension,
+                cancellationToken);
+
+            if (!bytesWritten.IsSuccess)
+            {
+                TryDelete(stagedImagePath);
+                TryDelete(stagedThumbnailPath);
+                return Failure(bytesWritten.Message!);
+            }
+
+            File.Move(stagedImagePath, storedImagePath);
+            File.Move(stagedThumbnailPath, storedThumbnailPath);
+
+            return ServiceResult<StoredFileDto>.Success(
+                new StoredFileDto(
+                    $"{_requestPath}/{category.Data}/{imageName}",
+                    imageName,
+                    bytesWritten.Data.SizeBytes,
+                    $"{_requestPath}/{category.Data}/{thumbnailName}",
+                    thumbnailName,
+                    bytesWritten.Data.ThumbnailSizeBytes));
+        }
+        finally
         {
-            return Failure("The uploaded file is empty.");
+            TryDelete(uploadPath);
+            TryDelete(stagedImagePath);
+            TryDelete(stagedThumbnailPath);
         }
-
-        var bytesWritten = WriteWebp(
-            upload,
-            format.Data,
-            temporaryPath,
-            webpQuality,
-            maxImageDimension,
-            maxSourceDimension,
-            cancellationToken);
-
-        if (!bytesWritten.IsSuccess)
-        {
-            TryDelete(temporaryPath);
-            return Failure(bytesWritten.Message!);
-        }
-
-        File.Move(temporaryPath, finalPath);
-
-        return ServiceResult<StoredFileDto>.Success(
-            new StoredFileDto(
-                $"{_requestPath}/{category.Data}/{baseName}{WebpExtension}",
-                Path.GetFileName(finalPath),
-                bytesWritten.Data));
     }
 
     private static ServiceResult<StoredFileDto> Failure(string message) =>
         ServiceResult<StoredFileDto>.Failure(message);
+
+    public async Task<ServiceResult<StoredImageDto>> GetImageAsync(
+        string category,
+        string fileName,
+        CancellationToken cancellationToken = default)
+    {
+        var resolvedCategory = ResolveCategory(category);
+        if (!resolvedCategory.IsSuccess)
+        {
+            return ServiceResult<StoredImageDto>.Failure(resolvedCategory.Message!);
+        }
+
+        var imageName = Path.GetFileName(fileName ?? string.Empty);
+        if (!IsPublicImageName(imageName))
+        {
+            return ServiceResult<StoredImageDto>.Failure(
+                $"'{fileName}' is not a valid image name.");
+        }
+
+        var storedPath = Path.Combine(
+            _rootPath,
+            StorageSubfolderName,
+            resolvedCategory.Data!,
+            imageName);
+
+        if (!File.Exists(storedPath))
+        {
+            return ServiceResult<StoredImageDto>.Failure($"The image '{imageName}' was not found.");
+        }
+
+        var content = await ReadWebpAsync(storedPath, cancellationToken);
+        if (content is null)
+        {
+            return ServiceResult<StoredImageDto>.Failure(
+                "The stored image is not a readable WebP file.");
+        }
+
+        return ServiceResult<StoredImageDto>.Success(new StoredImageDto(content, "image/webp"));
+    }
+
+    /// <summary>
+    /// Public names are <c>{32 hex chars}.webp</c> or <c>{32 hex chars}_thumb.webp</c>; anything else,
+    /// including path separators and traversal segments, is rejected before touching the file system.
+    /// </summary>
+    private static bool IsPublicImageName(string fileName)
+    {
+        if (!fileName.EndsWith(WebpExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var baseName = fileName[..^WebpExtension.Length];
+        if (baseName.EndsWith(ThumbnailSuffix, StringComparison.Ordinal))
+        {
+            baseName = baseName[..^ThumbnailSuffix.Length];
+        }
+
+        return baseName.Length == 32 && baseName.All(Uri.IsHexDigit);
+    }
+
+    /// <summary>
+    /// Reads a stored `.webp` file, proves its content is WebP and returns those bytes for delivery.
+    /// Returns <c>null</c> when the file is not a readable WebP image.
+    /// </summary>
+    private static async Task<byte[]?> ReadWebpAsync(string storedPath, CancellationToken cancellationToken)
+    {
+        // The stored bytes are read first: an SKCodec created from a stream owns and closes that stream,
+        // so validation runs against a copy of the content instead of the file handle.
+        var content = await File.ReadAllBytesAsync(storedPath, cancellationToken);
+
+        using var data = SKData.CreateCopy(content);
+        using var codec = SKCodec.Create(data);
+
+        return codec is not null && codec.EncodedFormat == SKEncodedImageFormat.Webp ? content : null;
+    }
 
     private static string SizeExceededMessage(long maxFileSizeBytes) =>
         $"The uploaded file exceeds the maximum allowed size of {maxFileSizeBytes} bytes.";
@@ -222,12 +347,12 @@ public sealed class LocalFileStorageService : IFileStorageService
     }
 
     /// <summary>
-    /// Buffers <paramref name="source"/> into <paramref name="destination"/> while enforcing the size limit.
+    /// Spools <paramref name="source"/> into <paramref name="destinationPath"/> while enforcing the size limit.
     /// Returns the number of bytes copied, or <c>-1</c> when the limit is exceeded.
     /// </summary>
     private static async Task<long> CopyWithLimitAsync(
         Stream source,
-        Stream destination,
+        string destinationPath,
         long maxFileSizeBytes,
         CancellationToken cancellationToken)
     {
@@ -236,6 +361,14 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             long totalBytes = 0;
             int bytesRead;
+
+            await using var destination = new FileStream(
+                destinationPath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                CopyBufferSize,
+                FileOptions.Asynchronous);
 
             while ((bytesRead = await source.ReadAsync(
                        buffer.AsMemory(0, CopyBufferSize), cancellationToken)) > 0)
@@ -260,48 +393,104 @@ public sealed class LocalFileStorageService : IFileStorageService
     }
 
     /// <summary>
-    /// Decodes the upload, downscales it when needed and writes it to <paramref name="destinationPath"/>
-    /// as a lossy WebP. Returns the encoded size in bytes.
+    /// Decodes the spooled upload at <paramref name="sourcePath"/>, then writes two lossy WebP files from the
+    /// same decoded bitmap: the image, downscaled to <paramref name="maxImageDimension"/>, and its thumbnail,
+    /// downscaled to <paramref name="thumbnailMaxDimension"/>. Both written files are decoded back to prove
+    /// the stored bytes really are readable WebP images.
     /// </summary>
-    private static ServiceResult<long> WriteWebp(
-        MemoryStream source,
-        ImageFormat format,
+    private static async Task<ServiceResult<EncodedSizes>> ConvertToWebpAsync(
+        string sourcePath,
         string destinationPath,
+        string thumbnailDestinationPath,
+        ImageFormat format,
         int webpQuality,
+        int thumbnailQuality,
         int maxImageDimension,
+        int thumbnailMaxDimension,
         int maxSourceDimension,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        source.Position = 0;
+
+        await using var source = new FileStream(
+            sourcePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            CopyBufferSize,
+            FileOptions.Asynchronous);
 
         using var codec = SKCodec.Create(source);
         if (codec is null)
         {
-            return ServiceResult<long>.Failure("The file content is not a valid image.");
+            return ServiceResult<EncodedSizes>.Failure("The file content is not a valid image.");
         }
 
         if (!FormatsByEncodedFormat.TryGetValue(codec.EncodedFormat, out var detectedFormat)
             || detectedFormat != format)
         {
-            return ServiceResult<long>.Failure(
+            return ServiceResult<EncodedSizes>.Failure(
                 $"The file content is not a valid {format.ToString().ToUpperInvariant()} image.");
         }
 
         var sourceInfo = codec.Info;
         if (sourceInfo.Width > maxSourceDimension || sourceInfo.Height > maxSourceDimension)
         {
-            return ServiceResult<long>.Failure(
+            return ServiceResult<EncodedSizes>.Failure(
                 $"The image dimensions exceed the maximum allowed size of {maxSourceDimension} pixels per side.");
         }
 
         using var decoded = SKBitmap.Decode(codec);
         if (decoded is null)
         {
-            return ServiceResult<long>.Failure("The file content could not be decoded as an image.");
+            return ServiceResult<EncodedSizes>.Failure("The file content could not be decoded as an image.");
         }
 
-        using var bitmap = ScaleToFit(decoded, maxImageDimension)
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var sizeBytes = await WriteWebpAsync(
+            decoded,
+            destinationPath,
+            maxImageDimension,
+            webpQuality,
+            cancellationToken);
+
+        if (sizeBytes is null)
+        {
+            return ServiceResult<EncodedSizes>.Failure(
+                "The uploaded image could not be converted to a valid WebP file.");
+        }
+
+        var thumbnailSizeBytes = await WriteWebpAsync(
+            decoded,
+            thumbnailDestinationPath,
+            thumbnailMaxDimension,
+            thumbnailQuality,
+            cancellationToken);
+
+        if (thumbnailSizeBytes is null)
+        {
+            return ServiceResult<EncodedSizes>.Failure(
+                "The thumbnail could not be generated as a valid WebP file.");
+        }
+
+        return ServiceResult<EncodedSizes>.Success(
+            new EncodedSizes(sizeBytes.Value, thumbnailSizeBytes.Value));
+    }
+
+    /// <summary>
+    /// Resizes <paramref name="source"/> so its longest edge is at most <paramref name="maxDimension"/>, writes
+    /// it to <paramref name="destinationPath"/> as lossy WebP and decodes the result back. Returns the encoded
+    /// size in bytes, or <c>null</c> when the written file is not a readable WebP image.
+    /// </summary>
+    private static async Task<long?> WriteWebpAsync(
+        SKBitmap source,
+        string destinationPath,
+        int maxDimension,
+        int quality,
+        CancellationToken cancellationToken)
+    {
+        using var bitmap = ScaleToFit(source, maxDimension)
                            ?? throw new InvalidOperationException("The image could not be resized.");
 
         using var pixels = bitmap.PeekPixels()
@@ -309,12 +498,12 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         using var encoded = SKWebpEncoder.Encode(
                                 pixels,
-                                new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, webpQuality))
+                                new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, quality))
                             ?? throw new InvalidOperationException("The image could not be encoded as WebP.");
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        using (var target = new FileStream(
+        await using (var target = new FileStream(
                    destinationPath,
                    FileMode.CreateNew,
                    FileAccess.Write,
@@ -323,9 +512,25 @@ public sealed class LocalFileStorageService : IFileStorageService
                    FileOptions.Asynchronous))
         {
             encoded.SaveTo(target);
+            await target.FlushAsync(cancellationToken);
         }
 
-        return ServiceResult<long>.Success(encoded.Size);
+        return IsReadableWebp(destinationPath) ? encoded.Size : null;
+    }
+
+    private static bool IsReadableWebp(string path)
+    {
+        using var stored = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            CopyBufferSize,
+            FileOptions.SequentialScan);
+
+        using var storedCodec = SKCodec.Create(stored);
+
+        return storedCodec is not null && storedCodec.EncodedFormat == SKEncodedImageFormat.Webp;
     }
 
     /// <summary>

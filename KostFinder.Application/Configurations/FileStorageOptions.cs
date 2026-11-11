@@ -12,6 +12,8 @@ public sealed class FileStorageOptions
     public const int DefaultWebpQuality = 80;
     public const int DefaultMaxImageDimension = 1920;
     public const int DefaultMaxSourceDimension = 12000;
+    public const int DefaultThumbnailMaxDimension = 320;
+    public const int DefaultThumbnailWebpQuality = 75;
 
     /// <summary>
     /// Root directory on disk. Relative paths are resolved against the host content root.
@@ -48,4 +50,14 @@ public sealed class FileStorageOptions
     /// Guards against decompression bombs.
     /// </summary>
     public int MaxSourceDimension { get; set; } = DefaultMaxSourceDimension;
+
+    /// <summary>
+    /// Longest edge of the generated thumbnail, in pixels. The thumbnail keeps the source aspect ratio.
+    /// </summary>
+    public int ThumbnailMaxDimension { get; set; } = DefaultThumbnailMaxDimension;
+
+    /// <summary>
+    /// WebP encoder quality from 1 to 100 for the generated thumbnail.
+    /// </summary>
+    public int ThumbnailWebpQuality { get; set; } = DefaultThumbnailWebpQuality;
 }

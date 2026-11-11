@@ -26,6 +26,8 @@ public class ImageUploadIntegrationTests
 {
     private const string TestScheme = "IntegrationTest";
     private const string TestUserId = "3f1a1e42-0000-4000-8000-000000000001";
+    private const string KostUploadRoute = "/api/images/kosts";
+    private const string RoomUploadRoute = "/api/images/rooms";
 
     private string _workingDirectory = null!;
     private WebApplicationFactory<Program> _factory = null!;
@@ -51,23 +53,37 @@ public class ImageUploadIntegrationTests
     }
 
     [Test]
-    public async Task UploadImageAsync_ValidJpeg_ReturnsCreatedWithPublicUrl()
+    public async Task UploadKostImageAsync_ValidJpeg_ReturnsCreatedWithStoredWebpFile()
     {
         // Arrange
         using var client = _factory.CreateClient();
         using var content = CreateMultipartContent(CreateJpeg(), "photo.jpg", "image/jpeg");
 
         // Act
-        var response = await client.PostAsync("/api/storage/images", content);
+        var response = await client.PostAsync(KostUploadRoute, content);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var storedFile = (await response.Content.ReadFromJsonAsync<StoredFileDto>())!;
         storedFile.Url.Should().MatchRegex("^/images/kosts/[0-9a-f]{32}\\.webp$");
-        storedFile.FileName.Should().EndWith(".webp");
+        storedFile.FileName.Should().MatchRegex("^[0-9a-f]{32}\\.webp$");
         storedFile.SizeBytes.Should().BePositive();
         response.Headers.Location!.ToString().Should().Be(storedFile.Url);
+        storedFile.ThumbnailUrl.Should().MatchRegex("^/images/kosts/[0-9a-f]{32}_thumb\\.webp$");
+        storedFile.ThumbnailFileName.Should().MatchRegex("^[0-9a-f]{32}_thumb\\.webp$");
+        storedFile.ThumbnailSizeBytes.Should().BePositive();
+
+        // The stored artifact is a real .webp file under the temporary kost folder.
+        var storedDirectory = KostStorageDirectory();
+        var storedPath = Path.Combine(storedDirectory, storedFile.FileName);
+        File.Exists(storedPath).Should().BeTrue();
+        System.Text.Encoding.ASCII
+            .GetString(await File.ReadAllBytesAsync(storedPath), 8, 4)
+            .Should().Be("WEBP");
+        Directory.GetFiles(storedDirectory).Should().HaveCount(2);
+        Directory.GetFiles(storedDirectory, "*.tmp").Should().BeEmpty();
+        Directory.GetFiles(storedDirectory, "*.staging").Should().BeEmpty();
     }
 
     [Test]
@@ -76,7 +92,7 @@ public class ImageUploadIntegrationTests
         // Arrange
         using var client = _factory.CreateClient();
         using var content = CreateMultipartContent(CreateJpeg(), "photo.jpg", "image/jpeg");
-        var uploadResponse = await client.PostAsync("/api/storage/images", content);
+        var uploadResponse = await client.PostAsync(KostUploadRoute, content);
         uploadResponse.EnsureSuccessStatusCode();
         var storedFile = (await uploadResponse.Content.ReadFromJsonAsync<StoredFileDto>())!;
 
@@ -94,43 +110,86 @@ public class ImageUploadIntegrationTests
     }
 
     [Test]
-    public async Task UploadImageAsync_RoomsCategory_StoresUnderRoomsFolder()
+    public async Task GetStoredThumbnail_AfterUpload_ServesSmallerWebpFromPublicUrl()
     {
         // Arrange
         using var client = _factory.CreateClient();
-        using var content = CreateMultipartContent(CreateJpeg(), "room.jpg", "image/jpeg", category: "rooms");
+        using var content = CreateMultipartContent(CreateJpeg(1600, 1200), "photo.jpg", "image/jpeg");
+        var uploadResponse = await client.PostAsync(KostUploadRoute, content);
+        uploadResponse.EnsureSuccessStatusCode();
+        var storedFile = (await uploadResponse.Content.ReadFromJsonAsync<StoredFileDto>())!;
 
         // Act
-        var response = await client.PostAsync("/api/storage/images", content);
+        var thumbnailResponse = await client.GetAsync(storedFile.ThumbnailUrl);
+
+        // Assert
+        thumbnailResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        thumbnailResponse.Content.Headers.ContentType!.MediaType.Should().Be("image/webp");
+
+        var thumbnailBytes = await thumbnailResponse.Content.ReadAsByteArrayAsync();
+        thumbnailBytes.Should().HaveCount((int)storedFile.ThumbnailSizeBytes);
+        thumbnailBytes.Should().HaveCountLessThan((int)storedFile.SizeBytes);
+        System.Text.Encoding.ASCII.GetString(thumbnailBytes, 0, 4).Should().Be("RIFF");
+        System.Text.Encoding.ASCII.GetString(thumbnailBytes, 8, 4).Should().Be("WEBP");
+
+        using var thumbnail = SKCodec.Create(
+            Path.Combine(KostStorageDirectory(), storedFile.ThumbnailFileName));
+        thumbnail!.Info.Width.Should().Be(320);
+        thumbnail.Info.Height.Should().Be(240);
+    }
+
+    [Test]
+    public async Task GetStoredImage_UnknownImageName_ReturnsNotFound()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync($"/images/kosts/{Guid.NewGuid():N}.webp");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task GetStoredImage_FileNameIsNotAStoredImageName_ReturnsNotFound()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync("/images/kosts/appsettings.webp");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task UploadRoomImageAsync_ValidJpeg_StoresUnderTemporaryRoomsFolder()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        using var content = CreateMultipartContent(CreateJpeg(), "room.jpg", "image/jpeg");
+
+        // Act
+        var response = await client.PostAsync(RoomUploadRoute, content);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var storedFile = (await response.Content.ReadFromJsonAsync<StoredFileDto>())!;
         storedFile.Url.Should().StartWith("/images/rooms/");
-        File.Exists(Path.Combine(_workingDirectory, "Storage", "Images", "rooms", storedFile.FileName))
-            .Should().BeTrue();
+        storedFile.FileName.Should().EndWith(".webp");
+
+        var roomDirectory = Path.Combine(
+            _workingDirectory, "Storage", "Images", "temp", "rooms");
+        File.Exists(Path.Combine(roomDirectory, storedFile.FileName)).Should().BeTrue();
+        File.Exists(Path.Combine(roomDirectory, storedFile.ThumbnailFileName)).Should().BeTrue();
+        Directory.GetFiles(roomDirectory).Should().HaveCount(2);
     }
 
     [Test]
-    public async Task UploadImageAsync_CategoryOmitted_StoresUnderKostsFolder()
-    {
-        // Arrange
-        using var client = _factory.CreateClient();
-        using var content = CreateMultipartContent(CreateJpeg(), "photo.jpg", "image/jpeg");
-
-        // Act
-        var response = await client.PostAsync("/api/storage/images", content);
-
-        // Assert
-        var storedFile = (await response.Content.ReadFromJsonAsync<StoredFileDto>())!;
-        storedFile.Url.Should().StartWith("/images/kosts/");
-        File.Exists(Path.Combine(_workingDirectory, "Storage", "Images", "kosts", storedFile.FileName))
-            .Should().BeTrue();
-    }
-
-    [Test]
-    public async Task UploadImageAsync_NotAuthenticated_ReturnsUnauthorized()
+    public async Task UploadKostImageAsync_NotAuthenticated_ReturnsUnauthorized()
     {
         // Arrange
         using var anonymousFactory = new KostFinderApiFactory(_workingDirectory, authenticateRequests: false);
@@ -138,53 +197,51 @@ public class ImageUploadIntegrationTests
         using var content = CreateMultipartContent(CreateJpeg(), "photo.jpg", "image/jpeg");
 
         // Act
-        var response = await client.PostAsync("/api/storage/images", content);
+        var response = await client.PostAsync(KostUploadRoute, content);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        Directory.Exists(Path.Combine(_workingDirectory, "Storage", "Images", "kosts"))
-            .Should().BeFalse();
+        Directory.Exists(KostStorageDirectory()).Should().BeFalse();
     }
 
     [Test]
-    public async Task UploadImageAsync_NoFile_ReturnsBadRequest()
+    public async Task UploadKostImageAsync_NoFile_ReturnsBadRequest()
     {
         // Arrange
         using var client = _factory.CreateClient();
         using var content = new MultipartFormDataContent();
 
         // Act
-        var response = await client.PostAsync("/api/storage/images", content);
+        var response = await client.PostAsync(KostUploadRoute, content);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Test]
-    public async Task UploadImageAsync_ContentIsNotAnImage_ReturnsBadRequestAndStoresNothing()
+    public async Task UploadKostImageAsync_ContentIsNotAnImage_ReturnsBadRequestAndStoresNothing()
     {
         // Arrange
         using var client = _factory.CreateClient();
         using var content = CreateMultipartContent("not an image"u8.ToArray(), "evil.jpg", "image/jpeg");
 
         // Act
-        var response = await client.PostAsync("/api/storage/images", content);
+        var response = await client.PostAsync(KostUploadRoute, content);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var storedFiles = Directory.Exists(Path.Combine(_workingDirectory, "Storage", "Images", "kosts"))
-            ? Directory.GetFiles(Path.Combine(_workingDirectory, "Storage", "Images", "kosts"))
+        var storedDirectory = KostStorageDirectory();
+        var storedFiles = Directory.Exists(storedDirectory)
+            ? Directory.GetFiles(storedDirectory)
             : [];
         storedFiles.Should().BeEmpty();
     }
 
     [Test]
-    public async Task UploadImageAsync_BodyLargerThanFileLimit_ReturnsBadRequestAndStoresNothing()
+    public async Task UploadKostImageAsync_BodyLargerThanRequestLimit_ReturnsPayloadTooLarge()
     {
         // Arrange
-        // TestServer does not enforce Kestrel's request body size feature, so the service-level size
-        // check answers here. The 413 early rejection is asserted against a real Kestrel host.
         using var client = _factory.CreateClient();
         using var content = CreateMultipartContent(
             CreateJpeg().Concat(new byte[6 * 1024 * 1024]).ToArray(),
@@ -192,35 +249,53 @@ public class ImageUploadIntegrationTests
             "image/jpeg");
 
         // Act
-        var response = await client.PostAsync("/api/storage/images", content);
+        var response = await client.PostAsync(KostUploadRoute, content);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
 
         var message = await response.Content.ReadAsStringAsync();
         message.Should().Contain("exceeds the maximum allowed size");
 
-        var storedFiles = Directory.Exists(Path.Combine(_workingDirectory, "Storage", "Images", "kosts"))
-            ? Directory.GetFiles(Path.Combine(_workingDirectory, "Storage", "Images", "kosts"))
+        var storedDirectory = KostStorageDirectory();
+        var storedFiles = Directory.Exists(storedDirectory)
+            ? Directory.GetFiles(storedDirectory)
             : [];
         storedFiles.Should().BeEmpty();
     }
 
+    [Test]
+    public async Task GetSwaggerDocument_DescribesBothUploadEndpointsWithMultipartBody()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync("/swagger/v1/swagger.json");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var document = await response.Content.ReadAsStringAsync();
+        document.Should().Contain("\"/api/images/kosts\"");
+        document.Should().Contain("\"/api/images/rooms\"");
+        document.Should().Contain("multipart/form-data");
+        document.Should().Contain("\"413\"");
+        document.Should().Contain("\"401\"");
+    }
+
+    private string KostStorageDirectory() =>
+        Path.Combine(_workingDirectory, "Storage", "Images", "temp", "kosts");
+
     private static MultipartFormDataContent CreateMultipartContent(
         byte[] bytes,
         string fileName,
-        string contentType,
-        string? category = null)
+        string contentType)
     {
         var content = new MultipartFormDataContent();
         var fileContent = new ByteArrayContent(bytes);
         fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
         content.Add(fileContent, "file", fileName);
-
-        if (category is not null)
-        {
-            content.Add(new StringContent(category), "category");
-        }
 
         return content;
     }

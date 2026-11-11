@@ -1,0 +1,186 @@
+using KostFinder.API.Filters;
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.Configurations;
+using KostFinder.Application.DTOs.Files;
+using KostFinder.Application.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace KostFinder.API.Controllers;
+
+/// <summary>
+///     Uploads and serves property images. Uploads are split per kind of property photo:
+///     kosts and rooms each have their own route and their own storage folder.
+/// </summary>
+[ApiController]
+[Route("api/images")]
+[Authorize]
+public class ImagesController(IFileStorageService fileStorageService) : ControllerBase
+{
+    /// <summary>
+    ///     Storage category of kost photos, also the route segment that uploads them.
+    /// </summary>
+    public const string KostsCategory = "kosts";
+
+    /// <summary>
+    ///     Storage category of room photos, also the route segment that uploads them.
+    /// </summary>
+    public const string RoomsCategory = "rooms";
+
+    /// <summary>
+    ///     Room for multipart headers and boundaries on top of the payload itself.
+    /// </summary>
+    private const long MultipartOverheadBytes = 64 * 1024;
+
+    /// <summary>
+    ///     Largest accepted HTTP request. The service enforces the exact file limit;
+    ///     this cap makes the server reject oversized bodies with 413 before buffering them.
+    /// </summary>
+    private const long MaxUploadRequestBytes = FileStorageOptions.DefaultMaxFileSizeBytes + MultipartOverheadBytes;
+
+    /// <summary>
+    ///     Upload a kost photo (JPG, PNG or WebP, max 5 MB).
+    /// </summary>
+    /// <remarks>
+    ///     The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and
+    ///     stored on disk as `Storage/Images/temp/kosts/{guid}.webp`. A second, smaller WebP thumbnail
+    ///     (`{guid}_thumb.webp`, longest edge 320 px) is generated from the same upload and maps to the
+    ///     `thumbnailPath` column of the kost image table. The response carries the public, relative URLs;
+    ///     the matching image route serves the stored WebP when it is requested.
+    ///
+    ///     Sample request (multipart/form-data):
+    ///
+    ///         file:     photo.jpg
+    ///
+    ///     Sample response:
+    ///
+    ///         {
+    ///           "url": "/images/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///           "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///           "sizeBytes": 184320,
+    ///           "thumbnailUrl": "/images/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///           "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///           "thumbnailSizeBytes": 9216
+    ///         }
+    /// </remarks>
+    /// <param name="file">The image to store. Required, must be non-empty.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="201">The image and its thumbnail were stored; the body holds their public URLs and the Location header points at the image.</response>
+    /// <response code="400">The file is missing, empty, not a supported image, or exceeds the size limit.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="413">The request body exceeds the maximum accepted request size.</response>
+    [HttpPost(KostsCategory)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxUploadRequestBytes)]
+    [RequestBodyLimit(MaxUploadRequestBytes)]
+    [ProducesResponseType(typeof(StoredFileDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    // `file` deliberately carries no binding attribute: Swashbuckle cannot generate a document for
+    // `[FromForm] IFormFile` and infers the form source from the declared content type anyway.
+    public Task<IActionResult> UploadKostImageAsync(
+        IFormFile? file,
+        CancellationToken cancellationToken) =>
+        StoreImageAsync(KostsCategory, file, cancellationToken);
+
+    /// <summary>
+    ///     Upload a room photo (JPG, PNG or WebP, max 5 MB).
+    /// </summary>
+    /// <remarks>
+    ///     Identical to the kost upload, except the files land in `Storage/Images/temp/rooms/` and the
+    ///     public URLs start with `/images/rooms/`, to match the `thumbnailPath` column of the room image
+    ///     table.
+    ///
+    ///     Sample response:
+    ///
+    ///         {
+    ///           "url": "/images/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///           "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///           "sizeBytes": 184320,
+    ///           "thumbnailUrl": "/images/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///           "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///           "thumbnailSizeBytes": 9216
+    ///         }
+    /// </remarks>
+    /// <param name="file">The image to store. Required, must be non-empty.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="201">The image and its thumbnail were stored; the body holds their public URLs and the Location header points at the image.</response>
+    /// <response code="400">The file is missing, empty, not a supported image, or exceeds the size limit.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="413">The request body exceeds the maximum accepted request size.</response>
+    [HttpPost(RoomsCategory)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxUploadRequestBytes)]
+    [RequestBodyLimit(MaxUploadRequestBytes)]
+    [ProducesResponseType(typeof(StoredFileDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public Task<IActionResult> UploadRoomImageAsync(
+        IFormFile? file,
+        CancellationToken cancellationToken) =>
+        StoreImageAsync(RoomsCategory, file, cancellationToken);
+
+    /// <summary>
+    ///     Store an uploaded image under <paramref name="category"/> and answer 201 Created.
+    /// </summary>
+    private async Task<IActionResult> StoreImageAsync(
+        string category,
+        IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return BadRequest(new ErrorResponse("A non-empty image file is required."));
+        }
+
+        await using var stream = file.OpenReadStream();
+
+        var result = await fileStorageService.SaveFileAsync(
+            new FileUploadRequest(stream, file.FileName, file.ContentType, category),
+            cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return BadRequest(result.ToErrorResponse());
+        }
+
+        return Created(result.Data!.Url, result.Data);
+    }
+
+    /// <summary>
+    ///     Serve a stored image.
+    /// </summary>
+    /// <remarks>
+    ///     Uploads are stored on disk as `Storage/Images/temp/{category}/{guid}.webp`, already encoded as
+    ///     WebP, so this route maps the public URL to that file and returns `image/webp`.
+    ///
+    ///     Sample: GET /images/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp
+    /// </remarks>
+    /// <param name="category">Storage folder: `kosts` or `rooms`.</param>
+    /// <param name="fileName">Image name: `{guid}.webp`, or `{guid}_thumb.webp` for its thumbnail.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="200">The WebP bytes of the stored image.</response>
+    /// <response code="404">The image name is invalid or nothing is stored under it.</response>
+    [HttpGet("/images/{category}/{fileName}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, "image/webp")]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound, "application/json")]
+    public async Task<IActionResult> GetImageAsync(
+        string category,
+        string fileName,
+        CancellationToken cancellationToken)
+    {
+        var result = await fileStorageService.GetImageAsync(category, fileName, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return NotFound(result.ToErrorResponse());
+        }
+
+        return File(result.Data!.Content, result.Data.ContentType);
+    }
+}
