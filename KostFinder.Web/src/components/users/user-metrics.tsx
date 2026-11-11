@@ -1,26 +1,27 @@
+import { getApiUsersSummaryOptions } from "@/api/@tanstack/react-query.gen";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useMemo } from "react";
-import type { ManagedUser } from "./types";
+import { useQuery } from "@tanstack/react-query";
 
 export interface UserMetricsProps {
-  users: ManagedUser[];
-  isLoading?: boolean;
+  className?: string;
 }
 
-export function UserMetrics({ users, isLoading }: UserMetricsProps) {
-  const counts = useMemo(() => {
-    return {
-      total: users.length,
-      user: users.filter((u) => u.role === "User").length,
-      owner: users.filter((u) => u.role === "KostOwner").length,
-      hr: users.filter((u) => u.role === "HumanResources").length,
-      admin: users.filter((u) => u.role === "Admin").length,
-    };
-  }, [users]);
+export function UserMetrics({ className }: UserMetricsProps = {}) {
+  const { data: summary, isLoading } = useQuery({
+    ...getApiUsersSummaryOptions(),
+  });
+
+  const total = summary?.totalUsers ?? 0;
+  const user = summary?.userCount ?? 0;
+  const owner = summary?.kostOwnerCount ?? 0;
+  const hr = summary?.humanResourcesCount ?? 0;
+  const admin = summary?.adminCount ?? 0;
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+    <div
+      className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 ${className ?? ""}`}
+    >
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
@@ -30,7 +31,7 @@ export function UserMetrics({ users, isLoading }: UserMetricsProps) {
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {counts.total}
+              {total}
             </div>
           )}
         </CardContent>
@@ -38,14 +39,12 @@ export function UserMetrics({ users, isLoading }: UserMetricsProps) {
 
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground font-medium">
-            User
-          </span>
+          <span className="text-xs text-muted-foreground font-medium">User</span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {counts.user}
+              {user}
             </div>
           )}
         </CardContent>
@@ -60,7 +59,7 @@ export function UserMetrics({ users, isLoading }: UserMetricsProps) {
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {counts.owner}
+              {owner}
             </div>
           )}
         </CardContent>
@@ -75,7 +74,7 @@ export function UserMetrics({ users, isLoading }: UserMetricsProps) {
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {counts.hr}
+              {hr}
             </div>
           )}
         </CardContent>
@@ -90,7 +89,7 @@ export function UserMetrics({ users, isLoading }: UserMetricsProps) {
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {counts.admin}
+              {admin}
             </div>
           )}
         </CardContent>

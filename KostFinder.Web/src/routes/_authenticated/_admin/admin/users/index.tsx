@@ -1,4 +1,7 @@
-import { getApiUsersOptions } from "@/api/@tanstack/react-query.gen";
+import {
+  getApiUsersOptions,
+  getApiUsersSummaryQueryKey,
+} from "@/api/@tanstack/react-query.gen";
 import { Button } from "@/components/ui/button";
 import type { ManagedUser } from "@/components/users";
 import {
@@ -7,7 +10,7 @@ import {
   mapUserResponseDtoToManagedUser,
 } from "@/components/users";
 import { getErrorMessage } from "@/lib/error";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -36,6 +39,8 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/users/")({
 });
 
 function AdminUsersPage() {
+  const queryClient = useQueryClient();
+
   const {
     data: apiUsers,
     isLoading,
@@ -55,6 +60,11 @@ function AdminUsersPage() {
     }
   }, [apiUsers]);
 
+  const handleRefresh = () => {
+    refetch();
+    queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {/* Page Header */}
@@ -71,7 +81,7 @@ function AdminUsersPage() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => refetch()}
+          onClick={handleRefresh}
           disabled={isFetching}
           className="self-start sm:self-auto"
         >
@@ -93,7 +103,7 @@ function AdminUsersPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => refetch()}
+            onClick={handleRefresh}
             disabled={isFetching}
           >
             Coba Lagi
@@ -102,7 +112,7 @@ function AdminUsersPage() {
       )}
 
       {/* Quick Role Metrics */}
-      <UserMetrics users={users} isLoading={isLoading} />
+      <UserMetrics />
 
       {/* Main Users Table */}
       <UserTable users={users} onUpdateUsers={setUsers} isLoading={isLoading} />

@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiUsers, type Options, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers } from '../sdk.gen';
-import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse } from '../types.gen';
+import { getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiUsers, getApiUsersSummary, type Options, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers } from '../sdk.gen';
+import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -323,3 +323,21 @@ export const postApiUsersMutation = (options?: Partial<Options<PostApiUsersData>
     };
     return mutationOptions;
 };
+
+export const getApiUsersSummaryQueryKey = (options?: Options<GetApiUsersSummaryData>) => createQueryKey('getApiUsersSummary', options);
+
+/**
+ * Get summary counts of registered users grouped by role (Administrator only).
+ */
+export const getApiUsersSummaryOptions = (options?: Options<GetApiUsersSummaryData>) => queryOptions<GetApiUsersSummaryResponse, GetApiUsersSummaryError, GetApiUsersSummaryResponse, ReturnType<typeof getApiUsersSummaryQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiUsersSummary({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiUsersSummaryQueryKey(options)
+});

@@ -1,5 +1,6 @@
 import {
   getApiUsersQueryKey,
+  getApiUsersSummaryQueryKey,
   postApiUsersMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,7 @@ export function CreateUserDialog({
     ...postApiUsersMutation(),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: getApiUsersQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
       const newUser: ManagedUser = {
         id: data.id ?? `usr_${Date.now()}`,
         fullName: data.fullName ?? variables.body?.fullName ?? "",

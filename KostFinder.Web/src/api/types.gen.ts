@@ -238,6 +238,14 @@ export type UserResponseDto = {
 
 export type UserRole = 'Admin' | 'HumanResources' | 'KostOwner' | 'User';
 
+export type UserSummaryDto = {
+    totalUsers?: number;
+    userCount?: number;
+    kostOwnerCount?: number;
+    humanResourcesCount?: number;
+    adminCount?: number;
+};
+
 export type ValidationProblemDetails = {
     type?: string | null;
     title?: string | null;
@@ -714,3 +722,36 @@ export type PostApiUsersResponses = {
 };
 
 export type PostApiUsersResponse = PostApiUsersResponses[keyof PostApiUsersResponses];
+
+export type GetApiUsersSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Users/summary';
+};
+
+export type GetApiUsersSummaryErrors = {
+    /**
+     * Failed to retrieve user summary.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view user summary.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiUsersSummaryError = GetApiUsersSummaryErrors[keyof GetApiUsersSummaryErrors];
+
+export type GetApiUsersSummaryResponses = {
+    /**
+     * User summary retrieved successfully.
+     */
+    200: UserSummaryDto;
+};
+
+export type GetApiUsersSummaryResponse = GetApiUsersSummaryResponses[keyof GetApiUsersSummaryResponses];
