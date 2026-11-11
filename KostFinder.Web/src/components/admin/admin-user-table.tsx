@@ -55,6 +55,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import {
   CheckCircle2,
+  Edit2,
   Filter,
   MoreVertical,
   Plus,
@@ -126,6 +127,54 @@ export function AdminUserTable({
   const [selectedUserForRole, setSelectedUserForRole] =
     useState<AdminUser | null>(null);
   const [selectedRole, setSelectedRole] = useState<AdminRole>("User");
+
+  // Edit user profile state
+  const [userToEdit, setUserToEdit] = useState<AdminUser | null>(null);
+  const [editFullName, setEditFullName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhoneNumber, setEditPhoneNumber] = useState("");
+
+  const handleOpenEditUser = (user: AdminUser) => {
+    setUserToEdit(user);
+    setEditFullName(user.fullName);
+    setEditEmail(user.email);
+    setEditPhoneNumber(user.phoneNumber ?? "");
+  };
+
+  const handleSaveEditUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userToEdit) return;
+
+    if (!editFullName.trim() || !editEmail.trim()) {
+      toast.add({
+        title: "Validasi Gagal",
+        description: "Nama lengkap dan email wajib diisi.",
+        type: "error",
+      });
+      return;
+    }
+
+    const updated = users.map((u) => {
+      if (u.id === userToEdit.id) {
+        return {
+          ...u,
+          fullName: editFullName.trim(),
+          email: editEmail.trim(),
+          phoneNumber: editPhoneNumber.trim() || undefined,
+        };
+      }
+      return u;
+    });
+
+    onUpdateUsers(updated);
+    toast.add({
+      title: "Data Pengguna Diperbarui",
+      description: `Profil pengguna ${editFullName.trim()} berhasil disimpan.`,
+      type: "success",
+    });
+
+    setUserToEdit(null);
+  };
 
   const handleOpenRoleDialog = (user: AdminUser) => {
     setSelectedUserForRole(user);
@@ -461,6 +510,13 @@ export function AdminUserTable({
                         <DropdownMenuGroup>
                           <DropdownMenuLabel>Aksi Pengguna</DropdownMenuLabel>
                           <DropdownMenuItem
+                            onClick={() => handleOpenEditUser(user)}
+                            className="cursor-pointer"
+                          >
+                            <Edit2 />
+                            <span>Ubah Data</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
                             onClick={() => handleOpenRoleDialog(user)}
                             className="cursor-pointer"
                           >
@@ -723,6 +779,71 @@ export function AdminUserTable({
                 Batal
               </Button>
               <Button type="submit">Simpan</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit User Profile Dialog */}
+      <Dialog
+        open={!!userToEdit}
+        onOpenChange={(open) => {
+          if (!open) setUserToEdit(null);
+        }}
+      >
+        <DialogContent>
+          <form onSubmit={handleSaveEditUser} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>Ubah Data Pengguna</DialogTitle>
+              <DialogDescription>
+                Perbarui profil dan kontak akun pengguna.
+              </DialogDescription>
+            </DialogHeader>
+
+            <FieldGroup className="flex flex-col gap-3">
+              <Field>
+                <FieldLabel htmlFor="edit-fullname">Nama Lengkap</FieldLabel>
+                <Input
+                  id="edit-fullname"
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  placeholder="Contoh: Budi Santoso"
+                  required
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="edit-email">Email</FieldLabel>
+                <Input
+                  id="edit-email"
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="Contoh: budi.santoso@formulatrix.com"
+                  required
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="edit-phone">Nomor Telepon / WhatsApp</FieldLabel>
+                <Input
+                  id="edit-phone"
+                  value={editPhoneNumber}
+                  onChange={(e) => setEditPhoneNumber(e.target.value)}
+                  placeholder="Contoh: 081234567890"
+                />
+              </Field>
+            </FieldGroup>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setUserToEdit(null)}
+              >
+                Batal
+              </Button>
+              <Button type="submit">Simpan Perubahan</Button>
             </DialogFooter>
           </form>
         </DialogContent>
