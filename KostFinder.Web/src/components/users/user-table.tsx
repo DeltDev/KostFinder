@@ -1,0 +1,704 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { toast } from "@/components/ui/toast";
+import {
+  Edit2,
+  Filter,
+  MoreVertical,
+  Plus,
+  Search,
+  Shield,
+  UserCheck,
+  UserX,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CreateUserDialog } from "./create-user-dialog";
+import type { ManagedUser, UserRole } from "./types";
+
+const ROLE_FILTER_LABELS: Record<string, string> = {
+  All: "Semua Role",
+  User: "User",
+  KostOwner: "Kost Owner",
+  HumanResources: "HR Onboarding",
+  Admin: "Administrator",
+};
+
+export interface UserTableProps {
+  users: ManagedUser[];
+  onUpdateUsers: (updated: ManagedUser[]) => void;
+  className?: string;
+}
+
+export function UserTable({
+  users,
+  onUpdateUsers,
+  className,
+}: UserTableProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<UserRole | "All">("All");
+  const [statusFilter, setStatusFilter] = useState<
+    "All" | "Active" | "Suspended"
+  >("All");
+
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+
+  const handleRoleChange = (userId: string, newRole: UserRole) => {
+    const updated = users.map((u) =>
+      u.id === userId ? { ...u, role: newRole } : u
+    );
+    onUpdateUsers(updated);
+    toast.add({
+      title: "Role Diperbarui",
+      description: `Hak akses pengguna berhasil diubah menjadi ${newRole}.`,
+      type: "success",
+    });
+  };
+
+  const handleToggleStatus = (userId: string) => {
+    const updated = users.map((u) => {
+      if (u.id === userId) {
+        const nextStatus = u.status === "Active" ? "Suspended" : "Active";
+        toast.add({
+          title: "Status Akun Diubah",
+          description: `Akun ${u.fullName} sekarang ${
+            nextStatus === "Active" ? "Aktif" : "Dinonaktifkan (Suspended)"
+          }.`,
+          type: nextStatus === "Active" ? "success" : "warning",
+        });
+        return { ...u, status: nextStatus as "Active" | "Suspended" };
+      }
+      return u;
+    });
+    onUpdateUsers(updated);
+  };
+
+  const [selectedUserForRole, setSelectedUserForRole] =
+    useState<ManagedUser | null>(null);
+  const [selectedRole, setSelectedRole] = useState<UserRole>("User");
+
+  // Edit user profile state
+  const [userToEdit, setUserToEdit] = useState<ManagedUser | null>(null);
+  const [editFullName, setEditFullName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhoneNumber, setEditPhoneNumber] = useState("");
+
+  const handleOpenEditUser = (user: ManagedUser) => {
+    setUserToEdit(user);
+    setEditFullName(user.fullName);
+    setEditEmail(user.email);
+    setEditPhoneNumber(user.phoneNumber ?? "");
+  };
+
+  const handleSaveEditUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userToEdit) return;
+
+    if (!editFullName.trim() || !editEmail.trim()) {
+      toast.add({
+        title: "Validasi Gagal",
+        description: "Nama lengkap dan email wajib diisi.",
+        type: "error",
+      });
+      return;
+    }
+
+    const updated = users.map((u) => {
+      if (u.id === userToEdit.id) {
+        return {
+          ...u,
+          fullName: editFullName.trim(),
+          email: editEmail.trim(),
+          phoneNumber: editPhoneNumber.trim() || undefined,
+        };
+      }
+      return u;
+    });
+
+    onUpdateUsers(updated);
+    toast.add({
+      title: "Data Pengguna Diperbarui",
+      description: `Profil pengguna ${editFullName.trim()} berhasil disimpan.`,
+      type: "success",
+    });
+
+    setUserToEdit(null);
+  };
+
+  const handleOpenRoleDialog = (user: ManagedUser) => {
+    setSelectedUserForRole(user);
+    setSelectedRole(user.role);
+  };
+
+  const handleSaveRole = () => {
+    if (!selectedUserForRole) return;
+    handleRoleChange(selectedUserForRole.id, selectedRole);
+    setSelectedUserForRole(null);
+  };
+
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      const matchesSearch =
+        searchQuery === "" ||
+        u.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (u.phoneNumber && u.phoneNumber.includes(searchQuery));
+
+      const matchesRole = roleFilter === "All" || u.role === roleFilter;
+      const matchesStatus = statusFilter === "All" || u.status === statusFilter;
+
+      return matchesSearch && matchesRole && matchesStatus;
+    });
+  }, [users, searchQuery, roleFilter, statusFilter]);
+
+  // Client-side pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+
+  const isFilterActive = roleFilter !== "All" || statusFilter !== "All";
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, roleFilter, statusFilter]);
+
+  const paginatedUsers = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredUsers.slice(start, start + pageSize);
+  }, [filteredUsers, currentPage, pageSize]);
+
+  return (
+    <div className={`flex flex-col gap-4 ${className ?? ""}`}>
+      {/* Search, Filter & Actions Toolbar (Outside Card) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {/* Search */}
+          <InputGroup className="w-full sm:w-80">
+            <InputGroupAddon align="inline-start">
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari nama atau email pengguna..."
+            />
+            {searchQuery && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  onClick={() => setSearchQuery("")}
+                >
+                  <X />
+                  <span className="sr-only">Hapus pencarian</span>
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+
+          {/* Grouped Filter Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant={isFilterActive ? "default" : "outline"}
+                  size="icon"
+                  className="shrink-0"
+                />
+              }
+            >
+              <Filter />
+              <span className="sr-only">Filter</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Filter Role</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={roleFilter}
+                  onValueChange={(val) => setRoleFilter(val as UserRole | "All")}
+                >
+                  <DropdownMenuRadioItem value="All">
+                    Semua Role
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="User">User</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="KostOwner">
+                    Kost Owner
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="HumanResources">
+                    HR Onboarding
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Admin">
+                    Administrator
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Status Akun</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={statusFilter}
+                  onValueChange={(val) =>
+                    setStatusFilter(val as "All" | "Active" | "Suspended")
+                  }
+                >
+                  <DropdownMenuRadioItem value="All">
+                    Semua Status
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Active">
+                    Aktif
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Suspended">
+                    Dinonaktifkan
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+
+              {isFilterActive && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setRoleFilter("All");
+                      setStatusFilter("All");
+                    }}
+                    className="cursor-pointer justify-center text-xs text-muted-foreground"
+                  >
+                    Reset Filter
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* Create User Button */}
+        <Button onClick={() => setIsCreateDialogOpen(true)}>
+          <Plus />
+          <span>Tambah Pengguna</span>
+        </Button>
+      </div>
+
+      {/* Card containing only the Table */}
+      <Card className="p-0 gap-0 overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Nama Lengkap
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Email
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Role Akses
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Status
+              </TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Bergabung
+              </TableHead>
+              <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Aksi
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredUsers.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="p-8 text-center text-xs text-muted-foreground"
+                >
+                  Tidak ada pengguna yang cocok dengan pencarian atau filter.
+                </TableCell>
+              </TableRow>
+            ) : (
+              paginatedUsers.map((user) => (
+                <TableRow
+                  key={user.id}
+                  className="hover:bg-muted/30 transition-colors"
+                >
+                  {/* Full Name */}
+                  <TableCell className="px-4 py-3.5 font-semibold text-foreground whitespace-nowrap text-sm">
+                    <div className="flex flex-col">
+                      <span>{user.fullName}</span>
+                      {user.phoneNumber && user.phoneNumber !== "-" && (
+                        <span className="text-xs font-normal text-muted-foreground">
+                          {user.phoneNumber}
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
+
+                  {/* Email */}
+                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-sm">
+                    {user.email}
+                  </TableCell>
+
+                  {/* Role */}
+                  <TableCell className="px-4 py-3.5 whitespace-nowrap">
+                    {user.role === "Admin" && (
+                      <Badge variant="destructive">Administrator</Badge>
+                    )}
+                    {user.role === "HumanResources" && (
+                      <Badge variant="secondary">HR Onboarding</Badge>
+                    )}
+                    {user.role === "KostOwner" && (
+                      <Badge variant="default">Kost Owner</Badge>
+                    )}
+                    {user.role === "User" && (
+                      <Badge variant="outline">User</Badge>
+                    )}
+                  </TableCell>
+
+                  {/* Status */}
+                  <TableCell className="px-4 py-3.5 whitespace-nowrap">
+                    {user.status === "Active" ? (
+                      <Badge variant="default">Aktif</Badge>
+                    ) : (
+                      <Badge variant="secondary">Dinonaktifkan</Badge>
+                    )}
+                  </TableCell>
+
+                  {/* Joined At */}
+                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
+                    {new Date(user.joinedAt).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </TableCell>
+
+                  {/* Actions Dropdown */}
+                  <TableCell className="px-4 py-3.5 text-right whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                          />
+                        }
+                      >
+                        <MoreVertical />
+                        <span className="sr-only">Menu Aksi</span>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuGroup>
+                          <DropdownMenuLabel>Aksi Pengguna</DropdownMenuLabel>
+                          <DropdownMenuItem
+                            onClick={() => handleOpenEditUser(user)}
+                            className="cursor-pointer"
+                          >
+                            <Edit2 />
+                            <span>Ubah Profil</span>
+                          </DropdownMenuItem>
+
+                          <DropdownMenuItem
+                            onClick={() => handleOpenRoleDialog(user)}
+                            className="cursor-pointer"
+                          >
+                            <Shield />
+                            <span>Ubah Role</span>
+                          </DropdownMenuItem>
+
+                          <DropdownMenuSeparator />
+
+                          <DropdownMenuItem
+                            variant={user.status === "Active" ? "destructive" : "default"}
+                            onClick={() => handleToggleStatus(user.id)}
+                            className="cursor-pointer"
+                          >
+                            {user.status === "Active" ? (
+                              <>
+                                <UserX />
+                                <span>Nonaktifkan Akun</span>
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck />
+                                <span>Aktifkan Akun</span>
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+
+      {/* Pagination (Below Card) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
+        <div>
+          Menampilkan{" "}
+          <span className="font-medium text-foreground">
+            {filteredUsers.length === 0
+              ? 0
+              : (currentPage - 1) * pageSize + 1}
+          </span>
+          {" - "}
+          <span className="font-medium text-foreground">
+            {Math.min(currentPage * pageSize, filteredUsers.length)}
+          </span>
+          {" dari "}
+          <span className="font-medium text-foreground">
+            {filteredUsers.length}
+          </span>{" "}
+          pengguna
+        </div>
+
+        {totalPages > 1 && (
+          <Pagination className="mx-0 w-auto justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage > 1) setCurrentPage((p) => p - 1);
+                  }}
+                  className={
+                    currentPage === 1
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      isActive={currentPage === page}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setCurrentPage(page);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                )
+              )}
+
+              <PaginationItem>
+                <PaginationNext
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage < totalPages) setCurrentPage((p) => p + 1);
+                  }}
+                  className={
+                    currentPage === totalPages
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
+      </div>
+
+      {/* Role Change Dialog */}
+      <Dialog
+        open={!!selectedUserForRole}
+        onOpenChange={(open) => {
+          if (!open) setSelectedUserForRole(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ubah Hak Akses (Role)</DialogTitle>
+            <DialogDescription>
+              Tentukan hak akses untuk pengguna{" "}
+              <span className="font-medium text-foreground">
+                {selectedUserForRole?.fullName}
+              </span>
+              .
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-2">
+            <Field>
+              <FieldLabel htmlFor="change-role">Pilih Role Baru</FieldLabel>
+              <Select
+                items={ROLE_FILTER_LABELS}
+                value={selectedRole}
+                onValueChange={(val) => {
+                  if (val) {
+                    setSelectedRole(val as UserRole);
+                  }
+                }}
+              >
+                <SelectTrigger id="change-role" className="w-full">
+                  <SelectValue placeholder="Pilih role...">
+                    {(value: string | null) =>
+                      value ? ROLE_FILTER_LABELS[value] ?? value : "Pilih role..."
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="User">User</SelectItem>
+                    <SelectItem value="KostOwner">Kost Owner</SelectItem>
+                    <SelectItem value="HumanResources">HR Onboarding</SelectItem>
+                    <SelectItem value="Admin">Administrator</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setSelectedUserForRole(null)}
+            >
+              Batal
+            </Button>
+            <Button type="button" onClick={handleSaveRole}>
+              Simpan Perubahan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create User Dialog */}
+      <CreateUserDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        onUserCreated={(newUser) => onUpdateUsers([newUser, ...users])}
+      />
+
+      {/* Edit User Profile Dialog */}
+      <Dialog
+        open={!!userToEdit}
+        onOpenChange={(open) => {
+          if (!open) setUserToEdit(null);
+        }}
+      >
+        <DialogContent>
+          <form onSubmit={handleSaveEditUser} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>Ubah Data Pengguna</DialogTitle>
+              <DialogDescription>
+                Perbarui profil dan kontak akun pengguna.
+              </DialogDescription>
+            </DialogHeader>
+
+            <FieldGroup className="flex flex-col gap-3">
+              <Field>
+                <FieldLabel htmlFor="edit-fullname">Nama Lengkap</FieldLabel>
+                <Input
+                  id="edit-fullname"
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  placeholder="Contoh: Budi Santoso"
+                  required
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="edit-email">Email</FieldLabel>
+                <Input
+                  id="edit-email"
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="Contoh: budi.santoso@formulatrix.com"
+                  required
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="edit-phone">Nomor Telepon / WhatsApp</FieldLabel>
+                <Input
+                  id="edit-phone"
+                  value={editPhoneNumber}
+                  onChange={(e) => setEditPhoneNumber(e.target.value)}
+                  placeholder="Contoh: 081234567890"
+                />
+              </Field>
+            </FieldGroup>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setUserToEdit(null)}
+              >
+                Batal
+              </Button>
+              <Button type="submit">Simpan Perubahan</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// Backward-compatible alias
+export const AdminUserTable = UserTable;
+export type AdminUserTableProps = UserTableProps;

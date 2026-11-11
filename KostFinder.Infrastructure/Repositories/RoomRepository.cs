@@ -55,6 +55,7 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
     {
         return await context.Rooms
             .AsNoTracking()
+            .Include(r => r.Kost)
             .Include(r => r.Images.OrderBy(i => i.DisplayOrder))
             .Include(r => r.RoomFacilities)
                 .ThenInclude(rf => rf.Facility)

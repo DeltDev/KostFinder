@@ -4,15 +4,19 @@ using FluentValidation;
 using KostFinder.API.Middlewares;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
+using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.DTOs.Rooms;
+using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Application.Mappings;
 using KostFinder.Application.Services;
 using KostFinder.Application.Validators.Auth;
+using KostFinder.Application.Validators.Facilities;
 using KostFinder.Application.Validators.Kosts;
 using KostFinder.Application.Validators.Rooms;
+using KostFinder.Application.Validators.Users;
 using KostFinder.Infrastructure;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Persistence;
@@ -29,12 +33,18 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Application Layer Registrations (Manual Registration)
-builder.Services.AddAutoMapper(typeof(AuthMappingProfile), typeof(KostMappingProfile), typeof(RoomMappingProfile));
+builder.Services.AddAutoMapper(
+    typeof(AuthMappingProfile), typeof(KostMappingProfile),
+    typeof(RoomMappingProfile), typeof(UserMappingProfile)
+);
 builder.Services.AddScoped<IValidator<LoginRequestDto>, LoginRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RefreshTokenRequestDto>, RefreshTokenRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RevokeTokenRequestDto>, RevokeTokenRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateKostRequestDto>, CreateKostRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<KostFilterQueryDto>, KostFilterQueryDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateRoomRequestDto>, CreateRoomRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<CreateUserRequestDto>, CreateUserRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<CreateFacilityDto>, CreateFacilityDtoValidator>();
 builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 
@@ -45,16 +55,16 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
-{
-    options.Password.RequireDigit = false;
-    options.Password.RequireLowercase = false;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequireUppercase = false;
-    options.Password.RequiredLength = 6;
-    options.User.RequireUniqueEmail = true;
-})
-.AddEntityFrameworkStores<AppDbContext>()
-.AddDefaultTokenProviders();
+    {
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequiredLength = 6;
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddDefaultTokenProviders();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IdentityDataSeeder>();
@@ -71,26 +81,26 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 // 3. Configure JWT Authentication
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.RequireHttpsMetadata = false;
-    options.SaveToken = true;
-    options.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey)),
-        ValidateIssuer = !string.IsNullOrWhiteSpace(jwtOptions.Issuer),
-        ValidIssuer = jwtOptions.Issuer,
-        ValidateAudience = !string.IsNullOrWhiteSpace(jwtOptions.Audience),
-        ValidAudience = jwtOptions.Audience,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.Zero
-    };
-});
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.RequireHttpsMetadata = false;
+        options.SaveToken = true;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey)),
+            ValidateIssuer = !string.IsNullOrWhiteSpace(jwtOptions.Issuer),
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = !string.IsNullOrWhiteSpace(jwtOptions.Audience),
+            ValidAudience = jwtOptions.Audience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
 
 builder.Services.AddAuthorization();
 
@@ -98,10 +108,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    });
+    .AddJsonOptions(options => { options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()); });
 
 // 5. Configure Swagger/OpenAPI with JWT Bearer support
 builder.Services.AddEndpointsApiExplorer();
@@ -111,7 +118,8 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "KostFinder API",
         Version = "v1",
-        Description = "API for KostFinder with Role-based Microsoft Identity Authentication (Admin, HumanResources, KostOwner)."
+        Description =
+            "API for KostFinder with Role-based Microsoft Identity Authentication (Admin, HumanResources, KostOwner)."
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -141,7 +149,7 @@ builder.Services.AddSwaggerGen(options =>
 
     var xmlDocumentationPath = Path.Combine(AppContext.BaseDirectory, "KostFinder.API.xml");
     if (File.Exists(xmlDocumentationPath))
-        options.IncludeXmlComments(xmlDocumentationPath, includeControllerXmlComments: true);
+        options.IncludeXmlComments(xmlDocumentationPath, true);
 });
 
 builder.Services.AddInfrastructure(builder.Configuration);

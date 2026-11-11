@@ -1,9 +1,12 @@
 using FluentAssertions;
+using FluentValidation;
+using FluentValidation.Results;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -15,13 +18,23 @@ namespace KostFinder.Tests.Controllers;
 public class FacilityControllerTests
 {
     private Mock<IFacilityService> _facilityServiceMock = null!;
+    private Mock<IValidator<CreateFacilityDto>> _createFacilityValidatorMock = null!;
     private FacilityController _controller = null!;
 
     [SetUp]
     public void SetUp()
     {
         _facilityServiceMock = new Mock<IFacilityService>();
-        _controller = new FacilityController(_facilityServiceMock.Object);
+        _createFacilityValidatorMock = new Mock<IValidator<CreateFacilityDto>>();
+        _createFacilityValidatorMock
+            .Setup(validator => validator.ValidateAsync(
+                It.IsAny<CreateFacilityDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _controller = new FacilityController(
+            _facilityServiceMock.Object,
+            _createFacilityValidatorMock.Object);
     }
 
     [Test]
@@ -125,6 +138,166 @@ public class FacilityControllerTests
 
         // Assert
         route.Should().Be("api/facilities");
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_ValidRequest_ReturnsCreatedWithFacilityAndLocation()
+    {
+        // Arrange
+        var request = CreateFacilityRequest();
+        var createdFacility = new FacilityDto { Id = 21, Name = "Mesin Cuci", IconName = "washing-machine" };
+
+        _facilityServiceMock
+            .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FacilityDto>.Success(createdFacility));
+
+        // Act
+        var result = await _controller.CreateFacilityAsync(request, CancellationToken.None);
+
+        // Assert
+        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
+        createdResult.StatusCode.Should().Be(StatusCodes.Status201Created);
+        createdResult.Location.Should().Be("/api/facilities/21");
+        createdResult.Value.Should().BeSameAs(createdFacility);
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_InvalidRequest_ReturnsValidationProblemWithoutCallingService()
+    {
+        // Arrange
+        var request = CreateFacilityRequest();
+        var validationResult = new ValidationResult(
+            [new ValidationFailure(nameof(CreateFacilityDto.Name), "Facility name is required.")]);
+
+        _createFacilityValidatorMock
+            .Setup(validator => validator.ValidateAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(validationResult);
+
+        // Act
+        var result = await _controller.CreateFacilityAsync(request, CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ValidationProblemDetails>()
+            .Which.Errors.Should().ContainKey(nameof(CreateFacilityDto.Name));
+
+        _facilityServiceMock.Verify(
+            service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_DuplicateName_ReturnsConflict()
+    {
+        // Arrange
+        _facilityServiceMock
+            .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FacilityDto>.Failure(
+                "A facility named 'AC' already exists.",
+                ServiceErrorType.Conflict));
+
+        // Act
+        var result = await _controller.CreateFacilityAsync(CreateFacilityRequest(), CancellationToken.None);
+
+        // Assert
+        var conflictResult = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflictResult.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        conflictResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("A facility named 'AC' already exists.");
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_ServiceFailsWithValidationError_ReturnsBadRequest()
+    {
+        // Arrange
+        _facilityServiceMock
+            .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FacilityDto>.Failure("Facility could not be saved."));
+
+        // Act
+        var result = await _controller.CreateFacilityAsync(CreateFacilityRequest(), CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Facility could not be saved.");
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_CancellationTokenProvided_PassesTokenToValidatorAndService()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+
+        _facilityServiceMock
+            .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FacilityDto>.Success(new FacilityDto { Id = 1 }));
+
+        // Act
+        await _controller.CreateFacilityAsync(CreateFacilityRequest(), cancellationTokenSource.Token);
+
+        // Assert
+        _facilityServiceMock.Verify(
+            service => service.CreateFacilityAsync(
+                It.IsAny<CreateFacilityDto>(),
+                cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void CreateFacilityAsync_ActionIsDecorated_RestrictsRolesToManagement()
+    {
+        // Arrange
+        var action = typeof(FacilityController)
+            .GetMethod(nameof(FacilityController.CreateFacilityAsync));
+
+        // Act
+        var authorizeAttribute = action?
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        action.Should().NotBeNull();
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be("KostOwner,HumanResources,Admin");
+    }
+
+    [Test]
+    public void CreateFacilityAsync_ActionIsMapped_AcceptsJsonPost()
+    {
+        // Arrange
+        var action = typeof(FacilityController)
+            .GetMethod(nameof(FacilityController.CreateFacilityAsync));
+
+        // Act
+        var httpPostAttribute = action?
+            .GetCustomAttributes(typeof(HttpPostAttribute), true)
+            .Cast<HttpPostAttribute>()
+            .SingleOrDefault();
+
+        var consumesAttribute = action?
+            .GetCustomAttributes(typeof(ConsumesAttribute), true)
+            .Cast<ConsumesAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        action.Should().NotBeNull();
+        httpPostAttribute.Should().NotBeNull();
+        consumesAttribute.Should().NotBeNull();
+        consumesAttribute!.ContentTypes.Should().Contain("application/json");
+    }
+
+    private static CreateFacilityDto CreateFacilityRequest()
+    {
+        return new CreateFacilityDto
+        {
+            Name = "Mesin Cuci",
+            IconName = "washing-machine",
+            FacilityCategory = FacilityCategory.Shared
+        };
     }
 
     private static IReadOnlyList<FacilityCategoryGroupDto> CreateGroups()

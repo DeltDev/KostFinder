@@ -1,6 +1,7 @@
 using AutoMapper;
 using FluentAssertions;
 using FluentValidation;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
@@ -18,6 +19,7 @@ namespace KostFinder.Tests.Application.Kosts;
 public class KostServiceTests
 {
     private IValidator<CreateKostRequestDto> _validator = null!;
+    private IValidator<KostFilterQueryDto> _filterValidator = null!;
     private Mock<IKostRepository> _kostRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
     private Mock<IOfficeRepository> _officeRepositoryMock = null!;
@@ -30,18 +32,24 @@ public class KostServiceTests
     public void SetUp()
     {
         _validator = new CreateKostRequestDtoValidator();
+        _filterValidator = new KostFilterQueryDtoValidator();
         _kostRepositoryMock = new Mock<IKostRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
         _officeRepositoryMock = new Mock<IOfficeRepository>();
         _userLookupRepositoryMock = new Mock<IUserLookupRepository>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
 
-        var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<KostMappingProfile>());
+        var mapperConfig = new MapperConfiguration(cfg =>
+        {
+            cfg.AddProfile<KostMappingProfile>();
+            cfg.AddProfile<RoomMappingProfile>();
+        });
         mapperConfig.AssertConfigurationIsValid();
         _mapper = mapperConfig.CreateMapper();
 
         _service = new KostService(
             _validator,
+            _filterValidator,
             _kostRepositoryMock.Object,
             _facilityRepositoryMock.Object,
             _officeRepositoryMock.Object,
@@ -334,6 +342,510 @@ public class KostServiceTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         persistedKost!.KostFacilities.Should().ContainSingle(kf => kf.FacilityId == 3);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_PublishedKostAsGuest_ReturnsDetailWithSortedRoomsImagesFacilitiesAndActiveDistances()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupGuestUser();
+
+        var kost = CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Published);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(kost);
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(kostId);
+        result.Data.Name.Should().Be("Kost Melati");
+        result.Data.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
+        result.Data.Facilities.Select(f => f.Category)
+            .Should().ContainInOrder(FacilityCategory.Shared, FacilityCategory.Policy);
+        result.Data.OfficeDistances.Should().ContainSingle()
+            .Which.OfficeName.Should().Be("PT. Formulatrix Indonesia Salatiga");
+        result.Data.Rooms.Should().HaveCount(2);
+        result.Data.Rooms.Select(r => r.Name).Should().ContainInOrder("Standard", "Deluxe AC");
+        result.Data.Rooms[0].Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
+        result.Data.Rooms[0].Facilities.Should().ContainSingle()
+            .Which.Name.Should().Be("AC");
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostAsOwningKostOwner_ReturnsDetail()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Status.Should().Be(PublicationStatus.Draft);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostAsAdmin_ReturnsDetail()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Id.Should().Be(kostId);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostAsHumanResources_ReturnsDetail()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Id.Should().Be(kostId);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostAsGuest_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupGuestUser();
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostAsDifferentKostOwner_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_DraftKostAsUserRoleMatchingOwnerId_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(userId, nameof(UserRole.User));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: userId, PublicationStatus.Draft));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostAsOwningKostOwner_ReturnsDetail()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostAsAdmin_ReturnsDetail()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostAsHumanResources_ReturnsDetail()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostAsGuest_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupGuestUser();
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_ArchivedKostAsDifferentKostOwner_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_EmptyGuid_ReturnsValidationFailureWithoutQueryingRepository()
+    {
+        // Act
+        var result = await _service.GetByIdAsync(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.GetByIdWithDetailsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_NonExistentId_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((KostProperty?)null);
+
+        // Act
+        var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_ValidQuery_NormalizesFilterAndReturnsPagedResult()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SearchTerm = "  Mawar  ",
+            FacilityIds = " 1,2 ",
+            SortBy = "  PRICE_ASC ",
+            PageNumber = 1,
+            PageSize = 10
+        };
+        var expected = new PagedResult<KostSummaryDto>
+        {
+            Items = [new KostSummaryDto { Id = Guid.NewGuid(), Name = "Kost Mawar" }],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 1
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(expected);
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(expected);
+        capturedFilter.Should().NotBeNull();
+        capturedFilter!.SearchTerm.Should().Be("Mawar");
+        capturedFilter.FacilityIds.Should().Be("1,2");
+        capturedFilter.SortBy.Should().Be("price_asc");
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_WhitespaceSearchAndSort_DefaultsSortByToDistanceAsc()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SearchTerm = "   ",
+            FacilityIds = "   ",
+            SortBy = null
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(new PagedResult<KostSummaryDto>());
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capturedFilter!.SearchTerm.Should().BeNull();
+        capturedFilter.FacilityIds.Should().BeNull();
+        capturedFilter.SortBy.Should().Be("distance_asc");
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_InvalidQuery_ReturnsValidationFailureWithoutQueryingRepository()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            MinPrice = 2000000m,
+            MaxPrice = 1000000m,
+            PageNumber = 0
+        };
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().HaveCountGreaterThanOrEqualTo(2);
+        _kostRepositoryMock.Verify(
+            r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_NullQuery_ThrowsArgumentNullException()
+    {
+        // Act
+        var act = async () => await _service.GetCatalogAsync(null!, CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentNullException>();
+    }
+
+    private void SetupGuestUser()
+    {
+        _currentUserServiceMock.SetupGet(s => s.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.SetupGet(s => s.UserId).Returns((Guid?)null);
+        _currentUserServiceMock.SetupGet(s => s.Roles).Returns([]);
+    }
+
+    private static KostProperty CreateDetailedKost(Guid kostId, Guid? ownerId, PublicationStatus status)
+    {
+        var activeOfficeId = Guid.NewGuid();
+        var inactiveOfficeId = Guid.NewGuid();
+        var standardRoomId = Guid.NewGuid();
+        var deluxeRoomId = Guid.NewGuid();
+
+        var wifi = new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" };
+        var curfew = new Facility { Id = 17, Name = "Jam Malam", Category = FacilityCategory.Policy, IconName = "moon" };
+        var ac = new Facility { Id = 1, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" };
+
+        return new KostProperty
+        {
+            Id = kostId,
+            OwnerId = ownerId,
+            Name = "Kost Melati",
+            Description = "Bersih dan tenang",
+            Type = KostType.Mixed,
+            Address = "Jl. Soekarno Hatta No. 50, Salatiga",
+            Latitude = -7.3545766m,
+            Longitude = 110.5097915m,
+            GmapsUrl = "https://maps.google.com/?q=-7.3545766,110.5097915",
+            BasePriceMonthly = 900000m,
+            ContactName = "Bu Melati",
+            ContactNumber = "6281234567890",
+            Status = status,
+            CreatedAt = DateTime.UtcNow,
+            Images =
+            [
+                new KostImage
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    ImagePath = "/images/Kosts/second.webp",
+                    ThumbnailPath = "/images/Kosts/second-thumb.webp",
+                    Caption = "Second",
+                    DisplayOrder = 1
+                },
+                new KostImage
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    ImagePath = "/images/Kosts/first.webp",
+                    ThumbnailPath = "/images/Kosts/first-thumb.webp",
+                    Caption = "First",
+                    DisplayOrder = 0
+                }
+            ],
+            KostFacilities =
+            [
+                new KostFacility { KostId = kostId, FacilityId = curfew.Id, Facility = curfew },
+                new KostFacility { KostId = kostId, FacilityId = wifi.Id, Facility = wifi }
+            ],
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance
+                {
+                    KostId = kostId,
+                    OfficeId = inactiveOfficeId,
+                    DistanceMeters = 300,
+                    Office = new Office
+                    {
+                        Id = inactiveOfficeId,
+                        Name = "Inactive Office",
+                        City = "Salatiga",
+                        IsActive = false
+                    }
+                },
+                new KostOfficeDistance
+                {
+                    KostId = kostId,
+                    OfficeId = activeOfficeId,
+                    DistanceMeters = 850,
+                    Office = new Office
+                    {
+                        Id = activeOfficeId,
+                        Name = "PT. Formulatrix Indonesia Salatiga",
+                        City = "Salatiga",
+                        IsActive = true
+                    }
+                }
+            ],
+            Rooms =
+            [
+                new Room
+                {
+                    Id = deluxeRoomId,
+                    KostId = kostId,
+                    Name = "Deluxe AC",
+                    AvailableRooms = 2,
+                    PriceMonthly = 1500000m,
+                    Length = 3.5m,
+                    Width = 4.0m,
+                    Description = "Dengan AC"
+                },
+                new Room
+                {
+                    Id = standardRoomId,
+                    KostId = kostId,
+                    Name = "Standard",
+                    AvailableRooms = 3,
+                    PriceMonthly = 900000m,
+                    Length = 3.0m,
+                    Width = 3.0m,
+                    Description = "Kipas angin",
+                    Images =
+                    [
+                        new RoomImage
+                        {
+                            Id = Guid.NewGuid(),
+                            RoomId = standardRoomId,
+                            ImagePath = "/images/Rooms/second.webp",
+                            ThumbnailPath = "/images/Rooms/second-thumb.webp",
+                            Caption = "Second",
+                            DisplayOrder = 1
+                        },
+                        new RoomImage
+                        {
+                            Id = Guid.NewGuid(),
+                            RoomId = standardRoomId,
+                            ImagePath = "/images/Rooms/first.webp",
+                            ThumbnailPath = "/images/Rooms/first-thumb.webp",
+                            Caption = "First",
+                            DisplayOrder = 0
+                        }
+                    ],
+                    RoomFacilities =
+                    [
+                        new RoomFacility { RoomId = standardRoomId, FacilityId = ac.Id, Facility = ac }
+                    ]
+                }
+            ]
+        };
     }
 
     private void SetupCurrentUser(Guid userId, string role)

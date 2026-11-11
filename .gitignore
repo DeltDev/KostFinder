@@ -500,3 +500,6 @@ KostFinder.API/Storage/Images/**/*.tmp
 KostFinder.API/Storage/tmp/
 
 .freebuff
+
+PRD.md
+ERD.md

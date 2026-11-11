@@ -11,10 +11,119 @@ export type AuthUserDto = {
     roles?: Array<string> | null;
 };
 
+export type CreateKostImageDto = {
+    imagePath?: string | null;
+    thumbnailPath?: string | null;
+    caption?: string | null;
+    displayOrder?: number;
+};
+
+export type CreateKostRequestDto = {
+    ownerId?: string | null;
+    name?: string | null;
+    description?: string | null;
+    type?: KostType;
+    address?: string | null;
+    latitude?: number;
+    longitude?: number;
+    gmapsUrl?: string | null;
+    contactName?: string | null;
+    contactNumber?: string | null;
+    facilityIds?: Array<number> | null;
+    images?: Array<CreateKostImageDto> | null;
+};
+
+export type CreateRoomImageDto = {
+    imagePath?: string | null;
+    thumbnailPath?: string | null;
+    caption?: string | null;
+    displayOrder?: number;
+};
+
+export type CreateRoomRequestDto = {
+    name?: string | null;
+    availableRooms?: number;
+    priceMonthly?: number;
+    length?: number | null;
+    width?: number | null;
+    description?: string | null;
+    facilityIds?: Array<number> | null;
+    images?: Array<CreateRoomImageDto> | null;
+};
+
+export type CreateUserRequestDto = {
+    email?: string | null;
+    password?: string | null;
+    fullName?: string | null;
+    role?: UserRole;
+};
+
 export type ErrorResponse = {
     message?: string | null;
     errors?: Array<string> | null;
 };
+
+export type FacilityCategory = 'Room' | 'Shared' | 'Environment' | 'Policy';
+
+export type FacilityCategoryGroupDto = {
+    category?: string | null;
+    facilities?: Array<FacilityDto> | null;
+};
+
+export type FacilityDto = {
+    id?: number;
+    name?: string | null;
+    iconName?: string | null;
+};
+
+export type KostDetailResponseDto = {
+    id?: string;
+    ownerId?: string | null;
+    name?: string | null;
+    description?: string | null;
+    type?: KostType;
+    address?: string | null;
+    latitude?: number;
+    longitude?: number;
+    gmapsUrl?: string | null;
+    basePriceMonthly?: number;
+    contactName?: string | null;
+    contactNumber?: string | null;
+    status?: PublicationStatus;
+    createdByUserId?: string | null;
+    updatedByUserId?: string | null;
+    createdAt?: string;
+    updatedAt?: string | null;
+    images?: Array<KostImageDto> | null;
+    facilities?: Array<KostFacilityItemDto> | null;
+    officeDistances?: Array<KostOfficeDistanceDto> | null;
+    rooms?: Array<RoomDetailResponseDto> | null;
+};
+
+export type KostFacilityItemDto = {
+    id?: number;
+    name?: string | null;
+    category?: FacilityCategory;
+    iconName?: string | null;
+};
+
+export type KostImageDto = {
+    id?: string;
+    imagePath?: string | null;
+    thumbnailPath?: string | null;
+    caption?: string | null;
+    displayOrder?: number;
+};
+
+export type KostOfficeDistanceDto = {
+    officeId?: string;
+    officeName?: string | null;
+    city?: string | null;
+    distanceMeters?: number;
+    updatedAt?: string | null;
+};
+
+export type KostType = 'Unknown' | 'Male' | 'Female' | 'Mixed';
 
 export type LoginRequestDto = {
     email?: string | null;
@@ -27,6 +136,8 @@ export type LoginResponseDto = {
     expiresIn?: number;
     user?: AuthUserDto;
 };
+
+export type PublicationStatus = 'Draft' | 'Published' | 'Archived';
 
 export type RefreshTokenRequestDto = {
     refreshToken?: string | null;
@@ -42,11 +153,51 @@ export type RevokeTokenRequestDto = {
     refreshToken?: string | null;
 };
 
+export type RoomDetailResponseDto = {
+    id?: string;
+    kostId?: string;
+    name?: string | null;
+    availableRooms?: number;
+    priceMonthly?: number;
+    length?: number | null;
+    width?: number | null;
+    description?: string | null;
+    createdAt?: string;
+    updatedAt?: string | null;
+    images?: Array<RoomImageDto> | null;
+    facilities?: Array<RoomFacilityItemDto> | null;
+};
+
+export type RoomFacilityItemDto = {
+    id?: number;
+    name?: string | null;
+    category?: FacilityCategory;
+    iconName?: string | null;
+};
+
+export type RoomImageDto = {
+    id?: string;
+    imagePath?: string | null;
+    thumbnailPath?: string | null;
+    caption?: string | null;
+    displayOrder?: number;
+};
+
 export type StoredFileDto = {
     url?: string | null;
     fileName?: string | null;
     sizeBytes?: number;
 };
+
+export type UserResponseDto = {
+    id?: string;
+    email?: string | null;
+    fullName?: string | null;
+    role?: UserRole;
+    createdAt?: string;
+};
+
+export type UserRole = 'Admin' | 'HumanResources' | 'KostOwner' | 'User';
 
 export type PostApiAuthLoginData = {
     body?: LoginRequestDto;
@@ -150,6 +301,35 @@ export type GetApiAuthMeResponses = {
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
 
+export type GetApiFacilitiesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/facilities';
+};
+
+export type GetApiFacilitiesErrors = {
+    /**
+     * The facility list could not be produced.
+     */
+    400: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiFacilitiesError = GetApiFacilitiesErrors[keyof GetApiFacilitiesErrors];
+
+export type GetApiFacilitiesResponses = {
+    /**
+     * The facility master data, grouped by category.
+     */
+    200: Array<FacilityCategoryGroupDto>;
+};
+
+export type GetApiFacilitiesResponse = GetApiFacilitiesResponses[keyof GetApiFacilitiesResponses];
+
 export type PostApiImagesKostsData = {
     body?: {
         file?: Blob | File;
@@ -203,3 +383,158 @@ export type PostApiImagesRoomsResponses = {
 };
 
 export type PostApiImagesRoomsResponse = PostApiImagesRoomsResponses[keyof PostApiImagesRoomsResponses];
+
+export type GetApiKostsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}';
+};
+
+export type GetApiKostsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiKostsByIdError = GetApiKostsByIdErrors[keyof GetApiKostsByIdErrors];
+
+export type GetApiKostsByIdResponses = {
+    /**
+     * OK
+     */
+    200: KostDetailResponseDto;
+};
+
+export type GetApiKostsByIdResponse = GetApiKostsByIdResponses[keyof GetApiKostsByIdResponses];
+
+export type PostApiKostsData = {
+    body?: CreateKostRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/Kosts';
+};
+
+export type PostApiKostsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiKostsError = PostApiKostsErrors[keyof PostApiKostsErrors];
+
+export type PostApiKostsResponses = {
+    /**
+     * Created
+     */
+    201: KostDetailResponseDto;
+};
+
+export type PostApiKostsResponse = PostApiKostsResponses[keyof PostApiKostsResponses];
+
+export type PostApiKostsByKostIdRoomsData = {
+    body?: CreateRoomRequestDto;
+    path: {
+        kostId: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{kostId}/Rooms';
+};
+
+export type PostApiKostsByKostIdRoomsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiKostsByKostIdRoomsError = PostApiKostsByKostIdRoomsErrors[keyof PostApiKostsByKostIdRoomsErrors];
+
+export type PostApiKostsByKostIdRoomsResponses = {
+    /**
+     * Created
+     */
+    201: RoomDetailResponseDto;
+};
+
+export type PostApiKostsByKostIdRoomsResponse = PostApiKostsByKostIdRoomsResponses[keyof PostApiKostsByKostIdRoomsResponses];
+
+export type PostApiUsersData = {
+    /**
+     * User creation details including email, password, full name, and role.
+     */
+    body?: CreateUserRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/Users';
+};
+
+export type PostApiUsersErrors = {
+    /**
+     * Validation error or invalid request payload.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can create users.
+     */
+    403: ErrorResponse;
+    /**
+     * Conflict - A user with the provided email already exists.
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiUsersError = PostApiUsersErrors[keyof PostApiUsersErrors];
+
+export type PostApiUsersResponses = {
+    /**
+     * User created successfully.
+     */
+    201: UserResponseDto;
+};
+
+export type PostApiUsersResponse = PostApiUsersResponses[keyof PostApiUsersResponses];

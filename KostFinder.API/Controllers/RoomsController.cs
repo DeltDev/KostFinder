@@ -15,6 +15,28 @@ public class RoomsController(
 ) : ControllerBase
 {
     /// <summary>
+    ///     Get detailed information for a room tier by ID, including images and room facilities.
+    /// </summary>
+    [HttpGet("/api/Rooms/{id:guid}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(RoomDetailResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetById(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await roomService.GetByIdAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Create a new room tier under a kost property with room facilities, images, and automatic base price sync.
     /// </summary>
     [HttpPost]
@@ -33,16 +55,21 @@ public class RoomsController(
         var result = await roomService.CreateAsync(kostId, request, cancellationToken);
         if (!result.IsSuccess)
         {
-            return result.ErrorType switch
-            {
-                ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
-                ServiceErrorType.Forbidden => StatusCode(StatusCodes.Status403Forbidden, result.ToErrorResponse()),
-                ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
-                ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse())
-            };
+            return MapErrorResult(result);
         }
 
         return Created($"/api/Kosts/{kostId}/Rooms/{result.Data!.Id}", result.Data);
+    }
+
+    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    {
+        return result.ErrorType switch
+        {
+            ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+            ServiceErrorType.Forbidden => StatusCode(StatusCodes.Status403Forbidden, result.ToErrorResponse()),
+            ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+            ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
+        };
     }
 }

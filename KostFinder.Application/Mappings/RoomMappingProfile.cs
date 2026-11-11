@@ -38,6 +38,10 @@ public class RoomMappingProfile : Profile
 
         CreateMap<Room, RoomDetailResponseDto>()
             .ForMember(dest => dest.Images, opt => opt.MapFrom(src => src.Images.OrderBy(i => i.DisplayOrder).ToList()))
-            .ForMember(dest => dest.Facilities, opt => opt.MapFrom(src => src.RoomFacilities));
+            .ForMember(dest => dest.Facilities, opt => opt.MapFrom(src =>
+                src.RoomFacilities
+                    .OrderBy(rf => rf.Facility != null ? rf.Facility.Category : default)
+                    .ThenBy(rf => rf.Facility != null ? rf.Facility.Name : string.Empty)
+                    .ToList()));
     }
 }

@@ -15,6 +15,54 @@ public class KostsController(
 ) : ControllerBase
 {
     /// <summary>
+    ///     Get a paginated, filtered, and sorted public catalog of published kost properties.
+    /// </summary>
+    /// <remarks>
+    ///     Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
+    ///     optional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).
+    /// </remarks>
+    [HttpGet]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PagedResult<KostSummaryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetCatalog(
+        [FromQuery] KostFilterQueryDto query,
+        CancellationToken cancellationToken)
+    {
+        var result = await kostService.GetCatalogAsync(query, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Get detailed information for a kost property by ID, including images, facilities,
+    ///     computed office distances, and room tiers.
+    /// </summary>
+    [HttpGet("{id:guid}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(KostDetailResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetById(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await kostService.GetByIdAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),
     ///     along with facilities, images, and computed distances to active Formulatrix offices.
     /// </summary>
@@ -32,15 +80,20 @@ public class KostsController(
         var result = await kostService.CreateAsync(request, cancellationToken);
         if (!result.IsSuccess)
         {
-            return result.ErrorType switch
-            {
-                ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
-                ServiceErrorType.Forbidden => StatusCode(StatusCodes.Status403Forbidden, result.ToErrorResponse()),
-                ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse())
-            };
+            return MapErrorResult(result);
         }
 
         return Created($"/api/kosts/{result.Data!.Id}", result.Data);
+    }
+
+    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    {
+        return result.ErrorType switch
+        {
+            ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+            ServiceErrorType.Forbidden => StatusCode(StatusCodes.Status403Forbidden, result.ToErrorResponse()),
+            ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
+        };
     }
 }

@@ -1,0 +1,98 @@
+using FluentValidation;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Users;
+using KostFinder.Application.Interfaces.Services;
+using KostFinder.Infrastructure.Models;
+using Microsoft.AspNetCore.Identity;
+
+namespace KostFinder.Infrastructure.Services;
+
+public class UserService(
+    UserManager<ApplicationUser> userManager,
+    RoleManager<IdentityRole<Guid>> roleManager,
+    IValidator<CreateUserRequestDto> validator
+) : IUserService
+{
+    public async Task<ServiceResult<UserResponseDto>> CreateUserAsync(
+        CreateUserRequestDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var validationResult = await validator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
+
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Validation failed.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var existingUser = await userManager.FindByEmailAsync(normalizedEmail);
+        if (existingUser != null)
+            return ServiceResult<UserResponseDto>.Failure(
+                "A user with this email already exists.",
+                ServiceErrorType.Conflict
+            );
+
+        var roleName = request.Role.ToString();
+        var roleExists = await roleManager.RoleExistsAsync(roleName);
+        if (!roleExists)
+            return ServiceResult<UserResponseDto>.Failure(
+                $"Role '{roleName}' does not exist.",
+                ServiceErrorType.Validation
+            );
+
+        var newUser = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = normalizedEmail,
+            Email = normalizedEmail,
+            FullName = request.FullName.Trim(),
+            EmailConfirmed = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var createResult = await userManager.CreateAsync(newUser, request.Password);
+        if (!createResult.Succeeded)
+        {
+            var errors = createResult.Errors.Select(e => e.Description).ToList();
+
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Failed to create user.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var roleResult = await userManager.AddToRoleAsync(newUser, roleName);
+        if (!roleResult.Succeeded)
+        {
+            await userManager.DeleteAsync(newUser);
+            var errors = roleResult.Errors.Select(e => e.Description).ToList();
+
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Failed to assign role to user.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var response = new UserResponseDto
+        {
+            Id = newUser.Id,
+            Email = newUser.Email,
+            FullName = newUser.FullName,
+            Role = request.Role,
+            CreatedAt = newUser.CreatedAt
+        };
+
+        return ServiceResult<UserResponseDto>.Success(
+            response,
+            "User created successfully."
+        );
+    }
+}

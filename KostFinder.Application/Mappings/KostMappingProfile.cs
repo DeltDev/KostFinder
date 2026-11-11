@@ -53,7 +53,20 @@ public class KostMappingProfile : Profile
 
         CreateMap<KostProperty, KostDetailResponseDto>()
             .ForMember(dest => dest.Images, opt => opt.MapFrom(src => src.Images.OrderBy(i => i.DisplayOrder).ToList()))
-            .ForMember(dest => dest.Facilities, opt => opt.MapFrom(src => src.KostFacilities))
-            .ForMember(dest => dest.OfficeDistances, opt => opt.MapFrom(src => src.KostOfficeDistances.OrderBy(d => d.DistanceMeters).ToList()));
+            .ForMember(dest => dest.Facilities, opt => opt.MapFrom(src =>
+                src.KostFacilities
+                    .OrderBy(kf => kf.Facility != null ? kf.Facility.Category : default)
+                    .ThenBy(kf => kf.Facility != null ? kf.Facility.Name : string.Empty)
+                    .ToList()))
+            .ForMember(dest => dest.OfficeDistances, opt => opt.MapFrom(src =>
+                src.KostOfficeDistances
+                    .Where(d => d.Office == null || d.Office.IsActive)
+                    .OrderBy(d => d.DistanceMeters)
+                    .ToList()))
+            .ForMember(dest => dest.Rooms, opt => opt.MapFrom(src =>
+                src.Rooms
+                    .OrderBy(r => r.PriceMonthly)
+                    .ThenBy(r => r.Name)
+                    .ToList()));
     }
 }
