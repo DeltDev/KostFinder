@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses } from './types.gen';
+import type { GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -92,6 +92,40 @@ export const getApiFacilities = <ThrowOnError extends boolean = false>(options?:
 });
 
 /**
+ * Create a new facility in the master data.
+ *
+ * The facility name is unique: a name that already exists (compared case-insensitively, after
+ * trimming) is rejected with 409 Conflict. Only KostOwner, HumanResources and Admin may create
+ * facilities; the catalog itself stays readable anonymously through GET /api/facilities.
+ *
+ * Sample request:
+ *
+ * {
+ * "name": "Mesin Cuci",
+ * "iconName": "washing-machine",
+ * "facilityCategory": "Shared"
+ * }
+ *
+ * Sample response (201 Created, Location: /api/facilities/21):
+ *
+ * {
+ * "id": 21,
+ * "name": "Mesin Cuci",
+ * "facilityCategory": "Shared",
+ * "iconName": "washing-machine"
+ * }
+ */
+export const postApiFacilities = <ThrowOnError extends boolean = false>(options?: Options<PostApiFacilitiesData, ThrowOnError>): RequestResult<PostApiFacilitiesResponses, PostApiFacilitiesErrors, ThrowOnError> => (options?.client ?? client).post<PostApiFacilitiesResponses, PostApiFacilitiesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/facilities',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+/**
  * Upload a kost photo. The image is converted to WebP before it is stored.
  */
 export const postApiImagesKosts = <ThrowOnError extends boolean = false>(options?: Options<PostApiImagesKostsData, ThrowOnError>): RequestResult<PostApiImagesKostsResponses, PostApiImagesKostsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiImagesKostsResponses, PostApiImagesKostsErrors, ThrowOnError>({
@@ -120,12 +154,14 @@ export const postApiImagesRooms = <ThrowOnError extends boolean = false>(options
 });
 
 /**
- * Get detailed information for a kost property by ID, including images, facilities,
- * computed office distances, and room tiers.
+ * Get a paginated, filtered, and sorted public catalog of published kost properties.
+ *
+ * Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
+ * optional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).
  */
-export const getApiKostsById = <ThrowOnError extends boolean = false>(options: Options<GetApiKostsByIdData, ThrowOnError>): RequestResult<GetApiKostsByIdResponses, GetApiKostsByIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiKostsByIdResponses, GetApiKostsByIdErrors, ThrowOnError>({
+export const getApiKosts = <ThrowOnError extends boolean = false>(options?: Options<GetApiKostsData, ThrowOnError>): RequestResult<GetApiKostsResponses, GetApiKostsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiKostsResponses, GetApiKostsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/Kosts/{id}',
+    url: '/api/Kosts',
     ...options
 });
 
@@ -144,6 +180,16 @@ export const postApiKosts = <ThrowOnError extends boolean = false>(options?: Opt
 });
 
 /**
+ * Get detailed information for a kost property by ID, including images, facilities,
+ * computed office distances, and room tiers.
+ */
+export const getApiKostsById = <ThrowOnError extends boolean = false>(options: Options<GetApiKostsByIdData, ThrowOnError>): RequestResult<GetApiKostsByIdResponses, GetApiKostsByIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiKostsByIdResponses, GetApiKostsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Kosts/{id}',
+    ...options
+});
+
+/**
  * Create a new room tier under a kost property with room facilities, images, and automatic base price sync.
  */
 export const postApiKostsByKostIdRooms = <ThrowOnError extends boolean = false>(options: Options<PostApiKostsByKostIdRoomsData, ThrowOnError>): RequestResult<PostApiKostsByKostIdRoomsResponses, PostApiKostsByKostIdRoomsErrors, ThrowOnError> => (options.client ?? client).post<PostApiKostsByKostIdRoomsResponses, PostApiKostsByKostIdRoomsErrors, ThrowOnError>({
@@ -154,6 +200,15 @@ export const postApiKostsByKostIdRooms = <ThrowOnError extends boolean = false>(
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Get all registered users (Administrator only).
+ */
+export const getApiUsers = <ThrowOnError extends boolean = false>(options?: Options<GetApiUsersData, ThrowOnError>): RequestResult<GetApiUsersResponses, GetApiUsersErrors, ThrowOnError> => (options?.client ?? client).get<GetApiUsersResponses, GetApiUsersErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Users',
+    ...options
 });
 
 /**

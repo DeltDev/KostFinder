@@ -44,6 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -79,12 +80,14 @@ const ROLE_FILTER_LABELS: Record<string, string> = {
 export interface UserTableProps {
   users: ManagedUser[];
   onUpdateUsers: (updated: ManagedUser[]) => void;
+  isLoading?: boolean;
   className?: string;
 }
 
 export function UserTable({
   users,
   onUpdateUsers,
+  isLoading,
   className,
 }: UserTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -97,7 +100,7 @@ export function UserTable({
 
   const handleRoleChange = (userId: string, newRole: UserRole) => {
     const updated = users.map((u) =>
-      u.id === userId ? { ...u, role: newRole } : u
+      u.id === userId ? { ...u, role: newRole } : u,
     );
     onUpdateUsers(updated);
     toast.add({
@@ -266,12 +269,16 @@ export function UserTable({
                 <DropdownMenuLabel>Filter Role</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={roleFilter}
-                  onValueChange={(val) => setRoleFilter(val as UserRole | "All")}
+                  onValueChange={(val) =>
+                    setRoleFilter(val as UserRole | "All")
+                  }
                 >
                   <DropdownMenuRadioItem value="All">
                     Semua Role
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="User">User</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="User">
+                    User
+                  </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="KostOwner">
                     Kost Owner
                   </DropdownMenuRadioItem>
@@ -357,7 +364,36 @@ export function UserTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredUsers.length === 0 ? (
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow
+                  key={`user-skeleton-${i}`}
+                  className="hover:bg-transparent"
+                >
+                  <TableCell className="px-4 py-3.5">
+                    <div className="flex flex-col gap-1.5">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-20" />
+                    </div>
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5">
+                    <Skeleton className="h-4 w-40" />
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5">
+                    <Skeleton className="h-5 w-24 rounded-full" />
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5">
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5">
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-right">
+                    <Skeleton className="h-8 w-8 ml-auto rounded-md" />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : filteredUsers.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={6}
@@ -460,7 +496,11 @@ export function UserTable({
                           <DropdownMenuSeparator />
 
                           <DropdownMenuItem
-                            variant={user.status === "Active" ? "destructive" : "default"}
+                            variant={
+                              user.status === "Active"
+                                ? "destructive"
+                                : "default"
+                            }
                             onClick={() => handleToggleStatus(user.id)}
                             className="cursor-pointer"
                           >
@@ -492,9 +532,7 @@ export function UserTable({
         <div>
           Menampilkan{" "}
           <span className="font-medium text-foreground">
-            {filteredUsers.length === 0
-              ? 0
-              : (currentPage - 1) * pageSize + 1}
+            {filteredUsers.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
           </span>
           {" - "}
           <span className="font-medium text-foreground">
@@ -538,7 +576,7 @@ export function UserTable({
                       {page}
                     </PaginationLink>
                   </PaginationItem>
-                )
+                ),
               )}
 
               <PaginationItem>
@@ -593,7 +631,9 @@ export function UserTable({
                 <SelectTrigger id="change-role" className="w-full">
                   <SelectValue placeholder="Pilih role...">
                     {(value: string | null) =>
-                      value ? ROLE_FILTER_LABELS[value] ?? value : "Pilih role..."
+                      value
+                        ? (ROLE_FILTER_LABELS[value] ?? value)
+                        : "Pilih role..."
                     }
                   </SelectValue>
                 </SelectTrigger>
@@ -601,7 +641,9 @@ export function UserTable({
                   <SelectGroup>
                     <SelectItem value="User">User</SelectItem>
                     <SelectItem value="KostOwner">Kost Owner</SelectItem>
-                    <SelectItem value="HumanResources">HR Onboarding</SelectItem>
+                    <SelectItem value="HumanResources">
+                      HR Onboarding
+                    </SelectItem>
                     <SelectItem value="Admin">Administrator</SelectItem>
                   </SelectGroup>
                 </SelectContent>
@@ -672,7 +714,9 @@ export function UserTable({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="edit-phone">Nomor Telepon / WhatsApp</FieldLabel>
+                <FieldLabel htmlFor="edit-phone">
+                  Nomor Telepon / WhatsApp
+                </FieldLabel>
                 <Input
                   id="edit-phone"
                   value={editPhoneNumber}
