@@ -1,8 +1,8 @@
 import {
-  AdminUserTable,
-  MOCK_ADMIN_USERS,
-} from "@/components/admin";
-import type { AdminUser } from "@/components/admin";
+  MOCK_USERS,
+  UserTable,
+} from "@/components/users";
+import type { ManagedUser } from "@/components/users";
 import { Card, CardContent } from "@/components/ui/card";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/users/")({
 });
 
 function AdminUsersPage() {
-  const [users, setUsers] = useState<AdminUser[]>(MOCK_ADMIN_USERS);
+  const [users, setUsers] = useState<ManagedUser[]>(MOCK_USERS);
 
   const userCount = users.filter((u) => u.role === "User").length;
   const ownerCount = users.filter((u) => u.role === "KostOwner").length;
@@ -90,7 +90,7 @@ function AdminUsersPage() {
       </div>
 
       {/* Main Users Table */}
-      <AdminUserTable users={users} onUpdateUsers={setUsers} />
+      <UserTable users={users} onUpdateUsers={setUsers} />
     </div>
   );
 }

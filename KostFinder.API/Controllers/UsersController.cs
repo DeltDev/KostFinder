@@ -1,0 +1,57 @@
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Users;
+using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace KostFinder.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize(Roles = nameof(UserRole.Admin))]
+public class UsersController(
+    IUserService userService
+) : ControllerBase
+{
+    /// <summary>
+    ///     Create a new user with an assigned role (Administrator only).
+    /// </summary>
+    /// <param name="request">User creation details including email, password, full name, and role.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="201">User created successfully.</response>
+    /// <response code="400">Validation error or invalid request payload.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can create users.</response>
+    /// <response code="409">Conflict - A user with the provided email already exists.</response>
+    [HttpPost]
+    [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateUserRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await userService.CreateUserAsync(request, cancellationToken);
+        if (!result.IsSuccess)
+            return result.ErrorType switch
+            {
+                ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+                ServiceErrorType.Forbidden => StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    result.ToErrorResponse()
+                ),
+                ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+                ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+                _ => BadRequest(result.ToErrorResponse())
+            };
+
+        return Created(
+            $"/api/users/{result.Data!.Id}",
+            result.Data
+        );
+    }
+}

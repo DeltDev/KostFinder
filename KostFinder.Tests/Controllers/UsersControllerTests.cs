@@ -1,0 +1,167 @@
+using System.Reflection;
+using FluentAssertions;
+using KostFinder.API.Controllers;
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Users;
+using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+
+namespace KostFinder.Tests.Controllers;
+
+[TestFixture]
+public class UsersControllerTests
+{
+    [SetUp]
+    public void SetUp()
+    {
+        _userServiceMock = new Mock<IUserService>();
+        _controller = new UsersController(_userServiceMock.Object);
+    }
+
+    private Mock<IUserService> _userServiceMock = null!;
+    private UsersController _controller = null!;
+
+    [Test]
+    public void UsersController_DecoratedWithAuthorizeAttribute_RestrictedToAdminRole()
+    {
+        // Act
+        var authAttribute = typeof(UsersController).GetCustomAttribute<AuthorizeAttribute>();
+
+        // Assert
+        authAttribute.Should().NotBeNull();
+        authAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public async Task Create_ServiceFailsWithValidationError_ReturnsBadRequest()
+    {
+        // Arrange
+        var request = new CreateUserRequestDto
+        {
+            Email = "invalid-email",
+            Password = "123",
+            FullName = "",
+            Role = UserRole.User
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            new[] { "Email is required.", "Password too short." },
+            "Validation failed.",
+            ServiceErrorType.Validation);
+
+        _userServiceMock.Setup(s => s.CreateUserAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
+        var errorResponse = badRequestResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("Validation failed.");
+        errorResponse.Errors.Should().Contain("Email is required.");
+    }
+
+    [Test]
+    public async Task Create_ServiceFailsWithConflict_ReturnsConflict()
+    {
+        // Arrange
+        var request = new CreateUserRequestDto
+        {
+            Email = "existing@kostfinder.com",
+            Password = "Password123",
+            FullName = "Existing User",
+            Role = UserRole.User
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            "A user with this email already exists.",
+            ServiceErrorType.Conflict);
+
+        _userServiceMock.Setup(s => s.CreateUserAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<ConflictObjectResult>();
+        var conflictResult = result as ConflictObjectResult;
+        conflictResult!.Value.Should().BeOfType<ErrorResponse>();
+        var errorResponse = conflictResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("A user with this email already exists.");
+    }
+
+    [Test]
+    public async Task Create_ServiceFailsWithForbidden_ReturnsForbidden()
+    {
+        // Arrange
+        var request = new CreateUserRequestDto
+        {
+            Email = "test@kostfinder.com",
+            Password = "Password123",
+            FullName = "Test User",
+            Role = UserRole.User
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            "Access denied.",
+            ServiceErrorType.Forbidden);
+
+        _userServiceMock.Setup(s => s.CreateUserAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<ObjectResult>();
+        var objectResult = result as ObjectResult;
+        objectResult!.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        objectResult.Value.Should().BeOfType<ErrorResponse>();
+    }
+
+    [Test]
+    public async Task Create_ServiceSucceeds_ReturnsCreatedWithUserResponseDto()
+    {
+        // Arrange
+        var newUserId = Guid.NewGuid();
+        var request = new CreateUserRequestDto
+        {
+            Email = "newuser@kostfinder.com",
+            Password = "Password123",
+            FullName = "New User",
+            Role = UserRole.KostOwner
+        };
+
+        var responseDto = new UserResponseDto
+        {
+            Id = newUserId,
+            Email = request.Email,
+            FullName = request.FullName,
+            Role = request.Role,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Success(responseDto, "User created successfully.");
+
+        _userServiceMock.Setup(s => s.CreateUserAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<CreatedResult>();
+        var createdResult = result as CreatedResult;
+        createdResult!.Location.Should().Be($"/api/users/{newUserId}");
+        createdResult.Value.Should().BeEquivalentTo(responseDto);
+    }
+}
