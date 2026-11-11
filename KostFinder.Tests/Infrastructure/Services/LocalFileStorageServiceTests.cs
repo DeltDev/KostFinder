@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
@@ -48,13 +48,13 @@ public class LocalFileStorageServiceTests
         var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", storedFile.FileName);
+        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "kosts", storedFile.FileName);
         var savedBytes = await File.ReadAllBytesAsync(savedPath);
         Assert.Multiple(() =>
         {
             Assert.That(File.Exists(savedPath), Is.True);
             Assert.That(storedFile.FileName, Does.EndWith(".webp"));
-            Assert.That(storedFile.Url, Is.EqualTo($"/images/Kosts/{storedFile.FileName}"));
+            Assert.That(storedFile.Url, Is.EqualTo($"/images/kosts/{storedFile.FileName}"));
             Assert.That(storedFile.SizeBytes, Is.EqualTo(new FileInfo(savedPath).Length));
             Assert.That(Encoding.ASCII.GetString(savedBytes, 0, 4), Is.EqualTo("RIFF"));
             Assert.That(Encoding.ASCII.GetString(savedBytes, 8, 4), Is.EqualTo("WEBP"));
@@ -102,7 +102,7 @@ public class LocalFileStorageServiceTests
         var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", storedFile.FileName);
+        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "kosts", storedFile.FileName);
         using var codec = SKCodec.Create(savedPath);
         Assert.Multiple(() =>
         {
@@ -123,7 +123,7 @@ public class LocalFileStorageServiceTests
         var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts", storedFile.FileName);
+        var savedPath = Path.Combine(_contentRoot, "Storage", "Images", "kosts", storedFile.FileName);
         using var codec = SKCodec.Create(savedPath);
         Assert.Multiple(() =>
         {
@@ -145,7 +145,7 @@ public class LocalFileStorageServiceTests
 
         // Assert
         AssertFailure(result, "dimensions exceed");
-        Assert.That(GetStoredFiles("Kosts"), Is.Empty);
+        Assert.That(GetStoredFiles("kosts"), Is.Empty);
     }
 
     [Test]
@@ -170,7 +170,7 @@ public class LocalFileStorageServiceTests
     public async Task SaveFileAsync_RoomsCategory_SavesUnderRoomsFolder()
     {
         // Arrange
-        var request = CreateRequest(CreateJpeg(), "room.jpg", "image/jpeg", "Rooms");
+        var request = CreateRequest(CreateJpeg(), "room.jpg", "image/jpeg", "rooms");
 
         // Act
         var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
@@ -178,9 +178,9 @@ public class LocalFileStorageServiceTests
         Assert.Multiple(() =>
         {
             // Assert
-            Assert.That(storedFile.Url, Is.EqualTo($"/images/Rooms/{storedFile.FileName}"));
+            Assert.That(storedFile.Url, Is.EqualTo($"/images/rooms/{storedFile.FileName}"));
             Assert.That(
-                File.Exists(Path.Combine(_contentRoot, "Storage", "Images", "Rooms", storedFile.FileName)),
+                File.Exists(Path.Combine(_contentRoot, "Storage", "Images", "rooms", storedFile.FileName)),
                 Is.True);
         });
     }
@@ -189,7 +189,7 @@ public class LocalFileStorageServiceTests
     public async Task SaveFileAsync_MissingTargetDirectory_CreatesDirectoryAndSaves()
     {
         // Arrange
-        var categoryPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts");
+        var categoryPath = Path.Combine(_contentRoot, "Storage", "Images", "kosts");
         Assert.That(Directory.Exists(categoryPath), Is.False);
 
         // Act
@@ -264,7 +264,7 @@ public class LocalFileStorageServiceTests
 
         // Assert
         AssertFailure(result, "is not a valid JPEG image");
-        Assert.That(GetStoredFiles("Kosts"), Is.Empty);
+        Assert.That(GetStoredFiles("kosts"), Is.Empty);
     }
 
     [Test]
@@ -279,7 +279,7 @@ public class LocalFileStorageServiceTests
 
         // Assert
         AssertFailure(result, "is not a valid image");
-        Assert.That(GetStoredFiles("Kosts"), Is.Empty);
+        Assert.That(GetStoredFiles("kosts"), Is.Empty);
     }
 
     [Test]
@@ -293,7 +293,7 @@ public class LocalFileStorageServiceTests
 
         // Assert
         AssertFailure(result, "The uploaded file is empty.");
-        Assert.That(GetStoredFiles("Kosts"), Is.Empty);
+        Assert.That(GetStoredFiles("kosts"), Is.Empty);
     }
 
     [Test]
@@ -308,7 +308,7 @@ public class LocalFileStorageServiceTests
 
         // Assert
         AssertFailure(result, "exceeds the maximum allowed size of 32 bytes");
-        Assert.That(GetStoredFiles("Kosts"), Is.Empty);
+        Assert.That(GetStoredFiles("kosts"), Is.Empty);
     }
 
     [Test]
@@ -321,10 +321,10 @@ public class LocalFileStorageServiceTests
         var storedFile = AssertSuccess(await _service.SaveFileAsync(request));
 
         // Assert
-        var categoryPath = Path.Combine(_contentRoot, "Storage", "Images", "Kosts");
+        var categoryPath = Path.Combine(_contentRoot, "Storage", "Images", "kosts");
         Assert.Multiple(() =>
         {
-            Assert.That(storedFile.Url, Does.StartWith("/images/Kosts/"));
+            Assert.That(storedFile.Url, Does.StartWith("/images/kosts/"));
             Assert.That(File.Exists(Path.Combine(categoryPath, storedFile.FileName)), Is.True);
             Assert.That(File.Exists(Path.Combine(_contentRoot, "evil.jpg")), Is.False);
         });
@@ -344,7 +344,7 @@ public class LocalFileStorageServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(second.FileName, Is.Not.EqualTo(first.FileName));
-            Assert.That(GetStoredFiles("Kosts"), Has.Length.EqualTo(2));
+            Assert.That(GetStoredFiles("kosts"), Has.Length.EqualTo(2));
         });
     }
 
@@ -359,7 +359,7 @@ public class LocalFileStorageServiceTests
         // Act & Assert
         Assert.CatchAsync<OperationCanceledException>(
             () => _service.SaveFileAsync(request, cancellationSource.Token));
-        Assert.That(GetStoredFiles("Kosts"), Is.Empty);
+        Assert.That(GetStoredFiles("kosts"), Is.Empty);
     }
 
     [Test]
@@ -401,7 +401,7 @@ public class LocalFileStorageServiceTests
         byte[] content,
         string fileName,
         string contentType,
-        string category = "Kosts")
+        string category = "kosts")
     {
         return new FileUploadRequest(new MemoryStream(content), fileName, contentType, category);
     }

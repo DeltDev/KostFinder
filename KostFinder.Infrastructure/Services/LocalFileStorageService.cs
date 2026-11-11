@@ -16,8 +16,8 @@ public sealed class LocalFileStorageService : IFileStorageService
 
     private static readonly Dictionary<string, string> SupportedCategories = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Kosts"] = "Kosts",
-        ["Rooms"] = "Rooms"
+        ["kosts"] = "kosts",
+        ["rooms"] = "rooms"
     };
 
     private static readonly Dictionary<string, ImageFormat> FormatsByContentType = new(StringComparer.OrdinalIgnoreCase)
@@ -185,7 +185,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         return ServiceResult<string>.Failure(
-            $"Unsupported storage category '{category}'. Allowed categories: Kosts, Rooms.");
+            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms.");
     }
 
     private ServiceResult<ImageFormat> ResolveFormat(string? originalFileName, string? contentType)
