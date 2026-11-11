@@ -54,20 +54,19 @@ import {
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import {
-  CheckCircle2,
   Edit2,
   Filter,
   MoreVertical,
   Plus,
   Search,
   Shield,
-  ShieldAlert,
   UserCheck,
   UserX,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { AdminRole, AdminUser } from "./types";
+import { CreateUserDialog } from "./create-user-dialog";
+import type { ManagedUser, UserRole } from "./types";
 
 const ROLE_FILTER_LABELS: Record<string, string> = {
   All: "Semua Role",
@@ -77,24 +76,26 @@ const ROLE_FILTER_LABELS: Record<string, string> = {
   Admin: "Administrator",
 };
 
-export interface AdminUserTableProps {
-  users: AdminUser[];
-  onUpdateUsers: (updated: AdminUser[]) => void;
+export interface UserTableProps {
+  users: ManagedUser[];
+  onUpdateUsers: (updated: ManagedUser[]) => void;
   className?: string;
 }
 
-export function AdminUserTable({
+export function UserTable({
   users,
   onUpdateUsers,
   className,
-}: AdminUserTableProps) {
+}: UserTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<AdminRole | "All">("All");
+  const [roleFilter, setRoleFilter] = useState<UserRole | "All">("All");
   const [statusFilter, setStatusFilter] = useState<
     "All" | "Active" | "Suspended"
   >("All");
 
-  const handleRoleChange = (userId: string, newRole: AdminRole) => {
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+
+  const handleRoleChange = (userId: string, newRole: UserRole) => {
     const updated = users.map((u) =>
       u.id === userId ? { ...u, role: newRole } : u
     );
@@ -125,16 +126,16 @@ export function AdminUserTable({
   };
 
   const [selectedUserForRole, setSelectedUserForRole] =
-    useState<AdminUser | null>(null);
-  const [selectedRole, setSelectedRole] = useState<AdminRole>("User");
+    useState<ManagedUser | null>(null);
+  const [selectedRole, setSelectedRole] = useState<UserRole>("User");
 
   // Edit user profile state
-  const [userToEdit, setUserToEdit] = useState<AdminUser | null>(null);
+  const [userToEdit, setUserToEdit] = useState<ManagedUser | null>(null);
   const [editFullName, setEditFullName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [editPhoneNumber, setEditPhoneNumber] = useState("");
 
-  const handleOpenEditUser = (user: AdminUser) => {
+  const handleOpenEditUser = (user: ManagedUser) => {
     setUserToEdit(user);
     setEditFullName(user.fullName);
     setEditEmail(user.email);
@@ -176,7 +177,7 @@ export function AdminUserTable({
     setUserToEdit(null);
   };
 
-  const handleOpenRoleDialog = (user: AdminUser) => {
+  const handleOpenRoleDialog = (user: ManagedUser) => {
     setSelectedUserForRole(user);
     setSelectedRole(user.role);
   };
@@ -185,48 +186,6 @@ export function AdminUserTable({
     if (!selectedUserForRole) return;
     handleRoleChange(selectedUserForRole.id, selectedRole);
     setSelectedUserForRole(null);
-  };
-
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [newFullName, setNewFullName] = useState("");
-  const [newEmail, setNewEmail] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [newRole, setNewRole] = useState<AdminRole>("User");
-
-  const handleCreateUser = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newFullName.trim() || !newEmail.trim() || !newPassword.trim()) {
-      toast.add({
-        title: "Validasi Gagal",
-        description: "Semua kolom wajib diisi.",
-        type: "error",
-      });
-      return;
-    }
-
-    const newUser: AdminUser = {
-      id: `usr_${Date.now()}`,
-      fullName: newFullName.trim(),
-      email: newEmail.trim(),
-      phoneNumber: "-",
-      role: newRole,
-      status: "Active",
-      joinedAt: new Date().toISOString(),
-      propertiesCount: 0,
-    };
-
-    onUpdateUsers([newUser, ...users]);
-    toast.add({
-      title: "Pengguna Ditambahkan",
-      description: `Akun ${newUser.fullName} berhasil dibuat.`,
-      type: "success",
-    });
-
-    setNewFullName("");
-    setNewEmail("");
-    setNewPassword("");
-    setNewRole("User");
-    setIsCreateDialogOpen(false);
   };
 
   const filteredUsers = useMemo(() => {
@@ -244,33 +203,21 @@ export function AdminUserTable({
     });
   }, [users, searchQuery, roleFilter, statusFilter]);
 
+  // Client-side pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const pageSize = 5;
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
 
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / itemsPerPage));
+  const isFilterActive = roleFilter !== "All" || statusFilter !== "All";
 
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, roleFilter, statusFilter]);
 
   const paginatedUsers = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredUsers.slice(start, start + itemsPerPage);
-  }, [filteredUsers, currentPage, itemsPerPage]);
-
-  const getRoleBadge = (role: AdminRole) => {
-    switch (role) {
-      case "Admin":
-        return <Badge variant="default">Admin</Badge>;
-      case "HumanResources":
-        return <Badge variant="secondary">HR Onboarding</Badge>;
-      case "KostOwner":
-        return <Badge variant="outline">Kost Owner</Badge>;
-      case "User":
-      default:
-        return <Badge variant="outline">User</Badge>;
-    }
-  };
+    const start = (currentPage - 1) * pageSize;
+    return filteredUsers.slice(start, start + pageSize);
+  }, [filteredUsers, currentPage, pageSize]);
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
@@ -285,7 +232,7 @@ export function AdminUserTable({
             <InputGroupInput
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari berdasarkan nama atau email pengguna..."
+              placeholder="Cari nama atau email pengguna..."
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
@@ -305,11 +252,7 @@ export function AdminUserTable({
             <DropdownMenuTrigger
               render={
                 <Button
-                  variant={
-                    roleFilter !== "All" || statusFilter !== "All"
-                      ? "default"
-                      : "outline"
-                  }
+                  variant={isFilterActive ? "default" : "outline"}
                   size="icon"
                   className="shrink-0"
                 />
@@ -323,16 +266,12 @@ export function AdminUserTable({
                 <DropdownMenuLabel>Filter Role</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={roleFilter}
-                  onValueChange={(val) =>
-                    setRoleFilter(val as AdminRole | "All")
-                  }
+                  onValueChange={(val) => setRoleFilter(val as UserRole | "All")}
                 >
                   <DropdownMenuRadioItem value="All">
                     Semua Role
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="User">
-                    User
-                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="User">User</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="KostOwner">
                     Kost Owner
                   </DropdownMenuRadioItem>
@@ -344,9 +283,11 @@ export function AdminUserTable({
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
+
               <DropdownMenuSeparator />
+
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Filter Status</DropdownMenuLabel>
+                <DropdownMenuLabel>Status Akun</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={statusFilter}
                   onValueChange={(val) =>
@@ -364,7 +305,8 @@ export function AdminUserTable({
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
-              {(roleFilter !== "All" || statusFilter !== "All") && (
+
+              {isFilterActive && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -401,19 +343,13 @@ export function AdminUserTable({
                 Email
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                No. Telepon
-              </TableHead>
-              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Hak Akses (Role)
+                Role Akses
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Status
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Listing Milik
-              </TableHead>
-              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Terdaftar Sejak
+                Bergabung
               </TableHead>
               <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Aksi
@@ -424,10 +360,10 @@ export function AdminUserTable({
             {filteredUsers.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={6}
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
-                  Tidak ada pengguna yang cocok dengan kriteria.
+                  Tidak ada pengguna yang cocok dengan pencarian atau filter.
                 </TableCell>
               </TableRow>
             ) : (
@@ -438,60 +374,56 @@ export function AdminUserTable({
                 >
                   {/* Full Name */}
                   <TableCell className="px-4 py-3.5 font-semibold text-foreground whitespace-nowrap text-sm">
-                    {user.fullName}
+                    <div className="flex flex-col">
+                      <span>{user.fullName}</span>
+                      {user.phoneNumber && user.phoneNumber !== "-" && (
+                        <span className="text-xs font-normal text-muted-foreground">
+                          {user.phoneNumber}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
 
                   {/* Email */}
-                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
+                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-sm">
                     {user.email}
-                  </TableCell>
-
-                  {/* Phone Number */}
-                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
-                    {user.phoneNumber || "-"}
                   </TableCell>
 
                   {/* Role */}
                   <TableCell className="px-4 py-3.5 whitespace-nowrap">
-                    {getRoleBadge(user.role)}
+                    {user.role === "Admin" && (
+                      <Badge variant="destructive">Administrator</Badge>
+                    )}
+                    {user.role === "HumanResources" && (
+                      <Badge variant="secondary">HR Onboarding</Badge>
+                    )}
+                    {user.role === "KostOwner" && (
+                      <Badge variant="default">Kost Owner</Badge>
+                    )}
+                    {user.role === "User" && (
+                      <Badge variant="outline">User</Badge>
+                    )}
                   </TableCell>
 
                   {/* Status */}
                   <TableCell className="px-4 py-3.5 whitespace-nowrap">
-                    <Badge
-                      variant={user.status === "Active" ? "outline" : "destructive"}
-                    >
-                      {user.status === "Active" ? (
-                        <>
-                          <CheckCircle2 />
-                          Aktif
-                        </>
-                      ) : (
-                        <>
-                          <ShieldAlert />
-                          Suspended
-                        </>
-                      )}
-                    </Badge>
-                  </TableCell>
-
-                  {/* Properties Count */}
-                  <TableCell className="px-4 py-3.5 whitespace-nowrap text-muted-foreground text-xs">
-                    {user.propertiesCount > 0 ? (
-                      <span className="font-medium text-foreground">
-                        {user.propertiesCount} listing
-                      </span>
+                    {user.status === "Active" ? (
+                      <Badge variant="default">Aktif</Badge>
                     ) : (
-                      "-"
+                      <Badge variant="secondary">Dinonaktifkan</Badge>
                     )}
                   </TableCell>
 
                   {/* Joined At */}
-                  <TableCell className="px-4 py-3.5 whitespace-nowrap text-muted-foreground text-[11px]">
-                    {user.joinedAt}
+                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
+                    {new Date(user.joinedAt).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
                   </TableCell>
 
-                  {/* Actions */}
+                  {/* Actions Dropdown */}
                   <TableCell className="px-4 py-3.5 text-right whitespace-nowrap">
                     <DropdownMenu>
                       <DropdownMenuTrigger
@@ -514,8 +446,9 @@ export function AdminUserTable({
                             className="cursor-pointer"
                           >
                             <Edit2 />
-                            <span>Ubah Data</span>
+                            <span>Ubah Profil</span>
                           </DropdownMenuItem>
+
                           <DropdownMenuItem
                             onClick={() => handleOpenRoleDialog(user)}
                             className="cursor-pointer"
@@ -523,17 +456,18 @@ export function AdminUserTable({
                             <Shield />
                             <span>Ubah Role</span>
                           </DropdownMenuItem>
+
                           <DropdownMenuSeparator />
+
                           <DropdownMenuItem
+                            variant={user.status === "Active" ? "destructive" : "default"}
                             onClick={() => handleToggleStatus(user.id)}
                             className="cursor-pointer"
                           >
                             {user.status === "Active" ? (
                               <>
-                                <UserX className="text-destructive" />
-                                <span className="text-destructive">
-                                  Nonaktifkan Akun
-                                </span>
+                                <UserX />
+                                <span>Nonaktifkan Akun</span>
                               </>
                             ) : (
                               <>
@@ -560,11 +494,11 @@ export function AdminUserTable({
           <span className="font-medium text-foreground">
             {filteredUsers.length === 0
               ? 0
-              : (currentPage - 1) * itemsPerPage + 1}
+              : (currentPage - 1) * pageSize + 1}
           </span>
           {" - "}
           <span className="font-medium text-foreground">
-            {Math.min(currentPage * itemsPerPage, filteredUsers.length)}
+            {Math.min(currentPage * pageSize, filteredUsers.length)}
           </span>
           {" dari "}
           <span className="font-medium text-foreground">
@@ -611,8 +545,7 @@ export function AdminUserTable({
                 <PaginationNext
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage < totalPages)
-                      setCurrentPage((p) => p + 1);
+                    if (currentPage < totalPages) setCurrentPage((p) => p + 1);
                   }}
                   className={
                     currentPage === totalPages
@@ -635,25 +568,25 @@ export function AdminUserTable({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Ubah Role Pengguna</DialogTitle>
+            <DialogTitle>Ubah Hak Akses (Role)</DialogTitle>
             <DialogDescription>
-              Pilih hak akses (role) baru untuk akun{" "}
-              <span className="font-semibold text-foreground">
+              Tentukan hak akses untuk pengguna{" "}
+              <span className="font-medium text-foreground">
                 {selectedUserForRole?.fullName}
               </span>
               .
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-2 py-2">
+          <div className="py-2">
             <Field>
-              <FieldLabel htmlFor="change-role">Hak Akses (Role)</FieldLabel>
+              <FieldLabel htmlFor="change-role">Pilih Role Baru</FieldLabel>
               <Select
                 items={ROLE_FILTER_LABELS}
                 value={selectedRole}
                 onValueChange={(val) => {
                   if (val) {
-                    setSelectedRole(val);
+                    setSelectedRole(val as UserRole);
                   }
                 }}
               >
@@ -692,97 +625,11 @@ export function AdminUserTable({
       </Dialog>
 
       {/* Create User Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent>
-          <form onSubmit={handleCreateUser} className="flex flex-col gap-4">
-            <DialogHeader>
-              <DialogTitle>Tambah Pengguna Baru</DialogTitle>
-              <DialogDescription>
-                Masukkan data pengguna untuk membuat akun baru.
-              </DialogDescription>
-            </DialogHeader>
-
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="create-fullname">Nama Lengkap</FieldLabel>
-                <Input
-                  id="create-fullname"
-                  value={newFullName}
-                  onChange={(e) => setNewFullName(e.target.value)}
-                  placeholder="Contoh: Budi Santoso"
-                  required
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="create-email">Email</FieldLabel>
-                <Input
-                  id="create-email"
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="Contoh: budi.santoso@formulatrix.com"
-                  required
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="create-password">Password</FieldLabel>
-                <Input
-                  id="create-password"
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Masukkan password awal..."
-                  required
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="create-role">Hak Akses (Role)</FieldLabel>
-                <Select
-                  items={ROLE_FILTER_LABELS}
-                  value={newRole}
-                  onValueChange={(val) => {
-                    if (val) {
-                      setNewRole(val);
-                    }
-                  }}
-                >
-                  <SelectTrigger id="create-role" className="w-full">
-                    <SelectValue placeholder="Pilih role...">
-                      {(value: string | null) =>
-                        value ? ROLE_FILTER_LABELS[value] ?? value : "Pilih role..."
-                      }
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="User">User</SelectItem>
-                      <SelectItem value="KostOwner">Kost Owner</SelectItem>
-                      <SelectItem value="HumanResources">
-                        HR Onboarding
-                      </SelectItem>
-                      <SelectItem value="Admin">Administrator</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </FieldGroup>
-
-            <DialogFooter>
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => setIsCreateDialogOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit">Simpan</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CreateUserDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        onUserCreated={(newUser) => onUpdateUsers([newUser, ...users])}
+      />
 
       {/* Edit User Profile Dialog */}
       <Dialog
@@ -852,3 +699,6 @@ export function AdminUserTable({
   );
 }
 
+// Backward-compatible alias
+export const AdminUserTable = UserTable;
+export type AdminUserTableProps = UserTableProps;

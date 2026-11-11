@@ -76,6 +76,9 @@ public class IdentityDataSeeder
 
             // 4. Seed Sample KostOwner User
             await SeedUserAsync("kostowner@kostfinder.com", "KostOwner@123456", "Kost Owner Demo", nameof(UserRole.KostOwner));
+
+            // 5. Seed Sample Regular User
+            await SeedUserAsync("user@kostfinder.com", "User@123456", "Normal User Demo", nameof(UserRole.User));
         }
         catch (Exception ex)
         {

@@ -3,9 +3,12 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getApiAuthMe, type Options, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiImagesKosts, postApiImagesRooms } from '../sdk.gen';
-import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse } from '../types.gen';
+import { getApiAuthMe, getApiFacilities, getApiKostsById, type Options, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers } from '../sdk.gen';
+import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse } from '../types.gen';
 
+/**
+ * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
+ */
 export const postApiAuthLoginMutation = (options?: Partial<Options<PostApiAuthLoginData>>): UseMutationOptions<PostApiAuthLoginResponse, PostApiAuthLoginError, Options<PostApiAuthLoginData>> => {
     const mutationOptions: UseMutationOptions<PostApiAuthLoginResponse, PostApiAuthLoginError, Options<PostApiAuthLoginData>> = {
         mutationFn: async (fnOptions) => {
@@ -20,6 +23,9 @@ export const postApiAuthLoginMutation = (options?: Partial<Options<PostApiAuthLo
     return mutationOptions;
 };
 
+/**
+ * Refresh access token using a valid refresh token.
+ */
 export const postApiAuthRefreshMutation = (options?: Partial<Options<PostApiAuthRefreshData>>): UseMutationOptions<PostApiAuthRefreshResponse, PostApiAuthRefreshError, Options<PostApiAuthRefreshData>> => {
     const mutationOptions: UseMutationOptions<PostApiAuthRefreshResponse, PostApiAuthRefreshError, Options<PostApiAuthRefreshData>> = {
         mutationFn: async (fnOptions) => {
@@ -34,6 +40,9 @@ export const postApiAuthRefreshMutation = (options?: Partial<Options<PostApiAuth
     return mutationOptions;
 };
 
+/**
+ * Revoke a refresh token.
+ */
 export const postApiAuthRevokeMutation = (options?: Partial<Options<PostApiAuthRevokeData>>): UseMutationOptions<unknown, PostApiAuthRevokeError, Options<PostApiAuthRevokeData>> => {
     const mutationOptions: UseMutationOptions<unknown, PostApiAuthRevokeError, Options<PostApiAuthRevokeData>> = {
         mutationFn: async (fnOptions) => {
@@ -83,6 +92,9 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
 
 export const getApiAuthMeQueryKey = (options?: Options<GetApiAuthMeData>) => createQueryKey('getApiAuthMe', options);
 
+/**
+ * Get details of the currently authenticated user.
+ */
 export const getApiAuthMeOptions = (options?: Options<GetApiAuthMeData>) => queryOptions<GetApiAuthMeResponse, GetApiAuthMeError, GetApiAuthMeResponse, ReturnType<typeof getApiAuthMeQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
         const { data } = await getApiAuthMe({
@@ -96,6 +108,43 @@ export const getApiAuthMeOptions = (options?: Options<GetApiAuthMeData>) => quer
     queryKey: getApiAuthMeQueryKey(options)
 });
 
+export const getApiFacilitiesQueryKey = (options?: Options<GetApiFacilitiesData>) => createQueryKey('getApiFacilities', options);
+
+/**
+ * Get the public facility master data, grouped by category.
+ *
+ * Sample response:
+ *
+ * [
+ * {
+ * "category": "Room",
+ * "facilities": [ { "id": 1, "name": "AC", "iconName": "air-vent" } ]
+ * },
+ * {
+ * "category": "Shared",
+ * "facilities": [ { "id": 3, "name": "Wi-Fi", "iconName": "wifi" } ]
+ * }
+ * ]
+ *
+ * Groups are ordered Room, Shared, Environment, Policy; a category with no facility is omitted.
+ * The endpoint is anonymous because catalog filters are shown before the user signs in.
+ */
+export const getApiFacilitiesOptions = (options?: Options<GetApiFacilitiesData>) => queryOptions<GetApiFacilitiesResponse, GetApiFacilitiesError, GetApiFacilitiesResponse, ReturnType<typeof getApiFacilitiesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiFacilities({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiFacilitiesQueryKey(options)
+});
+
+/**
+ * Upload a kost photo. The image is converted to WebP before it is stored.
+ */
 export const postApiImagesKostsMutation = (options?: Partial<Options<PostApiImagesKostsData>>): UseMutationOptions<PostApiImagesKostsResponse, PostApiImagesKostsError, Options<PostApiImagesKostsData>> => {
     const mutationOptions: UseMutationOptions<PostApiImagesKostsResponse, PostApiImagesKostsError, Options<PostApiImagesKostsData>> = {
         mutationFn: async (fnOptions) => {
@@ -110,10 +159,84 @@ export const postApiImagesKostsMutation = (options?: Partial<Options<PostApiImag
     return mutationOptions;
 };
 
+/**
+ * Upload a room photo. The image is converted to WebP before it is stored.
+ */
 export const postApiImagesRoomsMutation = (options?: Partial<Options<PostApiImagesRoomsData>>): UseMutationOptions<PostApiImagesRoomsResponse, PostApiImagesRoomsError, Options<PostApiImagesRoomsData>> => {
     const mutationOptions: UseMutationOptions<PostApiImagesRoomsResponse, PostApiImagesRoomsError, Options<PostApiImagesRoomsData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiImagesRooms({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiKostsByIdQueryKey = (options: Options<GetApiKostsByIdData>) => createQueryKey('getApiKostsById', options);
+
+/**
+ * Get detailed information for a kost property by ID, including images, facilities,
+ * computed office distances, and room tiers.
+ */
+export const getApiKostsByIdOptions = (options: Options<GetApiKostsByIdData>) => queryOptions<GetApiKostsByIdResponse, GetApiKostsByIdError, GetApiKostsByIdResponse, ReturnType<typeof getApiKostsByIdQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiKostsById({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiKostsByIdQueryKey(options)
+});
+
+/**
+ * Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),
+ * along with facilities, images, and computed distances to active Formulatrix offices.
+ */
+export const postApiKostsMutation = (options?: Partial<Options<PostApiKostsData>>): UseMutationOptions<PostApiKostsResponse, PostApiKostsError, Options<PostApiKostsData>> => {
+    const mutationOptions: UseMutationOptions<PostApiKostsResponse, PostApiKostsError, Options<PostApiKostsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiKosts({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Create a new room tier under a kost property with room facilities, images, and automatic base price sync.
+ */
+export const postApiKostsByKostIdRoomsMutation = (options?: Partial<Options<PostApiKostsByKostIdRoomsData>>): UseMutationOptions<PostApiKostsByKostIdRoomsResponse, PostApiKostsByKostIdRoomsError, Options<PostApiKostsByKostIdRoomsData>> => {
+    const mutationOptions: UseMutationOptions<PostApiKostsByKostIdRoomsResponse, PostApiKostsByKostIdRoomsError, Options<PostApiKostsByKostIdRoomsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiKostsByKostIdRooms({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Create a new user with an assigned role (Administrator only).
+ */
+export const postApiUsersMutation = (options?: Partial<Options<PostApiUsersData>>): UseMutationOptions<PostApiUsersResponse, PostApiUsersError, Options<PostApiUsersData>> => {
+    const mutationOptions: UseMutationOptions<PostApiUsersResponse, PostApiUsersError, Options<PostApiUsersData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiUsers({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

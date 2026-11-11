@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses } from './types.gen';
+import type { GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -18,6 +18,9 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
+/**
+ * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
+ */
 export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthLoginData, ThrowOnError>): RequestResult<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/login',
@@ -28,6 +31,9 @@ export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options?:
     }
 });
 
+/**
+ * Refresh access token using a valid refresh token.
+ */
 export const postApiAuthRefresh = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthRefreshData, ThrowOnError>): RequestResult<PostApiAuthRefreshResponses, PostApiAuthRefreshErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthRefreshResponses, PostApiAuthRefreshErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/refresh',
@@ -38,6 +44,9 @@ export const postApiAuthRefresh = <ThrowOnError extends boolean = false>(options
     }
 });
 
+/**
+ * Revoke a refresh token.
+ */
 export const postApiAuthRevoke = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthRevokeData, ThrowOnError>): RequestResult<PostApiAuthRevokeResponses, PostApiAuthRevokeErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthRevokeResponses, PostApiAuthRevokeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/revoke',
@@ -48,12 +57,43 @@ export const postApiAuthRevoke = <ThrowOnError extends boolean = false>(options?
     }
 });
 
+/**
+ * Get details of the currently authenticated user.
+ */
 export const getApiAuthMe = <ThrowOnError extends boolean = false>(options?: Options<GetApiAuthMeData, ThrowOnError>): RequestResult<GetApiAuthMeResponses, GetApiAuthMeErrors, ThrowOnError> => (options?.client ?? client).get<GetApiAuthMeResponses, GetApiAuthMeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/me',
     ...options
 });
 
+/**
+ * Get the public facility master data, grouped by category.
+ *
+ * Sample response:
+ *
+ * [
+ * {
+ * "category": "Room",
+ * "facilities": [ { "id": 1, "name": "AC", "iconName": "air-vent" } ]
+ * },
+ * {
+ * "category": "Shared",
+ * "facilities": [ { "id": 3, "name": "Wi-Fi", "iconName": "wifi" } ]
+ * }
+ * ]
+ *
+ * Groups are ordered Room, Shared, Environment, Policy; a category with no facility is omitted.
+ * The endpoint is anonymous because catalog filters are shown before the user signs in.
+ */
+export const getApiFacilities = <ThrowOnError extends boolean = false>(options?: Options<GetApiFacilitiesData, ThrowOnError>): RequestResult<GetApiFacilitiesResponses, GetApiFacilitiesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiFacilitiesResponses, GetApiFacilitiesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/facilities',
+    ...options
+});
+
+/**
+ * Upload a kost photo. The image is converted to WebP before it is stored.
+ */
 export const postApiImagesKosts = <ThrowOnError extends boolean = false>(options?: Options<PostApiImagesKostsData, ThrowOnError>): RequestResult<PostApiImagesKostsResponses, PostApiImagesKostsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiImagesKostsResponses, PostApiImagesKostsErrors, ThrowOnError>({
     ...formDataBodySerializer,
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -65,6 +105,9 @@ export const postApiImagesKosts = <ThrowOnError extends boolean = false>(options
     }
 });
 
+/**
+ * Upload a room photo. The image is converted to WebP before it is stored.
+ */
 export const postApiImagesRooms = <ThrowOnError extends boolean = false>(options?: Options<PostApiImagesRoomsData, ThrowOnError>): RequestResult<PostApiImagesRoomsResponses, PostApiImagesRoomsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiImagesRoomsResponses, PostApiImagesRoomsErrors, ThrowOnError>({
     ...formDataBodySerializer,
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -72,6 +115,56 @@ export const postApiImagesRooms = <ThrowOnError extends boolean = false>(options
     ...options,
     headers: {
         'Content-Type': null,
+        ...options?.headers
+    }
+});
+
+/**
+ * Get detailed information for a kost property by ID, including images, facilities,
+ * computed office distances, and room tiers.
+ */
+export const getApiKostsById = <ThrowOnError extends boolean = false>(options: Options<GetApiKostsByIdData, ThrowOnError>): RequestResult<GetApiKostsByIdResponses, GetApiKostsByIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiKostsByIdResponses, GetApiKostsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Kosts/{id}',
+    ...options
+});
+
+/**
+ * Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),
+ * along with facilities, images, and computed distances to active Formulatrix offices.
+ */
+export const postApiKosts = <ThrowOnError extends boolean = false>(options?: Options<PostApiKostsData, ThrowOnError>): RequestResult<PostApiKostsResponses, PostApiKostsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiKostsResponses, PostApiKostsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Kosts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+/**
+ * Create a new room tier under a kost property with room facilities, images, and automatic base price sync.
+ */
+export const postApiKostsByKostIdRooms = <ThrowOnError extends boolean = false>(options: Options<PostApiKostsByKostIdRoomsData, ThrowOnError>): RequestResult<PostApiKostsByKostIdRoomsResponses, PostApiKostsByKostIdRoomsErrors, ThrowOnError> => (options.client ?? client).post<PostApiKostsByKostIdRoomsResponses, PostApiKostsByKostIdRoomsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Kosts/{kostId}/Rooms',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Create a new user with an assigned role (Administrator only).
+ */
+export const postApiUsers = <ThrowOnError extends boolean = false>(options?: Options<PostApiUsersData, ThrowOnError>): RequestResult<PostApiUsersResponses, PostApiUsersErrors, ThrowOnError> => (options?.client ?? client).post<PostApiUsersResponses, PostApiUsersErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Users',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
         ...options?.headers
     }
 });
