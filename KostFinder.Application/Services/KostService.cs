@@ -96,7 +96,7 @@ public class KostService(
         }
 
         var kost = await kostRepository.GetByIdWithDetailsAsync(id, cancellationToken);
-        if (kost is null || !CanViewKost(kost))
+        if (kost is null || !KostVisibilityHelper.CanView(kost, currentUserService))
         {
             return ServiceResult<KostDetailResponseDto>.Failure(
                 $"Kost property '{id}' was not found.",
@@ -139,31 +139,6 @@ public class KostService(
 
         var result = await kostRepository.GetPagedAsync(normalizedQuery, cancellationToken);
         return ServiceResult<PagedResult<KostSummaryDto>>.Success(result);
-    }
-
-    private bool CanViewKost(KostProperty kost)
-    {
-        if (kost.Status == PublicationStatus.Published)
-        {
-            return true;
-        }
-
-        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
-        {
-            return false;
-        }
-
-        var isPrivileged = currentUserService.IsInRole(nameof(UserRole.Admin))
-            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
-
-        if (isPrivileged)
-        {
-            return true;
-        }
-
-        return currentUserService.IsInRole(nameof(UserRole.KostOwner))
-            && kost.OwnerId.HasValue
-            && kost.OwnerId.Value == currentUserService.UserId.Value;
     }
 
     private async Task<ServiceResult<Guid?>> ResolveOwnerIdAsync(
