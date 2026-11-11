@@ -65,9 +65,12 @@ import {
   UserX,
   X,
 } from "lucide-react";
+import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { CreateUserDialog } from "./create-user-dialog";
 import type { ManagedUser, UserRole } from "./types";
+
+const routeApi = getRouteApi("/_authenticated/_admin/admin/users/");
 
 const ROLE_FILTER_LABELS: Record<string, string> = {
   All: "Semua Role",
@@ -90,11 +93,99 @@ export function UserTable({
   isLoading,
   className,
 }: UserTableProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<UserRole | "All">("All");
-  const [statusFilter, setStatusFilter] = useState<
-    "All" | "Active" | "Suspended"
-  >("All");
+  const search = routeApi.useSearch();
+  const navigate = routeApi.useNavigate();
+
+  const roleFilter: UserRole | "All" = search.role;
+  const statusFilter: "All" | "Active" | "Suspended" = search.status;
+  const activeSearch = search.search;
+  const currentPage = search.page;
+
+  const [searchInput, setSearchInput] = useState(activeSearch);
+
+  // Synchronize local search input when URL search param changes
+  useEffect(() => {
+    setSearchInput(activeSearch);
+  }, [activeSearch]);
+
+  // Debounced search param updater
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      if (trimmed !== activeSearch) {
+        navigate({
+          search: (prev) => ({
+            ...prev,
+            search: trimmed,
+            page: 1,
+          }),
+          replace: true,
+        });
+      }
+    }, 350);
+
+    return () => clearTimeout(handler);
+  }, [searchInput, activeSearch, navigate]);
+
+  const handleRoleFilterChange = (val: string) => {
+    const nextRole = val as UserRole | "All";
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        role: nextRole,
+        page: 1,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleStatusFilterChange = (val: string) => {
+    const nextStatus = val as "All" | "Active" | "Suspended";
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        status: nextStatus,
+        page: 1,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleResetFilters = () => {
+    setSearchInput("");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        search: "",
+        role: "All",
+        status: "All",
+        page: 1,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput("");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        search: "",
+        page: 1,
+      }),
+      replace: true,
+    });
+  };
+
+  const handlePageChange = (newPage: number) => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        page: newPage,
+      }),
+      replace: true,
+    });
+  };
 
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
@@ -192,35 +283,33 @@ export function UserTable({
   };
 
   const filteredUsers = useMemo(() => {
+    const q = activeSearch.toLowerCase().trim();
     return users.filter((u) => {
       const matchesSearch =
-        searchQuery === "" ||
-        u.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (u.phoneNumber && u.phoneNumber.includes(searchQuery));
+        q === "" ||
+        u.fullName.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        (u.phoneNumber && u.phoneNumber.includes(q));
 
       const matchesRole = roleFilter === "All" || u.role === roleFilter;
       const matchesStatus = statusFilter === "All" || u.status === statusFilter;
 
       return matchesSearch && matchesRole && matchesStatus;
     });
-  }, [users, searchQuery, roleFilter, statusFilter]);
+  }, [users, activeSearch, roleFilter, statusFilter]);
 
   // Client-side pagination state
-  const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
-  const isFilterActive = roleFilter !== "All" || statusFilter !== "All";
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, roleFilter, statusFilter]);
+  const isFilterActive =
+    roleFilter !== "All" || statusFilter !== "All" || !!activeSearch;
 
   const paginatedUsers = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const start = (safeCurrentPage - 1) * pageSize;
     return filteredUsers.slice(start, start + pageSize);
-  }, [filteredUsers, currentPage, pageSize]);
+  }, [filteredUsers, safeCurrentPage, pageSize]);
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
@@ -233,15 +322,15 @@ export function UserTable({
               <Search />
             </InputGroupAddon>
             <InputGroupInput
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari nama atau email pengguna..."
             />
-            {searchQuery && (
+            {searchInput && (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   size="icon-xs"
-                  onClick={() => setSearchQuery("")}
+                  onClick={handleClearSearch}
                 >
                   <X />
                   <span className="sr-only">Hapus pencarian</span>
@@ -269,9 +358,7 @@ export function UserTable({
                 <DropdownMenuLabel>Filter Role</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={roleFilter}
-                  onValueChange={(val) =>
-                    setRoleFilter(val as UserRole | "All")
-                  }
+                  onValueChange={handleRoleFilterChange}
                 >
                   <DropdownMenuRadioItem value="All">
                     Semua Role
@@ -297,9 +384,7 @@ export function UserTable({
                 <DropdownMenuLabel>Status Akun</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={statusFilter}
-                  onValueChange={(val) =>
-                    setStatusFilter(val as "All" | "Active" | "Suspended")
-                  }
+                  onValueChange={handleStatusFilterChange}
                 >
                   <DropdownMenuRadioItem value="All">
                     Semua Status
@@ -317,10 +402,7 @@ export function UserTable({
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onClick={() => {
-                      setRoleFilter("All");
-                      setStatusFilter("All");
-                    }}
+                    onClick={handleResetFilters}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
                     Reset Filter
@@ -532,11 +614,11 @@ export function UserTable({
         <div>
           Menampilkan{" "}
           <span className="font-medium text-foreground">
-            {filteredUsers.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+            {filteredUsers.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1}
           </span>
           {" - "}
           <span className="font-medium text-foreground">
-            {Math.min(currentPage * pageSize, filteredUsers.length)}
+            {Math.min(safeCurrentPage * pageSize, filteredUsers.length)}
           </span>
           {" dari "}
           <span className="font-medium text-foreground">
@@ -552,10 +634,10 @@ export function UserTable({
                 <PaginationPrevious
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage > 1) setCurrentPage((p) => p - 1);
+                    if (safeCurrentPage > 1) handlePageChange(safeCurrentPage - 1);
                   }}
                   className={
-                    currentPage === 1
+                    safeCurrentPage === 1
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }
@@ -566,10 +648,10 @@ export function UserTable({
                 (page) => (
                   <PaginationItem key={page}>
                     <PaginationLink
-                      isActive={currentPage === page}
+                      isActive={safeCurrentPage === page}
                       onClick={(e) => {
                         e.preventDefault();
-                        setCurrentPage(page);
+                        handlePageChange(page);
                       }}
                       className="cursor-pointer"
                     >
@@ -583,10 +665,10 @@ export function UserTable({
                 <PaginationNext
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage < totalPages) setCurrentPage((p) => p + 1);
+                    if (safeCurrentPage < totalPages) handlePageChange(safeCurrentPage + 1);
                   }}
                   className={
-                    currentPage === totalPages
+                    safeCurrentPage === totalPages
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }

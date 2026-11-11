@@ -1,19 +1,35 @@
 import { getApiUsersOptions } from "@/api/@tanstack/react-query.gen";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  UserTable,
-  mapUserResponseDtoToManagedUser,
-} from "@/components/users";
 import type { ManagedUser } from "@/components/users";
+import { UserTable, mapUserResponseDtoToManagedUser } from "@/components/users";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
+import { z } from "zod";
+
+export const userSearchSchema = z.object({
+  search: z.string().optional().default("").catch(""),
+  role: z
+    .enum(["All", "Admin", "HumanResources", "KostOwner", "User"] as const)
+    .optional()
+    .default("All")
+    .catch("All"),
+  status: z
+    .enum(["All", "Active", "Suspended"] as const)
+    .optional()
+    .default("All")
+    .catch("All"),
+  page: z.number().int().positive().optional().default(1).catch(1),
+});
+
+export type UserSearch = z.infer<typeof userSearchSchema>;
 
 export const Route = createFileRoute("/_authenticated/_admin/admin/users/")({
+  validateSearch: userSearchSchema,
   component: AdminUsersPage,
 });
 
@@ -51,7 +67,8 @@ function AdminUsersPage() {
             Manajemen Pengguna
           </h1>
           <p className="text-xs text-muted-foreground">
-            Kelola akun terdaftar, otorisasi RBAC (Admin, HR, Kost Owner, User), dan status akun pengguna.
+            Kelola akun terdaftar, otorisasi RBAC (Admin, HR, Kost Owner, User),
+            dan status akun pengguna.
           </p>
         </div>
         <Button
@@ -166,11 +183,7 @@ function AdminUsersPage() {
       </div>
 
       {/* Main Users Table */}
-      <UserTable
-        users={users}
-        onUpdateUsers={setUsers}
-        isLoading={isLoading}
-      />
+      <UserTable users={users} onUpdateUsers={setUsers} isLoading={isLoading} />
     </div>
   );
 }
