@@ -169,15 +169,16 @@ public class UsersControllerTests
     public async Task GetAll_ServiceFails_ReturnsBadRequest()
     {
         // Arrange
-        var serviceResult = ServiceResult<IReadOnlyList<UserResponseDto>>.Failure(
+        var query = new UserFilterQueryDto();
+        var serviceResult = ServiceResult<PagedResult<UserResponseDto>>.Failure(
             "Database error.",
             ServiceErrorType.Validation);
 
-        _userServiceMock.Setup(s => s.GetAllUsersAsync(It.IsAny<CancellationToken>()))
+        _userServiceMock.Setup(s => s.GetAllUsersAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
 
         // Act
-        var result = await _controller.GetAll(CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<BadRequestObjectResult>();
@@ -188,9 +189,10 @@ public class UsersControllerTests
     }
 
     [Test]
-    public async Task GetAll_ServiceSucceeds_ReturnsOkWithUsersList()
+    public async Task GetAll_ServiceSucceeds_ReturnsOkWithPagedUsers()
     {
         // Arrange
+        var query = new UserFilterQueryDto(Search: "admin", PageNumber: 1, PageSize: 10);
         var users = new List<UserResponseDto>
         {
             new()
@@ -200,51 +202,52 @@ public class UsersControllerTests
                 FullName = "Admin User",
                 Role = UserRole.Admin,
                 CreatedAt = DateTime.UtcNow
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Email = "user@kostfinder.com",
-                FullName = "Regular User",
-                Role = UserRole.User,
-                CreatedAt = DateTime.UtcNow
             }
         };
 
-        var serviceResult = ServiceResult<IReadOnlyList<UserResponseDto>>.Success(
-            users,
+        var pagedResult = new PagedResult<UserResponseDto>
+        {
+            Items = users,
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 1
+        };
+
+        var serviceResult = ServiceResult<PagedResult<UserResponseDto>>.Success(
+            pagedResult,
             "Users retrieved successfully.");
 
-        _userServiceMock.Setup(s => s.GetAllUsersAsync(It.IsAny<CancellationToken>()))
+        _userServiceMock.Setup(s => s.GetAllUsersAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
 
         // Act
-        var result = await _controller.GetAll(CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<OkObjectResult>();
         var okResult = result as OkObjectResult;
         okResult!.StatusCode.Should().Be(StatusCodes.Status200OK);
-        okResult.Value.Should().BeEquivalentTo(users);
+        okResult.Value.Should().BeEquivalentTo(pagedResult);
     }
 
     [Test]
     public async Task GetAll_CancellationTokenProvided_PassesTokenToService()
     {
         // Arrange
+        var query = new UserFilterQueryDto();
         using var cts = new CancellationTokenSource();
-        var serviceResult = ServiceResult<IReadOnlyList<UserResponseDto>>.Success(
-            new List<UserResponseDto>(),
+        var serviceResult = ServiceResult<PagedResult<UserResponseDto>>.Success(
+            new PagedResult<UserResponseDto>(),
             "Users retrieved successfully.");
 
-        _userServiceMock.Setup(s => s.GetAllUsersAsync(cts.Token))
+        _userServiceMock.Setup(s => s.GetAllUsersAsync(query, cts.Token))
             .ReturnsAsync(serviceResult);
 
         // Act
-        await _controller.GetAll(cts.Token);
+        await _controller.GetAll(query, cts.Token);
 
         // Assert
-        _userServiceMock.Verify(s => s.GetAllUsersAsync(cts.Token), Times.Once);
+        _userServiceMock.Verify(s => s.GetAllUsersAsync(query, cts.Token), Times.Once);
     }
 
     [Test]

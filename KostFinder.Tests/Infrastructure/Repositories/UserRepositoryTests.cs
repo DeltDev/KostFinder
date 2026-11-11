@@ -1,4 +1,5 @@
 using FluentAssertions;
+using KostFinder.Application.DTOs.Users;
 using KostFinder.Domain.Enums;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Persistence;
@@ -44,11 +45,13 @@ public class UserRepositoryTests
     public async Task GetAllAsync_EmptyDatabase_ReturnsEmptyList()
     {
         // Act
-        var result = await _repository.GetAllAsync();
+        var result = await _repository.GetAllAsync(new UserFilterQueryDto());
 
         // Assert
         result.Should().NotBeNull();
-        result.Should().BeEmpty();
+        result.Items.Should().BeEmpty();
+        result.TotalCount.Should().Be(0);
+        result.PageNumber.Should().Be(1);
     }
 
     [Test]
@@ -95,17 +98,18 @@ public class UserRepositoryTests
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _repository.GetAllAsync();
+        var result = await _repository.GetAllAsync(new UserFilterQueryDto());
 
         // Assert
-        result.Should().HaveCount(2);
+        result.Items.Should().HaveCount(2);
+        result.TotalCount.Should().Be(2);
 
-        var retrievedHr = result.Single(u => u.Id == hrUser.Id);
+        var retrievedHr = result.Items.Single(u => u.Id == hrUser.Id);
         retrievedHr.Email.Should().Be("hr@kostfinder.com");
         retrievedHr.FullName.Should().Be("HR User");
         retrievedHr.Role.Should().Be(UserRole.HumanResources);
 
-        var retrievedAdmin = result.Single(u => u.Id == adminUser.Id);
+        var retrievedAdmin = result.Items.Single(u => u.Id == adminUser.Id);
         retrievedAdmin.Email.Should().Be("admin@kostfinder.com");
         retrievedAdmin.FullName.Should().Be("Admin User");
         retrievedAdmin.Role.Should().Be(UserRole.Admin);
@@ -127,12 +131,12 @@ public class UserRepositoryTests
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _repository.GetAllAsync();
+        var result = await _repository.GetAllAsync(new UserFilterQueryDto());
 
         // Assert
-        result.Should().HaveCount(1);
-        result[0].Role.Should().Be(UserRole.User);
-        result[0].FullName.Should().Be("No Role User");
+        result.Items.Should().HaveCount(1);
+        result.Items[0].Role.Should().Be(UserRole.User);
+        result.Items[0].FullName.Should().Be("No Role User");
     }
 
     [Test]
@@ -159,12 +163,12 @@ public class UserRepositoryTests
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _repository.GetAllAsync();
+        var result = await _repository.GetAllAsync(new UserFilterQueryDto());
 
         // Assert
-        result.Should().HaveCount(2);
-        result[0].Id.Should().Be(newerUser.Id);
-        result[1].Id.Should().Be(olderUser.Id);
+        result.Items.Should().HaveCount(2);
+        result.Items[0].Id.Should().Be(newerUser.Id);
+        result.Items[1].Id.Should().Be(olderUser.Id);
     }
 
     [Test]
@@ -175,10 +179,114 @@ public class UserRepositoryTests
         cts.Cancel();
 
         // Act
-        Func<Task> act = () => _repository.GetAllAsync(cts.Token);
+        Func<Task> act = () => _repository.GetAllAsync(new UserFilterQueryDto(), cts.Token);
 
         // Assert
         act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Test]
+    public async Task GetAllAsync_WithSearchQuery_MatchesFullNameEmailOrPhoneNumber()
+    {
+        // Arrange
+        var user1 = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "john.doe@test.com",
+            Email = "john.doe@test.com",
+            FullName = "John Doe",
+            PhoneNumber = "08123456789",
+            CreatedAt = DateTime.UtcNow
+        };
+        var user2 = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "jane.smith@test.com",
+            Email = "jane.smith@test.com",
+            FullName = "Jane Smith",
+            PhoneNumber = "08987654321",
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Users.AddRange(user1, user2);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var searchByName = await _repository.GetAllAsync(new UserFilterQueryDto(Search: "John"));
+        var searchByEmail = await _repository.GetAllAsync(new UserFilterQueryDto(Search: "jane.smith"));
+        var searchByPhone = await _repository.GetAllAsync(new UserFilterQueryDto(Search: "56789"));
+        var searchNoMatch = await _repository.GetAllAsync(new UserFilterQueryDto(Search: "nonexistent"));
+
+        // Assert
+        searchByName.Items.Should().ContainSingle(u => u.Id == user1.Id);
+        searchByEmail.Items.Should().ContainSingle(u => u.Id == user2.Id);
+        searchByPhone.Items.Should().ContainSingle(u => u.Id == user1.Id);
+        searchNoMatch.Items.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetAllAsync_WithRoleFilter_FiltersBySpecificRoleAndUserRoleDefault()
+    {
+        // Arrange
+        var adminRole = new IdentityRole<Guid> { Id = Guid.NewGuid(), Name = nameof(UserRole.Admin), NormalizedName = nameof(UserRole.Admin).ToUpperInvariant() };
+        var hrRole = new IdentityRole<Guid> { Id = Guid.NewGuid(), Name = nameof(UserRole.HumanResources), NormalizedName = nameof(UserRole.HumanResources).ToUpperInvariant() };
+        _context.Roles.AddRange(adminRole, hrRole);
+
+        var adminUser = new ApplicationUser { Id = Guid.NewGuid(), UserName = "admin@test.com", Email = "admin@test.com", FullName = "Admin", CreatedAt = DateTime.UtcNow };
+        var hrUser = new ApplicationUser { Id = Guid.NewGuid(), UserName = "hr@test.com", Email = "hr@test.com", FullName = "HR", CreatedAt = DateTime.UtcNow };
+        var orphanUser = new ApplicationUser { Id = Guid.NewGuid(), UserName = "user@test.com", Email = "user@test.com", FullName = "User", CreatedAt = DateTime.UtcNow };
+
+        _context.Users.AddRange(adminUser, hrUser, orphanUser);
+        _context.UserRoles.AddRange(
+            new IdentityUserRole<Guid> { UserId = adminUser.Id, RoleId = adminRole.Id },
+            new IdentityUserRole<Guid> { UserId = hrUser.Id, RoleId = hrRole.Id }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var adminFilter = await _repository.GetAllAsync(new UserFilterQueryDto(Role: UserRole.Admin));
+        var hrFilter = await _repository.GetAllAsync(new UserFilterQueryDto(Role: UserRole.HumanResources));
+        var userFilter = await _repository.GetAllAsync(new UserFilterQueryDto(Role: UserRole.User));
+
+        // Assert
+        adminFilter.Items.Should().ContainSingle(u => u.Id == adminUser.Id);
+        hrFilter.Items.Should().ContainSingle(u => u.Id == hrUser.Id);
+        userFilter.Items.Should().ContainSingle(u => u.Id == orphanUser.Id);
+    }
+
+    [Test]
+    public async Task GetAllAsync_WithPagination_ReturnsCorrectPageAndCount()
+    {
+        // Arrange
+        for (var i = 1; i <= 15; i++)
+        {
+            _context.Users.Add(new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = $"user{i}@test.com",
+                Email = $"user{i}@test.com",
+                FullName = $"User {i}",
+                CreatedAt = DateTime.UtcNow.AddMinutes(i)
+            });
+        }
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page1 = await _repository.GetAllAsync(new UserFilterQueryDto(PageNumber: 1, PageSize: 10));
+        var page2 = await _repository.GetAllAsync(new UserFilterQueryDto(PageNumber: 2, PageSize: 10));
+
+        // Assert
+        page1.Items.Should().HaveCount(10);
+        page1.TotalCount.Should().Be(15);
+        page1.PageNumber.Should().Be(1);
+        page1.TotalPages.Should().Be(2);
+        page1.HasNextPage.Should().BeTrue();
+        page1.HasPreviousPage.Should().BeFalse();
+
+        page2.Items.Should().HaveCount(5);
+        page2.TotalCount.Should().Be(15);
+        page2.PageNumber.Should().Be(2);
+        page2.HasNextPage.Should().BeFalse();
+        page2.HasPreviousPage.Should().BeTrue();
     }
 
     [Test]

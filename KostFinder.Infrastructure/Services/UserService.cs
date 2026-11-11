@@ -1,5 +1,6 @@
 using AutoMapper;
 using FluentValidation;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Interfaces.Repositories;
@@ -17,14 +18,23 @@ public class UserService(
     IMapper mapper
 ) : IUserService
 {
-    public async Task<ServiceResult<IReadOnlyList<UserResponseDto>>> GetAllUsersAsync(
+    public async Task<ServiceResult<PagedResult<UserResponseDto>>> GetAllUsersAsync(
+        UserFilterQueryDto query,
         CancellationToken cancellationToken = default
     )
     {
-        var users = await userRepository.GetAllAsync(cancellationToken);
-        var response = mapper.Map<IReadOnlyList<UserResponseDto>>(users);
+        var pagedUsers = await userRepository.GetAllAsync(query, cancellationToken);
+        var mappedItems = mapper.Map<IReadOnlyList<UserResponseDto>>(pagedUsers.Items);
 
-        return ServiceResult<IReadOnlyList<UserResponseDto>>.Success(
+        var response = new PagedResult<UserResponseDto>
+        {
+            Items = mappedItems,
+            PageNumber = pagedUsers.PageNumber,
+            PageSize = pagedUsers.PageSize,
+            TotalCount = pagedUsers.TotalCount
+        };
+
+        return ServiceResult<PagedResult<UserResponseDto>>.Success(
             response,
             "Users retrieved successfully."
         );

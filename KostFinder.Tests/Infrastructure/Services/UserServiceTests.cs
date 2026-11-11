@@ -2,6 +2,7 @@ using AutoMapper;
 using FluentAssertions;
 using FluentValidation;
 using FluentValidation.Results;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Interfaces.Repositories;
@@ -272,6 +273,7 @@ public class UserServiceTests
         var userId1 = Guid.NewGuid();
         var userId2 = Guid.NewGuid();
         var now = DateTime.UtcNow;
+        var query = new UserFilterQueryDto(PageNumber: 1, PageSize: 10);
 
         var users = new List<User>
         {
@@ -293,66 +295,96 @@ public class UserServiceTests
             }
         };
 
-        _userRepositoryMock.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(users);
+        var pagedUsers = new PagedResult<User>
+        {
+            Items = users,
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 2
+        };
+
+        _userRepositoryMock.Setup(r => r.GetAllAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(pagedUsers);
 
         // Act
-        var result = await _userService.GetAllUsersAsync();
+        var result = await _userService.GetAllUsersAsync(query);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().NotBeNull();
-        result.Data!.Should().HaveCount(2);
-        result.Data![0].Id.Should().Be(userId1);
-        result.Data[0].Email.Should().Be("admin@kostfinder.com");
-        result.Data[0].FullName.Should().Be("Admin User");
-        result.Data[0].Role.Should().Be(UserRole.Admin);
-        result.Data[1].Id.Should().Be(userId2);
-        result.Data[1].Email.Should().Be("user@kostfinder.com");
-        result.Data[1].FullName.Should().Be("Regular User");
-        result.Data[1].Role.Should().Be(UserRole.User);
+        result.Data!.Items.Should().HaveCount(2);
+        result.Data.TotalCount.Should().Be(2);
+        result.Data.PageNumber.Should().Be(1);
+        result.Data.Items[0].Id.Should().Be(userId1);
+        result.Data.Items[0].Email.Should().Be("admin@kostfinder.com");
+        result.Data.Items[0].FullName.Should().Be("Admin User");
+        result.Data.Items[0].Role.Should().Be(UserRole.Admin);
+        result.Data.Items[1].Id.Should().Be(userId2);
+        result.Data.Items[1].Email.Should().Be("user@kostfinder.com");
+        result.Data.Items[1].FullName.Should().Be("Regular User");
+        result.Data.Items[1].Role.Should().Be(UserRole.User);
     }
 
     [Test]
     public async Task GetAllUsersAsync_NoUsers_ReturnsSuccessWithEmptyList()
     {
         // Arrange
-        _userRepositoryMock.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<User>());
+        var query = new UserFilterQueryDto();
+        var emptyPaged = new PagedResult<User>
+        {
+            Items = [],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 0
+        };
+
+        _userRepositoryMock.Setup(r => r.GetAllAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(emptyPaged);
 
         // Act
-        var result = await _userService.GetAllUsersAsync();
+        var result = await _userService.GetAllUsersAsync(query);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().NotBeNull();
-        result.Data!.Should().BeEmpty();
+        result.Data!.Items.Should().BeEmpty();
+        result.Data.TotalCount.Should().Be(0);
     }
 
     [Test]
     public async Task GetAllUsersAsync_CancellationTokenProvided_PassesTokenToRepository()
     {
         // Arrange
+        var query = new UserFilterQueryDto();
         using var cts = new CancellationTokenSource();
-        _userRepositoryMock.Setup(r => r.GetAllAsync(cts.Token))
-            .ReturnsAsync(new List<User>());
+        var emptyPaged = new PagedResult<User>
+        {
+            Items = [],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 0
+        };
+
+        _userRepositoryMock.Setup(r => r.GetAllAsync(query, cts.Token))
+            .ReturnsAsync(emptyPaged);
 
         // Act
-        await _userService.GetAllUsersAsync(cts.Token);
+        await _userService.GetAllUsersAsync(query, cts.Token);
 
         // Assert
-        _userRepositoryMock.Verify(r => r.GetAllAsync(cts.Token), Times.Once);
+        _userRepositoryMock.Verify(r => r.GetAllAsync(query, cts.Token), Times.Once);
     }
 
     [Test]
     public void GetAllUsersAsync_RepositoryThrows_ExceptionPropagates()
     {
         // Arrange
-        _userRepositoryMock.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+        var query = new UserFilterQueryDto();
+        _userRepositoryMock.Setup(r => r.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("DB error"));
 
         // Act
-        Func<Task> act = () => _userService.GetAllUsersAsync();
+        Func<Task> act = () => _userService.GetAllUsersAsync(query);
 
         // Assert
         act.Should().ThrowAsync<InvalidOperationException>()

@@ -16,21 +16,25 @@ public class UsersController(
 ) : ControllerBase
 {
     /// <summary>
-    ///     Get all registered users (Administrator only).
+    ///     Get a paginated and filtered list of registered users (Administrator only).
     /// </summary>
+    /// <param name="query">Filter parameters including search term, role, page number, and page size.</param>
     /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
-    /// <response code="200">List of users retrieved successfully.</response>
+    /// <response code="200">Paginated list of users retrieved successfully.</response>
     /// <response code="400">Failed to retrieve users.</response>
     /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
     /// <response code="403">Forbidden - Only Administrator can view users.</response>
     [HttpGet]
-    [ProducesResponseType(typeof(IReadOnlyList<UserResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<UserResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] UserFilterQueryDto query,
+        CancellationToken cancellationToken
+    )
     {
-        var result = await userService.GetAllUsersAsync(cancellationToken);
+        var result = await userService.GetAllUsersAsync(query, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result.ToErrorResponse());
 

@@ -1,3 +1,4 @@
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Enums;
@@ -9,16 +10,73 @@ namespace KostFinder.Infrastructure.Repositories;
 
 public class UserRepository(AppDbContext context) : IUserRepository
 {
-    public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<PagedResult<User>> GetAllAsync(
+        UserFilterQueryDto query,
+        CancellationToken cancellationToken = default
+    )
     {
-        var users = await context.Users
-            .AsNoTracking()
+        var queryable = context.Users.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim().ToLower();
+            queryable = queryable.Where(u =>
+                u.FullName.ToLower().Contains(term) ||
+                (u.Email != null && u.Email.ToLower().Contains(term)) ||
+                (u.PhoneNumber != null && u.PhoneNumber.Contains(term))
+            );
+        }
+
+        if (query.Role.HasValue)
+        {
+            var targetRole = query.Role.Value;
+            var targetRoleName = targetRole.ToString();
+
+            var roleId = await context.Roles.AsNoTracking()
+                .Where(r => r.Name == targetRoleName)
+                .Select(r => r.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (targetRole == UserRole.User)
+            {
+                var userRoleUserIds = context.UserRoles.AsNoTracking()
+                    .Where(ur => ur.RoleId == roleId)
+                    .Select(ur => ur.UserId);
+
+                var nonUserRoleUserIds = from ur in context.UserRoles.AsNoTracking()
+                    join r in context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                    where r.Name != nameof(UserRole.User)
+                    select ur.UserId;
+
+                queryable = queryable.Where(u => userRoleUserIds.Contains(u.Id) || !nonUserRoleUserIds.Contains(u.Id));
+            }
+            else
+            {
+                var roleUserIds = context.UserRoles.AsNoTracking()
+                    .Where(ur => ur.RoleId == roleId)
+                    .Select(ur => ur.UserId);
+
+                queryable = queryable.Where(u => roleUserIds.Contains(u.Id));
+            }
+        }
+
+        var totalCount = await queryable.CountAsync(cancellationToken);
+
+        var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
+        var pageSize = query.PageSize < 1 ? 10 : query.PageSize;
+
+        var pagedUsers = await queryable
             .OrderByDescending(u => u.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        var pagedUserIds = pagedUsers.Select(u => u.Id).ToList();
 
         var userRoles = await (
             from ur in context.UserRoles.AsNoTracking()
             join r in context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+            where pagedUserIds.Contains(ur.UserId)
             select new { ur.UserId, r.Name }
         ).ToListAsync(cancellationToken);
 
@@ -27,7 +85,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
             .GroupBy(ur => ur.UserId)
             .ToDictionary(g => g.Key, g => g.First().Name!);
 
-        return users.Select(u =>
+        var items = pagedUsers.Select(u =>
         {
             var roleName = roleMap.GetValueOrDefault(u.Id);
             var role = Enum.TryParse<UserRole>(roleName, true, out var parsedRole)
@@ -44,6 +102,14 @@ public class UserRepository(AppDbContext context) : IUserRepository
                 UpdatedAt = u.UpdatedAt
             };
         }).ToList();
+
+        return new PagedResult<User>
+        {
+            Items = items,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        };
     }
 
     public async Task<UserSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)

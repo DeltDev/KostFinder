@@ -1,3 +1,4 @@
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
 
@@ -10,7 +11,8 @@ public interface IUserService
         CancellationToken cancellationToken = default
     );
 
-    Task<ServiceResult<IReadOnlyList<UserResponseDto>>> GetAllUsersAsync(
+    Task<ServiceResult<PagedResult<UserResponseDto>>> GetAllUsersAsync(
+        UserFilterQueryDto query,
         CancellationToken cancellationToken = default
     );
 
