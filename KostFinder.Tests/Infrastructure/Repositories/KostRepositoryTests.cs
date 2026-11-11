@@ -711,4 +711,249 @@ public class KostRepositoryTests
 
         return (ac.Id, wifi.Id, salatigaOffice.Id, semarangOffice.Id);
     }
+
+    [Test]
+    public async Task UpdateAsync_ValidChanges_UpdatesScalarsReplacesImagesSyncsFacilitiesAndPreservesProtectedFields()
+    {
+        // Arrange
+        var creator = new ApplicationUser { Id = Guid.NewGuid(), Email = "creator@test.com", FullName = "Creator" };
+        var newOwner = new ApplicationUser { Id = Guid.NewGuid(), Email = "newowner@test.com", FullName = "New Owner" };
+        var office = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "PT. Formulatrix Indonesia Salatiga",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m,
+            IsActive = true
+        };
+        var wifi = new Facility { Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" };
+        var cctv = new Facility { Name = "CCTV", Category = FacilityCategory.Environment, IconName = "cctv" };
+        var curfew = new Facility { Name = "Jam Malam", Category = FacilityCategory.Policy, IconName = "moon" };
+
+        _context.Users.AddRange(creator, newOwner);
+        _context.Offices.Add(office);
+        _context.Facilities.AddRange(wifi, cctv, curfew);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var createdAt = new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc);
+        var roomId = Guid.NewGuid();
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            OwnerId = creator.Id,
+            CreatedByUserId = creator.Id,
+            CreatedAt = createdAt,
+            Name = "Kost Lama",
+            Description = "Deskripsi lama",
+            Type = KostType.Female,
+            Address = "Alamat lama",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            GmapsUrl = "https://maps.google.com/?q=1,1",
+            BasePriceMonthly = 1250000m,
+            ContactName = "Bu Lama",
+            ContactNumber = "6281111111111",
+            Status = PublicationStatus.Published,
+            Images =
+            [
+                new KostImage
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    ImagePath = "/images/Kosts/old.webp",
+                    ThumbnailPath = "/images/Kosts/old-thumb.webp",
+                    Caption = "Old",
+                    DisplayOrder = 0
+                }
+            ],
+            KostFacilities =
+            [
+                new KostFacility { KostId = kostId, FacilityId = wifi.Id },
+                new KostFacility { KostId = kostId, FacilityId = cctv.Id }
+            ],
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance
+                {
+                    KostId = kostId,
+                    OfficeId = office.Id,
+                    DistanceMeters = 850,
+                    UpdatedAt = createdAt
+                }
+            ],
+            Rooms =
+            [
+                new Room
+                {
+                    Id = roomId,
+                    KostId = kostId,
+                    Name = "Standard",
+                    AvailableRooms = 2,
+                    PriceMonthly = 1250000m,
+                    CreatedAt = createdAt
+                }
+            ]
+        });
+
+        _context.ChangeTracker.Clear();
+
+        var updatedAt = new DateTime(2026, 11, 11, 10, 0, 0, DateTimeKind.Utc);
+        var updatedKost = new KostProperty
+        {
+            Id = kostId,
+            OwnerId = newOwner.Id,
+            Name = "Kost Baru",
+            Description = "Deskripsi baru",
+            Type = KostType.Mixed,
+            Address = "Alamat baru",
+            Latitude = -7.370000m,
+            Longitude = 110.520000m,
+            GmapsUrl = "https://maps.google.com/?q=2,2",
+            ContactName = "Pak Baru",
+            ContactNumber = "6282222222222",
+            UpdatedByUserId = newOwner.Id,
+            UpdatedAt = updatedAt,
+            Images =
+            [
+                new KostImage
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    ImagePath = "/images/Kosts/new.webp",
+                    ThumbnailPath = "/images/Kosts/new-thumb.webp",
+                    Caption = "New",
+                    DisplayOrder = 0
+                }
+            ],
+            KostFacilities =
+            [
+                new KostFacility { KostId = kostId, FacilityId = wifi.Id },
+                new KostFacility { KostId = kostId, FacilityId = curfew.Id }
+            ]
+        };
+
+        // Act
+        var updated = await _repository.UpdateAsync(
+            updatedKost,
+            [
+                new KostOfficeDistance
+                {
+                    KostId = kostId,
+                    OfficeId = office.Id,
+                    DistanceMeters = 740,
+                    UpdatedAt = updatedAt
+                }
+            ]);
+        var loaded = await _repository.GetByIdWithDetailsAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded.Should().NotBeNull();
+        loaded!.OwnerId.Should().Be(newOwner.Id);
+        loaded.Name.Should().Be("Kost Baru");
+        loaded.Description.Should().Be("Deskripsi baru");
+        loaded.Type.Should().Be(KostType.Mixed);
+        loaded.Address.Should().Be("Alamat baru");
+        loaded.Latitude.Should().Be(-7.370000m);
+        loaded.Longitude.Should().Be(110.520000m);
+        loaded.GmapsUrl.Should().Be("https://maps.google.com/?q=2,2");
+        loaded.ContactName.Should().Be("Pak Baru");
+        loaded.ContactNumber.Should().Be("6282222222222");
+        loaded.UpdatedByUserId.Should().Be(newOwner.Id);
+        loaded.UpdatedAt.Should().Be(updatedAt);
+
+        // Protected fields & Rooms must remain untouched
+        loaded.BasePriceMonthly.Should().Be(1250000m);
+        loaded.Status.Should().Be(PublicationStatus.Published);
+        loaded.CreatedByUserId.Should().Be(creator.Id);
+        loaded.CreatedAt.Should().Be(createdAt);
+        loaded.Rooms.Should().ContainSingle().Which.Id.Should().Be(roomId);
+
+        // Images & Facilities & Distances
+        loaded.Images.Should().ContainSingle().Which.ImagePath.Should().Be("/images/Kosts/new.webp");
+        loaded.KostFacilities.Select(kf => kf.FacilityId).Should().BeEquivalentTo([wifi.Id, curfew.Id]);
+        loaded.KostOfficeDistances.Should().ContainSingle().Which.DistanceMeters.Should().Be(740);
+    }
+
+    [Test]
+    public async Task UpdateAsync_NullRecalculatedDistances_LeavesExistingDistancesUntouched()
+    {
+        // Arrange
+        var office = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "PT. Formulatrix Indonesia Salatiga",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m,
+            IsActive = true
+        };
+        _context.Offices.Add(office);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var originalTimestamp = new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc);
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Awal",
+            Type = KostType.Male,
+            Address = "Jl. Awal",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            ContactNumber = "6281111111111",
+            CreatedAt = originalTimestamp,
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance
+                {
+                    KostId = kostId,
+                    OfficeId = office.Id,
+                    DistanceMeters = 910,
+                    UpdatedAt = originalTimestamp
+                }
+            ]
+        });
+
+        _context.ChangeTracker.Clear();
+
+        var updatedKost = new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Diubah",
+            Type = KostType.Male,
+            Address = "Jl. Diubah",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            ContactNumber = "6281111111111",
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        // Act
+        var updated = await _repository.UpdateAsync(updatedKost, recalculatedDistances: null);
+        var loaded = await _repository.GetByIdWithDetailsAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded!.KostOfficeDistances.Should().ContainSingle();
+        loaded.KostOfficeDistances.Single().DistanceMeters.Should().Be(910);
+        loaded.KostOfficeDistances.Single().UpdatedAt.Should().Be(originalTimestamp);
+    }
+
+    [Test]
+    public async Task UpdateAsync_NonExistentId_ReturnsFalse()
+    {
+        // Arrange
+        var kost = new KostProperty { Id = Guid.NewGuid(), Name = "Missing" };
+
+        // Act
+        var updated = await _repository.UpdateAsync(kost, recalculatedDistances: null);
+
+        // Assert
+        updated.Should().BeFalse();
+    }
 }
