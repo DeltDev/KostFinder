@@ -6,4 +6,7 @@ namespace KostFinder.Application.Interfaces.Services;
 public interface IFacilityService
 {
     Task<ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>> GetFacilitiesAsync(CancellationToken cancellationToken = default);
+    Task<ServiceResult<CreateFacilityDtoResponse>> CreateFacilityAsync(
+        CreateFacilityDto dto,
+        CancellationToken cancellationToken = default);
 }

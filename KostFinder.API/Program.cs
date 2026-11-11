@@ -4,6 +4,7 @@ using FluentValidation;
 using KostFinder.API.Middlewares;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
+using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.DTOs.Rooms;
 using KostFinder.Application.Interfaces.Repositories;
@@ -11,6 +12,7 @@ using KostFinder.Application.Interfaces.Services;
 using KostFinder.Application.Mappings;
 using KostFinder.Application.Services;
 using KostFinder.Application.Validators.Auth;
+using KostFinder.Application.Validators.Facilities;
 using KostFinder.Application.Validators.Kosts;
 using KostFinder.Application.Validators.Rooms;
 using KostFinder.Infrastructure;
@@ -36,6 +38,7 @@ builder.Services.AddScoped<IValidator<RevokeTokenRequestDto>, RevokeTokenRequest
 builder.Services.AddScoped<IValidator<CreateKostRequestDto>, CreateKostRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<KostFilterQueryDto>, KostFilterQueryDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateRoomRequestDto>, CreateRoomRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<CreateFacilityDto>, CreateFacilityDtoValidator>();
 builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 
