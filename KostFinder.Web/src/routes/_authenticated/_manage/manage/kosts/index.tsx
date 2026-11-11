@@ -4,7 +4,6 @@ import {
 } from "@/components/manage";
 import type { ManagedKost, ManageListingStatus } from "@/components/manage";
 import { MOCK_ADMIN_USERS } from "@/components/admin/mock-admin-data";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -202,14 +201,9 @@ function ManageKostsPage() {
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {isAdmin || isHr ? "Kelola & Delegasi Kost" : "Kelola Properti Kost"}
-            </h1>
-            <Badge variant="outline" className="text-xs">
-              {user?.roles?.[0] || (isAdmin ? "Administrator" : "Kost-Owner")}
-            </Badge>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+            {isAdmin || isHr ? "Kelola & Delegasi Kost" : "Kelola Properti Kost"}
+          </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             {isAdmin || isHr
               ? "Kelola semua properti kost, tambah listing baru atas nama mitra, dan assign delegasi ke akun Kost Owner."

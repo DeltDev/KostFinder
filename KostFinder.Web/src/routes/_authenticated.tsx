@@ -35,6 +35,7 @@ function AuthenticatedLayout() {
     if (currentPath.startsWith("/manage/kosts") && currentPath.includes("/edit"))
       return "Edit Kost";
     if (currentPath.startsWith("/manage/kosts")) return "Kelola Properti Kost";
+    if (currentPath.startsWith("/manage/reviews")) return "Ulasan & Moderasi Penghuni";
     if (currentPath.startsWith("/hr/recommendations") || currentPath.startsWith("/hr")) return "Kurasi Rekomendasi HR";
     if (currentPath.startsWith("/admin/users")) return "Pengguna & Role (RBAC)";
     if (currentPath.startsWith("/admin/facilities")) return "Master Fasilitas";

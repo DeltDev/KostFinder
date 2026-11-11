@@ -31,6 +31,7 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  MessageSquareQuote,
   Settings,
   Sparkles,
   Users,
@@ -130,6 +131,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   >
                     <Building2 />
                     <span>{isAdmin || isHr ? "Kelola & Delegasi Kost" : "Daftar Kost Saya"}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    render={<Link to="/manage/reviews" />}
+                    isActive={
+                      currentPath === "/manage/reviews" ||
+                      currentPath === "/manage/reviews/"
+                    }
+                    tooltip={isAdmin || isHr ? "Ulasan & Moderasi" : "Ulasan Penghuni"}
+                  >
+                    <MessageSquareQuote />
+                    <span>{isAdmin || isHr ? "Ulasan & Moderasi" : "Ulasan Penghuni"}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

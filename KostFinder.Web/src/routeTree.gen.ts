@@ -24,6 +24,7 @@ import { Route as AuthenticatedAdminAdminOfficeIndexRouteImport } from './routes
 import { Route as AuthenticatedAdminAdminUsersIndexRouteImport } from './routes/_authenticated/_admin/admin/users/index'
 import { Route as AuthenticatedHrHrRecommendationsIndexRouteImport } from './routes/_authenticated/_hr/hr/recommendations/index'
 import { Route as AuthenticatedManageManageKostsIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/index'
+import { Route as AuthenticatedManageManageReviewsIndexRouteImport } from './routes/_authenticated/_manage/manage/reviews/index'
 import { Route as AuthenticatedManageManageKostsCreateIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/create/index'
 import { Route as AuthenticatedManageManageKostsKostIdEditIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/$kostId/edit/index'
 
@@ -104,6 +105,12 @@ const AuthenticatedManageManageKostsIndexRoute =
     path: '/manage/kosts/',
     getParentRoute: () => AuthenticatedManageRoute,
   } as any)
+const AuthenticatedManageManageReviewsIndexRoute =
+  AuthenticatedManageManageReviewsIndexRouteImport.update({
+    id: '/manage/reviews/',
+    path: '/manage/reviews/',
+    getParentRoute: () => AuthenticatedManageRoute,
+  } as any)
 const AuthenticatedManageManageKostsCreateIndexRoute =
   AuthenticatedManageManageKostsCreateIndexRouteImport.update({
     id: '/manage/kosts/create/',
@@ -128,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/hr/recommendations/': typeof AuthenticatedHrHrRecommendationsIndexRoute
   '/manage/kosts/': typeof AuthenticatedManageManageKostsIndexRoute
+  '/manage/reviews/': typeof AuthenticatedManageManageReviewsIndexRoute
   '/manage/kosts/create/': typeof AuthenticatedManageManageKostsCreateIndexRoute
   '/manage/kosts/$kostId/edit/': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
 }
@@ -142,6 +150,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/hr/recommendations': typeof AuthenticatedHrHrRecommendationsIndexRoute
   '/manage/kosts': typeof AuthenticatedManageManageKostsIndexRoute
+  '/manage/reviews': typeof AuthenticatedManageManageReviewsIndexRoute
   '/manage/kosts/create': typeof AuthenticatedManageManageKostsCreateIndexRoute
   '/manage/kosts/$kostId/edit': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
 }
@@ -162,6 +171,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
   '/_authenticated/_hr/hr/recommendations/': typeof AuthenticatedHrHrRecommendationsIndexRoute
   '/_authenticated/_manage/manage/kosts/': typeof AuthenticatedManageManageKostsIndexRoute
+  '/_authenticated/_manage/manage/reviews/': typeof AuthenticatedManageManageReviewsIndexRoute
   '/_authenticated/_manage/manage/kosts/create/': typeof AuthenticatedManageManageKostsCreateIndexRoute
   '/_authenticated/_manage/manage/kosts/$kostId/edit/': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
 }
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/admin/users/'
     | '/hr/recommendations/'
     | '/manage/kosts/'
+    | '/manage/reviews/'
     | '/manage/kosts/create/'
     | '/manage/kosts/$kostId/edit/'
   fileRoutesByTo: FileRoutesByTo
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/hr/recommendations'
     | '/manage/kosts'
+    | '/manage/reviews'
     | '/manage/kosts/create'
     | '/manage/kosts/$kostId/edit'
   id:
@@ -211,6 +223,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/admin/users/'
     | '/_authenticated/_hr/hr/recommendations/'
     | '/_authenticated/_manage/manage/kosts/'
+    | '/_authenticated/_manage/manage/reviews/'
     | '/_authenticated/_manage/manage/kosts/create/'
     | '/_authenticated/_manage/manage/kosts/$kostId/edit/'
   fileRoutesById: FileRoutesById
@@ -328,6 +341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedManageManageKostsIndexRouteImport
       parentRoute: typeof AuthenticatedManageRoute
     }
+    '/_authenticated/_manage/manage/reviews/': {
+      id: '/_authenticated/_manage/manage/reviews/'
+      path: '/manage/reviews'
+      fullPath: '/manage/reviews/'
+      preLoaderRoute: typeof AuthenticatedManageManageReviewsIndexRouteImport
+      parentRoute: typeof AuthenticatedManageRoute
+    }
     '/_authenticated/_manage/manage/kosts/create/': {
       id: '/_authenticated/_manage/manage/kosts/create/'
       path: '/manage/kosts/create'
@@ -382,6 +402,7 @@ const AuthenticatedHrRouteWithChildren = AuthenticatedHrRoute._addFileChildren(
 
 interface AuthenticatedManageRouteChildren {
   AuthenticatedManageManageKostsIndexRoute: typeof AuthenticatedManageManageKostsIndexRoute
+  AuthenticatedManageManageReviewsIndexRoute: typeof AuthenticatedManageManageReviewsIndexRoute
   AuthenticatedManageManageKostsCreateIndexRoute: typeof AuthenticatedManageManageKostsCreateIndexRoute
   AuthenticatedManageManageKostsKostIdEditIndexRoute: typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
 }
@@ -389,6 +410,8 @@ interface AuthenticatedManageRouteChildren {
 const AuthenticatedManageRouteChildren: AuthenticatedManageRouteChildren = {
   AuthenticatedManageManageKostsIndexRoute:
     AuthenticatedManageManageKostsIndexRoute,
+  AuthenticatedManageManageReviewsIndexRoute:
+    AuthenticatedManageManageReviewsIndexRoute,
   AuthenticatedManageManageKostsCreateIndexRoute:
     AuthenticatedManageManageKostsCreateIndexRoute,
   AuthenticatedManageManageKostsKostIdEditIndexRoute:
