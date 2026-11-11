@@ -999,30 +999,50 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task UpdateAsync_ArchivedKostAsKostOwner_ReturnsValidationFailureWithoutPersisting()
+    public async Task UpdateAsync_ArchivedKostAsKostOwner_UpdatesKostAndReturnsDetail()
     {
         // Arrange
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Archived);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Archived);
+        hydratedKost.Name = "Kost Melati Updated";
+
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Archived));
+            .ReturnsAsync(existingKost);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hydratedKost);
 
-        var request = CreateValidUpdateRequest();
+        var request = CreateValidUpdateRequest(
+            latitude: existingKost.Latitude,
+            longitude: existingKost.Longitude,
+            facilityIds: [],
+            images: []);
 
         // Act
         var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
 
         // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+        result.Data.Name.Should().Be("Kost Melati Updated");
         _kostRepositoryMock.Verify(
             r => r.UpdateAsync(
                 It.IsAny<KostProperty>(),
-                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                null,
                 It.IsAny<CancellationToken>()),
-            Times.Never);
+            Times.Once);
     }
 
     [Test]

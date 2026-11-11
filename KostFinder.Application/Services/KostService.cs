@@ -139,21 +139,11 @@ public class KostService(
                 ServiceErrorType.NotFound);
         }
 
-        if (!isPrivileged)
+        if (!isPrivileged && existingKost.OwnerId != currentUserId)
         {
-            if (existingKost.OwnerId != currentUserId)
-            {
-                return ServiceResult<KostDetailResponseDto>.Failure(
-                    "You do not have permission to update this kost property.",
-                    ServiceErrorType.Forbidden);
-            }
-
-            if (existingKost.Status == PublicationStatus.Archived)
-            {
-                return ServiceResult<KostDetailResponseDto>.Failure(
-                    "Cannot update an archived kost property.",
-                    ServiceErrorType.Validation);
-            }
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "You do not have permission to update this kost property.",
+                ServiceErrorType.Forbidden);
         }
 
         var ownerResolution = await ResolveOwnerIdAsync(request.OwnerId, currentUserId, isPrivileged, cancellationToken);
