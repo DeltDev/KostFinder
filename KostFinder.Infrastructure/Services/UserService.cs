@@ -1,6 +1,5 @@
 using AutoMapper;
 using FluentValidation;
-using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
@@ -129,7 +128,6 @@ public class UserService(
             Id = newUser.Id,
             Email = newUser.Email,
             FullName = newUser.FullName,
-            PhoneNumber = newUser.PhoneNumber,
             Role = request.Role,
             CreatedAt = newUser.CreatedAt,
             UpdatedAt = newUser.UpdatedAt
@@ -226,9 +224,6 @@ public class UserService(
         user.Email = normalizedEmail;
         user.UserName = normalizedEmail;
         user.FullName = request.FullName.Trim();
-        user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber)
-            ? null
-            : PhoneNumberNormalizer.NormalizeToIndonesianWhatsApp(request.PhoneNumber);
         user.UpdatedAt = DateTime.UtcNow;
 
         var updateResult = await userManager.UpdateAsync(user);
@@ -247,7 +242,6 @@ public class UserService(
             Id = user.Id,
             Email = user.Email,
             FullName = user.FullName,
-            PhoneNumber = user.PhoneNumber,
             Role = request.Role,
             CreatedAt = user.CreatedAt,
             UpdatedAt = user.UpdatedAt

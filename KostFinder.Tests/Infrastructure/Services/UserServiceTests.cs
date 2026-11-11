@@ -776,7 +776,6 @@ public class UserServiceTests
         {
             Email = "New.Email@kostfinder.com",
             FullName = "Updated John Doe",
-            PhoneNumber = "0812-3456-7890",
             Role = UserRole.HumanResources
         };
 
@@ -825,14 +824,12 @@ public class UserServiceTests
         result.Data!.Id.Should().Be(userId);
         result.Data.Email.Should().Be("new.email@kostfinder.com");
         result.Data.FullName.Should().Be("Updated John Doe");
-        result.Data.PhoneNumber.Should().Be("6281234567890");
         result.Data.Role.Should().Be(UserRole.HumanResources);
         result.Data.UpdatedAt.Should().NotBeNull();
 
         user.Email.Should().Be("new.email@kostfinder.com");
         user.UserName.Should().Be("new.email@kostfinder.com");
         user.FullName.Should().Be("Updated John Doe");
-        user.PhoneNumber.Should().Be("6281234567890");
         user.UpdatedAt.Should().NotBeNull();
     }
 }

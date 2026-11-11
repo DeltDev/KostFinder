@@ -107,7 +107,7 @@ public class UsersController(
     ///     Update an existing user's details and role (Administrator only).
     /// </summary>
     /// <param name="id">The unique identifier of the user to update.</param>
-    /// <param name="request">Updated user information including full name, email, phone number, and role.</param>
+    /// <param name="request">Updated user information including full name, email, and role.</param>
     /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
     /// <response code="200">User updated successfully.</response>
     /// <response code="400">Validation error or invalid request payload.</response>

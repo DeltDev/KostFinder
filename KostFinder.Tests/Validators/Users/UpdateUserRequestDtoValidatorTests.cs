@@ -131,74 +131,14 @@ public class UpdateUserRequestDtoValidatorTests
     }
 
     [Test]
-    public void Validate_PhoneNumberExceeds30Characters_HasValidationError()
-    {
-        // Arrange
-        var dto = new UpdateUserRequestDto
-        {
-            Email = "john@example.com",
-            FullName = "John Doe",
-            PhoneNumber = new string('1', 31),
-            Role = UserRole.User
-        };
-
-        // Act
-        var result = _validator.Validate(dto);
-
-        // Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(UpdateUserRequestDto.PhoneNumber));
-    }
-
-    [Test]
-    public void Validate_PhoneNumberContainsInvalidCharacters_HasValidationError()
-    {
-        // Arrange
-        var dto = new UpdateUserRequestDto
-        {
-            Email = "john@example.com",
-            FullName = "John Doe",
-            PhoneNumber = "0812abc3456",
-            Role = UserRole.User
-        };
-
-        // Act
-        var result = _validator.Validate(dto);
-
-        // Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(UpdateUserRequestDto.PhoneNumber));
-    }
-
-    [Test]
-    public void Validate_ValidRequestWithPhoneNumber_PassesValidation()
+    public void Validate_ValidRequest_PassesValidation()
     {
         // Arrange
         var dto = new UpdateUserRequestDto
         {
             Email = "john.doe@example.com",
             FullName = "John Doe",
-            PhoneNumber = "+62 812-3456-7890",
             Role = UserRole.KostOwner
-        };
-
-        // Act
-        var result = _validator.Validate(dto);
-
-        // Assert
-        result.IsValid.Should().BeTrue();
-    }
-
-    [Test]
-    public void Validate_ValidRequestWithoutPhoneNumber_PassesValidation()
-    {
-        // Arrange
-        var dto = new UpdateUserRequestDto
-        {
-            Email = "john.doe@example.com",
-            FullName = "John Doe",
-            PhoneNumber = null,
-            Role = UserRole.Admin
         };
 
         // Act

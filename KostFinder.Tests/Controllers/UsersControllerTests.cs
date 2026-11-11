@@ -322,7 +322,6 @@ public class UsersControllerTests
         {
             FullName = "Updated Name",
             Email = "updated@kostfinder.com",
-            PhoneNumber = "08123456789",
             Role = UserRole.KostOwner
         };
 
@@ -331,7 +330,6 @@ public class UsersControllerTests
             Id = userId,
             FullName = request.FullName,
             Email = request.Email,
-            PhoneNumber = "628123456789",
             Role = request.Role,
             CreatedAt = DateTime.UtcNow.AddDays(-1),
             UpdatedAt = DateTime.UtcNow

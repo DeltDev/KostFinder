@@ -18,11 +18,5 @@ public class UpdateUserRequestDtoValidator : AbstractValidator<UpdateUserRequest
 
         RuleFor(x => x.Role)
             .IsInEnum().WithMessage("A valid user role must be selected.");
-
-        RuleFor(x => x.PhoneNumber)
-            .MaximumLength(30).WithMessage("Phone number must not exceed 30 characters.")
-            .Matches(@"^[0-9+\s\-().]+$").WithMessage("Phone number contains invalid characters.")
-            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber));
     }
 }
-
