@@ -1,4 +1,5 @@
 using FluentValidation;
+using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.DTOs.Kosts;
 
 namespace KostFinder.Application.Validators.Kosts;
@@ -27,15 +28,6 @@ public class CreateKostImageDtoValidator : AbstractValidator<CreateKostImageDto>
             .GreaterThanOrEqualTo(0).WithMessage("Display order must be zero or greater.");
     }
 
-    private static bool BeValidImagePath(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            return false;
-        }
-
-        var trimmed = path.Trim();
-        return trimmed.StartsWith(ImagesPrefix, StringComparison.OrdinalIgnoreCase)
-            && !trimmed.Contains("..", StringComparison.Ordinal);
-    }
+    private static bool BeValidImagePath(string? path) =>
+        ImagePathValidatorHelper.HasValidPrefix(path, ImagesPrefix);
 }

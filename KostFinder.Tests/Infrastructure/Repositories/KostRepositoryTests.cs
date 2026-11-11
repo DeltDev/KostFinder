@@ -132,6 +132,48 @@ public class KostRepositoryTests
     }
 
     [Test]
+    public async Task GetByIdAsync_ExistingId_ReturnsKost()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var kost = new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Melati",
+            Description = string.Empty,
+            Type = KostType.Female,
+            Address = "Jl. Melati No. 5",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            GmapsUrl = string.Empty,
+            BasePriceMonthly = 900000m,
+            ContactName = "Bu Melati",
+            ContactNumber = "6281234567890",
+            Status = PublicationStatus.Published
+        };
+
+        await _repository.AddAsync(kost);
+
+        // Act
+        var result = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(kostId);
+        result.Name.Should().Be("Kost Melati");
+    }
+
+    [Test]
+    public async Task GetByIdAsync_NonExistentId_ReturnsNull()
+    {
+        // Act
+        var result = await _repository.GetByIdAsync(Guid.NewGuid());
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Test]
     public async Task GetByIdWithDetailsAsync_NonExistentId_ReturnsNull()
     {
         // Act

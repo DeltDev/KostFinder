@@ -5,12 +5,14 @@ using KostFinder.API.Middlewares;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.DTOs.Kosts;
+using KostFinder.Application.DTOs.Rooms;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Application.Mappings;
 using KostFinder.Application.Services;
 using KostFinder.Application.Validators.Auth;
 using KostFinder.Application.Validators.Kosts;
+using KostFinder.Application.Validators.Rooms;
 using KostFinder.Infrastructure;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Persistence;
@@ -27,12 +29,14 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Application Layer Registrations (Manual Registration)
-builder.Services.AddAutoMapper(typeof(AuthMappingProfile), typeof(KostMappingProfile));
+builder.Services.AddAutoMapper(typeof(AuthMappingProfile), typeof(KostMappingProfile), typeof(RoomMappingProfile));
 builder.Services.AddScoped<IValidator<LoginRequestDto>, LoginRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RefreshTokenRequestDto>, RefreshTokenRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RevokeTokenRequestDto>, RevokeTokenRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateKostRequestDto>, CreateKostRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<CreateRoomRequestDto>, CreateRoomRequestDtoValidator>();
 builder.Services.AddScoped<IKostService, KostService>();
+builder.Services.AddScoped<IRoomService, RoomService>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
@@ -58,6 +62,7 @@ builder.Services.AddScoped<FacilityDataSeeder>();
 builder.Services.AddScoped<OfficeDataSeeder>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IKostRepository, KostRepository>();
+builder.Services.AddScoped<IRoomRepository, RoomRepository>();
 builder.Services.AddScoped<IOfficeRepository, OfficeRepository>();
 builder.Services.AddScoped<IUserLookupRepository, UserLookupRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
