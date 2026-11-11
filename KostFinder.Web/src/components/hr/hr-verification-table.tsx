@@ -45,7 +45,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  ChevronDown,
   Compass,
   Filter,
   MapPin,
@@ -148,45 +147,51 @@ export function HrVerificationTable({
             )}
           </InputGroup>
 
-          {/* Status Filter */}
+          {/* Status Filter as Icon Button */}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <Button
-                  variant="outline"
-                  className="gap-2 text-xs"
+                  variant={statusFilter !== "all" ? "default" : "outline"}
+                  size="icon"
+                  className="shrink-0"
                 />
               }
             >
-              <Filter className="size-3.5 text-muted-foreground" />
-              <span>
-                {statusFilter === "all"
-                  ? "Semua Status"
-                  : statusFilter === "recommended"
-                  ? "HR Recommended"
-                  : "Reguler"}
-              </span>
-              <ChevronDown className="size-3 text-muted-foreground" />
+              <Filter />
+              <span className="sr-only">Filter</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
-              <DropdownMenuLabel className="text-xs">
-                Filter Rekomendasi
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup
-                value={statusFilter}
-                onValueChange={(v) =>
-                  setStatusFilter(v as "all" | "recommended" | "regular")
-                }
-              >
-                <DropdownMenuRadioItem value="all">Semua Kos</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="recommended">
-                  HR Recommended
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="regular">
-                  Reguler (Belum)
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Filter Rekomendasi</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={statusFilter}
+                  onValueChange={(v) =>
+                    setStatusFilter(v as "all" | "recommended" | "regular")
+                  }
+                >
+                  <DropdownMenuRadioItem value="all">
+                    Semua Kos
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="recommended">
+                    HR Recommended
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="regular">
+                    Reguler
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+              {statusFilter !== "all" && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setStatusFilter("all")}
+                    className="cursor-pointer justify-center text-xs text-muted-foreground"
+                  >
+                    Reset Filter
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
