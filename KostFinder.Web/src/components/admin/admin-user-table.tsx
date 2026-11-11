@@ -596,8 +596,8 @@ export function AdminUserTable({
                 items={ROLE_FILTER_LABELS}
                 value={selectedRole}
                 onValueChange={(val) => {
-                  if (val && val !== "All") {
-                    setSelectedRole(val as AdminRole);
+                  if (val) {
+                    setSelectedRole(val);
                   }
                 }}
               >
@@ -688,8 +688,8 @@ export function AdminUserTable({
                   items={ROLE_FILTER_LABELS}
                   value={newRole}
                   onValueChange={(val) => {
-                    if (val && val !== "All") {
-                      setNewRole(val as AdminRole);
+                    if (val) {
+                      setNewRole(val);
                     }
                   }}
                 >

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Building2, Heart, Mail, MapPin, Phone } from "lucide-react";
+import { Building2, Mail, MapPin } from "lucide-react";
 
 export function Footer() {
   return (

@@ -33,7 +33,6 @@ import {
   LogOut,
   MapPin,
   Settings,
-  Shield,
   Sparkles,
   Users,
 } from "lucide-react";

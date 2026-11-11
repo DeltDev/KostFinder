@@ -17,7 +17,6 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -48,7 +47,6 @@ import {
   Filter,
   Plus,
   Search,
-  UserCheck,
   Users,
   X,
 } from "lucide-react";
@@ -333,7 +331,7 @@ function ManageKostsPage() {
           {/* Assignment Filter for Admin/HR */}
           {canAssignOwner && (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <DropdownMenuTrigger>
                 <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
                   <Filter className="size-3.5 text-muted-foreground" />
                   <span>
@@ -421,7 +419,7 @@ function ManageKostsPage() {
                 onValueChange={(val) =>
                   setAssignDialogState((prev) => ({
                     ...prev,
-                    selectedOwnerId: val,
+                    selectedOwnerId: val ?? "",
                   }))
                 }
               >

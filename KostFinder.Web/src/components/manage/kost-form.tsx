@@ -1,5 +1,4 @@
 import { OFFICE_COORDINATES } from "@/components/kosts";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,11 +21,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  Building2,
   Check,
   Compass,
   ImagePlus,
-  MapPin,
   Save,
   Trash2,
   UploadCloud,

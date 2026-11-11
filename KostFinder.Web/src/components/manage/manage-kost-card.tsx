@@ -6,15 +6,10 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
 import { Link } from "@tanstack/react-router";
 import {
-  Building2,
-  CheckCircle2,
-  Clock,
   Compass,
   Edit,
-  ExternalLink,
   MapPin,
   Minus,
   Plus,

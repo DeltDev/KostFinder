@@ -7,20 +7,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
 import { Link } from "@tanstack/react-router";
 import {
-  Building2,
   CheckCircle2,
   Compass,
-  FileDown,
   MapPin,
   Phone,
   Plus,
   Printer,
   Sparkles,
   Users,
-  XCircle,
 } from "lucide-react";
 import type { HrPartnerListing } from "./types";
 
@@ -91,7 +87,9 @@ export function HrCurationList({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs text-muted-foreground">Mitra Terverifikasi</span>
+            <span className="text-xs text-muted-foreground">
+              Mitra Terverifikasi
+            </span>
             <div className="text-xl font-bold text-primary">
               {verifiedCount} dari {listings.length} Kost
             </div>
@@ -103,9 +101,12 @@ export function HrCurationList({
 
         <Card className="p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs text-muted-foreground">Kamar Kosong Terdata</span>
+            <span className="text-xs text-muted-foreground">
+              Kamar Kosong Terdata
+            </span>
             <div className="text-xl font-bold text-emerald-600">
-              {listings.reduce((acc, l) => acc + l.availableRooms, 0)} Unit Siap Huni
+              {listings.reduce((acc, l) => acc + l.availableRooms, 0)} Unit Siap
+              Huni
             </div>
           </div>
           <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
@@ -115,7 +116,9 @@ export function HrCurationList({
 
         <Card className="p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs text-muted-foreground">Radius Rata-rata</span>
+            <span className="text-xs text-muted-foreground">
+              Radius Rata-rata
+            </span>
             <div className="text-xl font-bold text-foreground">
               ~ 1.1 km ke Kantor
             </div>
@@ -133,8 +136,8 @@ export function HrCurationList({
             Daftar Kost Rekanan & Catatan Onboarding
           </CardTitle>
           <CardDescription className="text-xs">
-            Rekomendasi ini otomatis muncul dengan lencana khusus pada katalog publik
-            dan masuk ke berkas cetak onboarding kit.
+            Rekomendasi ini otomatis muncul dengan lencana khusus pada katalog
+            publik dan masuk ke berkas cetak onboarding kit.
           </CardDescription>
         </CardHeader>
 
@@ -153,7 +156,10 @@ export function HrCurationList({
               </thead>
               <tbody className="divide-y divide-border/60">
                 {listings.map((kost) => (
-                  <tr key={kost.id} className="hover:bg-muted/30 transition-colors">
+                  <tr
+                    key={kost.id}
+                    className="hover:bg-muted/30 transition-colors"
+                  >
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         <img
@@ -166,13 +172,16 @@ export function HrCurationList({
                             {kost.name}
                           </span>
                           <div className="flex items-center gap-1.5 mt-0.5">
-                            <Badge variant="outline" className="text-[10px] py-0 px-1">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] py-0 px-1"
+                            >
                               {kost.type}
                             </Badge>
                             <a
                               href={`https://wa.me/62${kost.contactWhatsApp.replace(
                                 /^0/,
-                                ""
+                                "",
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -224,7 +233,10 @@ export function HrCurationList({
                           Terverifikasi HR
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-muted-foreground text-[11px]">
+                        <Badge
+                          variant="outline"
+                          className="text-muted-foreground text-[11px]"
+                        >
                           Pending Verifikasi
                         </Badge>
                       )}
@@ -250,4 +262,3 @@ export function HrCurationList({
     </div>
   );
 }
-

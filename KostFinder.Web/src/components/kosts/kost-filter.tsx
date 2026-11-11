@@ -1,11 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  ArrowDownNarrowWide,
-  ArrowUpNarrowWide,
   Check,
   Compass,
-  Filter,
   RotateCcw,
   Search,
   SlidersHorizontal,

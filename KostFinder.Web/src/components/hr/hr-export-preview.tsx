@@ -5,14 +5,8 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Building2,
-  Calendar,
   CheckCircle2,
-  Compass,
-  FileText,
-  MapPin,
-  Phone,
   Printer,
-  Sparkles,
 } from "lucide-react";
 import type { HrPartnerListing, OnboardingKitSummary } from "./types";
 

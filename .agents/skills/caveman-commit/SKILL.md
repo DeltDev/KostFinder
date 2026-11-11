@@ -11,7 +11,14 @@ Write commit messages terse and exact. Conventional Commits format. No fluff. Wh
 
 **Subject line:**
 - `<type>(<scope>): <imperative summary>` — `<scope>` optional
-- Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `ci`, `style`, `revert`
+- Allowed Types only:
+  - `feat`: changes that affects the application's behavior
+  - `refactor`: changes that does not change the application's behavior
+  - `test`: changes related to tests
+  - `fix`: correction to undesired behaviors (bugs/issues)
+  - `doc`: changes related documentations
+  - `chore`: housekeeping activities
+  - `release`: merge back release branch to develop and master
 - Imperative mood: "add", "fix", "remove" — not "added", "adds", "adding"
 - ≤50 chars when possible, hard cap 72
 - No trailing period

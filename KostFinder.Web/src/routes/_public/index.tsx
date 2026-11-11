@@ -2,21 +2,17 @@ import {
   KostFilter,
   KostList,
   MOCK_KOSTS,
-  OFFICE_COORDINATES,
 } from "@/components/kosts";
-import type { KostFilterState, KostItem } from "@/components/kosts";
+import type { KostFilterState } from "@/components/kosts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Building2,
   CheckCircle2,
-  Clock,
   Compass,
-  MapPin,
   MessageCircle,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 

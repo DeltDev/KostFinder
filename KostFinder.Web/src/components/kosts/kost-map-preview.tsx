@@ -8,7 +8,6 @@ import {
   MessageCircle,
   X,
 } from "lucide-react";
-import { useState } from "react";
 import { OFFICE_COORDINATES } from "./mock-kosts";
 import type { KostItem } from "./types";
 
@@ -25,8 +24,6 @@ export function KostMapPreview({
   onSelectKost,
   className,
 }: KostMapPreviewProps) {
-  const [activeTab, setActiveTab] = useState<"visual" | "osm">("visual");
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -105,7 +102,7 @@ export function KostMapPreview({
         </div>
 
         {/* Kost Markers Pinning */}
-        {kosts.map((kost, idx) => {
+        {kosts.map((kost) => {
           // Calculate stylized offsets around the center office
           // Offset based on pseudo coordinate distance
           const dx = (kost.longitude - OFFICE_COORDINATES.longitude) * 22000;
