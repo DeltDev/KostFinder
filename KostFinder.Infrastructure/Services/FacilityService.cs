@@ -3,6 +3,7 @@ using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Models;
 
 namespace KostFinder.Infrastructure.Services;
 
@@ -27,5 +28,30 @@ public class FacilityService (
             .ToList();
 
         return ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>.Success(groups);
+    }
+
+    public async Task<ServiceResult<FacilityDto>> CreateFacilityAsync(
+        CreateFacilityDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        var facilityName = dto.Name.Trim();
+        var iconName = dto.IconName.Trim();
+
+        if (await facilityRepository.FacilityNameExistsAsync(facilityName, cancellationToken))
+        {
+            return ServiceResult<FacilityDto>.Failure(
+                $"A facility named '{facilityName}' already exists.",
+                ServiceErrorType.Conflict);
+        }
+
+        var facility = mapper.Map<Facility>(dto);
+        facility.Name = facilityName;
+        facility.IconName = iconName;
+
+        await facilityRepository.AddAsync(facility, cancellationToken);
+
+        return ServiceResult<FacilityDto>.Success(mapper.Map<FacilityDto>(facility));
     }
 }

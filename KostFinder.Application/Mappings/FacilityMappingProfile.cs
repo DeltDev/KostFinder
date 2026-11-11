@@ -9,5 +9,11 @@ public class FacilityMappingProfile : Profile
     public FacilityMappingProfile()
     {
         CreateMap<Facility, FacilityDto>();
+
+        CreateMap<CreateFacilityDto, Facility>()
+            .ForMember(dest => dest.Id, opt => opt.Ignore())
+            .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.FacilityCategory))
+            .ForMember(dest => dest.KostFacilities, opt => opt.Ignore())
+            .ForMember(dest => dest.RoomFacilities, opt => opt.Ignore());
     }    
 }

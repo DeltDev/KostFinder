@@ -153,6 +153,93 @@ public class FacilityRepositoryTests
         facilities.Should().BeEmpty();
     }
 
+    [Test]
+    public async Task AddAsync_NewFacility_PersistsFacilityWithGeneratedId()
+    {
+        // Arrange
+        var facility = CreateFacility("Mesin Cuci", FacilityCategory.Shared, "washing-machine");
+
+        // Act
+        await _repository.AddAsync(facility);
+
+        // Assert
+        facility.Id.Should().BeGreaterThan(0);
+
+        var storedFacility = await _context.Facilities
+            .AsNoTracking()
+            .SingleAsync(f => f.Name == "Mesin Cuci");
+
+        storedFacility.Category.Should().Be(FacilityCategory.Shared);
+        storedFacility.IconName.Should().Be("washing-machine");
+    }
+
+    [Test]
+    public async Task AddAsync_NewFacility_IsReturnedByGetAllAsync()
+    {
+        // Arrange
+        var facility = CreateFacility("CCTV", FacilityCategory.Environment, "cctv");
+
+        // Act
+        await _repository.AddAsync(facility);
+        var facilities = await _repository.GetAllAsync();
+
+        // Assert
+        facilities.Should().ContainSingle()
+            .Which.Name.Should().Be("CCTV");
+    }
+
+    [Test]
+    public async Task FacilityNameExistsAsync_NameExists_ReturnsTrue()
+    {
+        // Arrange
+        _context.Facilities.Add(CreateFacility("AC", FacilityCategory.Room, "air-vent"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.FacilityNameExistsAsync("AC");
+
+        // Assert
+        exists.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task FacilityNameExistsAsync_DifferentCasingAndPadding_ReturnsTrue()
+    {
+        // Arrange
+        _context.Facilities.Add(CreateFacility("Mesin Cuci", FacilityCategory.Shared, "washing-machine"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.FacilityNameExistsAsync("  mesin cuci  ");
+
+        // Assert
+        exists.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task FacilityNameExistsAsync_NameDoesNotExist_ReturnsFalse()
+    {
+        // Arrange
+        _context.Facilities.Add(CreateFacility("AC", FacilityCategory.Room, "air-vent"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.FacilityNameExistsAsync("Wi-Fi");
+
+        // Assert
+        exists.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task FacilityNameExistsAsync_NoFacilities_ReturnsFalse()
+    {
+        // Act
+        var exists = await _repository.FacilityNameExistsAsync("AC");
+
+        // Assert
+        exists.Should().BeFalse();
+    }
+
     private static Facility CreateFacility(string name, FacilityCategory category, string iconName)
     {
         return new Facility
