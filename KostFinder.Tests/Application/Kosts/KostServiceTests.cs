@@ -19,6 +19,7 @@ namespace KostFinder.Tests.Application.Kosts;
 public class KostServiceTests
 {
     private IValidator<CreateKostRequestDto> _validator = null!;
+    private IValidator<UpdateKostRequestDto> _updateValidator = null!;
     private IValidator<KostFilterQueryDto> _filterValidator = null!;
     private Mock<IKostRepository> _kostRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
@@ -32,6 +33,7 @@ public class KostServiceTests
     public void SetUp()
     {
         _validator = new CreateKostRequestDtoValidator();
+        _updateValidator = new UpdateKostRequestDtoValidator();
         _filterValidator = new KostFilterQueryDtoValidator();
         _kostRepositoryMock = new Mock<IKostRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
@@ -49,6 +51,7 @@ public class KostServiceTests
 
         _service = new KostService(
             _validator,
+            _updateValidator,
             _filterValidator,
             _kostRepositoryMock.Object,
             _facilityRepositoryMock.Object,
@@ -706,6 +709,392 @@ public class KostServiceTests
         await act.Should().ThrowAsync<ArgumentNullException>();
     }
 
+    [Test]
+    public async Task UpdateAsync_ValidRequestWithChangedCoordinates_UpdatesKostRecalculatesDistancesAndReturnsDetail()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Published);
+        hydratedKost.Name = "Kost Melati Updated";
+
+        var facilities = new List<Facility>
+        {
+            new() { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" },
+            new() { Id = 17, Name = "Jam Malam", Category = FacilityCategory.Policy, IconName = "moon" }
+        };
+        var offices = new List<Office>
+        {
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Name = "PT. Formulatrix Indonesia Salatiga",
+                City = "Salatiga",
+                Latitude = -7.366327m,
+                Longitude = 110.514347m,
+                IsActive = true
+            }
+        };
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(facilities);
+        _officeRepositoryMock
+            .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(offices);
+
+        KostProperty? persistedKost = null;
+        IReadOnlyCollection<KostOfficeDistance>? persistedDistances = null;
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<KostProperty, IReadOnlyCollection<KostOfficeDistance>?, CancellationToken>((kost, distances, _) =>
+            {
+                persistedKost = kost;
+                persistedDistances = distances;
+            })
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hydratedKost);
+
+        var request = CreateValidUpdateRequest(
+            name: "  Kost Melati Updated  ",
+            latitude: -7.360000m,
+            longitude: 110.520000m,
+            facilityIds: [3, 3, 17]);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Name.Should().Be("Kost Melati Updated");
+
+        persistedKost.Should().NotBeNull();
+        persistedKost!.Id.Should().Be(kostId);
+        persistedKost.OwnerId.Should().Be(ownerId);
+        persistedKost.Name.Should().Be("Kost Melati Updated");
+        persistedKost.ContactNumber.Should().Be("6281234567890");
+        persistedKost.UpdatedByUserId.Should().Be(ownerId);
+        persistedKost.UpdatedAt.Should().NotBeNull();
+        persistedKost.KostFacilities.Select(kf => kf.FacilityId).Should().BeEquivalentTo([3, 17]);
+        persistedKost.Images.Should().HaveCount(2);
+
+        persistedDistances.Should().ContainSingle()
+            .Which.OfficeId.Should().Be(offices[0].Id);
+        _officeRepositoryMock.Verify(r => r.GetActiveAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateAsync_ValidRequestWithUnchangedCoordinates_DoesNotRecalculateDistances()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Draft);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Draft);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }]);
+
+        IReadOnlyCollection<KostOfficeDistance>? persistedDistances = [];
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<KostProperty, IReadOnlyCollection<KostOfficeDistance>?, CancellationToken>((_, distances, _) =>
+                persistedDistances = distances)
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hydratedKost);
+
+        var request = CreateValidUpdateRequest(
+            latitude: existingKost.Latitude,
+            longitude: existingKost.Longitude,
+            facilityIds: [3],
+            images: []);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        persistedDistances.Should().BeNull();
+        _officeRepositoryMock.Verify(r => r.GetActiveAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateAsync_ArchivedKostAsAdminWithNewOwner_UpdatesOwnerAndSucceeds()
+    {
+        // Arrange
+        var adminId = Guid.NewGuid();
+        var oldOwnerId = Guid.NewGuid();
+        var newOwnerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(adminId, nameof(UserRole.Admin));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, oldOwnerId, PublicationStatus.Archived);
+        var hydratedKost = CreateDetailedKost(kostId, newOwnerId, PublicationStatus.Archived);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _userLookupRepositoryMock
+            .Setup(r => r.ExistsAsync(newOwnerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hydratedKost);
+
+        var request = CreateValidUpdateRequest(
+            ownerId: newOwnerId,
+            latitude: existingKost.Latitude,
+            longitude: existingKost.Longitude,
+            facilityIds: [],
+            images: []);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.OwnerId.Should().Be(newOwnerId);
+    }
+
+    [Test]
+    public async Task UpdateAsync_EmptyKostId_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        var request = CreateValidUpdateRequest();
+
+        // Act
+        var result = await _service.UpdateAsync(Guid.Empty, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateAsync_InvalidDto_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        var request = CreateValidUpdateRequest(name: "", address: "");
+
+        // Act
+        var result = await _service.UpdateAsync(Guid.NewGuid(), request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().HaveCountGreaterThanOrEqualTo(2);
+    }
+
+    [Test]
+    public async Task UpdateAsync_UnauthenticatedUser_ReturnsUnauthorizedWithoutPersisting()
+    {
+        // Arrange
+        SetupGuestUser();
+        var request = CreateValidUpdateRequest();
+
+        // Act
+        var result = await _service.UpdateAsync(Guid.NewGuid(), request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+    }
+
+    [Test]
+    public async Task UpdateAsync_DisallowedRole_ReturnsForbiddenWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.User));
+        var request = CreateValidUpdateRequest();
+
+        // Act
+        var result = await _service.UpdateAsync(Guid.NewGuid(), request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+    }
+
+    [Test]
+    public async Task UpdateAsync_NonExistentKost_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((KostProperty?)null);
+
+        var request = CreateValidUpdateRequest();
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task UpdateAsync_KostOwnerNotOwningKost_ReturnsForbiddenWithoutPersisting()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Published));
+
+        var request = CreateValidUpdateRequest();
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateAsync_ArchivedKostAsKostOwner_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Archived));
+
+        var request = CreateValidUpdateRequest();
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateAsync_KostOwnerSpecifiesDifferentOwnerId_ReturnsForbiddenWithoutPersisting()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+
+        var request = CreateValidUpdateRequest(ownerId: Guid.NewGuid());
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+    }
+
+    [Test]
+    public async Task UpdateAsync_AdminSpecifiesNonExistentOwnerId_ReturnsNotFoundWithoutPersisting()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var missingOwnerId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: null, PublicationStatus.Draft));
+        _userLookupRepositoryMock
+            .Setup(r => r.ExistsAsync(missingOwnerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var request = CreateValidUpdateRequest(ownerId: missingOwnerId);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task UpdateAsync_RoomCategoryFacilitySelected_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new Facility { Id = 1, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" }]);
+
+        var request = CreateValidUpdateRequest(facilityIds: [1]);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain("AC");
+    }
+
     private void SetupGuestUser()
     {
         _currentUserServiceMock.SetupGet(s => s.IsAuthenticated).Returns(false);
@@ -854,6 +1243,67 @@ public class KostServiceTests
         _currentUserServiceMock.SetupGet(s => s.UserId).Returns(userId);
         _currentUserServiceMock.SetupGet(s => s.Roles).Returns([role]);
         _currentUserServiceMock.Setup(s => s.IsInRole(role)).Returns(true);
+    }
+
+    private static KostProperty CreateExistingKostForUpdate(Guid kostId, Guid? ownerId, PublicationStatus status) =>
+        new()
+        {
+            Id = kostId,
+            OwnerId = ownerId,
+            Name = "Kost Melati",
+            Description = "Bersih dan tenang",
+            Type = KostType.Mixed,
+            Address = "Jl. Soekarno Hatta No. 50, Salatiga",
+            Latitude = -7.3545766m,
+            Longitude = 110.5097915m,
+            GmapsUrl = "https://maps.google.com/?q=-7.3545766,110.5097915",
+            BasePriceMonthly = 900000m,
+            ContactName = "Bu Melati",
+            ContactNumber = "6281234567890",
+            Status = status,
+            CreatedAt = DateTime.UtcNow.AddDays(-1)
+        };
+
+    private static UpdateKostRequestDto CreateValidUpdateRequest(
+        Guid? ownerId = null,
+        string name = "Kost Melati Updated",
+        string address = "Jl. Soekarno Hatta No. 51, Salatiga",
+        decimal latitude = -7.3545766m,
+        decimal longitude = 110.5097915m,
+        IReadOnlyList<int>? facilityIds = null,
+        IReadOnlyList<CreateKostImageDto>? images = null)
+    {
+        return new UpdateKostRequestDto
+        {
+            OwnerId = ownerId,
+            Name = name,
+            Description = "Bersih, tenang, dan strategis",
+            Type = KostType.Female,
+            Address = address,
+            Latitude = latitude,
+            Longitude = longitude,
+            GmapsUrl = "https://maps.google.com/?q=-7.3545766,110.5097915",
+            ContactName = "Ibu Melati",
+            ContactNumber = "0812-3456-7890",
+            FacilityIds = facilityIds ?? [3, 17],
+            Images = images ??
+            [
+                new CreateKostImageDto
+                {
+                    ImagePath = "/images/Kosts/updated-front.webp",
+                    ThumbnailPath = "/images/Kosts/updated-front-thumb.webp",
+                    Caption = "Depan",
+                    DisplayOrder = 0
+                },
+                new CreateKostImageDto
+                {
+                    ImagePath = "/images/Kosts/updated-yard.webp",
+                    ThumbnailPath = "/images/Kosts/updated-yard-thumb.webp",
+                    Caption = "Parkiran",
+                    DisplayOrder = 1
+                }
+            ]
+        };
     }
 
     private static CreateKostRequestDto CreateValidRequest(
