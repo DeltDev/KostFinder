@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getApiAuthMe, getApiFacilities, getApiKostsById, type Options, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers } from '../sdk.gen';
-import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse } from '../types.gen';
+import { getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiRoomsById, getApiUsers, getApiUsersSummary, type Options, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers } from '../sdk.gen';
+import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -143,6 +143,44 @@ export const getApiFacilitiesOptions = (options?: Options<GetApiFacilitiesData>)
 });
 
 /**
+ * Create a new facility in the master data.
+ *
+ * The facility name is unique: a name that already exists (compared case-insensitively, after
+ * trimming) is rejected with 409 Conflict. Only KostOwner, HumanResources and Admin may create
+ * facilities; the catalog itself stays readable anonymously through GET /api/facilities.
+ *
+ * Sample request:
+ *
+ * {
+ * "name": "Mesin Cuci",
+ * "iconName": "washing-machine",
+ * "facilityCategory": "Shared"
+ * }
+ *
+ * Sample response (201 Created, Location: /api/facilities/21):
+ *
+ * {
+ * "id": 21,
+ * "name": "Mesin Cuci",
+ * "facilityCategory": "Shared",
+ * "iconName": "washing-machine"
+ * }
+ */
+export const postApiFacilitiesMutation = (options?: Partial<Options<PostApiFacilitiesData>>): UseMutationOptions<PostApiFacilitiesResponse, PostApiFacilitiesError, Options<PostApiFacilitiesData>> => {
+    const mutationOptions: UseMutationOptions<PostApiFacilitiesResponse, PostApiFacilitiesError, Options<PostApiFacilitiesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiFacilities({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
  * Upload a kost photo. The image is converted to WebP before it is stored.
  */
 export const postApiImagesKostsMutation = (options?: Partial<Options<PostApiImagesKostsData>>): UseMutationOptions<PostApiImagesKostsResponse, PostApiImagesKostsError, Options<PostApiImagesKostsData>> => {
@@ -176,15 +214,17 @@ export const postApiImagesRoomsMutation = (options?: Partial<Options<PostApiImag
     return mutationOptions;
 };
 
-export const getApiKostsByIdQueryKey = (options: Options<GetApiKostsByIdData>) => createQueryKey('getApiKostsById', options);
+export const getApiKostsQueryKey = (options?: Options<GetApiKostsData>) => createQueryKey('getApiKosts', options);
 
 /**
- * Get detailed information for a kost property by ID, including images, facilities,
- * computed office distances, and room tiers.
+ * Get a paginated, filtered, and sorted public catalog of published kost properties.
+ *
+ * Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
+ * optional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).
  */
-export const getApiKostsByIdOptions = (options: Options<GetApiKostsByIdData>) => queryOptions<GetApiKostsByIdResponse, GetApiKostsByIdError, GetApiKostsByIdResponse, ReturnType<typeof getApiKostsByIdQueryKey>>({
+export const getApiKostsOptions = (options?: Options<GetApiKostsData>) => queryOptions<GetApiKostsResponse, GetApiKostsError, GetApiKostsResponse, ReturnType<typeof getApiKostsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getApiKostsById({
+        const { data } = await getApiKosts({
             ...options,
             ...queryKey[0],
             signal,
@@ -192,7 +232,7 @@ export const getApiKostsByIdOptions = (options: Options<GetApiKostsByIdData>) =>
         });
         return data;
     },
-    queryKey: getApiKostsByIdQueryKey(options)
+    queryKey: getApiKostsQueryKey(options)
 });
 
 /**
@@ -213,6 +253,43 @@ export const postApiKostsMutation = (options?: Partial<Options<PostApiKostsData>
     return mutationOptions;
 };
 
+export const getApiKostsByIdQueryKey = (options: Options<GetApiKostsByIdData>) => createQueryKey('getApiKostsById', options);
+
+/**
+ * Get detailed information for a kost property by ID, including images, facilities,
+ * computed office distances, and room tiers.
+ */
+export const getApiKostsByIdOptions = (options: Options<GetApiKostsByIdData>) => queryOptions<GetApiKostsByIdResponse, GetApiKostsByIdError, GetApiKostsByIdResponse, ReturnType<typeof getApiKostsByIdQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiKostsById({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiKostsByIdQueryKey(options)
+});
+
+export const getApiRoomsByIdQueryKey = (options: Options<GetApiRoomsByIdData>) => createQueryKey('getApiRoomsById', options);
+
+/**
+ * Get detailed information for a room tier by ID, including images and room facilities.
+ */
+export const getApiRoomsByIdOptions = (options: Options<GetApiRoomsByIdData>) => queryOptions<GetApiRoomsByIdResponse, GetApiRoomsByIdError, GetApiRoomsByIdResponse, ReturnType<typeof getApiRoomsByIdQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiRoomsById({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiRoomsByIdQueryKey(options)
+});
+
 /**
  * Create a new room tier under a kost property with room facilities, images, and automatic base price sync.
  */
@@ -230,6 +307,24 @@ export const postApiKostsByKostIdRoomsMutation = (options?: Partial<Options<Post
     return mutationOptions;
 };
 
+export const getApiUsersQueryKey = (options?: Options<GetApiUsersData>) => createQueryKey('getApiUsers', options);
+
+/**
+ * Get a paginated and filtered list of registered users (Administrator only).
+ */
+export const getApiUsersOptions = (options?: Options<GetApiUsersData>) => queryOptions<GetApiUsersResponse, GetApiUsersError, GetApiUsersResponse, ReturnType<typeof getApiUsersQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiUsers({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiUsersQueryKey(options)
+});
+
 /**
  * Create a new user with an assigned role (Administrator only).
  */
@@ -246,3 +341,21 @@ export const postApiUsersMutation = (options?: Partial<Options<PostApiUsersData>
     };
     return mutationOptions;
 };
+
+export const getApiUsersSummaryQueryKey = (options?: Options<GetApiUsersSummaryData>) => createQueryKey('getApiUsersSummary', options);
+
+/**
+ * Get summary counts of registered users grouped by role (Administrator only).
+ */
+export const getApiUsersSummaryOptions = (options?: Options<GetApiUsersSummaryData>) => queryOptions<GetApiUsersSummaryResponse, GetApiUsersSummaryError, GetApiUsersSummaryResponse, ReturnType<typeof getApiUsersSummaryQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiUsersSummary({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiUsersSummaryQueryKey(options)
+});

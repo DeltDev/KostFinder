@@ -1,4 +1,8 @@
-import { postApiUsersMutation } from "@/api/@tanstack/react-query.gen";
+import {
+  getApiUsersQueryKey,
+  getApiUsersSummaryQueryKey,
+  postApiUsersMutation,
+} from "@/api/@tanstack/react-query.gen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,7 +32,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -69,6 +73,7 @@ export function CreateUserDialog({
   onOpenChange,
   onUserCreated,
 }: CreateUserDialogProps) {
+  const queryClient = useQueryClient();
   const form = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
     defaultValues: {
@@ -82,6 +87,8 @@ export function CreateUserDialog({
   const createUserMutation = useMutation({
     ...postApiUsersMutation(),
     onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: getApiUsersQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
       const newUser: ManagedUser = {
         id: data.id ?? `usr_${Date.now()}`,
         fullName: data.fullName ?? variables.body?.fullName ?? "",
