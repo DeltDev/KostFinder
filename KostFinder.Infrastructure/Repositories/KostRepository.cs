@@ -1,4 +1,8 @@
+using KostFinder.Application.Common.Helpers;
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
+using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -36,5 +40,201 @@ public class KostRepository(AppDbContext context) : IKostRepository
                     .ThenInclude(rf => rf.Facility)
             .AsSplitQuery()
             .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+    }
+
+    public async Task<PagedResult<KostSummaryDto>> GetPagedAsync(
+        KostFilterQueryDto filter,
+        CancellationToken cancellationToken = default)
+    {
+        var query = ApplyFilters(
+            context.KostProperties
+                .AsNoTracking()
+                .Where(k => k.Status == PublicationStatus.Published),
+            filter);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var orderedQuery = ApplySorting(query, filter);
+
+        var pageNumber = filter.PageNumber;
+        var pageSize = filter.PageSize;
+        var targetOfficeId = filter.OfficeId;
+
+        var items = await orderedQuery
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(k => new KostSummaryDto
+            {
+                Id = k.Id,
+                Name = k.Name,
+                Type = k.Type,
+                Address = k.Address,
+                Latitude = k.Latitude,
+                Longitude = k.Longitude,
+                BasePriceMonthly = k.BasePriceMonthly,
+                PrimaryThumbnailUrl = k.Images
+                    .OrderBy(i => i.DisplayOrder)
+                    .Select(i => !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath)
+                    .FirstOrDefault() ?? string.Empty,
+                AvailableRooms = k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                IsAvailable = (k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0) > 0,
+                OfficeId = targetOfficeId.HasValue
+                    ? k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                        .Select(d => (Guid?)d.OfficeId)
+                        .FirstOrDefault()
+                    : k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive)
+                        .OrderBy(d => d.DistanceMeters)
+                        .Select(d => (Guid?)d.OfficeId)
+                        .FirstOrDefault(),
+                OfficeName = (targetOfficeId.HasValue
+                    ? k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                        .Select(d => d.Office!.Name)
+                        .FirstOrDefault()
+                    : k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive)
+                        .OrderBy(d => d.DistanceMeters)
+                        .Select(d => d.Office!.Name)
+                        .FirstOrDefault()) ?? string.Empty,
+                DistanceToOfficeMeters = targetOfficeId.HasValue
+                    ? k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                        .Select(d => (int?)d.DistanceMeters)
+                        .FirstOrDefault()
+                    : k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive)
+                        .OrderBy(d => d.DistanceMeters)
+                        .Select(d => (int?)d.DistanceMeters)
+                        .FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<KostSummaryDto>
+        {
+            Items = items,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        };
+    }
+
+    private static IQueryable<KostProperty> ApplyFilters(
+        IQueryable<KostProperty> query,
+        KostFilterQueryDto filter)
+    {
+        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+        {
+            var normalizedSearch = filter.SearchTerm.Trim().ToLowerInvariant();
+            query = query.Where(k =>
+                k.Name.ToLower().Contains(normalizedSearch)
+                || k.Address.ToLower().Contains(normalizedSearch));
+        }
+
+        if (filter.Type.HasValue)
+        {
+            var type = filter.Type.Value;
+            query = query.Where(k => k.Type == type);
+        }
+
+        // Cast decimal to double so SQLite compares numerically rather than lexicographically on TEXT storage.
+        if (filter.MinPrice.HasValue)
+        {
+            var minPrice = (double)filter.MinPrice.Value;
+            query = query.Where(k => (double)k.BasePriceMonthly >= minPrice);
+        }
+
+        if (filter.MaxPrice.HasValue)
+        {
+            var maxPrice = (double)filter.MaxPrice.Value;
+            query = query.Where(k => (double)k.BasePriceMonthly <= maxPrice);
+        }
+
+        if (filter.MaxDistanceKm.HasValue)
+        {
+            var maxMeters = filter.MaxDistanceKm.Value * 1000;
+            if (filter.OfficeId.HasValue)
+            {
+                var officeId = filter.OfficeId.Value;
+                query = query.Where(k => k.KostOfficeDistances.Any(d =>
+                    d.Office != null
+                    && d.Office.IsActive
+                    && d.OfficeId == officeId
+                    && d.DistanceMeters <= maxMeters));
+            }
+            else
+            {
+                query = query.Where(k => k.KostOfficeDistances.Any(d =>
+                    d.Office != null
+                    && d.Office.IsActive
+                    && d.DistanceMeters <= maxMeters));
+            }
+        }
+        else if (filter.OfficeId.HasValue)
+        {
+            var officeId = filter.OfficeId.Value;
+            query = query.Where(k => k.KostOfficeDistances.Any(d =>
+                d.Office != null
+                && d.Office.IsActive
+                && d.OfficeId == officeId));
+        }
+
+        if (FacilityIdsParser.TryParse(filter.FacilityIds, out var facilityIds) && facilityIds.Count > 0)
+        {
+            foreach (var facilityId in facilityIds)
+            {
+                var targetFacilityId = facilityId;
+                query = query.Where(k =>
+                    k.KostFacilities.Any(kf => kf.FacilityId == targetFacilityId)
+                    || k.Rooms.Any(r => r.RoomFacilities.Any(rf => rf.FacilityId == targetFacilityId)));
+            }
+        }
+
+        if (filter.AvailableOnly == true)
+        {
+            query = query.Where(k => k.Rooms.Any(r => r.AvailableRooms > 0));
+        }
+
+        return query;
+    }
+
+    private static IQueryable<KostProperty> ApplySorting(
+        IQueryable<KostProperty> query,
+        KostFilterQueryDto filter)
+    {
+        var sortBy = filter.SortBy?.Trim().ToLowerInvariant();
+        var targetOfficeId = filter.OfficeId;
+
+        return sortBy switch
+        {
+            "price_asc" => query
+                .OrderBy(k => (double)k.BasePriceMonthly)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+            "price_desc" => query
+                .OrderByDescending(k => (double)k.BasePriceMonthly)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+            "newest" => query
+                .OrderByDescending(k => k.CreatedAt)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+            _ => targetOfficeId.HasValue
+                ? query
+                    .OrderBy(k => k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                        .Select(d => (int?)d.DistanceMeters)
+                        .Min() ?? int.MaxValue)
+                    .ThenBy(k => k.Name)
+                    .ThenBy(k => k.Id)
+                : query
+                    .OrderBy(k => k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive)
+                        .Select(d => (int?)d.DistanceMeters)
+                        .Min() ?? int.MaxValue)
+                    .ThenBy(k => k.Name)
+                    .ThenBy(k => k.Id)
+        };
     }
 }

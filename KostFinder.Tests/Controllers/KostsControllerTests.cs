@@ -26,6 +26,86 @@ public class KostsControllerTests
     }
 
     [Test]
+    public async Task GetCatalog_ValidQuery_ReturnsOkWithPagedResult()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto { SearchTerm = "Mawar", PageNumber = 1, PageSize = 10 };
+        var pagedResult = new PagedResult<KostSummaryDto>
+        {
+            Items = [new KostSummaryDto { Id = Guid.NewGuid(), Name = "Kost Mawar" }],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 1
+        };
+
+        _kostServiceMock
+            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(pagedResult));
+
+        // Act
+        var result = await _controller.GetCatalog(query, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(pagedResult);
+    }
+
+    [Test]
+    public async Task GetCatalog_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto { PageNumber = 0 };
+        _kostServiceMock
+            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Failure(
+                ["Page number must be at least 1."],
+                "Validation failed.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.GetCatalog(query, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task GetCatalog_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        _kostServiceMock
+            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(new PagedResult<KostSummaryDto>()));
+
+        // Act
+        await _controller.GetCatalog(query, cancellationTokenSource.Token);
+
+        // Assert
+        _kostServiceMock.Verify(
+            s => s.GetCatalogAsync(query, cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void GetCatalog_ActionIsDecorated_AllowsAnonymousAccess()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetCatalog));
+
+        // Act
+        var allowAnonymousAttribute = method?.GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
+
+        // Assert
+        method.Should().NotBeNull();
+        allowAnonymousAttribute.Should().NotBeEmpty();
+    }
+
+    [Test]
     public async Task GetById_ExistingKost_ReturnsOkWithKostDetailResponseDto()
     {
         // Arrange
