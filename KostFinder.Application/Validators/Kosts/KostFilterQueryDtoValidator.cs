@@ -1,0 +1,64 @@
+using FluentValidation;
+using KostFinder.Application.Common.Helpers;
+using KostFinder.Application.DTOs.Kosts;
+
+namespace KostFinder.Application.Validators.Kosts;
+
+public class KostFilterQueryDtoValidator : AbstractValidator<KostFilterQueryDto>
+{
+    public static readonly IReadOnlySet<string> AllowedSortByValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "distance_asc",
+        "price_asc",
+        "price_desc",
+        "newest"
+    };
+
+    public KostFilterQueryDtoValidator()
+    {
+        RuleFor(x => x.PageNumber)
+            .GreaterThanOrEqualTo(1).WithMessage("Page number must be at least 1.");
+
+        RuleFor(x => x.PageSize)
+            .InclusiveBetween(1, 50).WithMessage("Page size must be between 1 and 50.");
+
+        RuleFor(x => x.SearchTerm)
+            .MaximumLength(255).WithMessage("Search term must not exceed 255 characters.")
+            .When(x => x.SearchTerm is not null);
+
+        RuleFor(x => x.Type)
+            .IsInEnum().WithMessage("Kost type is invalid.")
+            .When(x => x.Type.HasValue);
+
+        RuleFor(x => x.MinPrice)
+            .GreaterThanOrEqualTo(0m).WithMessage("Minimum price cannot be negative.")
+            .When(x => x.MinPrice.HasValue);
+
+        RuleFor(x => x.MaxPrice)
+            .GreaterThanOrEqualTo(0m).WithMessage("Maximum price cannot be negative.")
+            .When(x => x.MaxPrice.HasValue);
+
+        RuleFor(x => x.MinPrice)
+            .LessThanOrEqualTo(x => x.MaxPrice!.Value)
+            .WithMessage("Minimum price cannot exceed maximum price.")
+            .When(x => x.MinPrice.HasValue && x.MaxPrice.HasValue);
+
+        RuleFor(x => x.MaxDistanceKm)
+            .GreaterThan(0).WithMessage("Maximum distance must be greater than zero.")
+            .When(x => x.MaxDistanceKm.HasValue);
+
+        RuleFor(x => x.OfficeId)
+            .NotEqual(Guid.Empty).WithMessage("Office ID cannot be empty.")
+            .When(x => x.OfficeId.HasValue);
+
+        RuleFor(x => x.FacilityIds)
+            .Must(raw => FacilityIdsParser.TryParse(raw, out _))
+            .WithMessage("Facility IDs must be a comma-separated list of positive integers (e.g., 1,2).")
+            .When(x => !string.IsNullOrWhiteSpace(x.FacilityIds));
+
+        RuleFor(x => x.SortBy)
+            .Must(sort => AllowedSortByValues.Contains(sort!.Trim()))
+            .WithMessage("SortBy must be one of: distance_asc, price_asc, price_desc, newest.")
+            .When(x => !string.IsNullOrWhiteSpace(x.SortBy));
+    }
+}

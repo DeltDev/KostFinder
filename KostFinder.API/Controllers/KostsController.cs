@@ -15,6 +15,31 @@ public class KostsController(
 ) : ControllerBase
 {
     /// <summary>
+    ///     Get a paginated, filtered, and sorted public catalog of published kost properties.
+    /// </summary>
+    /// <remarks>
+    ///     Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
+    ///     optional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).
+    /// </remarks>
+    [HttpGet]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PagedResult<KostSummaryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetCatalog(
+        [FromQuery] KostFilterQueryDto query,
+        CancellationToken cancellationToken)
+    {
+        var result = await kostService.GetCatalogAsync(query, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Get detailed information for a kost property by ID, including images, facilities,
     ///     computed office distances, and room tiers.
     /// </summary>
