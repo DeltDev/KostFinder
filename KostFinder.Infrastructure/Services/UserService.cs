@@ -1,10 +1,12 @@
 using AutoMapper;
 using FluentValidation;
+using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
 using KostFinder.Infrastructure.Models;
 using Microsoft.AspNetCore.Identity;
 
@@ -14,6 +16,8 @@ public class UserService(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole<Guid>> roleManager,
     IValidator<CreateUserRequestDto> validator,
+    IValidator<UpdateUserRequestDto> updateValidator,
+    ICurrentUserService currentUserService,
     IUserRepository userRepository,
     IMapper mapper
 ) : IUserService
@@ -125,13 +129,133 @@ public class UserService(
             Id = newUser.Id,
             Email = newUser.Email,
             FullName = newUser.FullName,
+            PhoneNumber = newUser.PhoneNumber,
             Role = request.Role,
-            CreatedAt = newUser.CreatedAt
+            CreatedAt = newUser.CreatedAt,
+            UpdatedAt = newUser.UpdatedAt
         };
 
         return ServiceResult<UserResponseDto>.Success(
             response,
             "User created successfully."
+        );
+    }
+
+    public async Task<ServiceResult<UserResponseDto>> UpdateUserAsync(
+        Guid id,
+        UpdateUserRequestDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var validationResult = await updateValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Validation failed.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var user = await userManager.FindByIdAsync(id.ToString());
+        if (user == null)
+            return ServiceResult<UserResponseDto>.Failure(
+                $"User with ID '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        if (!string.Equals(user.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            var existingUserWithEmail = await userManager.FindByEmailAsync(normalizedEmail);
+            if (existingUserWithEmail != null && existingUserWithEmail.Id != id)
+                return ServiceResult<UserResponseDto>.Failure(
+                    "A user with this email already exists.",
+                    ServiceErrorType.Conflict
+                );
+        }
+
+        var roleName = request.Role.ToString();
+        var roleExists = await roleManager.RoleExistsAsync(roleName);
+        if (!roleExists)
+            return ServiceResult<UserResponseDto>.Failure(
+                $"Role '{roleName}' does not exist.",
+                ServiceErrorType.Validation
+            );
+
+        // Self-demotion guard: Admin cannot demote their own account from the Admin role
+        if (currentUserService.UserId.HasValue && currentUserService.UserId.Value == id)
+        {
+            var currentRoles = await userManager.GetRolesAsync(user);
+            if (currentRoles.Contains(nameof(UserRole.Admin), StringComparer.OrdinalIgnoreCase) &&
+                request.Role != UserRole.Admin)
+                return ServiceResult<UserResponseDto>.Failure(
+                    "Administrator cannot demote their own account from the Admin role.",
+                    ServiceErrorType.Forbidden
+                );
+        }
+
+        // Update role if changed
+        var existingRoles = await userManager.GetRolesAsync(user);
+        if (!existingRoles.Contains(roleName, StringComparer.OrdinalIgnoreCase))
+        {
+            var removeResult = await userManager.RemoveFromRolesAsync(user, existingRoles);
+            if (!removeResult.Succeeded)
+            {
+                var errors = removeResult.Errors.Select(e => e.Description).ToList();
+                return ServiceResult<UserResponseDto>.Failure(
+                    errors,
+                    "Failed to update user roles.",
+                    ServiceErrorType.Validation
+                );
+            }
+
+            var addResult = await userManager.AddToRoleAsync(user, roleName);
+            if (!addResult.Succeeded)
+            {
+                var errors = addResult.Errors.Select(e => e.Description).ToList();
+                return ServiceResult<UserResponseDto>.Failure(
+                    errors,
+                    "Failed to assign new role to user.",
+                    ServiceErrorType.Validation
+                );
+            }
+        }
+
+        user.Email = normalizedEmail;
+        user.UserName = normalizedEmail;
+        user.FullName = request.FullName.Trim();
+        user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber)
+            ? null
+            : PhoneNumberNormalizer.NormalizeToIndonesianWhatsApp(request.PhoneNumber);
+        user.UpdatedAt = DateTime.UtcNow;
+
+        var updateResult = await userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            var errors = updateResult.Errors.Select(e => e.Description).ToList();
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Failed to update user.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var response = new UserResponseDto
+        {
+            Id = user.Id,
+            Email = user.Email,
+            FullName = user.FullName,
+            PhoneNumber = user.PhoneNumber,
+            Role = request.Role,
+            CreatedAt = user.CreatedAt,
+            UpdatedAt = user.UpdatedAt
+        };
+
+        return ServiceResult<UserResponseDto>.Success(
+            response,
+            "User updated successfully."
         );
     }
 }

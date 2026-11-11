@@ -2,12 +2,12 @@ using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.DTOs.Users;
 
-public class UserResponseDto
-{
-    public Guid Id { get; init; }
-    public string Email { get; init; } = string.Empty;
-    public string FullName { get; init; } = string.Empty;
-    public UserRole Role { get; init; }
-    public DateTime CreatedAt { get; init; }
-}
-
+public record UserResponseDto(
+    Guid Id = default,
+    string Email = "",
+    string FullName = "",
+    string? PhoneNumber = null,
+    UserRole Role = UserRole.User,
+    DateTime CreatedAt = default,
+    DateTime? UpdatedAt = null
+);

@@ -97,6 +97,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
                 Id = u.Id,
                 Email = u.Email ?? string.Empty,
                 FullName = u.FullName,
+                PhoneNumber = u.PhoneNumber,
                 Role = role,
                 CreatedAt = u.CreatedAt,
                 UpdatedAt = u.UpdatedAt

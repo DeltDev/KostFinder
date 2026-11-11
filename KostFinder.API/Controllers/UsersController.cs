@@ -102,4 +102,45 @@ public class UsersController(
             result.Data
         );
     }
+
+    /// <summary>
+    ///     Update an existing user's details and role (Administrator only).
+    /// </summary>
+    /// <param name="id">The unique identifier of the user to update.</param>
+    /// <param name="request">Updated user information including full name, email, phone number, and role.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">User updated successfully.</response>
+    /// <response code="400">Validation error or invalid request payload.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can update users or self-demotion was attempted.</response>
+    /// <response code="404">User not found.</response>
+    /// <response code="409">Conflict - A user with the provided email already exists.</response>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateUserRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await userService.UpdateUserAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+            return result.ErrorType switch
+            {
+                ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+                ServiceErrorType.Forbidden => StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    result.ToErrorResponse()
+                ),
+                ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+                ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+                _ => BadRequest(result.ToErrorResponse())
+            };
+
+        return Ok(result.Data);
+    }
 }
