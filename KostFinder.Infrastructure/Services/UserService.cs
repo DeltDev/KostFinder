@@ -30,6 +30,18 @@ public class UserService(
         );
     }
 
+    public async Task<ServiceResult<UserSummaryDto>> GetUserSummaryAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var summary = await userRepository.GetSummaryAsync(cancellationToken);
+
+        return ServiceResult<UserSummaryDto>.Success(
+            summary,
+            "User summary retrieved successfully."
+        );
+    }
+
     public async Task<ServiceResult<UserResponseDto>> CreateUserAsync(
         CreateUserRequestDto request,
         CancellationToken cancellationToken = default

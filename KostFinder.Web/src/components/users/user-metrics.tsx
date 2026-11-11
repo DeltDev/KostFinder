@@ -38,7 +38,9 @@ export function UserMetrics({ users, isLoading }: UserMetricsProps) {
 
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground font-medium">User</span>
+          <span className="text-xs text-muted-foreground font-medium">
+            User
+          </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
           ) : (
@@ -96,4 +98,3 @@ export function UserMetrics({ users, isLoading }: UserMetricsProps) {
     </div>
   );
 }
-

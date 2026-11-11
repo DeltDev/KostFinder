@@ -358,4 +358,53 @@ public class UserServiceTests
         act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("DB error");
     }
+
+    [Test]
+    public async Task GetUserSummaryAsync_SummaryExists_ReturnsSuccessWithSummary()
+    {
+        // Arrange
+        var summary = new UserSummaryDto(12, 6, 4, 1, 1);
+
+        _userRepositoryMock.Setup(r => r.GetSummaryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(summary);
+
+        // Act
+        var result = await _userService.GetUserSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data.Should().BeEquivalentTo(summary);
+    }
+
+    [Test]
+    public async Task GetUserSummaryAsync_CancellationTokenProvided_PassesTokenToRepository()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        var summary = new UserSummaryDto(0, 0, 0, 0, 0);
+        _userRepositoryMock.Setup(r => r.GetSummaryAsync(cts.Token))
+            .ReturnsAsync(summary);
+
+        // Act
+        await _userService.GetUserSummaryAsync(cts.Token);
+
+        // Assert
+        _userRepositoryMock.Verify(r => r.GetSummaryAsync(cts.Token), Times.Once);
+    }
+
+    [Test]
+    public void GetUserSummaryAsync_RepositoryThrows_ExceptionPropagates()
+    {
+        // Arrange
+        _userRepositoryMock.Setup(r => r.GetSummaryAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("DB error"));
+
+        // Act
+        Func<Task> act = () => _userService.GetUserSummaryAsync();
+
+        // Assert
+        act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("DB error");
+    }
 }

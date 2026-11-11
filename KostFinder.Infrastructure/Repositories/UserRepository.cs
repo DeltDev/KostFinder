@@ -1,3 +1,4 @@
+using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
@@ -43,5 +44,34 @@ public class UserRepository(AppDbContext context) : IUserRepository
                 UpdatedAt = u.UpdatedAt
             };
         }).ToList();
+    }
+
+    public async Task<UserSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        var totalUsers = await context.Users
+            .AsNoTracking()
+            .CountAsync(cancellationToken);
+
+        var roleCounts = await (
+            from ur in context.UserRoles.AsNoTracking()
+            join r in context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+            where !string.IsNullOrEmpty(r.Name)
+            group ur by r.Name
+            into g
+            select new { RoleName = g.Key!, Count = g.Count() }
+        ).ToDictionaryAsync(x => x.RoleName, x => x.Count, cancellationToken);
+
+        var adminCount = roleCounts.GetValueOrDefault(nameof(UserRole.Admin), 0);
+        var hrCount = roleCounts.GetValueOrDefault(nameof(UserRole.HumanResources), 0);
+        var ownerCount = roleCounts.GetValueOrDefault(nameof(UserRole.KostOwner), 0);
+        var userCount = Math.Max(0, totalUsers - (adminCount + hrCount + ownerCount));
+
+        return new UserSummaryDto(
+            totalUsers,
+            userCount,
+            ownerCount,
+            hrCount,
+            adminCount
+        );
     }
 }

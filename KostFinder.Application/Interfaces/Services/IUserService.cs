@@ -13,4 +13,8 @@ public interface IUserService
     Task<ServiceResult<IReadOnlyList<UserResponseDto>>> GetAllUsersAsync(
         CancellationToken cancellationToken = default
     );
+
+    Task<ServiceResult<UserSummaryDto>> GetUserSummaryAsync(
+        CancellationToken cancellationToken = default
+    );
 }
