@@ -1,0 +1,148 @@
+using FluentAssertions;
+using KostFinder.API.Controllers;
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Kosts;
+using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+
+namespace KostFinder.Tests.Controllers;
+
+[TestFixture]
+public class KostsControllerTests
+{
+    private Mock<IKostService> _kostServiceMock = null!;
+    private KostsController _controller = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _kostServiceMock = new Mock<IKostService>();
+        _controller = new KostsController(_kostServiceMock.Object);
+    }
+
+    [Test]
+    public async Task Create_ValidRequest_ReturnsCreatedWithKostDetailResponseDto()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new CreateKostRequestDto { Name = "Kost Mawar" };
+        var responseDto = new KostDetailResponseDto { Id = kostId, Name = "Kost Mawar" };
+
+        _kostServiceMock
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(responseDto, "Kost property created successfully."));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
+        createdResult.StatusCode.Should().Be(StatusCodes.Status201Created);
+        createdResult.Location.Should().Be($"/api/kosts/{kostId}");
+        createdResult.Value.Should().BeEquivalentTo(responseDto);
+    }
+
+    [Test]
+    public async Task Create_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var request = new CreateKostRequestDto();
+        _kostServiceMock
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                ["Kost name is required."],
+                "Validation failed.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task Create_UnauthorizedFailure_ReturnsUnauthorizedWithErrorResponse()
+    {
+        // Arrange
+        var request = new CreateKostRequestDto();
+        _kostServiceMock
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Authentication is required.",
+                ServiceErrorType.Unauthorized));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var unauthorized = result.Should().BeOfType<UnauthorizedObjectResult>().Subject;
+        unauthorized.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Authentication is required.");
+    }
+
+    [Test]
+    public async Task Create_ForbiddenFailure_Returns403WithErrorResponse()
+    {
+        // Arrange
+        var request = new CreateKostRequestDto();
+        _kostServiceMock
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Forbidden.",
+                ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Forbidden.");
+    }
+
+    [Test]
+    public async Task Create_NotFoundFailure_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var request = new CreateKostRequestDto();
+        _kostServiceMock
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Owner not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Owner not found.");
+    }
+
+    [Test]
+    public void Create_ActionAuthorizationAttribute_AllowsKostOwnerHumanResourcesAndAdmin()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.Create));
+
+        // Act
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
+    }
+}

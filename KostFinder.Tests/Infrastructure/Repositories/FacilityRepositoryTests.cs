@@ -121,6 +121,38 @@ public class FacilityRepositoryTests
             .Which.IconName.Should().Be("washing-machine");
     }
 
+    [Test]
+    public async Task GetByIdsAsync_MatchingIdsExist_ReturnsMatchingFacilitiesOrderedById()
+    {
+        // Arrange
+        var ac = CreateFacility("AC", FacilityCategory.Room, "air-vent");
+        var wifi = CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi");
+        var cctv = CreateFacility("CCTV", FacilityCategory.Environment, "cctv");
+        _context.Facilities.AddRange(ac, wifi, cctv);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var facilities = await _repository.GetByIdsAsync([cctv.Id, ac.Id, cctv.Id]);
+
+        // Assert
+        facilities.Should().HaveCount(2);
+        facilities.Select(f => f.Id).Should().ContainInOrder(ac.Id, cctv.Id);
+    }
+
+    [Test]
+    public async Task GetByIdsAsync_EmptyIds_ReturnsEmptyList()
+    {
+        // Arrange
+        _context.Facilities.Add(CreateFacility("AC", FacilityCategory.Room, "air-vent"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var facilities = await _repository.GetByIdsAsync([]);
+
+        // Assert
+        facilities.Should().BeEmpty();
+    }
+
     private static Facility CreateFacility(string name, FacilityCategory category, string iconName)
     {
         return new Facility
