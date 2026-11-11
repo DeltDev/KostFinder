@@ -30,4 +30,21 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
             .OrderBy(f => f.Id)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<bool> FacilityNameExistsAsync(
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedName = name.Trim().ToLowerInvariant();
+
+        return await context.Facilities
+            .AsNoTracking()
+            .AnyAsync(facility => facility.Name.ToLower() == normalizedName, cancellationToken);
+    }
+
+    public async Task AddAsync(Facility facility, CancellationToken cancellationToken = default)
+    {
+        await context.Facilities.AddAsync(facility, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+    }
 }

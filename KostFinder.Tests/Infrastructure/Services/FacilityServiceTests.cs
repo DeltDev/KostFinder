@@ -1,5 +1,7 @@
 using AutoMapper;
 using FluentAssertions;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Mappings;
 using KostFinder.Domain.Enums;
@@ -197,6 +199,139 @@ public class FacilityServiceTests
         // Assert
         act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("database unavailable");
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_NewName_PersistsFacilityAndReturnsMappedDto()
+    {
+        // Arrange
+        Facility? addedFacility = null;
+        SetupNameExists(false);
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.AddAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()))
+            .Callback<Facility, CancellationToken>((facility, _) =>
+            {
+                facility.Id = 21;
+                addedFacility = facility;
+            })
+            .Returns(Task.CompletedTask);
+
+        // Act
+        var result = await _service.CreateFacilityAsync(CreateFacilityRequest("Mesin Cuci", "washing-machine", FacilityCategory.Shared));
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(21);
+        result.Data.Name.Should().Be("Mesin Cuci");
+        result.Data.IconName.Should().Be("washing-machine");
+
+        addedFacility.Should().NotBeNull();
+        addedFacility!.Category.Should().Be(FacilityCategory.Shared);
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_NewName_TrimsNameAndIcon()
+    {
+        // Arrange
+        string? checkedName = null;
+        Facility? addedFacility = null;
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.FacilityNameExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, CancellationToken>((name, _) => checkedName = name)
+            .ReturnsAsync(false);
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.AddAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()))
+            .Callback<Facility, CancellationToken>((facility, _) => addedFacility = facility)
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await _service.CreateFacilityAsync(CreateFacilityRequest("  Mesin Cuci  ", "  washing-machine  ", FacilityCategory.Shared));
+
+        // Assert
+        checkedName.Should().Be("Mesin Cuci");
+        addedFacility!.Name.Should().Be("Mesin Cuci");
+        addedFacility.IconName.Should().Be("washing-machine");
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_NameAlreadyExists_ReturnsConflictFailure()
+    {
+        // Arrange
+        SetupNameExists(true);
+
+        // Act
+        var result = await _service.CreateFacilityAsync(CreateFacilityRequest("AC", "air-vent", FacilityCategory.Room));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Data.Should().BeNull();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Errors.Should().ContainSingle()
+            .Which.Should().Contain("AC").And.Contain("already exists");
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_NameAlreadyExists_DoesNotPersistFacility()
+    {
+        // Arrange
+        SetupNameExists(true);
+
+        // Act
+        await _service.CreateFacilityAsync(CreateFacilityRequest("AC", "air-vent", FacilityCategory.Room));
+
+        // Assert
+        _facilityRepositoryMock.Verify(
+            repository => repository.AddAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateFacilityAsync_CancellationTokenProvided_PassesTokenToRepository()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+        SetupNameExists(false);
+
+        // Act
+        await _service.CreateFacilityAsync(
+            CreateFacilityRequest("Mesin Cuci", "washing-machine", FacilityCategory.Shared),
+            cancellationTokenSource.Token);
+
+        // Assert
+        _facilityRepositoryMock.Verify(
+            repository => repository.FacilityNameExistsAsync("Mesin Cuci", cancellationTokenSource.Token),
+            Times.Once);
+        _facilityRepositoryMock.Verify(
+            repository => repository.AddAsync(It.IsAny<Facility>(), cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    private void SetupNameExists(bool exists)
+    {
+        _facilityRepositoryMock
+            .Setup(repository => repository.FacilityNameExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(exists);
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.AddAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+    }
+
+    private static CreateFacilityDto CreateFacilityRequest(
+        string name,
+        string iconName,
+        FacilityCategory category)
+    {
+        return new CreateFacilityDto
+        {
+            Name = name,
+            IconName = iconName,
+            FacilityCategory = category
+        };
     }
 
     private void SetupFacilities(params Facility[] facilities)
