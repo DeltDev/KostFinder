@@ -86,6 +86,31 @@ public class KostsController(
         return Created($"/api/kosts/{result.Data!.Id}", result.Data);
     }
 
+    /// <summary>
+    ///     Update an existing kost property's details, facilities, and image gallery,
+    ///     recalculating distances to active Formulatrix offices when coordinates change.
+    /// </summary>
+    [HttpPut("{id:guid}")]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(KostDetailResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateKostRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await kostService.UpdateAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch

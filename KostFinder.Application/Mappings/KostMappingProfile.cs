@@ -17,7 +17,9 @@ public class KostMappingProfile : Profile
             .ForMember(dest => dest.ThumbnailPath, opt => opt.MapFrom(src => src.ThumbnailPath.Trim()))
             .ForMember(dest => dest.Caption, opt => opt.MapFrom(src => src.Caption.Trim()));
 
-        CreateMap<CreateKostRequestDto, KostProperty>()
+        CreateMap<KostUpsertRequestDto, KostProperty>()
+            .Include<CreateKostRequestDto, KostProperty>()
+            .Include<UpdateKostRequestDto, KostProperty>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())
             .ForMember(dest => dest.OwnerId, opt => opt.Ignore())
             .ForMember(dest => dest.BasePriceMonthly, opt => opt.Ignore())
@@ -37,6 +39,9 @@ public class KostMappingProfile : Profile
             .ForMember(dest => dest.ContactName, opt => opt.MapFrom(src => src.ContactName.Trim()))
             .ForMember(dest => dest.ContactNumber, opt => opt.MapFrom(
                 src => PhoneNumberNormalizer.NormalizeToIndonesianWhatsApp(src.ContactNumber)));
+
+        CreateMap<CreateKostRequestDto, KostProperty>();
+        CreateMap<UpdateKostRequestDto, KostProperty>();
 
         CreateMap<KostImage, KostImageDto>();
         CreateMap<Facility, KostFacilityItemDto>();
