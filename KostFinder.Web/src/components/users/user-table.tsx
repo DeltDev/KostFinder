@@ -31,6 +31,7 @@ import {
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
@@ -80,10 +81,28 @@ const ROLE_FILTER_LABELS: Record<string, string> = {
   Admin: "Administrator",
 };
 
+const getVisiblePages = (
+  current: number,
+  total: number,
+): (number | "ellipsis")[] => {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, "ellipsis", total];
+  }
+  if (current >= total - 3) {
+    return [1, "ellipsis", total - 4, total - 3, total - 2, total - 1, total];
+  }
+  return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
+};
+
 export interface UserTableProps {
   users: ManagedUser[];
   onUpdateUsers: (updated: ManagedUser[]) => void;
   isLoading?: boolean;
+  totalCount?: number;
+  totalPages?: number;
   className?: string;
 }
 
@@ -91,6 +110,8 @@ export function UserTable({
   users,
   onUpdateUsers,
   isLoading,
+  totalCount,
+  totalPages,
   className,
 }: UserTableProps) {
   const search = routeApi.useSearch();
@@ -100,6 +121,7 @@ export function UserTable({
   const statusFilter: "All" | "Active" | "Suspended" = search.status;
   const activeSearch = search.search;
   const currentPage = search.page;
+  const pageSize = search.pageSize ?? 10;
 
   const [searchInput, setSearchInput] = useState(activeSearch);
 
@@ -282,34 +304,31 @@ export function UserTable({
     setSelectedUserForRole(null);
   };
 
-  const filteredUsers = useMemo(() => {
-    const q = activeSearch.toLowerCase().trim();
-    return users.filter((u) => {
-      const matchesSearch =
-        q === "" ||
-        u.fullName.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        (u.phoneNumber && u.phoneNumber.includes(q));
+  const resolvedTotalCount = totalCount ?? users.length;
+  const resolvedTotalPages = Math.max(1, totalPages ?? 1);
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), resolvedTotalPages);
 
-      const matchesRole = roleFilter === "All" || u.role === roleFilter;
-      const matchesStatus = statusFilter === "All" || u.status === statusFilter;
-
-      return matchesSearch && matchesRole && matchesStatus;
-    });
-  }, [users, activeSearch, roleFilter, statusFilter]);
-
-  // Client-side pagination state
-  const pageSize = 5;
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
-  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+  // Automatically reset to page 1 if current page exceeds total pages after filtering
+  useEffect(() => {
+    if (!isLoading && resolvedTotalPages > 0 && currentPage > resolvedTotalPages) {
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          page: 1,
+        }),
+        replace: true,
+      });
+    }
+  }, [currentPage, resolvedTotalPages, isLoading, navigate]);
 
   const isFilterActive =
     roleFilter !== "All" || statusFilter !== "All" || !!activeSearch;
 
-  const paginatedUsers = useMemo(() => {
-    const start = (safeCurrentPage - 1) * pageSize;
-    return filteredUsers.slice(start, start + pageSize);
-  }, [filteredUsers, safeCurrentPage, pageSize]);
+  // Filter by local status if specified (Search, Role, and Pagination are handled by server)
+  const displayUsers = useMemo(() => {
+    if (statusFilter === "All") return users;
+    return users.filter((u) => u.status === statusFilter);
+  }, [users, statusFilter]);
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
@@ -475,7 +494,7 @@ export function UserTable({
                   </TableCell>
                 </TableRow>
               ))
-            ) : filteredUsers.length === 0 ? (
+            ) : displayUsers.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={6}
@@ -485,7 +504,7 @@ export function UserTable({
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedUsers.map((user) => (
+              displayUsers.map((user) => (
                 <TableRow
                   key={user.id}
                   className="hover:bg-muted/30 transition-colors"
@@ -614,20 +633,22 @@ export function UserTable({
         <div>
           Menampilkan{" "}
           <span className="font-medium text-foreground">
-            {filteredUsers.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1}
+            {resolvedTotalCount === 0
+              ? 0
+              : (safeCurrentPage - 1) * pageSize + 1}
           </span>
           {" - "}
           <span className="font-medium text-foreground">
-            {Math.min(safeCurrentPage * pageSize, filteredUsers.length)}
+            {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
           </span>
           {" dari "}
           <span className="font-medium text-foreground">
-            {filteredUsers.length}
+            {resolvedTotalCount}
           </span>{" "}
           pengguna
         </div>
 
-        {totalPages > 1 && (
+        {resolvedTotalPages > 1 && (
           <Pagination className="mx-0 w-auto justify-end">
             <PaginationContent>
               <PaginationItem>
@@ -644,31 +665,37 @@ export function UserTable({
                 />
               </PaginationItem>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <PaginationItem key={page}>
-                    <PaginationLink
-                      isActive={safeCurrentPage === page}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handlePageChange(page);
-                      }}
-                      className="cursor-pointer"
-                    >
-                      {page}
-                    </PaginationLink>
-                  </PaginationItem>
-                ),
+              {getVisiblePages(safeCurrentPage, resolvedTotalPages).map(
+                (p, idx) =>
+                  p === "ellipsis" ? (
+                    <PaginationItem key={`ellipsis-${idx}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  ) : (
+                    <PaginationItem key={p}>
+                      <PaginationLink
+                        isActive={safeCurrentPage === p}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handlePageChange(p);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        {p}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ),
               )}
 
               <PaginationItem>
                 <PaginationNext
                   onClick={(e) => {
                     e.preventDefault();
-                    if (safeCurrentPage < totalPages) handlePageChange(safeCurrentPage + 1);
+                    if (safeCurrentPage < resolvedTotalPages)
+                      handlePageChange(safeCurrentPage + 1);
                   }}
                   className={
-                    safeCurrentPage === totalPages
+                    safeCurrentPage === resolvedTotalPages
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }

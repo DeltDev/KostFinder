@@ -236,6 +236,16 @@ export type UserResponseDto = {
     createdAt?: string;
 };
 
+export type UserResponseDtoPagedResult = {
+    items?: Array<UserResponseDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    readonly totalPages?: number;
+    readonly hasPreviousPage?: boolean;
+    readonly hasNextPage?: boolean;
+};
+
 export type UserRole = 'Admin' | 'HumanResources' | 'KostOwner' | 'User';
 
 export type UserSummaryDto = {
@@ -260,6 +270,13 @@ export type ValidationProblemDetails = {
 
 export type KostSummaryDtoPagedResultWritable = {
     items?: Array<KostSummaryDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+};
+
+export type UserResponseDtoPagedResultWritable = {
+    items?: Array<UserResponseDto> | null;
     pageNumber?: number;
     pageSize?: number;
     totalCount?: number;
@@ -607,6 +624,41 @@ export type GetApiKostsByIdResponses = {
 
 export type GetApiKostsByIdResponse = GetApiKostsByIdResponses[keyof GetApiKostsByIdResponses];
 
+export type GetApiRoomsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Rooms/{id}';
+};
+
+export type GetApiRoomsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiRoomsByIdError = GetApiRoomsByIdErrors[keyof GetApiRoomsByIdErrors];
+
+export type GetApiRoomsByIdResponses = {
+    /**
+     * OK
+     */
+    200: RoomDetailResponseDto;
+};
+
+export type GetApiRoomsByIdResponse = GetApiRoomsByIdResponses[keyof GetApiRoomsByIdResponses];
+
 export type PostApiKostsByKostIdRoomsData = {
     body?: CreateRoomRequestDto;
     path: {
@@ -653,7 +705,12 @@ export type PostApiKostsByKostIdRoomsResponse = PostApiKostsByKostIdRoomsRespons
 export type GetApiUsersData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        Search?: string;
+        Role?: UserRole;
+        PageNumber?: number;
+        PageSize?: number;
+    };
     url: '/api/Users';
 };
 
@@ -676,9 +733,9 @@ export type GetApiUsersError = GetApiUsersErrors[keyof GetApiUsersErrors];
 
 export type GetApiUsersResponses = {
     /**
-     * List of users retrieved successfully.
+     * Paginated list of users retrieved successfully.
      */
-    200: Array<UserResponseDto>;
+    200: UserResponseDtoPagedResult;
 };
 
 export type GetApiUsersResponse = GetApiUsersResponses[keyof GetApiUsersResponses];

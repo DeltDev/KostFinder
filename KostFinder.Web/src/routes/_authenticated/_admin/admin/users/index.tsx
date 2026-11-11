@@ -2,6 +2,7 @@ import {
   getApiUsersOptions,
   getApiUsersSummaryQueryKey,
 } from "@/api/@tanstack/react-query.gen";
+import type { UserRole } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
 import type { ManagedUser } from "@/components/users";
 import {
@@ -29,6 +30,7 @@ export const userSearchSchema = z.object({
     .default("All")
     .catch("All"),
   page: z.number().int().positive().optional().default(1).catch(1),
+  pageSize: z.number().int().positive().optional().default(10).catch(10),
 });
 
 export type UserSearch = z.infer<typeof userSearchSchema>;
@@ -40,25 +42,41 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/users/")({
 
 function AdminUsersPage() {
   const queryClient = useQueryClient();
+  const searchParams = Route.useSearch();
 
   const {
-    data: apiUsers,
+    data: pagedData,
     isLoading,
     isError,
     error,
     refetch,
     isFetching,
   } = useQuery({
-    ...getApiUsersOptions(),
+    ...getApiUsersOptions({
+      query: {
+        Search: searchParams.search.trim() || undefined,
+        Role:
+          searchParams.role === "All"
+            ? undefined
+            : (searchParams.role as UserRole),
+        PageNumber: searchParams.page,
+        PageSize: searchParams.pageSize,
+      },
+    }),
   });
 
   const [users, setUsers] = useState<ManagedUser[]>([]);
 
   useEffect(() => {
-    if (apiUsers) {
-      setUsers(apiUsers.map(mapUserResponseDtoToManagedUser));
+    if (pagedData?.items) {
+      setUsers(pagedData.items.map(mapUserResponseDtoToManagedUser));
+    } else if (
+      pagedData &&
+      (!pagedData.items || pagedData.items.length === 0)
+    ) {
+      setUsers([]);
     }
-  }, [apiUsers]);
+  }, [pagedData]);
 
   const handleRefresh = () => {
     refetch();
@@ -115,7 +133,13 @@ function AdminUsersPage() {
       <UserMetrics />
 
       {/* Main Users Table */}
-      <UserTable users={users} onUpdateUsers={setUsers} isLoading={isLoading} />
+      <UserTable
+        users={users}
+        onUpdateUsers={setUsers}
+        isLoading={isLoading}
+        totalCount={pagedData?.totalCount ?? 0}
+        totalPages={pagedData?.totalPages ?? 1}
+      />
     </div>
   );
 }
