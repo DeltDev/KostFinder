@@ -68,6 +68,7 @@ import {
   Bike,
   Car,
   Clock,
+  Edit2,
   Filter,
   MoreVertical,
   Plus,
@@ -116,10 +117,12 @@ export function AdminFacilityTable({
   className,
 }: AdminFacilityTableProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [newFacilityName, setNewFacilityName] = useState("");
-  const [newCategory, setNewCategory] =
-    useState<AdminFacility["category"]>("Room");
-  const [newIcon, setNewIcon] = useState<string>("Sparkles");
+  const [editingFacilityId, setEditingFacilityId] = useState<number | null>(
+    null
+  );
+  const [facilityName, setFacilityName] = useState("");
+  const [category, setCategory] = useState<AdminFacility["category"]>("Room");
+  const [icon, setIcon] = useState<string>("Sparkles");
 
   // Filtering states
   const [searchQuery, setSearchQuery] = useState("");
@@ -158,29 +161,67 @@ export function AdminFacilityTable({
     return filteredFacilities.slice(start, start + itemsPerPage);
   }, [filteredFacilities, currentPage, itemsPerPage]);
 
-  const handleAddFacility = (e: React.FormEvent) => {
+  const handleOpenCreate = () => {
+    setEditingFacilityId(null);
+    setFacilityName("");
+    setCategory("Room");
+    setIcon("Sparkles");
+    setIsOpen(true);
+  };
+
+  const handleOpenEdit = (fac: AdminFacility) => {
+    setEditingFacilityId(fac.id);
+    setFacilityName(fac.name);
+    setCategory(fac.category);
+    setIcon(fac.iconName);
+    setIsOpen(true);
+  };
+
+  const handleSaveFacility = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newFacilityName.trim()) return;
+    if (!facilityName.trim()) return;
 
-    const newFacility: AdminFacility = {
-      id: Date.now(),
-      name: newFacilityName.trim(),
-      category: newCategory,
-      iconName: newIcon,
-      kostCount: 0,
-    };
+    if (editingFacilityId) {
+      const updated = facilities.map((f) => {
+        if (f.id === editingFacilityId) {
+          return {
+            ...f,
+            name: facilityName.trim(),
+            category,
+            iconName: icon,
+          };
+        }
+        return f;
+      });
 
-    onUpdateFacilities([...facilities, newFacility]);
-    setNewFacilityName("");
-    setNewCategory("Room");
-    setNewIcon("Sparkles");
+      onUpdateFacilities(updated);
+      toast.add({
+        title: "Fasilitas Diperbarui",
+        description: `Fasilitas "${facilityName.trim()}" berhasil diperbarui.`,
+        type: "success",
+      });
+    } else {
+      const newFacility: AdminFacility = {
+        id: Date.now(),
+        name: facilityName.trim(),
+        category,
+        iconName: icon,
+        kostCount: 0,
+      };
+
+      onUpdateFacilities([...facilities, newFacility]);
+      toast.add({
+        title: "Fasilitas Ditambahkan",
+        description: `Fasilitas "${newFacility.name}" berhasil ditambahkan ke master data.`,
+        type: "success",
+      });
+    }
+
+    setFacilityName("");
+    setCategory("Room");
+    setIcon("Sparkles");
+    setEditingFacilityId(null);
     setIsOpen(false);
-
-    toast.add({
-      title: "Fasilitas Ditambahkan",
-      description: `Fasilitas "${newFacility.name}" berhasil ditambahkan ke master data.`,
-      type: "success",
-    });
   };
 
   const confirmDeleteFacility = () => {
@@ -315,7 +356,7 @@ export function AdminFacilityTable({
         </div>
 
         {/* Create Facility Button */}
-        <Button onClick={() => setIsOpen(true)}>
+        <Button onClick={handleOpenCreate}>
           <Plus />
           <span>Tambah Fasilitas</span>
         </Button>
@@ -394,6 +435,14 @@ export function AdminFacilityTable({
                       <DropdownMenuContent align="end" className="w-40">
                         <DropdownMenuGroup>
                           <DropdownMenuLabel>Aksi Fasilitas</DropdownMenuLabel>
+                          <DropdownMenuItem
+                            onClick={() => handleOpenEdit(fac)}
+                            className="cursor-pointer"
+                          >
+                            <Edit2 />
+                            <span>Ubah Fasilitas</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
                           <DropdownMenuItem
                             variant="destructive"
                             onClick={() => setFacilityToDelete(fac)}
@@ -486,15 +535,18 @@ export function AdminFacilityTable({
         )}
       </div>
 
-      {/* Create Facility Dialog */}
+      {/* Create / Edit Facility Dialog */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleAddFacility} className="flex flex-col gap-4">
+          <form onSubmit={handleSaveFacility} className="flex flex-col gap-4">
             <DialogHeader>
-              <DialogTitle>Tambah Fasilitas Baru</DialogTitle>
+              <DialogTitle>
+                {editingFacilityId ? "Ubah Fasilitas" : "Tambah Fasilitas Baru"}
+              </DialogTitle>
               <DialogDescription>
-                Tambahkan opsi fasilitas master yang dapat dipilih oleh pemilik
-                kost dan menjadi opsi filter pencarian.
+                {editingFacilityId
+                  ? "Perbarui informasi fasilitas master yang digunakan pada filter dan profil kost."
+                  : "Tambahkan opsi fasilitas master yang dapat dipilih oleh pemilik kost dan menjadi opsi filter pencarian."}
               </DialogDescription>
             </DialogHeader>
 
@@ -503,8 +555,8 @@ export function AdminFacilityTable({
                 <FieldLabel htmlFor="facility-name">Nama Fasilitas</FieldLabel>
                 <Input
                   id="facility-name"
-                  value={newFacilityName}
-                  onChange={(e) => setNewFacilityName(e.target.value)}
+                  value={facilityName}
+                  onChange={(e) => setFacilityName(e.target.value)}
                   placeholder="Contoh: Mesin Cuci Bersama, Water Heater, dll."
                   required
                 />
@@ -516,10 +568,10 @@ export function AdminFacilityTable({
                 </FieldLabel>
                 <Select
                   items={FACILITY_CATEGORY_LABELS}
-                  value={newCategory}
+                  value={category}
                   onValueChange={(val) => {
                     if (val) {
-                      setNewCategory(val as AdminFacility["category"]);
+                      setCategory(val as AdminFacility["category"]);
                     }
                   }}
                 >
@@ -558,12 +610,12 @@ export function AdminFacilityTable({
                 <div className="grid grid-cols-5 gap-2">
                   {AVAILABLE_ICONS.map(
                     ({ name, label, icon: IconComponent }) => {
-                      const isSelected = newIcon === name;
+                      const isSelected = icon === name;
                       return (
                         <button
                           key={name}
                           type="button"
-                          onClick={() => setNewIcon(name)}
+                          onClick={() => setIcon(name)}
                           title={label}
                           className={`flex flex-col items-center justify-center gap-1 p-2 rounded-lg border text-xs transition-colors ${
                             isSelected
@@ -591,7 +643,9 @@ export function AdminFacilityTable({
               >
                 Batal
               </Button>
-              <Button type="submit">Simpan Fasilitas</Button>
+              <Button type="submit">
+                {editingFacilityId ? "Simpan Perubahan" : "Simpan Fasilitas"}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
