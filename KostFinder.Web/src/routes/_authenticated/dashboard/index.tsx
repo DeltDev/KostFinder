@@ -12,7 +12,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   Building2,
-  FileText,
   Plus,
   Shield,
   Sparkles,
@@ -101,34 +100,23 @@ function Dashboard() {
                 <Sparkles className="size-5" />
               </div>
               <CardTitle className="text-base font-bold">
-                Portal HR & Onboarding
+                Kurasi Rekomendasi HR
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
-                Kurasi kost rekanan resmi Formulatrix dan cetak ringkasan
-                onboarding kit untuk new hires.
+                Kelola rekomendasi hunian rekanan resmi Formulatrix untuk
+                karyawan baru dan mahasiswa magang.
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
-              <div className="flex flex-col gap-2">
-                <Button
-                  render={<Link to="/hr" />}
-                  variant="default"
-                  size="sm"
-                  className="w-full justify-between gap-2 bg-sky-600 hover:bg-sky-700"
-                >
-                  <span>Buka Portal HR</span>
-                  <ArrowRight className="size-3.5" />
-                </Button>
-                <Button
-                  render={<Link to="/hr/export" />}
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-between gap-2 text-xs"
-                >
-                  <span>Cetak Onboarding Kit</span>
-                  <FileText className="size-3.5" />
-                </Button>
-              </div>
+              <Button
+                render={<Link to="/hr/recommendations" />}
+                variant="default"
+                size="sm"
+                className="w-full justify-between gap-2 bg-sky-600 hover:bg-sky-700"
+              >
+                <span>Buka Rekomendasi HR</span>
+                <ArrowRight className="size-3.5" />
+              </Button>
             </CardContent>
           </Card>
 

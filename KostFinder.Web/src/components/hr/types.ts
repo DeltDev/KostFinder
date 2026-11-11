@@ -1,6 +1,6 @@
 import type { KostType } from "@/components/kosts";
 
-export interface HrPartnerListing {
+export interface HrKostListing {
   id: string;
   name: string;
   type: KostType;
@@ -8,21 +8,9 @@ export interface HrPartnerListing {
   area: string;
   distanceMeters: number;
   basePriceMonthly: number;
-  electricityIncluded: boolean;
-  waterIncluded: boolean;
   totalRooms: number;
   availableRooms: number;
   contactWhatsApp: string;
-  isVerified: boolean;
-  notesForNewHires: string;
+  isRecommended: boolean;
   primaryImage: string;
 }
-
-export interface OnboardingKitSummary {
-  preparedBy: string;
-  department: string;
-  targetBatch: string;
-  generatedDate: string;
-  totalRecommendations: number;
-}
-

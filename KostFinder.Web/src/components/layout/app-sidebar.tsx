@@ -27,7 +27,6 @@ import { useAuth } from "@/hooks";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Building2,
-  FileText,
   Globe,
   LayoutDashboard,
   LogOut,
@@ -146,23 +145,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
-                    render={<Link to="/hr" />}
-                    isActive={currentPath === "/hr" || currentPath === "/hr/"}
-                    tooltip="Kurasi Kost Rekanan"
+                    render={<Link to="/hr/recommendations" />}
+                    isActive={currentPath.startsWith("/hr/recommendations")}
+                    tooltip="Rekomendasi Kos HR"
                   >
                     <Sparkles />
-                    <span>Kurasi Rekanan</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    render={<Link to="/hr/export" />}
-                    isActive={currentPath.startsWith("/hr/export")}
-                    tooltip="Cetak Onboarding Kit"
-                  >
-                    <FileText />
-                    <span>Cetak Onboarding Kit</span>
+                    <span>Rekomendasi Kos HR</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

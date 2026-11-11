@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/_hr")({
 
 function HrLayout() {
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="container mx-auto flex flex-col p-4 py-6 md:p-8">
       <Outlet />
     </div>
   );
