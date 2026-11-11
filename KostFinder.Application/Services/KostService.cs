@@ -82,6 +82,54 @@ public class KostService(
             "Kost property created successfully.");
     }
 
+    public async Task<ServiceResult<KostDetailResponseDto>> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation);
+        }
+
+        var kost = await kostRepository.GetByIdWithDetailsAsync(id, cancellationToken);
+        if (kost is null || !CanViewKost(kost))
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        var response = mapper.Map<KostDetailResponseDto>(kost);
+        return ServiceResult<KostDetailResponseDto>.Success(response);
+    }
+
+    private bool CanViewKost(KostProperty kost)
+    {
+        if (kost.Status == PublicationStatus.Published)
+        {
+            return true;
+        }
+
+        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+        {
+            return false;
+        }
+
+        var isPrivileged = currentUserService.IsInRole(nameof(UserRole.Admin))
+            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+
+        if (isPrivileged)
+        {
+            return true;
+        }
+
+        return currentUserService.IsInRole(nameof(UserRole.KostOwner))
+            && kost.OwnerId.HasValue
+            && kost.OwnerId.Value == currentUserService.UserId.Value;
+    }
+
     private async Task<ServiceResult<Guid?>> ResolveOwnerIdAsync(
         Guid? requestedOwnerId,
         Guid currentUserId,
