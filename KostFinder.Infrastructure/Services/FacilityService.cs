@@ -30,7 +30,7 @@ public class FacilityService (
         return ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>.Success(groups);
     }
 
-    public async Task<ServiceResult<FacilityDto>> CreateFacilityAsync(
+    public async Task<ServiceResult<CreateFacilityDtoResponse>> CreateFacilityAsync(
         CreateFacilityDto dto,
         CancellationToken cancellationToken = default)
     {
@@ -41,7 +41,7 @@ public class FacilityService (
 
         if (await facilityRepository.FacilityNameExistsAsync(facilityName, cancellationToken))
         {
-            return ServiceResult<FacilityDto>.Failure(
+            return ServiceResult<CreateFacilityDtoResponse>.Failure(
                 $"A facility named '{facilityName}' already exists.",
                 ServiceErrorType.Conflict);
         }
@@ -52,6 +52,6 @@ public class FacilityService (
 
         await facilityRepository.AddAsync(facility, cancellationToken);
 
-        return ServiceResult<FacilityDto>.Success(mapper.Map<FacilityDto>(facility));
+        return ServiceResult<CreateFacilityDtoResponse>.Success(mapper.Map<CreateFacilityDtoResponse>(facility));
     }
 }

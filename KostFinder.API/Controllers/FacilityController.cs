@@ -72,6 +72,7 @@ public class FacilityController(IFacilityService facilityService, IValidator<Cre
     ///         {
     ///           "id": 21,
     ///           "name": "Mesin Cuci",
+    ///           "facilityCategory": "Shared",
     ///           "iconName": "washing-machine"
     ///         }
     /// </remarks>
@@ -86,7 +87,7 @@ public class FacilityController(IFacilityService facilityService, IValidator<Cre
     [HttpPost]
     [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [Consumes("application/json")]
-    [ProducesResponseType(typeof(FacilityDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(CreateFacilityDtoResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
