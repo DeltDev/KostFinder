@@ -43,26 +43,22 @@ export interface AdminFacility {
 export interface OfficeBranch {
   id: string;
   name: string;
-  code: string;
-  city: string;
   address: string;
+  city: string;
   latitude: number;
   longitude: number;
-  radiusKm: number;
-  isPrimary: boolean;
-  phoneNumber?: string;
-  employeeCount?: number;
-  status: "Active" | "Inactive";
-  updatedAt: string;
-  updatedBy: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface AdminOfficeConfig {
   officeName: string;
   address: string;
+  city: string;
   latitude: number;
   longitude: number;
-  radiusKm: number;
+  isActive: boolean;
   updatedAt: string;
   updatedBy: string;
 }
