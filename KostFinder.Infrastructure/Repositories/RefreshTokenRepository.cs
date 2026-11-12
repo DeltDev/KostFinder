@@ -25,4 +25,23 @@ public class RefreshTokenRepository(AppDbContext context) : IRefreshTokenReposit
         context.RefreshTokens.Update(refreshToken);
         await context.SaveChangesAsync();
     }
+
+    public async Task RevokeAllByUserIdAsync(
+        Guid userId,
+        DateTime revokedAt,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var activeTokens = await context.RefreshTokens
+            .Where(rt => rt.UserId == userId && rt.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        if (activeTokens.Count == 0)
+            return;
+
+        foreach (var token in activeTokens)
+            token.RevokedAt = revokedAt;
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
 }

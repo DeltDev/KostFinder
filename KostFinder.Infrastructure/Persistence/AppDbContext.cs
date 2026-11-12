@@ -31,6 +31,13 @@ public class AppDbContext(
             entity.Property(u => u.FullName)
                 .IsRequired()
                 .HasMaxLength(150);
+
+            entity.Property(u => u.IsDeleted)
+                .HasDefaultValue(false);
+
+            entity.HasIndex(u => u.IsDeleted);
+
+            entity.HasQueryFilter(u => !u.IsDeleted);
         });
 
         builder.Entity<KostProperty>(entity =>

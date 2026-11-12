@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
+import type { DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -122,6 +122,40 @@ export const postApiFacilities = <ThrowOnError extends boolean = false>(options?
     headers: {
         'Content-Type': 'application/json',
         ...options?.headers
+    }
+});
+
+/**
+ * Update an existing facility in the master data.
+ *
+ * The facility is selected by the id in the route; its name, icon and category are replaced with the
+ * submitted values (trimmed). Only HumanResources and Admin may update facilities; the catalog itself
+ * stays readable anonymously through GET /api/facilities.
+ *
+ * Sample request (PUT /api/facilities/21):
+ *
+ * {
+ * "name": "Mesin Cuci",
+ * "iconName": "washing-machine",
+ * "facilityCategory": "Shared"
+ * }
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "id": 21,
+ * "name": "Mesin Cuci",
+ * "facilityCategory": "Shared",
+ * "iconName": "washing-machine"
+ * }
+ */
+export const putApiFacilitiesById = <ThrowOnError extends boolean = false>(options: Options<PutApiFacilitiesByIdData, ThrowOnError>): RequestResult<PutApiFacilitiesByIdResponses, PutApiFacilitiesByIdErrors, ThrowOnError> => (options.client ?? client).put<PutApiFacilitiesByIdResponses, PutApiFacilitiesByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/facilities/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
     }
 });
 
@@ -253,6 +287,15 @@ export const postApiUsers = <ThrowOnError extends boolean = false>(options?: Opt
 export const getApiUsersSummary = <ThrowOnError extends boolean = false>(options?: Options<GetApiUsersSummaryData, ThrowOnError>): RequestResult<GetApiUsersSummaryResponses, GetApiUsersSummaryErrors, ThrowOnError> => (options?.client ?? client).get<GetApiUsersSummaryResponses, GetApiUsersSummaryErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Users/summary',
+    ...options
+});
+
+/**
+ * Soft-delete a user by ID (Administrator only).
+ */
+export const deleteApiUsersById = <ThrowOnError extends boolean = false>(options: Options<DeleteApiUsersByIdData, ThrowOnError>): RequestResult<DeleteApiUsersByIdResponses, DeleteApiUsersByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiUsersByIdResponses, DeleteApiUsersByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Users/{id}',
     ...options
 });
 

@@ -624,4 +624,100 @@ public class UsersControllerTests
         // Assert
         _userServiceMock.Verify(s => s.UpdateUserRoleAsync(userId, request, cts.Token), Times.Once);
     }
+
+    [Test]
+    public async Task Delete_ServiceSucceeds_ReturnsNoContent()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _userServiceMock.Setup(s => s.DeleteUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "User deleted successfully."));
+
+        // Act
+        var result = await _controller.Delete(userId, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<NoContentResult>();
+    }
+
+    [Test]
+    public async Task Delete_ServiceFailsWithNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _userServiceMock.Setup(s => s.DeleteUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure($"User '{userId}' was not found.", ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Delete(userId, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<NotFoundObjectResult>();
+        var notFoundResult = result as NotFoundObjectResult;
+        notFoundResult!.Value.Should().BeOfType<ErrorResponse>();
+    }
+
+    [Test]
+    public async Task Delete_ServiceFailsWithValidationError_ReturnsBadRequest()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _userServiceMock.Setup(s => s.DeleteUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure("You cannot delete your own account.", ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Delete(userId, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
+    }
+
+    [Test]
+    public async Task Delete_ServiceFailsWithUnauthorized_ReturnsUnauthorized()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _userServiceMock.Setup(s => s.DeleteUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure("Authentication is required.", ServiceErrorType.Unauthorized));
+
+        // Act
+        var result = await _controller.Delete(userId, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<UnauthorizedObjectResult>();
+    }
+
+    [Test]
+    public async Task Delete_ServiceFailsWithForbidden_ReturnsForbidden()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _userServiceMock.Setup(s => s.DeleteUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure("Forbidden.", ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.Delete(userId, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<ObjectResult>();
+        (result as ObjectResult)!.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+    }
+
+    [Test]
+    public async Task Delete_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        using var cts = new CancellationTokenSource();
+        _userServiceMock.Setup(s => s.DeleteUserAsync(userId, cts.Token))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "User deleted successfully."));
+
+        // Act
+        await _controller.Delete(userId, cts.Token);
+
+        // Assert
+        _userServiceMock.Verify(s => s.DeleteUserAsync(userId, cts.Token), Times.Once);
+    }
 }

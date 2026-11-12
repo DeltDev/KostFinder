@@ -405,4 +405,94 @@ public class AuthServiceTests
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("User not found.");
     }
+
+    [Test]
+    public async Task LoginAsync_UserIsSoftDeleted_ReturnsFailure()
+    {
+        // Arrange
+        var deletedUser = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "deleted@kostfinder.com",
+            FullName = "Deleted User",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow
+        };
+        var request = new LoginRequestDto
+        {
+            Email = "deleted@kostfinder.com",
+            Password = "Password123!"
+        };
+
+        _userManagerMock.Setup(m => m.FindByEmailAsync(request.Email))
+            .ReturnsAsync(deletedUser);
+
+        // Act
+        var result = await _authService.LoginAsync(request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Be("Invalid email or password.");
+        _refreshTokenRepositoryMock.Verify(r => r.AddAsync(It.IsAny<RefreshToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task RefreshTokenAsync_UserIsSoftDeleted_ReturnsFailure()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var token = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Token = "valid-refresh-token",
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            CreatedAt = DateTime.UtcNow
+        };
+        var deletedUser = new ApplicationUser
+        {
+            Id = userId,
+            Email = "deleted@kostfinder.com",
+            FullName = "Deleted User",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow
+        };
+
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("valid-refresh-token"))
+            .ReturnsAsync(token);
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(deletedUser);
+
+        // Act
+        var result = await _authService.RefreshTokenAsync(new RefreshTokenRequestDto { RefreshToken = "valid-refresh-token" });
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Be("User not found.");
+    }
+
+    [Test]
+    public async Task GetCurrentUserAsync_UserIsSoftDeleted_ReturnsFailure()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var deletedUser = new ApplicationUser
+        {
+            Id = userId,
+            Email = "deleted@kostfinder.com",
+            FullName = "Deleted User",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow
+        };
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(deletedUser);
+
+        // Act
+        var result = await _authService.GetCurrentUserAsync(userId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Be("User not found.");
+    }
 }
