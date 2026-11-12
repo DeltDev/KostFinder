@@ -18,5 +18,14 @@ public class FacilityMappingProfile : Profile
 
         CreateMap<Facility, CreateFacilityDtoResponse>()
             .ForMember(dest => dest.FacilityCategory, opt => opt.MapFrom(src => src.Category));
+        
+        CreateMap<UpdateFacilityDto, Facility>()
+            .ForMember(dest => dest.Id, opt => opt.Ignore())
+            .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.FacilityCategory))
+            .ForMember(dest => dest.KostFacilities, opt => opt.Ignore())
+            .ForMember(dest => dest.RoomFacilities, opt => opt.Ignore());
+
+        CreateMap<Facility, UpdateFacilityDtoResponse>()
+            .ForMember(dest => dest.FacilityCategory, opt => opt.MapFrom(src => src.Category));
     }    
 }

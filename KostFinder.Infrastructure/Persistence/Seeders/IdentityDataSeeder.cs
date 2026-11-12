@@ -17,15 +17,8 @@ public class IdentityDataSeeder(
     {
         try
         {
-            var canConnect = await context.Database.CanConnectAsync();
-            if (!canConnect)
-            {
-                logger.LogWarning(
-                    "Database connection unavailable. Skipping identity data seeding. Please verify database availability.");
-                return;
-            }
-
-            // Ensure database schema is migrated
+            // Ensure database schema is migrated. A fresh SQLite database file does not exist yet, so
+            // CanConnectAsync returns false before the migration runs; migrating first is what creates it.
             if (context.Database.IsRelational())
                 await context.Database.MigrateAsync();
             else

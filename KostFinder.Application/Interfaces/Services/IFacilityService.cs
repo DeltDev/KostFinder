@@ -9,4 +9,10 @@ public interface IFacilityService
     Task<ServiceResult<CreateFacilityDtoResponse>> CreateFacilityAsync(
         CreateFacilityDto dto,
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<UpdateFacilityDtoResponse>> UpdateFacilityAsync(
+        int id,
+        UpdateFacilityDto dto,
+        CancellationToken cancellationToken = default
+        );
 }
