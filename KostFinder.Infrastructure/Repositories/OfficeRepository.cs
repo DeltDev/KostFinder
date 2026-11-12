@@ -1,3 +1,4 @@
+using KostFinder.Application.DTOs.Offices;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
@@ -14,5 +15,56 @@ public class OfficeRepository(AppDbContext context) : IOfficeRepository
             .Where(o => o.IsActive)
             .OrderBy(o => o.Name)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Office>> GetAllAsync(
+        OfficeFilterQueryDto? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryable = context.Offices.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query?.Search))
+        {
+            var term = query.Search.Trim().ToLower();
+            queryable = queryable.Where(o =>
+                o.Name.ToLower().Contains(term) ||
+                o.City.ToLower().Contains(term) ||
+                o.Address.ToLower().Contains(term));
+        }
+
+        if (query?.IsActive.HasValue == true)
+        {
+            var isActive = query.IsActive.Value;
+            queryable = queryable.Where(o => o.IsActive == isActive);
+        }
+
+        return await queryable
+            .OrderBy(o => o.Name)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<OfficeSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        var totalOffices = await context.Offices
+            .AsNoTracking()
+            .CountAsync(cancellationToken);
+
+        var activeOffices = await context.Offices
+            .AsNoTracking()
+            .CountAsync(o => o.IsActive, cancellationToken);
+
+        var distinctCities = await context.Offices
+            .AsNoTracking()
+            .Select(o => o.City)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var totalCities = distinctCities
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+        return new OfficeSummaryDto(totalOffices, activeOffices, totalCities);
     }
 }

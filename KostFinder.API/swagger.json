@@ -643,7 +643,8 @@
         "tags": [
           "Images"
         ],
-        "summary": "Upload a kost photo. The image is converted to WebP before it is stored.",
+        "summary": "Upload a kost photo (JPG, PNG or WebP, max 5 MB).",
+        "description": "The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and\r\nstored on disk as `Storage/Images/temp/kosts/{guid}.webp`. A second, smaller WebP thumbnail\r\n(`{guid}_thumb.webp`, longest edge 320 px) is generated from the same upload and maps to the\r\n`thumbnailPath` column of the kost image table. The response carries the public, relative URLs;\r\nthe matching image route serves the stored WebP when it is requested.\r\n            \r\nSample request (multipart/form-data):\r\n            \r\n    file:     photo.jpg\r\n            \r\nSample response:\r\n            \r\n    {\r\n      \"url\": \"/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"fileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"sizeBytes\": 184320,\r\n      \"thumbnailUrl\": \"/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailFileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailSizeBytes\": 9216\r\n    }",
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -666,7 +667,7 @@
         },
         "responses": {
           "201": {
-            "description": "Created",
+            "description": "The image and its thumbnail were stored; the body holds their public URLs and the Location header points at the image.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -686,7 +687,67 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "The file is missing, empty, not a supported image, or exceeds the size limit.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds the maximum accepted request size.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
             "content": {
               "text/plain": {
                 "schema": {
@@ -713,7 +774,8 @@
         "tags": [
           "Images"
         ],
-        "summary": "Upload a room photo. The image is converted to WebP before it is stored.",
+        "summary": "Upload a room photo (JPG, PNG or WebP, max 5 MB).",
+        "description": "Identical to the kost upload, except the files land in `Storage/Images/temp/rooms/` and the\r\npublic URLs start with `/images/temp/rooms/`, to match the `thumbnailPath` column of the room image\r\ntable.\r\n            \r\nSample response:\r\n            \r\n    {\r\n      \"url\": \"/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"fileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"sizeBytes\": 184320,\r\n      \"thumbnailUrl\": \"/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailFileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailSizeBytes\": 9216\r\n    }",
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -736,7 +798,7 @@
         },
         "responses": {
           "201": {
-            "description": "Created",
+            "description": "The image and its thumbnail were stored; the body holds their public URLs and the Location header points at the image.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -756,7 +818,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "The file is missing, empty, not a supported image, or exceeds the size limit.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -769,6 +831,118 @@
                 }
               },
               "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds the maximum accepted request size.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/images/temp/{category}/{fileName}": {
+      "get": {
+        "tags": [
+          "Images"
+        ],
+        "summary": "Serve a stored image.",
+        "description": "Uploads are stored on disk as `Storage/Images/temp/{category}/{guid}.webp`, already encoded as\r\nWebP, so this route maps the public URL to that file and returns `image/webp`.\r\n            \r\nSample: GET /images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "description": "Storage folder: `kosts` or `rooms`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileName",
+            "in": "path",
+            "description": "Image name: `{guid}.webp`, or `{guid}_thumb.webp` for its thumbnail.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The WebP bytes of the stored image.",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The image name is invalid or nothing is stored under it.",
+            "content": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -1279,6 +1453,251 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Offices": {
+      "get": {
+        "tags": [
+          "Offices"
+        ],
+        "summary": "Get all registered Formulatrix offices with optional search and active-status filtering (Administrator only).",
+        "parameters": [
+          {
+            "name": "Search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "IsActive",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of offices retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OfficeResponseDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OfficeResponseDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OfficeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failed to retrieve offices.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Administrator can view offices.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred while retrieving offices.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Offices/summary": {
+      "get": {
+        "tags": [
+          "Offices"
+        ],
+        "summary": "Get summary counts of registered Formulatrix offices (Administrator only).",
+        "responses": {
+          "200": {
+            "description": "Office summary retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failed to retrieve office summary.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Administrator can view office summary.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred while retrieving office summary.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2927,6 +3346,93 @@
         },
         "additionalProperties": false
       },
+      "OfficeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "OfficeSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalOffices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeOffices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCities": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": { }
+      },
       "PublicationStatus": {
         "enum": [
           "Draft",
@@ -3095,6 +3601,18 @@
             "nullable": true
           },
           "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumbnailFileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumbnailSizeBytes": {
             "type": "integer",
             "format": "int64"
           }
@@ -3377,6 +3895,12 @@
   "security": [
     {
       "Bearer": [ ]
+    }
+  ],
+  "tags": [
+    {
+      "name": "Images",
+      "description": "Uploads and serves property images. Uploads are split per kind of property photo:\r\nkosts and rooms each have their own route and their own storage folder."
     }
   ]
 }

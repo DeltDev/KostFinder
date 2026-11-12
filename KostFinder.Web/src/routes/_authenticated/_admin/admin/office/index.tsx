@@ -1,20 +1,69 @@
 import {
-  AdminOfficeManager,
-  MOCK_OFFICE_BRANCHES,
-} from "@/components/admin";
-import type { OfficeBranch } from "@/components/admin";
-import { Card, CardContent } from "@/components/ui/card";
+  getApiOfficesOptions,
+  getApiOfficesSummaryQueryKey,
+} from "@/api/@tanstack/react-query.gen";
+import { OfficeList, OfficeMetrics } from "@/components/offices";
+import { Button } from "@/components/ui/button";
+import { getErrorMessage } from "@/lib/error";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { z } from "zod";
+
+const officeSearchSchema = z.object({
+  search: z
+    .string()
+    .optional()
+    .transform((val) => {
+      const trimmed = val?.trim();
+      return trimmed ? trimmed : undefined;
+    })
+    .catch(undefined),
+  status: z
+    .enum(["active", "inactive"] as const)
+    .optional()
+    .catch(undefined),
+});
 
 export const Route = createFileRoute("/_authenticated/_admin/admin/office/")({
+  validateSearch: officeSearchSchema,
   component: AdminOfficePage,
 });
 
 function AdminOfficePage() {
-  const [branches, setBranches] = useState<OfficeBranch[]>(MOCK_OFFICE_BRANCHES);
+  const queryClient = useQueryClient();
+  const searchParams = Route.useSearch();
+  const hasActiveFilter = Boolean(searchParams.search || searchParams.status);
 
-  const distinctCitiesCount = new Set(branches.map((b) => b.city)).size;
+  const {
+    data: offices = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
+    ...getApiOfficesOptions(
+      hasActiveFilter
+        ? {
+            query: {
+              Search: searchParams.search,
+              IsActive:
+                searchParams.status === "active"
+                  ? true
+                  : searchParams.status === "inactive"
+                    ? false
+                    : undefined,
+            },
+          }
+        : undefined,
+    ),
+  });
+
+  const handleRefresh = () => {
+    refetch();
+    queryClient.invalidateQueries({ queryKey: getApiOfficesSummaryQueryKey() });
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -24,40 +73,37 @@ function AdminOfficePage() {
           Lokasi Kantor & Cabang
         </h1>
         <p className="text-xs text-muted-foreground">
-          Kelola lokasi kantor, pabrik, dan lab R&D untuk kalkulasi jarak hunian bagi karyawan.
+          Kelola lokasi kantor, pabrik, dan lab R&amp;D untuk kalkulasi jarak
+          hunian bagi karyawan.
         </p>
       </div>
 
+      {/* Error Banner */}
+      {isError && (
+        <div className="flex items-center justify-between p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="size-4 shrink-0" />
+            <span>
+              Gagal memuat data kantor:{" "}
+              {getErrorMessage(error, "Terjadi kesalahan saat memuat data.")}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={isFetching}
+          >
+            Coba Lagi
+          </Button>
+        </div>
+      )}
+
       {/* Quick Summary Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Total Lokasi
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {branches.length}
-            </div>
-          </CardContent>
-        </Card>
+      <OfficeMetrics />
 
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Kota Operasional
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground truncate">
-              {distinctCitiesCount} Kota
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Main Office Manager */}
-      <AdminOfficeManager
-        branches={branches}
-        onUpdateBranches={setBranches}
-      />
+      {/* Main Office Directory */}
+      <OfficeList offices={offices} isLoading={isLoading} />
     </div>
   );
 }

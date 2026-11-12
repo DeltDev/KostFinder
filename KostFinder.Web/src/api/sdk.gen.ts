@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
+import type { DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesResponses, GetApiOfficesSummaryData, GetApiOfficesSummaryErrors, GetApiOfficesSummaryResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -160,7 +160,28 @@ export const putApiFacilitiesById = <ThrowOnError extends boolean = false>(optio
 });
 
 /**
- * Upload a kost photo. The image is converted to WebP before it is stored.
+ * Upload a kost photo (JPG, PNG or WebP, max 5 MB).
+ *
+ * The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and
+ * stored on disk as `Storage/Images/temp/kosts/{guid}.webp`. A second, smaller WebP thumbnail
+ * (`{guid}_thumb.webp`, longest edge 320 px) is generated from the same upload and maps to the
+ * `thumbnailPath` column of the kost image table. The response carries the public, relative URLs;
+ * the matching image route serves the stored WebP when it is requested.
+ *
+ * Sample request (multipart/form-data):
+ *
+ * file:     photo.jpg
+ *
+ * Sample response:
+ *
+ * {
+ * "url": "/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "sizeBytes": 184320,
+ * "thumbnailUrl": "/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+ * "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+ * "thumbnailSizeBytes": 9216
+ * }
  */
 export const postApiImagesKosts = <ThrowOnError extends boolean = false>(options?: Options<PostApiImagesKostsData, ThrowOnError>): RequestResult<PostApiImagesKostsResponses, PostApiImagesKostsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiImagesKostsResponses, PostApiImagesKostsErrors, ThrowOnError>({
     ...formDataBodySerializer,
@@ -174,7 +195,22 @@ export const postApiImagesKosts = <ThrowOnError extends boolean = false>(options
 });
 
 /**
- * Upload a room photo. The image is converted to WebP before it is stored.
+ * Upload a room photo (JPG, PNG or WebP, max 5 MB).
+ *
+ * Identical to the kost upload, except the files land in `Storage/Images/temp/rooms/` and the
+ * public URLs start with `/images/temp/rooms/`, to match the `thumbnailPath` column of the room image
+ * table.
+ *
+ * Sample response:
+ *
+ * {
+ * "url": "/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "sizeBytes": 184320,
+ * "thumbnailUrl": "/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+ * "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+ * "thumbnailSizeBytes": 9216
+ * }
  */
 export const postApiImagesRooms = <ThrowOnError extends boolean = false>(options?: Options<PostApiImagesRoomsData, ThrowOnError>): RequestResult<PostApiImagesRoomsResponses, PostApiImagesRoomsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiImagesRoomsResponses, PostApiImagesRoomsErrors, ThrowOnError>({
     ...formDataBodySerializer,
@@ -185,6 +221,20 @@ export const postApiImagesRooms = <ThrowOnError extends boolean = false>(options
         'Content-Type': null,
         ...options?.headers
     }
+});
+
+/**
+ * Serve a stored image.
+ *
+ * Uploads are stored on disk as `Storage/Images/temp/{category}/{guid}.webp`, already encoded as
+ * WebP, so this route maps the public URL to that file and returns `image/webp`.
+ *
+ * Sample: GET /images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp
+ */
+export const getImagesTempByCategoryByFileName = <ThrowOnError extends boolean = false>(options: Options<GetImagesTempByCategoryByFileNameData, ThrowOnError>): RequestResult<GetImagesTempByCategoryByFileNameResponses, GetImagesTempByCategoryByFileNameErrors, ThrowOnError> => (options.client ?? client).get<GetImagesTempByCategoryByFileNameResponses, GetImagesTempByCategoryByFileNameErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/images/temp/{category}/{fileName}',
+    ...options
 });
 
 /**
@@ -235,6 +285,24 @@ export const putApiKostsById = <ThrowOnError extends boolean = false>(options: O
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Get all registered Formulatrix offices with optional search and active-status filtering (Administrator only).
+ */
+export const getApiOffices = <ThrowOnError extends boolean = false>(options?: Options<GetApiOfficesData, ThrowOnError>): RequestResult<GetApiOfficesResponses, GetApiOfficesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiOfficesResponses, GetApiOfficesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Offices',
+    ...options
+});
+
+/**
+ * Get summary counts of registered Formulatrix offices (Administrator only).
+ */
+export const getApiOfficesSummary = <ThrowOnError extends boolean = false>(options?: Options<GetApiOfficesSummaryData, ThrowOnError>): RequestResult<GetApiOfficesSummaryResponses, GetApiOfficesSummaryErrors, ThrowOnError> => (options?.client ?? client).get<GetApiOfficesSummaryResponses, GetApiOfficesSummaryErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Offices/summary',
+    ...options
 });
 
 /**

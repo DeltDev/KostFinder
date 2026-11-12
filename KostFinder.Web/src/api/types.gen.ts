@@ -176,6 +176,33 @@ export type LoginResponseDto = {
     user?: AuthUserDto;
 };
 
+export type OfficeResponseDto = {
+    id?: string;
+    name?: string | null;
+    address?: string | null;
+    city?: string | null;
+    latitude?: number;
+    longitude?: number;
+    isActive?: boolean;
+    createdAt?: string;
+    updatedAt?: string | null;
+};
+
+export type OfficeSummaryDto = {
+    totalOffices?: number;
+    activeOffices?: number;
+    totalCities?: number;
+};
+
+export type ProblemDetails = {
+    type?: string | null;
+    title?: string | null;
+    status?: number | null;
+    detail?: string | null;
+    instance?: string | null;
+    [key: string]: unknown;
+};
+
 export type PublicationStatus = 'Draft' | 'Published' | 'Archived';
 
 export type RefreshTokenRequestDto = {
@@ -226,6 +253,9 @@ export type StoredFileDto = {
     url?: string | null;
     fileName?: string | null;
     sizeBytes?: number;
+    thumbnailUrl?: string | null;
+    thumbnailFileName?: string | null;
+    thumbnailSizeBytes?: number;
 };
 
 export type UpdateFacilityDto = {
@@ -555,16 +585,28 @@ export type PostApiImagesKostsData = {
 
 export type PostApiImagesKostsErrors = {
     /**
-     * Bad Request
+     * The file is missing, empty, not a supported image, or exceeds the size limit.
      */
     400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ProblemDetails;
+    /**
+     * The request body exceeds the maximum accepted request size.
+     */
+    413: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
 };
 
 export type PostApiImagesKostsError = PostApiImagesKostsErrors[keyof PostApiImagesKostsErrors];
 
 export type PostApiImagesKostsResponses = {
     /**
-     * Created
+     * The image and its thumbnail were stored; the body holds their public URLs and the Location header points at the image.
      */
     201: StoredFileDto;
 };
@@ -582,21 +624,67 @@ export type PostApiImagesRoomsData = {
 
 export type PostApiImagesRoomsErrors = {
     /**
-     * Bad Request
+     * The file is missing, empty, not a supported image, or exceeds the size limit.
      */
     400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ProblemDetails;
+    /**
+     * The request body exceeds the maximum accepted request size.
+     */
+    413: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
 };
 
 export type PostApiImagesRoomsError = PostApiImagesRoomsErrors[keyof PostApiImagesRoomsErrors];
 
 export type PostApiImagesRoomsResponses = {
     /**
-     * Created
+     * The image and its thumbnail were stored; the body holds their public URLs and the Location header points at the image.
      */
     201: StoredFileDto;
 };
 
 export type PostApiImagesRoomsResponse = PostApiImagesRoomsResponses[keyof PostApiImagesRoomsResponses];
+
+export type GetImagesTempByCategoryByFileNameData = {
+    body?: never;
+    path: {
+        /**
+         * Storage folder: `kosts` or `rooms`.
+         */
+        category: string;
+        /**
+         * Image name: `{guid}.webp`, or `{guid}_thumb.webp` for its thumbnail.
+         */
+        fileName: string;
+    };
+    query?: never;
+    url: '/images/temp/{category}/{fileName}';
+};
+
+export type GetImagesTempByCategoryByFileNameErrors = {
+    /**
+     * The image name is invalid or nothing is stored under it.
+     */
+    404: ErrorResponse;
+};
+
+export type GetImagesTempByCategoryByFileNameError = GetImagesTempByCategoryByFileNameErrors[keyof GetImagesTempByCategoryByFileNameErrors];
+
+export type GetImagesTempByCategoryByFileNameResponses = {
+    /**
+     * The WebP bytes of the stored image.
+     */
+    200: Blob | File;
+};
+
+export type GetImagesTempByCategoryByFileNameResponse = GetImagesTempByCategoryByFileNameResponses[keyof GetImagesTempByCategoryByFileNameResponses];
 
 export type GetApiKostsData = {
     body?: never;
@@ -749,6 +837,83 @@ export type PutApiKostsByIdResponses = {
 };
 
 export type PutApiKostsByIdResponse = PutApiKostsByIdResponses[keyof PutApiKostsByIdResponses];
+
+export type GetApiOfficesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        Search?: string;
+        IsActive?: boolean;
+    };
+    url: '/api/Offices';
+};
+
+export type GetApiOfficesErrors = {
+    /**
+     * Failed to retrieve offices.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view offices.
+     */
+    403: ErrorResponse;
+    /**
+     * An unexpected error occurred while retrieving offices.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiOfficesError = GetApiOfficesErrors[keyof GetApiOfficesErrors];
+
+export type GetApiOfficesResponses = {
+    /**
+     * List of offices retrieved successfully.
+     */
+    200: Array<OfficeResponseDto>;
+};
+
+export type GetApiOfficesResponse = GetApiOfficesResponses[keyof GetApiOfficesResponses];
+
+export type GetApiOfficesSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Offices/summary';
+};
+
+export type GetApiOfficesSummaryErrors = {
+    /**
+     * Failed to retrieve office summary.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view office summary.
+     */
+    403: ErrorResponse;
+    /**
+     * An unexpected error occurred while retrieving office summary.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiOfficesSummaryError = GetApiOfficesSummaryErrors[keyof GetApiOfficesSummaryErrors];
+
+export type GetApiOfficesSummaryResponses = {
+    /**
+     * Office summary retrieved successfully.
+     */
+    200: OfficeSummaryDto;
+};
+
+export type GetApiOfficesSummaryResponse = GetApiOfficesSummaryResponses[keyof GetApiOfficesSummaryResponses];
 
 export type GetApiRoomsByIdData = {
     body?: never;

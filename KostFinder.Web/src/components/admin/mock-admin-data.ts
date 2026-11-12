@@ -3,7 +3,6 @@ import type {
   AdminKostListing,
   AdminOfficeConfig,
   AdminUser,
-  OfficeBranch,
 } from "./types";
 
 export const MOCK_ADMIN_LISTINGS: AdminKostListing[] = [
@@ -204,42 +203,6 @@ export const MOCK_ADMIN_FACILITIES: AdminFacility[] = [
   { id: 7, name: "Akses 24 Jam", category: "Policy", iconName: "Clock", kostCount: 5 },
   { id: 8, name: "Bebas Jam Malam", category: "Policy", iconName: "ShieldAlert", kostCount: 4 },
   { id: 9, name: "CCTV 24 Jam", category: "Environment", iconName: "Video", kostCount: 5 },
-];
-
-export const MOCK_OFFICE_BRANCHES: OfficeBranch[] = [
-  {
-    id: "branch-1",
-    name: "PT Formulatrix Indonesia - Salatiga Head Office & Factory",
-    city: "Salatiga",
-    address: "Jl. Soekarno Hatta No. 25, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
-    latitude: -7.3482,
-    longitude: 110.5186,
-    isActive: true,
-    createdAt: "2026-01-15T08:00:00Z",
-    updatedAt: "2026-11-08 14:30 WIB",
-  },
-  {
-    id: "branch-2",
-    name: "Formulatrix R&D Software Lab & Tech Center",
-    city: "Salatiga",
-    address: "Jl. Diponegoro No. 54, Sidorejo Lor, Kec. Sidorejo, Kota Salatiga, Jawa Tengah 50714",
-    latitude: -7.3305,
-    longitude: 110.5042,
-    isActive: true,
-    createdAt: "2026-02-10T08:00:00Z",
-    updatedAt: "2026-11-05 09:15 WIB",
-  },
-  {
-    id: "branch-3",
-    name: "Formulatrix Semarang Representative & Logistics Hub",
-    city: "Semarang",
-    address: "Jl. Pemuda No. 120, Sekayu, Kec. Semarang Tengah, Kota Semarang, Jawa Tengah 50132",
-    latitude: -6.9825,
-    longitude: 110.4095,
-    isActive: true,
-    createdAt: "2026-03-20T08:00:00Z",
-    updatedAt: "2026-10-20 16:00 WIB",
-  },
 ];
 
 export const MOCK_OFFICE_CONFIG: AdminOfficeConfig = {
