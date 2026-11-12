@@ -20,6 +20,7 @@ public class KostServiceTests
 {
     private IValidator<CreateKostRequestDto> _validator = null!;
     private IValidator<UpdateKostRequestDto> _updateValidator = null!;
+    private IValidator<UpdateKostStatusRequestDto> _updateStatusValidator = null!;
     private IValidator<KostFilterQueryDto> _filterValidator = null!;
     private Mock<IKostRepository> _kostRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
@@ -34,6 +35,7 @@ public class KostServiceTests
     {
         _validator = new CreateKostRequestDtoValidator();
         _updateValidator = new UpdateKostRequestDtoValidator();
+        _updateStatusValidator = new UpdateKostStatusRequestDtoValidator();
         _filterValidator = new KostFilterQueryDtoValidator();
         _kostRepositoryMock = new Mock<IKostRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
@@ -52,6 +54,7 @@ public class KostServiceTests
         _service = new KostService(
             _validator,
             _updateValidator,
+            _updateStatusValidator,
             _filterValidator,
             _kostRepositoryMock.Object,
             _facilityRepositoryMock.Object,
@@ -1113,6 +1116,334 @@ public class KostServiceTests
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.Validation);
         result.Message.Should().Contain("AC");
+    }
+
+    [TestCase(PublicationStatus.Draft, PublicationStatus.Published)]
+    [TestCase(PublicationStatus.Published, PublicationStatus.Draft)]
+    [TestCase(PublicationStatus.Draft, PublicationStatus.Archived)]
+    [TestCase(PublicationStatus.Archived, PublicationStatus.Published)]
+    [TestCase(PublicationStatus.Archived, PublicationStatus.Draft)]
+    public async Task UpdateStatusAsync_ValidRequestAsOwningKostOwner_UpdatesStatusAndReturnsDetail(
+        PublicationStatus initialStatus,
+        PublicationStatus targetStatus)
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, initialStatus);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId, targetStatus);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _kostRepositoryMock
+            .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateStatusAsync(
+                kostId,
+                targetStatus,
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hydratedKost);
+
+        var request = new UpdateKostStatusRequestDto { Status = targetStatus };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Status.Should().Be(targetStatus);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateStatusAsync(kostId, targetStatus, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [TestCase(UserRole.Admin)]
+    [TestCase(UserRole.HumanResources)]
+    public async Task UpdateStatusAsync_PrivilegedCallerForUnownedOrOtherOwnerKost_UpdatesStatusAndReturnsDetail(
+        UserRole role)
+    {
+        // Arrange
+        var callerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(callerId, role.ToString());
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId: null, PublicationStatus.Draft);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Archived);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateStatusAsync(
+                kostId,
+                PublicationStatus.Archived,
+                callerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hydratedKost);
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Archived };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+        _kostRepositoryMock.Verify(
+            r => r.HasRoomsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [TestCase(PublicationStatus.Draft)]
+    [TestCase(PublicationStatus.Archived)]
+    public async Task UpdateStatusAsync_KostWithoutRoomsSetToNonPublishedStatus_SucceedsWithoutRequiringRooms(
+        PublicationStatus targetStatus)
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Draft);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId, targetStatus);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateStatusAsync(
+                kostId,
+                targetStatus,
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hydratedKost);
+
+        var request = new UpdateKostStatusRequestDto { Status = targetStatus };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        _kostRepositoryMock.Verify(
+            r => r.HasRoomsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_PublishKostWithoutRooms_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Draft));
+        _kostRepositoryMock
+            .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain("room");
+        _kostRepositoryMock.Verify(
+            r => r.UpdateStatusAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<PublicationStatus>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_NullRequest_ThrowsArgumentNullException()
+    {
+        // Act
+        var act = async () => await _service.UpdateStatusAsync(Guid.NewGuid(), null!, CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_EmptyKostId_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(Guid.Empty, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateStatusAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<PublicationStatus>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_NullStatusInDto_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        var request = new UpdateKostStatusRequestDto { Status = null };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(Guid.NewGuid(), request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_UnauthenticatedUser_ReturnsUnauthorizedWithoutPersisting()
+    {
+        // Arrange
+        SetupGuestUser();
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(Guid.NewGuid(), request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_DisallowedRole_ReturnsForbiddenWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.User));
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(Guid.NewGuid(), request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_NonExistentKost_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((KostProperty?)null);
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_KostOwnerNotOwningKost_ReturnsForbiddenWithoutPersisting()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateStatusAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<PublicationStatus>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_RepositoryUpdateReturnsFalse_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Draft));
+        _kostRepositoryMock
+            .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateStatusAsync(
+                kostId,
+                PublicationStatus.Published,
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
     }
 
     private void SetupGuestUser()

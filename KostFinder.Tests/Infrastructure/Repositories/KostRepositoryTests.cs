@@ -996,4 +996,171 @@ public class KostRepositoryTests
             new(kost2Id, -6.961234m, 110.331234m)
         });
     }
+
+    [Test]
+    public async Task HasRoomsAsync_KostWithRooms_ReturnsTrue()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Berisi Kamar",
+            Type = KostType.Mixed,
+            Address = "Jl. Raya",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            ContactNumber = "6281111111111",
+            Rooms =
+            [
+                new Room
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    Name = "Standard",
+                    AvailableRooms = 2,
+                    PriceMonthly = 1000000m
+                }
+            ]
+        });
+
+        // Act
+        var hasRooms = await _repository.HasRoomsAsync(kostId);
+
+        // Assert
+        hasRooms.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task HasRoomsAsync_KostWithoutRooms_ReturnsFalse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Kosong",
+            Type = KostType.Female,
+            Address = "Jl. Kosong",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            ContactNumber = "6281111111111"
+        });
+
+        // Act
+        var hasRooms = await _repository.HasRoomsAsync(kostId);
+
+        // Assert
+        hasRooms.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_ExistingKostWithChangedStatus_UpdatesStatusAndAuditFieldsOnly()
+    {
+        // Arrange
+        var modifier = new ApplicationUser { Id = Guid.NewGuid(), Email = "modifier@test.com", FullName = "Modifier" };
+        _context.Users.Add(modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var createdAt = new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc);
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Status",
+            Type = KostType.Mixed,
+            Address = "Jl. Status",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            BasePriceMonthly = 1200000m,
+            ContactNumber = "6281111111111",
+            Status = PublicationStatus.Draft,
+            CreatedAt = createdAt,
+            Rooms =
+            [
+                new Room
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    Name = "Standard",
+                    AvailableRooms = 1,
+                    PriceMonthly = 1200000m,
+                    CreatedAt = createdAt
+                }
+            ]
+        });
+
+        _context.ChangeTracker.Clear();
+        var updatedAt = new DateTime(2026, 11, 12, 10, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var updated = await _repository.UpdateStatusAsync(kostId, PublicationStatus.Published, modifier.Id, updatedAt);
+        var loaded = await _repository.GetByIdWithDetailsAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded.Should().NotBeNull();
+        loaded!.Status.Should().Be(PublicationStatus.Published);
+        loaded.UpdatedByUserId.Should().Be(modifier.Id);
+        loaded.UpdatedAt.Should().Be(updatedAt);
+        loaded.BasePriceMonthly.Should().Be(1200000m);
+        loaded.CreatedAt.Should().Be(createdAt);
+        loaded.Rooms.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_SameStatus_LeavesAuditFieldsUnchangedAndReturnsTrue()
+    {
+        // Arrange
+        var originalModifier = new ApplicationUser { Id = Guid.NewGuid(), Email = "orig@test.com", FullName = "Orig" };
+        var caller = new ApplicationUser { Id = Guid.NewGuid(), Email = "caller@test.com", FullName = "Caller" };
+        _context.Users.AddRange(originalModifier, caller);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var originalUpdatedAt = new DateTime(2026, 11, 5, 9, 0, 0, DateTimeKind.Utc);
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Idempotent",
+            Type = KostType.Male,
+            Address = "Jl. Idempotent",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            ContactNumber = "6281111111111",
+            Status = PublicationStatus.Archived,
+            UpdatedByUserId = originalModifier.Id,
+            UpdatedAt = originalUpdatedAt
+        });
+
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var updated = await _repository.UpdateStatusAsync(
+            kostId,
+            PublicationStatus.Archived,
+            caller.Id,
+            DateTime.UtcNow);
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded!.Status.Should().Be(PublicationStatus.Archived);
+        loaded.UpdatedByUserId.Should().Be(originalModifier.Id);
+        loaded.UpdatedAt.Should().Be(originalUpdatedAt);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_NonExistentId_ReturnsFalse()
+    {
+        // Act
+        var updated = await _repository.UpdateStatusAsync(
+            Guid.NewGuid(),
+            PublicationStatus.Published,
+            Guid.NewGuid(),
+            DateTime.UtcNow);
+
+        // Assert
+        updated.Should().BeFalse();
+    }
 }

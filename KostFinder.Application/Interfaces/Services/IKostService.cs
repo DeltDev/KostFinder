@@ -22,4 +22,9 @@ public interface IKostService
         Guid id,
         UpdateKostRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<KostDetailResponseDto>> UpdateStatusAsync(
+        Guid id,
+        UpdateKostStatusRequestDto request,
+        CancellationToken cancellationToken = default);
 }
