@@ -1325,4 +1325,71 @@ public class KostRepositoryTests
         catalog.TotalCount.Should().Be(1);
         catalog.Items.Should().ContainSingle().Which.Id.Should().Be(activeKostId);
     }
+
+    [Test]
+    public async Task Queries_SoftDeletedRoomOnActiveKost_ExcludesRoomFromDetailsCatalogAndHasRooms()
+    {
+        // Arrange
+        var ac = new Facility { Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" };
+        _context.Facilities.Add(ac);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var activeRoomId = Guid.NewGuid();
+        var deletedRoomId = Guid.NewGuid();
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Kamar Soft Delete",
+            Type = KostType.Mixed,
+            Address = "Jl. Kamar",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            BasePriceMonthly = 1000000m,
+            ContactNumber = "6281111111113",
+            Status = PublicationStatus.Published,
+            Rooms =
+            [
+                new Room
+                {
+                    Id = activeRoomId,
+                    KostId = kostId,
+                    Name = "Standard",
+                    AvailableRooms = 2,
+                    PriceMonthly = 1000000m
+                },
+                new Room
+                {
+                    Id = deletedRoomId,
+                    KostId = kostId,
+                    Name = "VIP",
+                    AvailableRooms = 5,
+                    PriceMonthly = 2000000m,
+                    DeletedAt = DateTime.UtcNow,
+                    RoomFacilities = [new RoomFacility { RoomId = deletedRoomId, FacilityId = ac.Id }]
+                }
+            ]
+        });
+
+        // Act & Assert
+        var details = await _repository.GetByIdWithDetailsAsync(kostId);
+        details.Should().NotBeNull();
+        details!.Rooms.Should().ContainSingle().Which.Id.Should().Be(activeRoomId);
+
+        (await _repository.HasRoomsAsync(kostId)).Should().BeTrue();
+
+        var catalog = await _repository.GetPagedAsync(new KostFilterQueryDto());
+        catalog.Items.Should().ContainSingle();
+        catalog.Items[0].AvailableRooms.Should().Be(2);
+
+        var filteredByDeletedRoomFacility = await _repository.GetPagedAsync(
+            new KostFilterQueryDto { FacilityIds = ac.Id.ToString() });
+        filteredByDeletedRoomFacility.Items.Should().BeEmpty();
+
+        var activeRoom = await _context.Rooms.SingleAsync(r => r.Id == activeRoomId);
+        activeRoom.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        (await _repository.HasRoomsAsync(kostId)).Should().BeFalse();
+    }
 }

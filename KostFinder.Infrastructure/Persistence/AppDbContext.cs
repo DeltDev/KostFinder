@@ -149,8 +149,9 @@ public class AppDbContext(
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(r => r.KostId);
+            entity.HasIndex(r => r.DeletedAt);
 
-            entity.HasQueryFilter(r => r.Kost != null && r.Kost.DeletedAt == null);
+            entity.HasQueryFilter(r => r.DeletedAt == null && r.Kost != null && r.Kost.DeletedAt == null);
         });
 
         builder.Entity<KostImage>(entity =>
@@ -210,7 +211,7 @@ public class AppDbContext(
 
             entity.HasIndex(i => new { i.RoomId, i.DisplayOrder });
 
-            entity.HasQueryFilter(i => i.Room != null && i.Room.Kost != null && i.Room.Kost.DeletedAt == null);
+            entity.HasQueryFilter(i => i.Room != null && i.Room.DeletedAt == null && i.Room.Kost != null && i.Room.Kost.DeletedAt == null);
         });
 
         builder.Entity<Facility>(entity =>
@@ -271,7 +272,7 @@ public class AppDbContext(
                 .HasForeignKey(rf => rf.FacilityId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            entity.HasQueryFilter(rf => rf.Room != null && rf.Room.Kost != null && rf.Room.Kost.DeletedAt == null);
+            entity.HasQueryFilter(rf => rf.Room != null && rf.Room.DeletedAt == null && rf.Room.Kost != null && rf.Room.Kost.DeletedAt == null);
         });
 
         builder.Entity<Office>(entity =>

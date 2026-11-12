@@ -186,7 +186,8 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
         }
 
         var kostId = existing.KostId;
-        context.Rooms.Remove(existing);
+        existing.DeletedAt = deletedAt;
+        existing.UpdatedAt = deletedAt;
 
         await SyncKostBasePriceAsync(
             kostId,
