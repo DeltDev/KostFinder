@@ -1479,7 +1479,23 @@
         "tags": [
           "Offices"
         ],
-        "summary": "Get all registered Formulatrix offices, including active and inactive entries (Administrator only).",
+        "summary": "Get all registered Formulatrix offices with optional search and active-status filtering (Administrator only).",
+        "parameters": [
+          {
+            "name": "Search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "IsActive",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of offices retrieved successfully.",

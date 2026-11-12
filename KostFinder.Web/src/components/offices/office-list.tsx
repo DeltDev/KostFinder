@@ -40,7 +40,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -117,26 +117,6 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
   };
 
   const isFilterActive = statusFilter !== "all" || !!activeSearch;
-
-  const filteredOffices = useMemo(() => {
-    const q = activeSearch.toLowerCase().trim();
-
-    return offices.filter((office) => {
-      const matchesStatus =
-        statusFilter === "all" ||
-        (statusFilter === "active" && Boolean(office.isActive)) ||
-        (statusFilter === "inactive" && !office.isActive);
-
-      if (!matchesStatus) return false;
-      if (q === "") return true;
-
-      const name = office.name?.toLowerCase() ?? "";
-      const city = office.city?.toLowerCase() ?? "";
-      const address = office.address?.toLowerCase() ?? "";
-
-      return name.includes(q) || city.includes(q) || address.includes(q);
-    });
-  }, [offices, activeSearch, statusFilter]);
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
@@ -249,15 +229,15 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
             </Card>
           ))}
         </div>
-      ) : filteredOffices.length === 0 ? (
+      ) : offices.length === 0 ? (
         <Card className="p-12 text-center text-xs text-muted-foreground">
-          {offices.length === 0
-            ? "Belum ada lokasi kantor yang terdaftar."
-            : "Tidak ada lokasi kantor yang cocok dengan pencarian atau filter."}
+          {isFilterActive
+            ? "Tidak ada lokasi kantor yang cocok dengan pencarian atau filter."
+            : "Belum ada lokasi kantor yang terdaftar."}
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredOffices.map((office) => {
+          {offices.map((office) => {
             const name = office.name || "Kantor Tanpa Nama";
             const city = office.city || "-";
             const address = office.address || "-";

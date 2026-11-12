@@ -288,7 +288,7 @@ export const putApiKostsById = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
- * Get all registered Formulatrix offices, including active and inactive entries (Administrator only).
+ * Get all registered Formulatrix offices with optional search and active-status filtering (Administrator only).
  */
 export const getApiOffices = <ThrowOnError extends boolean = false>(options?: Options<GetApiOfficesData, ThrowOnError>): RequestResult<GetApiOfficesResponses, GetApiOfficesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiOfficesResponses, GetApiOfficesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

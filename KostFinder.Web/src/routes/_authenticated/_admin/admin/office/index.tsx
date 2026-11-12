@@ -28,6 +28,13 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/office/")({
 });
 
 function AdminOfficePage() {
+  const searchParams = Route.useSearch();
+  const hasActiveFilter = Boolean(searchParams.search || searchParams.status);
+
+  const { data: allOffices = [], isLoading: isMetricsLoading } = useQuery({
+    ...getApiOfficesOptions(),
+  });
+
   const {
     data: offices = [],
     isLoading,
@@ -36,7 +43,21 @@ function AdminOfficePage() {
     refetch,
     isFetching,
   } = useQuery({
-    ...getApiOfficesOptions(),
+    ...getApiOfficesOptions(
+      hasActiveFilter
+        ? {
+            query: {
+              Search: searchParams.search,
+              IsActive:
+                searchParams.status === "active"
+                  ? true
+                  : searchParams.status === "inactive"
+                    ? false
+                    : undefined,
+            },
+          }
+        : undefined,
+    ),
   });
 
   return (
@@ -74,7 +95,7 @@ function AdminOfficePage() {
       )}
 
       {/* Quick Summary Metrics */}
-      <OfficeMetrics offices={offices} isLoading={isLoading} />
+      <OfficeMetrics offices={allOffices} isLoading={isMetricsLoading} />
 
       {/* Main Office Directory */}
       <OfficeList offices={offices} isLoading={isLoading} />

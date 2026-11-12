@@ -835,7 +835,10 @@ export type PutApiKostsByIdResponse = PutApiKostsByIdResponses[keyof PutApiKosts
 export type GetApiOfficesData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        Search?: string;
+        IsActive?: boolean;
+    };
     url: '/api/Offices';
 };
 

@@ -390,7 +390,7 @@ export const putApiKostsByIdMutation = (options?: Partial<Options<PutApiKostsByI
 export const getApiOfficesQueryKey = (options?: Options<GetApiOfficesData>) => createQueryKey('getApiOffices', options);
 
 /**
- * Get all registered Formulatrix offices, including active and inactive entries (Administrator only).
+ * Get all registered Formulatrix offices with optional search and active-status filtering (Administrator only).
  */
 export const getApiOfficesOptions = (options?: Options<GetApiOfficesData>) => queryOptions<GetApiOfficesResponse, GetApiOfficesError, GetApiOfficesResponse, ReturnType<typeof getApiOfficesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
