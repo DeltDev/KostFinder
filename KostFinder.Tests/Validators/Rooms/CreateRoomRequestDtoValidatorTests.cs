@@ -64,6 +64,20 @@ public class CreateRoomRequestDtoValidatorTests
     }
 
     [Test]
+    public void Validate_EmptyKostId_HasValidationError()
+    {
+        // Arrange
+        var dto = CreateValidDto(kostId: Guid.Empty);
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateRoomRequestDto.KostId));
+    }
+
+    [Test]
     public void Validate_EmptyName_HasValidationError()
     {
         // Arrange
@@ -533,6 +547,7 @@ public class CreateRoomRequestDtoValidatorTests
     }
 
     private static CreateRoomRequestDto CreateValidDto(
+        Guid? kostId = null,
         string name = "Deluxe AC",
         int availableRooms = 3,
         decimal priceMonthly = 1500000m,
@@ -544,6 +559,7 @@ public class CreateRoomRequestDtoValidatorTests
     {
         return new CreateRoomRequestDto
         {
+            KostId = kostId ?? Guid.NewGuid(),
             Name = name,
             AvailableRooms = availableRooms,
             PriceMonthly = priceMonthly,

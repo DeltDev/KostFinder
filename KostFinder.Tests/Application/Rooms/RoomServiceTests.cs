@@ -81,10 +81,10 @@ public class RoomServiceTests
             .Callback<Room, Guid, CancellationToken>((room, _, _) => persistedRoom = room)
             .Returns(Task.CompletedTask);
 
-        var request = CreateValidRequest(name: "  Deluxe AC  ");
+        var request = CreateValidRequest(kostId: kostId, name: "  Deluxe AC  ");
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -128,10 +128,10 @@ public class RoomServiceTests
             .Callback<Room, Guid, CancellationToken>((room, _, _) => persistedRoom = room)
             .Returns(Task.CompletedTask);
 
-        var request = CreateValidRequest(description: null!, facilityIds: [], images: []);
+        var request = CreateValidRequest(kostId: kostId, description: null!, facilityIds: [], images: []);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -153,10 +153,10 @@ public class RoomServiceTests
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        var request = CreateValidRequest(facilityIds: [], images: []);
+        var request = CreateValidRequest(kostId: kostId, facilityIds: [], images: []);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -178,10 +178,10 @@ public class RoomServiceTests
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        var request = CreateValidRequest(facilityIds: [], images: []);
+        var request = CreateValidRequest(kostId: kostId, facilityIds: [], images: []);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -195,14 +195,15 @@ public class RoomServiceTests
     {
         // Arrange
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
-        var request = CreateValidRequest();
+        var request = CreateValidRequest(kostId: Guid.Empty);
 
         // Act
-        var result = await _service.CreateAsync(Guid.Empty, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("Kost ID is required.");
         _roomRepositoryMock.Verify(
             r => r.AddAsync(It.IsAny<Room>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -216,7 +217,7 @@ public class RoomServiceTests
         var request = CreateValidRequest(name: "", priceMonthly: 0m);
 
         // Act
-        var result = await _service.CreateAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -236,7 +237,7 @@ public class RoomServiceTests
         var request = CreateValidRequest();
 
         // Act
-        var result = await _service.CreateAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -254,7 +255,7 @@ public class RoomServiceTests
         var request = CreateValidRequest();
 
         // Act
-        var result = await _service.CreateAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -274,10 +275,10 @@ public class RoomServiceTests
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((KostProperty?)null);
 
-        var request = CreateValidRequest();
+        var request = CreateValidRequest(kostId: kostId);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -295,10 +296,10 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         SetupKost(kostId, Guid.NewGuid(), PublicationStatus.Published);
 
-        var request = CreateValidRequest();
+        var request = CreateValidRequest(kostId: kostId);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -316,10 +317,10 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         SetupKost(kostId, null, PublicationStatus.Published);
 
-        var request = CreateValidRequest();
+        var request = CreateValidRequest(kostId: kostId);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -338,10 +339,10 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         SetupKost(kostId, ownerId, PublicationStatus.Archived);
 
-        var request = CreateValidRequest();
+        var request = CreateValidRequest(kostId: kostId);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -365,10 +366,10 @@ public class RoomServiceTests
             .Setup(r => r.ExistsByNameAsync(kostId, "Deluxe AC", It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        var request = CreateValidRequest(name: "Deluxe AC");
+        var request = CreateValidRequest(kostId: kostId, name: "Deluxe AC");
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -394,10 +395,10 @@ public class RoomServiceTests
             .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Facility { Id = 1, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" }]);
 
-        var request = CreateValidRequest(facilityIds: [1, 999]);
+        var request = CreateValidRequest(kostId: kostId, facilityIds: [1, 999]);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -427,10 +428,10 @@ public class RoomServiceTests
                 new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }
             ]);
 
-        var request = CreateValidRequest(facilityIds: [1, 3]);
+        var request = CreateValidRequest(kostId: kostId, facilityIds: [1, 3]);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -463,10 +464,10 @@ public class RoomServiceTests
             .Callback<Room, Guid, CancellationToken>((room, _, _) => persistedRoom = room)
             .Returns(Task.CompletedTask);
 
-        var request = CreateValidRequest(facilityIds: [1, 1, 1], images: []);
+        var request = CreateValidRequest(kostId: kostId, facilityIds: [1, 1, 1], images: []);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -477,7 +478,7 @@ public class RoomServiceTests
     public async Task CreateAsync_NullRequest_ThrowsArgumentNullException()
     {
         // Act
-        var act = async () => await _service.CreateAsync(Guid.NewGuid(), null!, CancellationToken.None);
+        var act = async () => await _service.CreateAsync(null!, CancellationToken.None);
 
         // Assert
         await act.Should().ThrowAsync<ArgumentNullException>();
@@ -497,6 +498,7 @@ public class RoomServiceTests
             .ReturnsAsync(false);
 
         var request = CreateValidRequest(
+            kostId: kostId,
             facilityIds: [],
             images:
             [
@@ -510,7 +512,7 @@ public class RoomServiceTests
             ]);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -540,10 +542,10 @@ public class RoomServiceTests
                 new Facility { Id = 17, Name = "Jam Malam", Category = FacilityCategory.Policy, IconName = "moon" }
             ]);
 
-        var request = CreateValidRequest(facilityIds: [14, 17]);
+        var request = CreateValidRequest(kostId: kostId, facilityIds: [14, 17]);
 
         // Act
-        var result = await _service.CreateAsync(kostId, request, CancellationToken.None);
+        var result = await _service.CreateAsync(request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -1668,6 +1670,7 @@ public class RoomServiceTests
     }
 
     private static CreateRoomRequestDto CreateValidRequest(
+        Guid? kostId = null,
         string name = "Deluxe AC",
         int availableRooms = 3,
         decimal priceMonthly = 1500000m,
@@ -1679,6 +1682,7 @@ public class RoomServiceTests
     {
         return new CreateRoomRequestDto
         {
+            KostId = kostId ?? Guid.NewGuid(),
             Name = name,
             AvailableRooms = availableRooms,
             PriceMonthly = priceMonthly,
