@@ -24,6 +24,15 @@ public class KostRepository(AppDbContext context) : IKostRepository
             .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<KostCoordinateDto>> GetAllCoordinatesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await context.KostProperties
+            .AsNoTracking()
+            .Select(k => new KostCoordinateDto(k.Id, k.Latitude, k.Longitude))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<KostProperty?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await context.KostProperties

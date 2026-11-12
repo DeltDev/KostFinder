@@ -173,7 +173,7 @@ public class KostService(
         if (coordinatesChanged)
         {
             var activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
-            recalculatedDistances = BuildOfficeDistances(
+            recalculatedDistances = KostOfficeDistanceHelper.BuildForKost(
                 id,
                 request.Latitude,
                 request.Longitude,
@@ -359,7 +359,12 @@ public class KostService(
 
         PopulateImagesAndFacilities(kost, request.Images, distinctFacilityIds);
 
-        foreach (var distance in BuildOfficeDistances(kost.Id, kost.Latitude, kost.Longitude, activeOffices, timestamp))
+        foreach (var distance in KostOfficeDistanceHelper.BuildForKost(
+                     kost.Id,
+                     kost.Latitude,
+                     kost.Longitude,
+                     activeOffices,
+                     timestamp))
         {
             kost.KostOfficeDistances.Add(distance);
         }
@@ -388,28 +393,6 @@ public class KostService(
                 FacilityId = facilityId
             });
         }
-    }
-
-    private static IReadOnlyList<KostOfficeDistance> BuildOfficeDistances(
-        Guid kostId,
-        decimal latitude,
-        decimal longitude,
-        IReadOnlyList<Office> activeOffices,
-        DateTime timestamp)
-    {
-        return activeOffices
-            .Select(office => new KostOfficeDistance
-            {
-                KostId = kostId,
-                OfficeId = office.Id,
-                DistanceMeters = GeoDistanceCalculator.CalculateDistanceMeters(
-                    latitude,
-                    longitude,
-                    office.Latitude,
-                    office.Longitude),
-                UpdatedAt = timestamp
-            })
-            .ToList();
     }
 
     private KostDetailResponseDto BuildResponseDto(

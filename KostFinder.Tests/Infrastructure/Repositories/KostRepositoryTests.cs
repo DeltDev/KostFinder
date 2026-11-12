@@ -956,4 +956,44 @@ public class KostRepositoryTests
         // Assert
         updated.Should().BeFalse();
     }
+
+    [Test]
+    public async Task GetAllCoordinatesAsync_KostsExist_ReturnsIdLatitudeAndLongitudeForAllKosts()
+    {
+        // Arrange
+        var kost1Id = Guid.NewGuid();
+        var kost2Id = Guid.NewGuid();
+        _context.KostProperties.AddRange(
+            new KostProperty
+            {
+                Id = kost1Id,
+                Name = "Kost 1",
+                Address = "Addr 1",
+                Latitude = -7.361234m,
+                Longitude = 110.511234m,
+                ContactNumber = "6281111111111",
+                Status = PublicationStatus.Published
+            },
+            new KostProperty
+            {
+                Id = kost2Id,
+                Name = "Kost 2",
+                Address = "Addr 2",
+                Latitude = -6.961234m,
+                Longitude = 110.331234m,
+                ContactNumber = "6282222222222",
+                Status = PublicationStatus.Draft
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var coordinates = await _repository.GetAllCoordinatesAsync();
+
+        // Assert
+        coordinates.Should().BeEquivalentTo(new KostCoordinateDto[]
+        {
+            new(kost1Id, -7.361234m, 110.511234m),
+            new(kost2Id, -6.961234m, 110.331234m)
+        });
+    }
 }

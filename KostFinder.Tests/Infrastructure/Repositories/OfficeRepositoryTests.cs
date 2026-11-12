@@ -458,4 +458,60 @@ public class OfficeRepositoryTests
         saved.Longitude.Should().Be(110.391285m);
         saved.IsActive.Should().BeTrue();
     }
+
+    [Test]
+    public async Task AddAsync_OfficeWithKostDistances_PersistsOfficeAndDistancesAtomically()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _context.KostProperties.Add(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Sleman",
+            Address = "Jl. Kaliurang",
+            Latitude = -7.755000m,
+            Longitude = 110.392000m,
+            ContactNumber = "6281111111111"
+        });
+        await _context.SaveChangesAsync();
+
+        var officeId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        var office = new Office
+        {
+            Id = officeId,
+            Name = "Formulatrix Yogyakarta Hub",
+            Address = "Jl. Kaliurang KM 7, Sleman",
+            City = "Yogyakarta",
+            Latitude = -7.752411m,
+            Longitude = 110.391285m,
+            IsActive = true,
+            CreatedAt = now,
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance
+                {
+                    KostId = kostId,
+                    OfficeId = officeId,
+                    DistanceMeters = 298,
+                    UpdatedAt = now
+                }
+            ]
+        };
+
+        // Act
+        await _repository.AddAsync(office);
+        _context.ChangeTracker.Clear();
+
+        // Assert
+        var savedOffice = await _context.Offices
+            .AsNoTracking()
+            .Include(o => o.KostOfficeDistances)
+            .FirstOrDefaultAsync(o => o.Id == officeId);
+
+        savedOffice.Should().NotBeNull();
+        savedOffice!.KostOfficeDistances.Should().ContainSingle();
+        savedOffice.KostOfficeDistances.Single().KostId.Should().Be(kostId);
+        savedOffice.KostOfficeDistances.Single().DistanceMeters.Should().Be(298);
+    }
 }

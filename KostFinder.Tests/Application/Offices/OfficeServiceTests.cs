@@ -1,7 +1,9 @@
 using AutoMapper;
 using FluentAssertions;
 using FluentValidation;
+using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.DTOs.Offices;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Mappings;
@@ -16,6 +18,7 @@ namespace KostFinder.Tests.Application.Offices;
 public class OfficeServiceTests
 {
     private Mock<IOfficeRepository> _officeRepositoryMock = null!;
+    private Mock<IKostRepository> _kostRepositoryMock = null!;
     private IValidator<CreateOfficeRequestDto> _createValidator = null!;
     private IMapper _mapper = null!;
     private OfficeService _service = null!;
@@ -24,13 +27,21 @@ public class OfficeServiceTests
     public void SetUp()
     {
         _officeRepositoryMock = new Mock<IOfficeRepository>();
+        _kostRepositoryMock = new Mock<IKostRepository>();
+        _kostRepositoryMock
+            .Setup(r => r.GetAllCoordinatesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
         _createValidator = new CreateOfficeRequestDtoValidator();
 
         var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<OfficeMappingProfile>());
         mapperConfig.AssertConfigurationIsValid();
         _mapper = mapperConfig.CreateMapper();
 
-        _service = new OfficeService(_officeRepositoryMock.Object, _createValidator, _mapper);
+        _service = new OfficeService(
+            _officeRepositoryMock.Object,
+            _kostRepositoryMock.Object,
+            _createValidator,
+            _mapper);
     }
 
     [Test]
@@ -275,8 +286,67 @@ public class OfficeServiceTests
         persistedOffice.Should().NotBeNull();
         persistedOffice!.Id.Should().Be(result.Data.Id);
         persistedOffice.IsActive.Should().BeTrue();
+        persistedOffice.KostOfficeDistances.Should().BeEmpty();
         _officeRepositoryMock.Verify(
             r => r.AddAsync(It.IsAny<Office>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Test]
+    public async Task CreateOfficeAsync_ExistingKostsPresent_ComputesAndAttachesKostOfficeDistances()
+    {
+        // Arrange
+        var kost1Id = Guid.NewGuid();
+        var kost2Id = Guid.NewGuid();
+        var request = new CreateOfficeRequestDto(
+            Name: "Formulatrix Yogyakarta Hub",
+            Address: "Jl. Kaliurang KM 7, Sleman",
+            City: "Yogyakarta",
+            Latitude: -7.752411m,
+            Longitude: 110.391285m);
+
+        var kostCoordinates = new List<KostCoordinateDto>
+        {
+            new(kost1Id, -7.755000m, 110.392000m),
+            new(kost2Id, -7.780000m, 110.367000m)
+        };
+
+        Office? persistedOffice = null;
+        _officeRepositoryMock
+            .Setup(r => r.ExistsByNameAsync("Formulatrix Yogyakarta Hub", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _kostRepositoryMock
+            .Setup(r => r.GetAllCoordinatesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(kostCoordinates);
+        _officeRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<Office>(), It.IsAny<CancellationToken>()))
+            .Callback<Office, CancellationToken>((office, _) => persistedOffice = office)
+            .Returns(Task.CompletedTask);
+
+        // Act
+        var result = await _service.CreateOfficeAsync(request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        persistedOffice.Should().NotBeNull();
+        persistedOffice!.KostOfficeDistances.Should().HaveCount(2);
+
+        var expectedDist1 = GeoDistanceCalculator.CalculateDistanceMeters(
+            -7.755000m, 110.392000m, request.Latitude, request.Longitude);
+        var expectedDist2 = GeoDistanceCalculator.CalculateDistanceMeters(
+            -7.780000m, 110.367000m, request.Latitude, request.Longitude);
+
+        persistedOffice.KostOfficeDistances.Should().ContainEquivalentOf(new
+        {
+            KostId = kost1Id,
+            OfficeId = persistedOffice.Id,
+            DistanceMeters = expectedDist1
+        });
+        persistedOffice.KostOfficeDistances.Should().ContainEquivalentOf(new
+        {
+            KostId = kost2Id,
+            OfficeId = persistedOffice.Id,
+            DistanceMeters = expectedDist2
+        });
     }
 }

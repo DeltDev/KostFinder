@@ -1,5 +1,6 @@
 using AutoMapper;
 using FluentValidation;
+using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Offices;
 using KostFinder.Application.Interfaces.Repositories;
@@ -10,6 +11,7 @@ namespace KostFinder.Application.Services;
 
 public class OfficeService(
     IOfficeRepository officeRepository,
+    IKostRepository kostRepository,
     IValidator<CreateOfficeRequestDto> createValidator,
     IMapper mapper
 ) : IOfficeService
@@ -40,29 +42,26 @@ public class OfficeService(
 
     public async Task<ServiceResult<OfficeResponseDto>> CreateOfficeAsync(
         CreateOfficeRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         var validationResult = await createValidator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
-        {
             return ServiceResult<OfficeResponseDto>.Failure(
                 validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
                 ServiceErrorType.Validation
             );
-        }
 
         var trimmedName = request.Name.Trim();
         var exists = await officeRepository.ExistsByNameAsync(trimmedName, cancellationToken);
         if (exists)
-        {
             return ServiceResult<OfficeResponseDto>.Failure(
                 $"An office named '{trimmedName}' already exists.",
                 ServiceErrorType.Conflict
             );
-        }
+
+        var now = DateTime.UtcNow;
 
         var office = mapper.Map<Office>(request);
         office.Id = Guid.NewGuid();
@@ -70,8 +69,16 @@ public class OfficeService(
         office.Address = request.Address.Trim();
         office.City = request.City.Trim();
         office.IsActive = true;
-        office.CreatedAt = DateTime.UtcNow;
+        office.CreatedAt = now;
         office.UpdatedAt = null;
+
+        var kostCoordinates = await kostRepository.GetAllCoordinatesAsync(cancellationToken);
+        var distances = KostOfficeDistanceHelper.BuildForOffice(
+            office.Id, office.Latitude, office.Longitude, kostCoordinates, now
+        );
+
+        foreach (var distance in distances)
+            office.KostOfficeDistances.Add(distance);
 
         await officeRepository.AddAsync(office, cancellationToken);
 
