@@ -91,7 +91,7 @@ public class RoomServiceTests
         result.Data.Width.Should().Be(4.00m);
         result.Data.Facilities.Should().HaveCount(2);
         result.Data.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
-        result.Data.Images[0].ImagePath.Should().Be("/images/Rooms/bed.webp");
+        result.Data.Images[0].ImagePath.Should().Be("/images/temp/rooms/bed.webp");
 
         persistedRoom.Should().NotBeNull();
         persistedRoom!.KostId.Should().Be(kostId);
@@ -496,8 +496,8 @@ public class RoomServiceTests
             [
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/Rooms/bed.webp",
-                    ThumbnailPath = "/images/Rooms/bed-thumb.webp",
+                    ImagePath = "/images/temp/rooms/bed.webp",
+                    ThumbnailPath = "/images/temp/rooms/bed-thumb.webp",
                     Caption = null!,
                     DisplayOrder = 0
                 }
@@ -575,7 +575,7 @@ public class RoomServiceTests
         result.Data.Length.Should().Be(3.50m);
         result.Data.Width.Should().Be(4.00m);
         result.Data.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
-        result.Data.Images[0].ImagePath.Should().Be("/images/Rooms/first.webp");
+        result.Data.Images[0].ImagePath.Should().Be("/images/temp/rooms/first.webp");
         result.Data.Facilities.Select(f => f.Name).Should().ContainInOrder("AC", "Kamar Mandi Dalam");
     }
 
@@ -868,8 +868,8 @@ public class RoomServiceTests
                 {
                     Id = Guid.NewGuid(),
                     RoomId = roomId,
-                    ImagePath = "/images/Rooms/second.webp",
-                    ThumbnailPath = "/images/Rooms/second-thumb.webp",
+                    ImagePath = "/images/temp/rooms/second.webp",
+                    ThumbnailPath = "/images/temp/rooms/second-thumb.webp",
                     Caption = "Second",
                     DisplayOrder = 1
                 },
@@ -877,8 +877,8 @@ public class RoomServiceTests
                 {
                     Id = Guid.NewGuid(),
                     RoomId = roomId,
-                    ImagePath = "/images/Rooms/first.webp",
-                    ThumbnailPath = "/images/Rooms/first-thumb.webp",
+                    ImagePath = "/images/temp/rooms/first.webp",
+                    ThumbnailPath = "/images/temp/rooms/first-thumb.webp",
                     Caption = "First",
                     DisplayOrder = 0
                 }
@@ -936,15 +936,15 @@ public class RoomServiceTests
             [
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/Rooms/bath.webp",
-                    ThumbnailPath = "/images/Rooms/bath-thumb.webp",
+                    ImagePath = "/images/temp/rooms/bath.webp",
+                    ThumbnailPath = "/images/temp/rooms/bath-thumb.webp",
                     Caption = "Kamar mandi",
                     DisplayOrder = 1
                 },
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/Rooms/bed.webp",
-                    ThumbnailPath = "/images/Rooms/bed-thumb.webp",
+                    ImagePath = "/images/temp/rooms/bed.webp",
+                    ThumbnailPath = "/images/temp/rooms/bed-thumb.webp",
                     Caption = "Area tidur",
                     DisplayOrder = 0
                 }

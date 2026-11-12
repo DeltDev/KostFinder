@@ -2,16 +2,18 @@ using FluentAssertions;
 using KostFinder.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace KostFinder.Tests.Infrastructure.Persistence;
 
+/// <summary>
+///     Proves that the EF Core migrations shipped with the current branch build the schema from an empty
+///     database, which is what the host relies on when it starts against a new database file.
+/// </summary>
 [TestFixture]
-public class DatabaseInitializerTests
+public class AppDbContextMigrationTests
 {
     private SqliteConnection _connection = null!;
     private AppDbContext _context = null!;
-    private DatabaseInitializer _initializer = null!;
 
     [SetUp]
     public void SetUp()
@@ -24,7 +26,6 @@ public class DatabaseInitializerTests
             .Options;
 
         _context = new AppDbContext(options);
-        _initializer = new DatabaseInitializer(_context, NullLogger<DatabaseInitializer>.Instance);
     }
 
     [TearDown]
@@ -36,10 +37,10 @@ public class DatabaseInitializerTests
     }
 
     [Test]
-    public async Task InitializeAsync_EmptyDatabase_CreatesSchemaAndAppliesAllMigrations()
+    public async Task MigrateAsync_EmptyDatabase_AppliesAllMigrationsAndCreatesEmptyFacilitiesTable()
     {
         // Act
-        await _initializer.InitializeAsync();
+        await _context.Database.MigrateAsync();
 
         // Assert
         var appliedMigrations = await _context.Database.GetAppliedMigrationsAsync();
@@ -52,13 +53,13 @@ public class DatabaseInitializerTests
     }
 
     [Test]
-    public async Task InitializeAsync_AlreadyMigrated_DoesNotThrow()
+    public async Task MigrateAsync_AlreadyMigrated_DoesNotThrow()
     {
         // Arrange
         await _context.Database.MigrateAsync();
 
         // Act
-        var act = () => _initializer.InitializeAsync();
+        var act = () => _context.Database.MigrateAsync();
 
         // Assert
         await act.Should().NotThrowAsync();

@@ -280,7 +280,7 @@ public class ImagesControllerTests
         // Assert
         action.Should().NotBeNull();
         httpGetAttribute.Should().NotBeNull();
-        httpGetAttribute!.Template.Should().Be("/images/{category}/{fileName}");
+        httpGetAttribute!.Template.Should().Be("/images/temp/{category}/{fileName}");
         allowAnonymousAttribute.Should().NotBeEmpty();
     }
 
@@ -305,10 +305,10 @@ public class ImagesControllerTests
 
     private static StoredFileDto StoredFile(string category, string baseName) =>
         new(
-            $"/images/{category}/{baseName}.webp",
+            $"/images/temp/{category}/{baseName}.webp",
             $"{baseName}.webp",
             1024,
-            $"/images/{category}/{baseName}_thumb.webp",
+            $"/images/temp/{category}/{baseName}_thumb.webp",
             $"{baseName}_thumb.webp",
             10);
 

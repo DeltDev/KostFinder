@@ -205,10 +205,10 @@ public sealed class LocalFileStorageService : IFileStorageService
 
             return ServiceResult<StoredFileDto>.Success(
                 new StoredFileDto(
-                    $"{_requestPath}/{category.Data}/{imageName}",
+                    $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{imageName}",
                     imageName,
                     bytesWritten.Data.SizeBytes,
-                    $"{_requestPath}/{category.Data}/{thumbnailName}",
+                    $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{thumbnailName}",
                     thumbnailName,
                     bytesWritten.Data.ThumbnailSizeBytes));
         }

@@ -55,14 +55,14 @@ public class LocalFileStorageServiceTests
         {
             Assert.That(File.Exists(savedPath), Is.True);
             Assert.That(storedFile.FileName, Does.EndWith(".webp"));
-            Assert.That(storedFile.Url, Is.EqualTo($"/images/kosts/{storedFile.FileName}"));
+            Assert.That(storedFile.Url, Is.EqualTo($"/images/temp/kosts/{storedFile.FileName}"));
             Assert.That(storedFile.SizeBytes, Is.EqualTo(new FileInfo(savedPath).Length));
             Assert.That(Encoding.ASCII.GetString(savedBytes, 0, 4), Is.EqualTo("RIFF"));
             Assert.That(Encoding.ASCII.GetString(savedBytes, 8, 4), Is.EqualTo("WEBP"));
             Assert.That(storedFile.ThumbnailFileName, Does.EndWith("_thumb.webp"));
             Assert.That(
                 storedFile.ThumbnailUrl,
-                Is.EqualTo($"/images/kosts/{storedFile.ThumbnailFileName}"));
+                Is.EqualTo($"/images/temp/kosts/{storedFile.ThumbnailFileName}"));
             Assert.That(File.Exists(thumbnailPath), Is.True);
             Assert.That(storedFile.ThumbnailSizeBytes, Is.EqualTo(new FileInfo(thumbnailPath).Length));
         });
@@ -237,7 +237,7 @@ public class LocalFileStorageServiceTests
         Assert.Multiple(() =>
         {
             // Assert
-            Assert.That(storedFile.Url, Is.EqualTo($"/images/rooms/{storedFile.FileName}"));
+            Assert.That(storedFile.Url, Is.EqualTo($"/images/temp/rooms/{storedFile.FileName}"));
             Assert.That(
                 File.Exists(StorageDirectory("rooms", storedFile.FileName)),
                 Is.True);
@@ -383,7 +383,7 @@ public class LocalFileStorageServiceTests
         var categoryPath = StorageDirectory("kosts");
         Assert.Multiple(() =>
         {
-            Assert.That(storedFile.Url, Does.StartWith("/images/kosts/"));
+            Assert.That(storedFile.Url, Does.StartWith("/images/temp/kosts/"));
             Assert.That(File.Exists(Path.Combine(categoryPath, storedFile.FileName)), Is.True);
             Assert.That(File.Exists(Path.Combine(_contentRoot, "evil.jpg")), Is.False);
         });

@@ -66,11 +66,11 @@ public class ImageUploadIntegrationTests
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var storedFile = (await response.Content.ReadFromJsonAsync<StoredFileDto>())!;
-        storedFile.Url.Should().MatchRegex("^/images/kosts/[0-9a-f]{32}\\.webp$");
+        storedFile.Url.Should().MatchRegex("^/images/temp/kosts/[0-9a-f]{32}\\.webp$");
         storedFile.FileName.Should().MatchRegex("^[0-9a-f]{32}\\.webp$");
         storedFile.SizeBytes.Should().BePositive();
         response.Headers.Location!.ToString().Should().Be(storedFile.Url);
-        storedFile.ThumbnailUrl.Should().MatchRegex("^/images/kosts/[0-9a-f]{32}_thumb\\.webp$");
+        storedFile.ThumbnailUrl.Should().MatchRegex("^/images/temp/kosts/[0-9a-f]{32}_thumb\\.webp$");
         storedFile.ThumbnailFileName.Should().MatchRegex("^[0-9a-f]{32}_thumb\\.webp$");
         storedFile.ThumbnailSizeBytes.Should().BePositive();
 
@@ -145,7 +145,7 @@ public class ImageUploadIntegrationTests
         using var client = _factory.CreateClient();
 
         // Act
-        var response = await client.GetAsync($"/images/kosts/{Guid.NewGuid():N}.webp");
+        var response = await client.GetAsync($"/images/temp/kosts/{Guid.NewGuid():N}.webp");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -158,7 +158,7 @@ public class ImageUploadIntegrationTests
         using var client = _factory.CreateClient();
 
         // Act
-        var response = await client.GetAsync("/images/kosts/appsettings.webp");
+        var response = await client.GetAsync("/images/temp/kosts/appsettings.webp");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -178,7 +178,7 @@ public class ImageUploadIntegrationTests
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var storedFile = (await response.Content.ReadFromJsonAsync<StoredFileDto>())!;
-        storedFile.Url.Should().StartWith("/images/rooms/");
+        storedFile.Url.Should().StartWith("/images/temp/rooms/");
         storedFile.FileName.Should().EndWith(".webp");
 
         var roomDirectory = Path.Combine(

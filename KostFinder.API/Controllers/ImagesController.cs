@@ -56,10 +56,10 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     Sample response:
     ///
     ///         {
-    ///           "url": "/images/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///           "url": "/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
     ///           "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
     ///           "sizeBytes": 184320,
-    ///           "thumbnailUrl": "/images/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///           "thumbnailUrl": "/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
     ///           "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
     ///           "thumbnailSizeBytes": 9216
     ///         }
@@ -91,16 +91,16 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     /// </summary>
     /// <remarks>
     ///     Identical to the kost upload, except the files land in `Storage/Images/temp/rooms/` and the
-    ///     public URLs start with `/images/rooms/`, to match the `thumbnailPath` column of the room image
+    ///     public URLs start with `/images/temp/rooms/`, to match the `thumbnailPath` column of the room image
     ///     table.
     ///
     ///     Sample response:
     ///
     ///         {
-    ///           "url": "/images/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///           "url": "/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
     ///           "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
     ///           "sizeBytes": 184320,
-    ///           "thumbnailUrl": "/images/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///           "thumbnailUrl": "/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
     ///           "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
     ///           "thumbnailSizeBytes": 9216
     ///         }
@@ -159,14 +159,14 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     Uploads are stored on disk as `Storage/Images/temp/{category}/{guid}.webp`, already encoded as
     ///     WebP, so this route maps the public URL to that file and returns `image/webp`.
     ///
-    ///     Sample: GET /images/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp
+    ///     Sample: GET /images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp
     /// </remarks>
     /// <param name="category">Storage folder: `kosts` or `rooms`.</param>
     /// <param name="fileName">Image name: `{guid}.webp`, or `{guid}_thumb.webp` for its thumbnail.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <response code="200">The WebP bytes of the stored image.</response>
     /// <response code="404">The image name is invalid or nothing is stored under it.</response>
-    [HttpGet("/images/{category}/{fileName}")]
+    [HttpGet("/images/temp/{category}/{fileName}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, "image/webp")]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound, "application/json")]
