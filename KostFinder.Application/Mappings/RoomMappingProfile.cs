@@ -16,7 +16,9 @@ public class RoomMappingProfile : Profile
             .ForMember(dest => dest.ThumbnailPath, opt => opt.MapFrom(src => src.ThumbnailPath.Trim()))
             .ForMember(dest => dest.Caption, opt => opt.MapFrom(src => (src.Caption ?? string.Empty).Trim()));
 
-        CreateMap<CreateRoomRequestDto, Room>()
+        CreateMap<RoomUpsertRequestDto, Room>()
+            .Include<CreateRoomRequestDto, Room>()
+            .Include<UpdateRoomRequestDto, Room>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())
             .ForMember(dest => dest.KostId, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
@@ -26,6 +28,9 @@ public class RoomMappingProfile : Profile
             .ForMember(dest => dest.RoomFacilities, opt => opt.Ignore())
             .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name.Trim()))
             .ForMember(dest => dest.Description, opt => opt.MapFrom(src => (src.Description ?? string.Empty).Trim()));
+
+        CreateMap<CreateRoomRequestDto, Room>();
+        CreateMap<UpdateRoomRequestDto, Room>();
 
         CreateMap<RoomImage, RoomImageDto>();
         CreateMap<Facility, RoomFacilityItemDto>();

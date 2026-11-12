@@ -13,4 +13,18 @@ public interface IRoomService
     Task<ServiceResult<RoomDetailResponseDto>> GetByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<RoomDetailResponseDto>> UpdateAvailabilityAsync(
+        Guid id,
+        UpdateRoomAvailabilityRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<RoomDetailResponseDto>> UpdateAsync(
+        Guid id,
+        UpdateRoomRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<bool>> DeleteAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }
