@@ -48,6 +48,7 @@ export interface OfficeListProps {
   offices: OfficeResponseDto[];
   isLoading?: boolean;
   onClickCreateOffice?: () => void;
+  onClickEditOffice?: (office: OfficeResponseDto) => void;
   className?: string;
 }
 
@@ -55,6 +56,7 @@ export function OfficeList({
   offices,
   isLoading,
   onClickCreateOffice,
+  onClickEditOffice,
   className,
 }: OfficeListProps) {
   const search = useSearch({ from: "/_authenticated/_admin/admin/office/" });
@@ -321,7 +323,9 @@ export function OfficeList({
                     <DropdownMenuContent align="end" className="w-44">
                       <DropdownMenuGroup>
                         <DropdownMenuLabel>Aksi Cabang</DropdownMenuLabel>
-                        <DropdownMenuItem disabled>
+                        <DropdownMenuItem
+                          onClick={() => onClickEditOffice?.(office)}
+                        >
                           <Edit2 />
                           <span>Ubah Data</span>
                         </DropdownMenuItem>

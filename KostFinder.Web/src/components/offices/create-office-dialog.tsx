@@ -262,39 +262,37 @@ export function CreateOfficeDialog({
               </FieldDescription>
             </Field>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field data-invalid={!!errors.latitude}>
-                <FieldLabel htmlFor="office-latitude">Latitude</FieldLabel>
-                <Input
-                  id="office-latitude"
-                  inputMode="decimal"
-                  placeholder="-7.752411"
-                  disabled={createOfficeMutation.isPending}
-                  aria-invalid={!!errors.latitude}
-                  {...register("latitude")}
-                />
-                {errors.latitude?.message && (
-                  <FieldError errors={[{ message: errors.latitude.message }]} />
-                )}
-              </Field>
+            <Field data-invalid={!!errors.latitude}>
+              <FieldLabel htmlFor="office-latitude">Latitude</FieldLabel>
+              <Input
+                id="office-latitude"
+                inputMode="decimal"
+                placeholder="-7.752411"
+                disabled={createOfficeMutation.isPending}
+                aria-invalid={!!errors.latitude}
+                {...register("latitude")}
+              />
+              {errors.latitude?.message && (
+                <FieldError errors={[{ message: errors.latitude.message }]} />
+              )}
+            </Field>
 
-              <Field data-invalid={!!errors.longitude}>
-                <FieldLabel htmlFor="office-longitude">Longitude</FieldLabel>
-                <Input
-                  id="office-longitude"
-                  inputMode="decimal"
-                  placeholder="110.391285"
-                  disabled={createOfficeMutation.isPending}
-                  aria-invalid={!!errors.longitude}
-                  {...register("longitude")}
+            <Field data-invalid={!!errors.longitude}>
+              <FieldLabel htmlFor="office-longitude">Longitude</FieldLabel>
+              <Input
+                id="office-longitude"
+                inputMode="decimal"
+                placeholder="110.391285"
+                disabled={createOfficeMutation.isPending}
+                aria-invalid={!!errors.longitude}
+                {...register("longitude")}
+              />
+              {errors.longitude?.message && (
+                <FieldError
+                  errors={[{ message: errors.longitude.message }]}
                 />
-                {errors.longitude?.message && (
-                  <FieldError
-                    errors={[{ message: errors.longitude.message }]}
-                  />
-                )}
-              </Field>
-            </div>
+              )}
+            </Field>
           </FieldGroup>
 
           <DialogFooter>

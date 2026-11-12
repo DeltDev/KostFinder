@@ -2,8 +2,10 @@ import {
   getApiOfficesOptions,
   getApiOfficesSummaryQueryKey,
 } from "@/api/@tanstack/react-query.gen";
+import type { OfficeResponseDto } from "@/api/types.gen";
 import {
   CreateOfficeDialog,
+  EditOfficeDialog,
   OfficeList,
   OfficeMetrics,
 } from "@/components/offices";
@@ -39,6 +41,9 @@ function AdminOfficePage() {
   const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [officeToEdit, setOfficeToEdit] = useState<OfficeResponseDto | null>(
+    null,
+  );
   const hasActiveFilter = Boolean(searchParams.search || searchParams.status);
 
   const {
@@ -113,12 +118,22 @@ function AdminOfficePage() {
         offices={offices}
         isLoading={isLoading}
         onClickCreateOffice={() => setIsCreateDialogOpen(true)}
+        onClickEditOffice={setOfficeToEdit}
       />
 
       {/* Create Office Dialog */}
       <CreateOfficeDialog
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
+      />
+
+      {/* Edit Office Dialog */}
+      <EditOfficeDialog
+        open={!!officeToEdit}
+        office={officeToEdit}
+        onOpenChange={(open) => {
+          if (!open) setOfficeToEdit(null);
+        }}
       />
     </div>
   );
