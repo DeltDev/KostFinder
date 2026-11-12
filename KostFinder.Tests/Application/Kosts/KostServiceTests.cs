@@ -767,6 +767,31 @@ public class KostServiceTests
     }
 
     [Test]
+    public async Task GetCatalogAsync_CreatedAtSortWithoutDirection_DefaultsSortDirectionToAsc()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SortBy = "createdAt",
+            SortDirection = null
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(new PagedResult<KostSummaryDto>());
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capturedFilter!.SortBy.Should().Be("createdat");
+        capturedFilter.SortDirection.Should().Be("asc");
+    }
+
+    [Test]
     public async Task GetCatalogAsync_InvalidQuery_ReturnsValidationFailureWithoutQueryingRepository()
     {
         // Arrange

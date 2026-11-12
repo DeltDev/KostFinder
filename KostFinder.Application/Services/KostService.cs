@@ -406,7 +406,7 @@ public class KostService(
             : query.SortBy.Trim().ToLowerInvariant();
 
         var sortDirection = string.IsNullOrWhiteSpace(query.SortDirection)
-            ? (sortBy is "createdat" or "newest" ? "desc" : "asc")
+            ? (sortBy == "newest" ? "desc" : "asc")
             : query.SortDirection.Trim().ToLowerInvariant();
 
         var normalizedQuery = new KostFilterQueryDto

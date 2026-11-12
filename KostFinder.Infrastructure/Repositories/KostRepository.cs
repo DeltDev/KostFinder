@@ -372,23 +372,23 @@ public class KostRepository(AppDbContext context) : IKostRepository
 
         return (sortBy, sortDirection) switch
         {
-            ("price", "desc") or ("price_desc", _) => query
+            ("price", "desc") => query
                 .OrderByDescending(k => (double)k.BasePriceMonthly)
                 .ThenBy(k => k.Name)
                 .ThenBy(k => k.Id),
 
-            ("price", _) or ("price_asc", _) => query
+            ("price", _) => query
                 .OrderBy(k => (double)k.BasePriceMonthly)
                 .ThenBy(k => k.Name)
                 .ThenBy(k => k.Id),
 
-            ("createdat" or "newest", "asc") => query
-                .OrderBy(k => k.CreatedAt)
+            ("createdat" or "newest", "desc") => query
+                .OrderByDescending(k => k.CreatedAt)
                 .ThenBy(k => k.Name)
                 .ThenBy(k => k.Id),
 
             ("createdat" or "newest", _) => query
-                .OrderByDescending(k => k.CreatedAt)
+                .OrderBy(k => k.CreatedAt)
                 .ThenBy(k => k.Name)
                 .ThenBy(k => k.Id),
 
