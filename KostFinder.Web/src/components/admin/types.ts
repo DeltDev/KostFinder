@@ -37,7 +37,7 @@ export interface AdminFacility {
   name: string;
   category: "Room" | "Shared" | "Environment" | "Policy";
   iconName: string;
-  kostCount: number;
+  kostCount?: number;
 }
 
 export interface AdminOfficeConfig {
