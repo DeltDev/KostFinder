@@ -24,4 +24,9 @@ public interface IKostRepository
         Guid updatedByUserId,
         DateTime updatedAt,
         CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(
+        Guid id,
+        Guid updatedByUserId,
+        DateTime deletedAt,
+        CancellationToken cancellationToken = default);
 }
