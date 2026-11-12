@@ -23,18 +23,10 @@ public class RoomService(
 ) : IRoomService
 {
     public async Task<ServiceResult<RoomDetailResponseDto>> CreateAsync(
-        Guid kostId,
         CreateRoomRequestDto request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-
-        if (kostId == Guid.Empty)
-        {
-            return ServiceResult<RoomDetailResponseDto>.Failure(
-                "Kost ID is required.",
-                ServiceErrorType.Validation);
-        }
 
         var validationFailure = ValidateDto<RoomDetailResponseDto>(
             await createValidator.ValidateAsync(request, cancellationToken));
@@ -56,7 +48,7 @@ public class RoomService(
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
 
-        var accessValidation = await ValidateParentKostAccessAsync(kostId, currentUserId, isPrivileged, cancellationToken);
+        var accessValidation = await ValidateParentKostAccessAsync(request.KostId, currentUserId, isPrivileged, cancellationToken);
         if (!accessValidation.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
@@ -66,7 +58,7 @@ public class RoomService(
         }
 
         var normalizedName = request.Name.Trim();
-        var duplicateNameExists = await roomRepository.ExistsByNameAsync(kostId, normalizedName, cancellationToken);
+        var duplicateNameExists = await roomRepository.ExistsByNameAsync(request.KostId, normalizedName, cancellationToken);
         if (duplicateNameExists)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
@@ -85,7 +77,7 @@ public class RoomService(
         }
 
         var now = DateTime.UtcNow;
-        var room = BuildRoomEntity(kostId, request, now, distinctFacilityIds);
+        var room = BuildRoomEntity(request, now, distinctFacilityIds);
 
         await roomRepository.AddAsync(room, currentUserId, cancellationToken);
 
@@ -432,14 +424,13 @@ public class RoomService(
     }
 
     private Room BuildRoomEntity(
-        Guid kostId,
         CreateRoomRequestDto request,
         DateTime timestamp,
         IReadOnlyList<int> distinctFacilityIds)
     {
         var room = mapper.Map<Room>(request);
         room.Id = Guid.NewGuid();
-        room.KostId = kostId;
+        room.KostId = request.KostId;
         room.CreatedAt = timestamp;
         room.UpdatedAt = null;
         PopulateImagesAndFacilities(room, request.Images, distinctFacilityIds);
