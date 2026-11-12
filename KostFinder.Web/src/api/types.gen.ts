@@ -188,6 +188,12 @@ export type OfficeResponseDto = {
     updatedAt?: string | null;
 };
 
+export type OfficeSummaryDto = {
+    totalOffices?: number;
+    activeOffices?: number;
+    totalCities?: number;
+};
+
 export type ProblemDetails = {
     type?: string | null;
     title?: string | null;
@@ -871,6 +877,43 @@ export type GetApiOfficesResponses = {
 };
 
 export type GetApiOfficesResponse = GetApiOfficesResponses[keyof GetApiOfficesResponses];
+
+export type GetApiOfficesSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Offices/summary';
+};
+
+export type GetApiOfficesSummaryErrors = {
+    /**
+     * Failed to retrieve office summary.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view office summary.
+     */
+    403: ErrorResponse;
+    /**
+     * An unexpected error occurred while retrieving office summary.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiOfficesSummaryError = GetApiOfficesSummaryErrors[keyof GetApiOfficesSummaryErrors];
+
+export type GetApiOfficesSummaryResponses = {
+    /**
+     * Office summary retrieved successfully.
+     */
+    200: OfficeSummaryDto;
+};
+
+export type GetApiOfficesSummaryResponse = GetApiOfficesSummaryResponses[keyof GetApiOfficesSummaryResponses];
 
 export type GetApiRoomsByIdData = {
     body?: never;

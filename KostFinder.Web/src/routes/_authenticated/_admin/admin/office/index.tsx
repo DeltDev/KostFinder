@@ -1,8 +1,11 @@
-import { getApiOfficesOptions } from "@/api/@tanstack/react-query.gen";
+import {
+  getApiOfficesOptions,
+  getApiOfficesSummaryQueryKey,
+} from "@/api/@tanstack/react-query.gen";
 import { OfficeList, OfficeMetrics } from "@/components/offices";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/error";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { z } from "zod";
@@ -28,12 +31,9 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/office/")({
 });
 
 function AdminOfficePage() {
+  const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
   const hasActiveFilter = Boolean(searchParams.search || searchParams.status);
-
-  const { data: allOffices = [], isLoading: isMetricsLoading } = useQuery({
-    ...getApiOfficesOptions(),
-  });
 
   const {
     data: offices = [],
@@ -59,6 +59,11 @@ function AdminOfficePage() {
         : undefined,
     ),
   });
+
+  const handleRefresh = () => {
+    refetch();
+    queryClient.invalidateQueries({ queryKey: getApiOfficesSummaryQueryKey() });
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,7 +91,7 @@ function AdminOfficePage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => refetch()}
+            onClick={handleRefresh}
             disabled={isFetching}
           >
             Coba Lagi
@@ -95,7 +100,7 @@ function AdminOfficePage() {
       )}
 
       {/* Quick Summary Metrics */}
-      <OfficeMetrics offices={allOffices} isLoading={isMetricsLoading} />
+      <OfficeMetrics />
 
       {/* Main Office Directory */}
       <OfficeList offices={offices} isLoading={isLoading} />

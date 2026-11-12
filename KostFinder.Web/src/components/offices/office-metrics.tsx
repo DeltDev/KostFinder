@@ -1,24 +1,21 @@
-import type { OfficeResponseDto } from "@/api/types.gen";
+import { getApiOfficesSummaryOptions } from "@/api/@tanstack/react-query.gen";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 
 export interface OfficeMetricsProps {
-  offices: OfficeResponseDto[];
-  isLoading?: boolean;
   className?: string;
 }
 
-export function OfficeMetrics({
-  offices,
-  isLoading,
-  className,
-}: OfficeMetricsProps) {
-  const totalCount = offices.length;
-  const activeCount = offices.filter((office) => office.isActive).length;
-  const distinctCitiesCount = new Set(
-    offices.map((office) => office.city?.trim()).filter(Boolean),
-  ).size;
+export function OfficeMetrics({ className }: OfficeMetricsProps = {}) {
+  const { data: summary, isLoading } = useQuery({
+    ...getApiOfficesSummaryOptions(),
+  });
+
+  const totalCount = summary?.totalOffices ?? 0;
+  const activeCount = summary?.activeOffices ?? 0;
+  const totalCities = summary?.totalCities ?? 0;
 
   return (
     <div className={cn("grid grid-cols-1 sm:grid-cols-3 gap-3", className)}>
@@ -61,7 +58,7 @@ export function OfficeMetrics({
             <Skeleton className="h-8 w-24" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground truncate">
-              {distinctCitiesCount} Kota
+              {totalCities} Kota
             </div>
           )}
         </CardContent>
