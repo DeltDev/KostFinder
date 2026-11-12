@@ -1,20 +1,26 @@
-import {
-  AdminOfficeManager,
-  MOCK_OFFICE_BRANCHES,
-} from "@/components/admin";
-import type { OfficeBranch } from "@/components/admin";
-import { Card, CardContent } from "@/components/ui/card";
+import { getApiOfficesOptions } from "@/api/@tanstack/react-query.gen";
+import { OfficeList, OfficeMetrics } from "@/components/offices";
+import { Button } from "@/components/ui/button";
+import { getErrorMessage } from "@/lib/error";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { AlertCircle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/_admin/admin/office/")({
   component: AdminOfficePage,
 });
 
 function AdminOfficePage() {
-  const [branches, setBranches] = useState<OfficeBranch[]>(MOCK_OFFICE_BRANCHES);
-
-  const distinctCitiesCount = new Set(branches.map((b) => b.city)).size;
+  const {
+    data: offices = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
+    ...getApiOfficesOptions(),
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -24,40 +30,37 @@ function AdminOfficePage() {
           Lokasi Kantor & Cabang
         </h1>
         <p className="text-xs text-muted-foreground">
-          Kelola lokasi kantor, pabrik, dan lab R&D untuk kalkulasi jarak hunian bagi karyawan.
+          Kelola lokasi kantor, pabrik, dan lab R&amp;D untuk kalkulasi jarak
+          hunian bagi karyawan.
         </p>
       </div>
 
+      {/* Error Banner */}
+      {isError && (
+        <div className="flex items-center justify-between p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="size-4 shrink-0" />
+            <span>
+              Gagal memuat data kantor:{" "}
+              {getErrorMessage(error, "Terjadi kesalahan saat memuat data.")}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            Coba Lagi
+          </Button>
+        </div>
+      )}
+
       {/* Quick Summary Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Total Lokasi
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {branches.length}
-            </div>
-          </CardContent>
-        </Card>
+      <OfficeMetrics offices={offices} isLoading={isLoading} />
 
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Kota Operasional
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground truncate">
-              {distinctCitiesCount} Kota
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Main Office Manager */}
-      <AdminOfficeManager
-        branches={branches}
-        onUpdateBranches={setBranches}
-      />
+      {/* Main Office Directory */}
+      <OfficeList offices={offices} isLoading={isLoading} />
     </div>
   );
 }
