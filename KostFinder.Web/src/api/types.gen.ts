@@ -228,12 +228,37 @@ export type StoredFileDto = {
     sizeBytes?: number;
 };
 
+export type UpdateKostRequestDto = {
+    ownerId?: string | null;
+    name?: string | null;
+    description?: string | null;
+    type?: KostType;
+    address?: string | null;
+    latitude?: number;
+    longitude?: number;
+    gmapsUrl?: string | null;
+    contactName?: string | null;
+    contactNumber?: string | null;
+    facilityIds?: Array<number> | null;
+    images?: Array<CreateKostImageDto> | null;
+};
+
+export type UpdateUserRequestDto = {
+    fullName?: string | null;
+    email?: string | null;
+};
+
+export type UpdateUserRoleRequestDto = {
+    role?: UserRole;
+};
+
 export type UserResponseDto = {
     id?: string;
     email?: string | null;
     fullName?: string | null;
     role?: UserRole;
     createdAt?: string;
+    updatedAt?: string | null;
 };
 
 export type UserResponseDtoPagedResult = {
@@ -624,6 +649,45 @@ export type GetApiKostsByIdResponses = {
 
 export type GetApiKostsByIdResponse = GetApiKostsByIdResponses[keyof GetApiKostsByIdResponses];
 
+export type PutApiKostsByIdData = {
+    body?: UpdateKostRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}';
+};
+
+export type PutApiKostsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type PutApiKostsByIdError = PutApiKostsByIdErrors[keyof PutApiKostsByIdErrors];
+
+export type PutApiKostsByIdResponses = {
+    /**
+     * OK
+     */
+    200: KostDetailResponseDto;
+};
+
+export type PutApiKostsByIdResponse = PutApiKostsByIdResponses[keyof PutApiKostsByIdResponses];
+
 export type GetApiRoomsByIdData = {
     body?: never;
     path: {
@@ -812,3 +876,97 @@ export type GetApiUsersSummaryResponses = {
 };
 
 export type GetApiUsersSummaryResponse = GetApiUsersSummaryResponses[keyof GetApiUsersSummaryResponses];
+
+export type PutApiUsersByIdData = {
+    /**
+     * Updated user information including full name and email.
+     */
+    body?: UpdateUserRequestDto;
+    path: {
+        /**
+         * The unique identifier of the user to update.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Users/{id}';
+};
+
+export type PutApiUsersByIdErrors = {
+    /**
+     * Validation error or invalid request payload.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can update users.
+     */
+    403: ErrorResponse;
+    /**
+     * User not found.
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict - A user with the provided email already exists.
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiUsersByIdError = PutApiUsersByIdErrors[keyof PutApiUsersByIdErrors];
+
+export type PutApiUsersByIdResponses = {
+    /**
+     * User updated successfully.
+     */
+    200: UserResponseDto;
+};
+
+export type PutApiUsersByIdResponse = PutApiUsersByIdResponses[keyof PutApiUsersByIdResponses];
+
+export type PatchApiUsersByIdRoleData = {
+    /**
+     * Target role assignment.
+     */
+    body?: UpdateUserRoleRequestDto;
+    path: {
+        /**
+         * The unique identifier of the user whose role will be updated.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Users/{id}/role';
+};
+
+export type PatchApiUsersByIdRoleErrors = {
+    /**
+     * Validation error or invalid role.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can update user roles or self-demotion was attempted.
+     */
+    403: ErrorResponse;
+    /**
+     * User not found.
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiUsersByIdRoleError = PatchApiUsersByIdRoleErrors[keyof PatchApiUsersByIdRoleErrors];
+
+export type PatchApiUsersByIdRoleResponses = {
+    /**
+     * User role updated successfully.
+     */
+    200: UserResponseDto;
+};
+
+export type PatchApiUsersByIdRoleResponse = PatchApiUsersByIdRoleResponses[keyof PatchApiUsersByIdRoleResponses];

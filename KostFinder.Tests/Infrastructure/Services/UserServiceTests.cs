@@ -34,8 +34,10 @@ public class UserServiceTests
         );
 
         _validatorMock = new Mock<IValidator<CreateUserRequestDto>>();
-        _userRepositoryMock = new Mock<IUserRepository>();
+        _updateValidatorMock = new Mock<IValidator<UpdateUserRequestDto>>();
+        _updateRoleValidatorMock = new Mock<IValidator<UpdateUserRoleRequestDto>>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
+        _userRepositoryMock = new Mock<IUserRepository>();
         _refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
 
         var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<UserMappingProfile>());
@@ -45,8 +47,10 @@ public class UserServiceTests
             _userManagerMock.Object,
             _roleManagerMock.Object,
             _validatorMock.Object,
-            _userRepositoryMock.Object,
+            _updateValidatorMock.Object,
+            _updateRoleValidatorMock.Object,
             _currentUserServiceMock.Object,
+            _userRepositoryMock.Object,
             _refreshTokenRepositoryMock.Object,
             _mapper
         );
@@ -55,8 +59,10 @@ public class UserServiceTests
     private Mock<UserManager<ApplicationUser>> _userManagerMock = null!;
     private Mock<RoleManager<IdentityRole<Guid>>> _roleManagerMock = null!;
     private Mock<IValidator<CreateUserRequestDto>> _validatorMock = null!;
-    private Mock<IUserRepository> _userRepositoryMock = null!;
+    private Mock<IValidator<UpdateUserRequestDto>> _updateValidatorMock = null!;
+    private Mock<IValidator<UpdateUserRoleRequestDto>> _updateRoleValidatorMock = null!;
     private Mock<ICurrentUserService> _currentUserServiceMock = null!;
+    private Mock<IUserRepository> _userRepositoryMock = null!;
     private Mock<IRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private IMapper _mapper = null!;
     private UserService _userService = null!;
@@ -445,6 +451,614 @@ public class UserServiceTests
         // Assert
         act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("DB error");
+    }
+
+    [Test]
+    public async Task UpdateUserAsync_ValidationFails_ReturnsFailureWithValidationErrors()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            Email = "",
+            FullName = ""
+        };
+
+        var failures = new List<ValidationFailure>
+        {
+            new("Email", "Email is required."),
+            new("FullName", "Full name is required.")
+        };
+
+        _updateValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult(failures));
+
+        // Act
+        var result = await _userService.UpdateUserAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("Email is required.");
+        result.Errors.Should().Contain("Full name is required.");
+    }
+
+    [Test]
+    public async Task UpdateUserAsync_UserDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            Email = "john@example.com",
+            FullName = "John Doe"
+        };
+
+        _updateValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        // Act
+        var result = await _userService.UpdateUserAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Contain(userId.ToString());
+    }
+
+    [Test]
+    public async Task UpdateUserAsync_EmailTakenByAnotherUser_ReturnsConflict()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var otherUserId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            Email = "taken@example.com",
+            FullName = "John Doe"
+        };
+
+        var existingUser = new ApplicationUser
+        {
+            Id = userId,
+            Email = "current@example.com",
+            UserName = "current@example.com",
+            FullName = "Old Name"
+        };
+
+        var conflictUser = new ApplicationUser
+        {
+            Id = otherUserId,
+            Email = "taken@example.com",
+            UserName = "taken@example.com"
+        };
+
+        _updateValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(existingUser);
+
+        _userManagerMock.Setup(m => m.FindByEmailAsync("taken@example.com"))
+            .ReturnsAsync(conflictUser);
+
+        // Act
+        var result = await _userService.UpdateUserAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("A user with this email already exists.");
+    }
+
+    [Test]
+    public async Task UpdateUserAsync_EmailUnchangedForSameUser_Succeeds()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            Email = "current@example.com",
+            FullName = "Updated Name"
+        };
+
+        var existingUser = new ApplicationUser
+        {
+            Id = userId,
+            Email = "current@example.com",
+            UserName = "current@example.com",
+            FullName = "Old Name"
+        };
+
+        _updateValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(existingUser);
+
+        _userManagerMock.Setup(m => m.UpdateAsync(existingUser))
+            .ReturnsAsync(IdentityResult.Success);
+
+        _userManagerMock.Setup(m => m.GetRolesAsync(existingUser))
+            .ReturnsAsync(new List<string> { nameof(UserRole.KostOwner) });
+
+        // Act
+        var result = await _userService.UpdateUserAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.FullName.Should().Be("Updated Name");
+        result.Data.Email.Should().Be("current@example.com");
+        result.Data.Role.Should().Be(UserRole.KostOwner);
+    }
+
+    [Test]
+    public async Task UpdateUserAsync_UpdateUserFails_ReturnsFailure()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            Email = "user@kostfinder.com",
+            FullName = "John Doe"
+        };
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "user@kostfinder.com",
+            UserName = "user@kostfinder.com"
+        };
+
+        _updateValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _userManagerMock.Setup(m => m.UpdateAsync(user))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Concurrency error" }));
+
+        // Act
+        var result = await _userService.UpdateUserAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("Concurrency error");
+    }
+
+    [Test]
+    public async Task UpdateUserAsync_ValidRequest_UpdatesUserSuccessfullyAndPreservesRole()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            Email = "New.Email@kostfinder.com",
+            FullName = "Updated John Doe"
+        };
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "old.email@kostfinder.com",
+            UserName = "old.email@kostfinder.com",
+            FullName = "Old John Doe",
+            CreatedAt = DateTime.UtcNow.AddDays(-10)
+        };
+
+        _updateValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _userManagerMock.Setup(m => m.FindByEmailAsync("new.email@kostfinder.com"))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        _userManagerMock.Setup(m => m.UpdateAsync(user))
+            .ReturnsAsync(IdentityResult.Success);
+
+        _userManagerMock.Setup(m => m.GetRolesAsync(user))
+            .ReturnsAsync(new List<string> { nameof(UserRole.HumanResources) });
+
+        // Act
+        var result = await _userService.UpdateUserAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Message.Should().Be("User updated successfully.");
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(userId);
+        result.Data.Email.Should().Be("new.email@kostfinder.com");
+        result.Data.FullName.Should().Be("Updated John Doe");
+        result.Data.Role.Should().Be(UserRole.HumanResources);
+        result.Data.UpdatedAt.Should().NotBeNull();
+
+        user.Email.Should().Be("new.email@kostfinder.com");
+        user.UserName.Should().Be("new.email@kostfinder.com");
+        user.FullName.Should().Be("Updated John Doe");
+        user.UpdatedAt.Should().NotBeNull();
+
+        _userManagerMock.Verify(m => m.RemoveFromRolesAsync(It.IsAny<ApplicationUser>(), It.IsAny<IEnumerable<string>>()), Times.Never);
+        _userManagerMock.Verify(m => m.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateUserAsync_EmailBelongsToSoftDeletedUser_ReturnsConflict()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            Email = "deleted@kostfinder.com",
+            FullName = "Updated Name"
+        };
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "active@kostfinder.com",
+            UserName = "active@kostfinder.com",
+            FullName = "Active User"
+        };
+
+        _updateValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _userManagerMock.Setup(m => m.FindByEmailAsync("deleted@kostfinder.com"))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        _userRepositoryMock.Setup(r => r.ExistsByEmailAsync("deleted@kostfinder.com", true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _userService.UpdateUserAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("A user with this email already exists.");
+        _userManagerMock.Verify(m => m.UpdateAsync(It.IsAny<ApplicationUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_ValidationFails_ReturnsFailureWithValidationErrors()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto((UserRole)999);
+
+        var failures = new List<ValidationFailure>
+        {
+            new("Role", "A valid user role must be selected.")
+        };
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult(failures));
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("A valid user role must be selected.");
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_UserDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.KostOwner);
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Contain(userId.ToString());
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_RoleDoesNotExist_ReturnsValidationError()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.KostOwner);
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "user@kostfinder.com",
+            UserName = "user@kostfinder.com"
+        };
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _roleManagerMock.Setup(r => r.RoleExistsAsync(nameof(UserRole.KostOwner)))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain("Role 'KostOwner' does not exist.");
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_SelfDemotionAttempt_ReturnsForbidden()
+    {
+        // Arrange
+        var adminId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.User);
+
+        var adminUser = new ApplicationUser
+        {
+            Id = adminId,
+            Email = "admin@kostfinder.com",
+            UserName = "admin@kostfinder.com"
+        };
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(adminId.ToString()))
+            .ReturnsAsync(adminUser);
+
+        _roleManagerMock.Setup(r => r.RoleExistsAsync(nameof(UserRole.User)))
+            .ReturnsAsync(true);
+
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(adminId);
+        _userManagerMock.Setup(m => m.GetRolesAsync(adminUser))
+            .ReturnsAsync(new List<string> { nameof(UserRole.Admin) });
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(adminId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        result.Message.Should().Contain("cannot demote their own account");
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_RemoveRolesFails_ReturnsValidationError()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.KostOwner);
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "user@kostfinder.com",
+            UserName = "user@kostfinder.com"
+        };
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _roleManagerMock.Setup(r => r.RoleExistsAsync(nameof(UserRole.KostOwner)))
+            .ReturnsAsync(true);
+
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(Guid.NewGuid());
+        _userManagerMock.Setup(m => m.GetRolesAsync(user))
+            .ReturnsAsync(new List<string> { nameof(UserRole.User) });
+
+        _userManagerMock.Setup(m => m.RemoveFromRolesAsync(user, It.IsAny<IEnumerable<string>>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Role removal error" }));
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("Role removal error");
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_AddRoleFails_ReturnsValidationError()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.KostOwner);
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "user@kostfinder.com",
+            UserName = "user@kostfinder.com"
+        };
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _roleManagerMock.Setup(r => r.RoleExistsAsync(nameof(UserRole.KostOwner)))
+            .ReturnsAsync(true);
+
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(Guid.NewGuid());
+        _userManagerMock.Setup(m => m.GetRolesAsync(user))
+            .ReturnsAsync(new List<string> { nameof(UserRole.User) });
+
+        _userManagerMock.Setup(m => m.RemoveFromRolesAsync(user, It.IsAny<IEnumerable<string>>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        _userManagerMock.Setup(m => m.AddToRoleAsync(user, nameof(UserRole.KostOwner)))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Role addition error" }));
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("Role addition error");
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_UpdateTimestampFails_ReturnsValidationError()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.KostOwner);
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "user@kostfinder.com",
+            UserName = "user@kostfinder.com"
+        };
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _roleManagerMock.Setup(r => r.RoleExistsAsync(nameof(UserRole.KostOwner)))
+            .ReturnsAsync(true);
+
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(Guid.NewGuid());
+        _userManagerMock.Setup(m => m.GetRolesAsync(user))
+            .ReturnsAsync(new List<string> { nameof(UserRole.User) });
+
+        _userManagerMock.Setup(m => m.RemoveFromRolesAsync(user, It.IsAny<IEnumerable<string>>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        _userManagerMock.Setup(m => m.AddToRoleAsync(user, nameof(UserRole.KostOwner)))
+            .ReturnsAsync(IdentityResult.Success);
+
+        _userManagerMock.Setup(m => m.UpdateAsync(user))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Concurrency error" }));
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("Concurrency error");
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_SameRoleAlreadyAssigned_SucceedsWithoutModifyingRoles()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.KostOwner);
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "owner@kostfinder.com",
+            UserName = "owner@kostfinder.com",
+            FullName = "Kost Owner"
+        };
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _roleManagerMock.Setup(r => r.RoleExistsAsync(nameof(UserRole.KostOwner)))
+            .ReturnsAsync(true);
+
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(Guid.NewGuid());
+        _userManagerMock.Setup(m => m.GetRolesAsync(user))
+            .ReturnsAsync(new List<string> { nameof(UserRole.KostOwner) });
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.Role.Should().Be(UserRole.KostOwner);
+        _userManagerMock.Verify(m => m.RemoveFromRolesAsync(It.IsAny<ApplicationUser>(), It.IsAny<IEnumerable<string>>()), Times.Never);
+        _userManagerMock.Verify(m => m.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()), Times.Never);
+        _userManagerMock.Verify(m => m.UpdateAsync(It.IsAny<ApplicationUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_ValidRequest_UpdatesRoleAndTimestampSuccessfully()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.HumanResources);
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "user@kostfinder.com",
+            UserName = "user@kostfinder.com",
+            FullName = "John Doe",
+            CreatedAt = DateTime.UtcNow.AddDays(-5)
+        };
+
+        _updateRoleValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _roleManagerMock.Setup(r => r.RoleExistsAsync(nameof(UserRole.HumanResources)))
+            .ReturnsAsync(true);
+
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(Guid.NewGuid());
+        _userManagerMock.Setup(m => m.GetRolesAsync(user))
+            .ReturnsAsync(new List<string> { nameof(UserRole.User) });
+
+        _userManagerMock.Setup(m => m.RemoveFromRolesAsync(user, It.IsAny<IEnumerable<string>>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        _userManagerMock.Setup(m => m.AddToRoleAsync(user, nameof(UserRole.HumanResources)))
+            .ReturnsAsync(IdentityResult.Success);
+
+        _userManagerMock.Setup(m => m.UpdateAsync(user))
+            .ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        var result = await _userService.UpdateUserRoleAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Message.Should().Be("User role updated successfully.");
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(userId);
+        result.Data.Email.Should().Be("user@kostfinder.com");
+        result.Data.FullName.Should().Be("John Doe");
+        result.Data.Role.Should().Be(UserRole.HumanResources);
+        result.Data.UpdatedAt.Should().NotBeNull();
+        user.UpdatedAt.Should().NotBeNull();
     }
 
     [Test]

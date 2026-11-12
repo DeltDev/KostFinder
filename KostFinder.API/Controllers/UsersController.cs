@@ -94,6 +94,66 @@ public class UsersController(
     }
 
     /// <summary>
+    ///     Update an existing user's profile details (FullName and Email) (Administrator only).
+    /// </summary>
+    /// <param name="id">The unique identifier of the user to update.</param>
+    /// <param name="request">Updated user information including full name and email.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">User updated successfully.</response>
+    /// <response code="400">Validation error or invalid request payload.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can update users.</response>
+    /// <response code="404">User not found.</response>
+    /// <response code="409">Conflict - A user with the provided email already exists.</response>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateUserRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await userService.UpdateUserAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Update an existing user's role (Administrator only).
+    /// </summary>
+    /// <param name="id">The unique identifier of the user whose role will be updated.</param>
+    /// <param name="request">Target role assignment.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">User role updated successfully.</response>
+    /// <response code="400">Validation error or invalid role.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can update user roles or self-demotion was attempted.</response>
+    /// <response code="404">User not found.</response>
+    [HttpPatch("{id:guid}/role")]
+    [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateRole(
+        Guid id,
+        [FromBody] UpdateUserRoleRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await userService.UpdateUserRoleAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Soft-delete a user by ID (Administrator only).
     /// </summary>
     /// <param name="id">The unique identifier of the user to delete.</param>

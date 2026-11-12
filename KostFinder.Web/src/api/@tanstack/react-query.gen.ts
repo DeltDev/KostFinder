@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiRoomsById, getApiUsers, getApiUsersSummary, type Options, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers } from '../sdk.gen';
-import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse } from '../types.gen';
+import { getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiRoomsById, getApiUsers, getApiUsersSummary, type Options, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers, putApiKostsById, putApiUsersById } from '../sdk.gen';
+import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -272,6 +272,24 @@ export const getApiKostsByIdOptions = (options: Options<GetApiKostsByIdData>) =>
     queryKey: getApiKostsByIdQueryKey(options)
 });
 
+/**
+ * Update an existing kost property's details, facilities, and image gallery,
+ * recalculating distances to active Formulatrix offices when coordinates change.
+ */
+export const putApiKostsByIdMutation = (options?: Partial<Options<PutApiKostsByIdData>>): UseMutationOptions<PutApiKostsByIdResponse, PutApiKostsByIdError, Options<PutApiKostsByIdData>> => {
+    const mutationOptions: UseMutationOptions<PutApiKostsByIdResponse, PutApiKostsByIdError, Options<PutApiKostsByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiKostsById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const getApiRoomsByIdQueryKey = (options: Options<GetApiRoomsByIdData>) => createQueryKey('getApiRoomsById', options);
 
 /**
@@ -359,3 +377,37 @@ export const getApiUsersSummaryOptions = (options?: Options<GetApiUsersSummaryDa
     },
     queryKey: getApiUsersSummaryQueryKey(options)
 });
+
+/**
+ * Update an existing user's profile details (FullName and Email) (Administrator only).
+ */
+export const putApiUsersByIdMutation = (options?: Partial<Options<PutApiUsersByIdData>>): UseMutationOptions<PutApiUsersByIdResponse, PutApiUsersByIdError, Options<PutApiUsersByIdData>> => {
+    const mutationOptions: UseMutationOptions<PutApiUsersByIdResponse, PutApiUsersByIdError, Options<PutApiUsersByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiUsersById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update an existing user's role (Administrator only).
+ */
+export const patchApiUsersByIdRoleMutation = (options?: Partial<Options<PatchApiUsersByIdRoleData>>): UseMutationOptions<PatchApiUsersByIdRoleResponse, PatchApiUsersByIdRoleError, Options<PatchApiUsersByIdRoleData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiUsersByIdRoleResponse, PatchApiUsersByIdRoleError, Options<PatchApiUsersByIdRoleData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiUsersByIdRole({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
