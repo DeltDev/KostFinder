@@ -22,4 +22,10 @@ public interface IOfficeRepository
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
         CancellationToken cancellationToken = default
     );
+
+    Task<bool> SoftDeleteAsync(
+        Guid id,
+        DateTime deletedAt,
+        CancellationToken cancellationToken = default
+    );
 }

@@ -462,4 +462,62 @@ public class OfficesControllerTests
         // Assert
         _officeServiceMock.Verify(s => s.UpdateOfficeAsync(officeId, request, cts.Token), Times.Once);
     }
+
+    [Test]
+    public async Task Delete_ServiceSucceeds_ReturnsNoContent()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeServiceMock
+            .Setup(s => s.DeleteOfficeAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "Office deleted successfully."));
+
+        // Act
+        var result = await _controller.Delete(officeId, CancellationToken.None);
+
+        // Assert
+        var noContentResult = result.Should().BeOfType<NoContentResult>().Subject;
+        noContentResult.StatusCode.Should().Be(StatusCodes.Status204NoContent);
+    }
+
+    [Test]
+    public async Task Delete_OfficeNotFound_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeServiceMock
+            .Setup(s => s.DeleteOfficeAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                $"Office '{officeId}' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Delete(officeId, CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be($"Office '{officeId}' was not found.");
+    }
+
+    [Test]
+    public async Task Delete_ValidationFails_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _officeServiceMock
+            .Setup(s => s.DeleteOfficeAsync(Guid.Empty, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                "Office ID is required.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Delete(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Office ID is required.");
+    }
 }

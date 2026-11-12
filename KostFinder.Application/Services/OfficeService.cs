@@ -175,6 +175,28 @@ public class OfficeService(
         );
     }
 
+    public async Task<ServiceResult<bool>> DeleteOfficeAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (id == Guid.Empty)
+            return ServiceResult<bool>.Failure(
+                "Office ID is required.",
+                ServiceErrorType.Validation
+            );
+
+        var deletedAt = DateTime.UtcNow;
+        var deleted = await officeRepository.SoftDeleteAsync(id, deletedAt, cancellationToken);
+        if (!deleted)
+            return ServiceResult<bool>.Failure(
+                $"Office '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        return ServiceResult<bool>.Success(true, "Office deleted successfully.");
+    }
+
     private async Task<IReadOnlyList<KostOfficeDistance>> BuildDistancesForOfficeAsync(
         Guid officeId,
         decimal latitude,

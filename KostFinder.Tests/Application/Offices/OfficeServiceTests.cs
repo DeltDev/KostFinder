@@ -690,4 +690,58 @@ public class OfficeServiceTests
             r => r.ExistsByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
+
+    [Test]
+    public async Task DeleteOfficeAsync_EmptyId_ReturnsValidationFailure()
+    {
+        // Act
+        var result = await _service.DeleteOfficeAsync(Guid.Empty);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Be("Office ID is required.");
+        _officeRepositoryMock.Verify(
+            r => r.SoftDeleteAsync(It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteOfficeAsync_OfficeNotFound_ReturnsNotFoundFailure()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeRepositoryMock
+            .Setup(r => r.SoftDeleteAsync(officeId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.DeleteOfficeAsync(officeId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Office '{officeId}' was not found.");
+    }
+
+    [Test]
+    public async Task DeleteOfficeAsync_ValidId_ReturnsSuccess()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeRepositoryMock
+            .Setup(r => r.SoftDeleteAsync(officeId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _service.DeleteOfficeAsync(officeId);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeTrue();
+        result.Message.Should().Be("Office deleted successfully.");
+        _officeRepositoryMock.Verify(
+            r => r.SoftDeleteAsync(officeId, It.Is<DateTime>(d => d.Kind == DateTimeKind.Utc), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }

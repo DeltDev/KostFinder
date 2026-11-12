@@ -304,6 +304,10 @@ public class AppDbContext(
 
             entity.Property(o => o.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasIndex(o => o.DeletedAt);
+
+            entity.HasQueryFilter(o => o.DeletedAt == null);
         });
 builder.Entity<KostOfficeDistance>(entity =>
         {

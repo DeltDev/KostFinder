@@ -50,6 +50,7 @@ public class OfficeDataSeeder
     public async Task SeedAsync()
     {
         var existingNames = await _context.Offices
+            .IgnoreQueryFilters()
             .Select(o => o.Name)
             .ToListAsync();
 

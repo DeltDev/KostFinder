@@ -663,4 +663,169 @@ public class OfficeRepositoryTests
         // Assert
         updated.Should().BeFalse();
     }
+
+    [Test]
+    public async Task SoftDeleteAsync_ExistingOffice_SetsDeletedAtAndExcludesFromQueries()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var deletedAt = new DateTime(2026, 11, 12, 10, 0, 0, DateTimeKind.Utc);
+        _context.Offices.Add(new Office
+        {
+            Id = officeId,
+            Name = "To Delete",
+            Address = "Addr",
+            City = "Salatiga",
+            Latitude = -7.35m,
+            Longitude = 110.50m,
+            IsActive = true
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var deleted = await _repository.SoftDeleteAsync(officeId, deletedAt);
+        _context.ChangeTracker.Clear();
+
+        // Assert
+        deleted.Should().BeTrue();
+
+        var activeQueryResult = await _repository.GetByIdAsync(officeId);
+        activeQueryResult.Should().BeNull();
+
+        var rawEntity = await _context.Offices
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == officeId);
+
+        rawEntity.Should().NotBeNull();
+        rawEntity!.DeletedAt.Should().Be(deletedAt);
+        rawEntity.UpdatedAt.Should().Be(deletedAt);
+    }
+
+    [Test]
+    public async Task SoftDeleteAsync_NonExistentOrAlreadyDeletedOffice_ReturnsFalse()
+    {
+        // Arrange
+        var missingId = Guid.NewGuid();
+        var alreadyDeletedId = Guid.NewGuid();
+        _context.Offices.Add(new Office
+        {
+            Id = alreadyDeletedId,
+            Name = "Already Deleted",
+            Address = "Addr",
+            City = "Salatiga",
+            Latitude = -7.35m,
+            Longitude = 110.50m,
+            IsActive = true,
+            DeletedAt = DateTime.UtcNow.AddDays(-1)
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var missingResult = await _repository.SoftDeleteAsync(missingId, DateTime.UtcNow);
+        var alreadyDeletedResult = await _repository.SoftDeleteAsync(alreadyDeletedId, DateTime.UtcNow);
+
+        // Assert
+        missingResult.Should().BeFalse();
+        alreadyDeletedResult.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetAllAsync_SoftDeletedOffice_IsExcludedFromResults()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Active Office",
+                Address = "Addr 1",
+                City = "Salatiga",
+                Latitude = -7.35m,
+                Longitude = 110.50m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Deleted Office",
+                Address = "Addr 2",
+                City = "Semarang",
+                Latitude = -6.96m,
+                Longitude = 110.33m,
+                IsActive = true,
+                DeletedAt = DateTime.UtcNow
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllAsync();
+
+        // Assert
+        result.Should().ContainSingle();
+        result[0].Name.Should().Be("Active Office");
+    }
+
+    [Test]
+    public async Task GetSummaryAsync_SoftDeletedOffice_IsExcludedFromCounts()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Active Office",
+                Address = "Addr 1",
+                City = "Salatiga",
+                Latitude = -7.35m,
+                Longitude = 110.50m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Deleted Office",
+                Address = "Addr 2",
+                City = "Bandung",
+                Latitude = -6.89m,
+                Longitude = 107.58m,
+                IsActive = true,
+                DeletedAt = DateTime.UtcNow
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var summary = await _repository.GetSummaryAsync();
+
+        // Assert
+        summary.TotalOffices.Should().Be(1);
+        summary.ActiveOffices.Should().Be(1);
+        summary.TotalCities.Should().Be(1);
+    }
+
+    [Test]
+    public async Task ExistsByNameAsync_SoftDeletedOfficeWithSameName_ReturnsFalse()
+    {
+        // Arrange
+        _context.Offices.Add(new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Deleted Office",
+            Address = "Addr",
+            City = "Salatiga",
+            Latitude = -7.35m,
+            Longitude = 110.50m,
+            IsActive = true,
+            DeletedAt = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.ExistsByNameAsync("Deleted Office");
+
+        // Assert
+        exists.Should().BeFalse();
+    }
 }

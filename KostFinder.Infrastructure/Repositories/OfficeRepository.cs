@@ -141,4 +141,23 @@ public class OfficeRepository(AppDbContext context) : IOfficeRepository
         await context.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task<bool> SoftDeleteAsync(
+        Guid id,
+        DateTime deletedAt,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await context.Offices
+            .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+        if (existing is null)
+            return false;
+
+        existing.DeletedAt = deletedAt;
+        existing.UpdatedAt = deletedAt;
+
+        await context.SaveChangesAsync(cancellationToken);
+        
+        return true;
+    }
 }
