@@ -1,5 +1,6 @@
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.DTOs.Kosts;
+using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 
 namespace KostFinder.Application.Interfaces.Repositories;
@@ -9,9 +10,16 @@ public interface IKostRepository
     Task AddAsync(KostProperty kost, CancellationToken cancellationToken = default);
     Task<KostProperty?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<KostProperty?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<bool> HasRoomsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<PagedResult<KostSummaryDto>> GetPagedAsync(KostFilterQueryDto filter, CancellationToken cancellationToken = default);
     Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
+        CancellationToken cancellationToken = default);
+    Task<bool> UpdateStatusAsync(
+        Guid id,
+        PublicationStatus status,
+        Guid updatedByUserId,
+        DateTime updatedAt,
         CancellationToken cancellationToken = default);
 }

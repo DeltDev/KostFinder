@@ -14,6 +14,7 @@ namespace KostFinder.Application.Services;
 public class KostService(
     IValidator<CreateKostRequestDto> createValidator,
     IValidator<UpdateKostRequestDto> updateValidator,
+    IValidator<UpdateKostStatusRequestDto> updateStatusValidator,
     IValidator<KostFilterQueryDto> filterValidator,
     IKostRepository kostRepository,
     IFacilityRepository facilityRepository,
@@ -38,21 +39,18 @@ public class KostService(
                 ServiceErrorType.Validation);
         }
 
-        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+        var callerAccess = ValidateCaller(
+            "Authentication is required to create a kost property.",
+            "You do not have permission to create a kost property.");
+        if (!callerAccess.IsSuccess)
         {
             return ServiceResult<KostDetailResponseDto>.Failure(
-                "Authentication is required to create a kost property.",
-                ServiceErrorType.Unauthorized);
+                callerAccess.Errors,
+                callerAccess.Message,
+                callerAccess.ErrorType);
         }
 
-        var currentUserId = currentUserService.UserId.Value;
-        var isPrivileged = IsPrivilegedCaller();
-        if (!isPrivileged && !currentUserService.IsInRole(nameof(UserRole.KostOwner)))
-        {
-            return ServiceResult<KostDetailResponseDto>.Failure(
-                "You do not have permission to create a kost property.",
-                ServiceErrorType.Forbidden);
-        }
+        var (currentUserId, isPrivileged) = callerAccess.Data;
 
         var ownerResolution = await ResolveOwnerIdAsync(request.OwnerId, currentUserId, isPrivileged, cancellationToken);
         if (!ownerResolution.IsSuccess)
@@ -115,21 +113,18 @@ public class KostService(
                 ServiceErrorType.Validation);
         }
 
-        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+        var callerAccess = ValidateCaller(
+            "Authentication is required to update a kost property.",
+            "You do not have permission to update a kost property.");
+        if (!callerAccess.IsSuccess)
         {
             return ServiceResult<KostDetailResponseDto>.Failure(
-                "Authentication is required to update a kost property.",
-                ServiceErrorType.Unauthorized);
+                callerAccess.Errors,
+                callerAccess.Message,
+                callerAccess.ErrorType);
         }
 
-        var currentUserId = currentUserService.UserId.Value;
-        var isPrivileged = IsPrivilegedCaller();
-        if (!isPrivileged && !currentUserService.IsInRole(nameof(UserRole.KostOwner)))
-        {
-            return ServiceResult<KostDetailResponseDto>.Failure(
-                "You do not have permission to update a kost property.",
-                ServiceErrorType.Forbidden);
-        }
+        var (currentUserId, isPrivileged) = callerAccess.Data;
 
         var existingKost = await kostRepository.GetByIdAsync(id, cancellationToken);
         if (existingKost is null)
@@ -210,6 +205,91 @@ public class KostService(
             "Kost property updated successfully.");
     }
 
+    public async Task<ServiceResult<KostDetailResponseDto>> UpdateStatusAsync(
+        Guid id,
+        UpdateKostStatusRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (id == Guid.Empty)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation);
+        }
+
+        var validationResult = await updateStatusValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
+                "Validation failed.",
+                ServiceErrorType.Validation);
+        }
+
+        var callerAccess = ValidateCaller(
+            "Authentication is required to update a kost property status.",
+            "You do not have permission to update a kost property status.");
+        if (!callerAccess.IsSuccess)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                callerAccess.Errors,
+                callerAccess.Message,
+                callerAccess.ErrorType);
+        }
+
+        var (currentUserId, isPrivileged) = callerAccess.Data;
+
+        var existingKost = await kostRepository.GetByIdAsync(id, cancellationToken);
+        if (existingKost is null)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        if (!isPrivileged && existingKost.OwnerId != currentUserId)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "You do not have permission to update the status of this kost property.",
+                ServiceErrorType.Forbidden);
+        }
+
+        var targetStatus = request.Status!.Value;
+        if (targetStatus == PublicationStatus.Published && !await kostRepository.HasRoomsAsync(id, cancellationToken))
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "Cannot publish a kost property without at least one room.",
+                ServiceErrorType.Validation);
+        }
+
+        var updated = await kostRepository.UpdateStatusAsync(
+            id,
+            targetStatus,
+            currentUserId,
+            DateTime.UtcNow,
+            cancellationToken);
+        if (!updated)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        var hydratedKost = await kostRepository.GetByIdWithDetailsAsync(id, cancellationToken);
+        if (hydratedKost is null)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        return ServiceResult<KostDetailResponseDto>.Success(
+            mapper.Map<KostDetailResponseDto>(hydratedKost),
+            "Kost property status updated successfully.");
+    }
+
     public async Task<ServiceResult<KostDetailResponseDto>> GetByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default)
@@ -265,6 +345,28 @@ public class KostService(
 
         var result = await kostRepository.GetPagedAsync(normalizedQuery, cancellationToken);
         return ServiceResult<PagedResult<KostSummaryDto>>.Success(result);
+    }
+
+    private ServiceResult<(Guid UserId, bool IsPrivileged)> ValidateCaller(
+        string unauthenticatedMessage,
+        string forbiddenRoleMessage)
+    {
+        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+        {
+            return ServiceResult<(Guid UserId, bool IsPrivileged)>.Failure(
+                unauthenticatedMessage,
+                ServiceErrorType.Unauthorized);
+        }
+
+        var isPrivileged = IsPrivilegedCaller();
+        if (!isPrivileged && !currentUserService.IsInRole(nameof(UserRole.KostOwner)))
+        {
+            return ServiceResult<(Guid UserId, bool IsPrivileged)>.Failure(
+                forbiddenRoleMessage,
+                ServiceErrorType.Forbidden);
+        }
+
+        return ServiceResult<(Guid UserId, bool IsPrivileged)>.Success((currentUserService.UserId.Value, isPrivileged));
     }
 
     private bool IsPrivilegedCaller() =>

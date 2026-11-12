@@ -42,6 +42,13 @@ public class KostRepository(AppDbContext context) : IKostRepository
             .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
     }
 
+    public async Task<bool> HasRoomsAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await context.Rooms
+            .AsNoTracking()
+            .AnyAsync(r => r.KostId == id, cancellationToken);
+    }
+
     public async Task<PagedResult<KostSummaryDto>> GetPagedAsync(
         KostFilterQueryDto filter,
         CancellationToken cancellationToken = default)
@@ -216,6 +223,32 @@ public class KostRepository(AppDbContext context) : IKostRepository
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> UpdateStatusAsync(
+        Guid id,
+        PublicationStatus status,
+        Guid updatedByUserId,
+        DateTime updatedAt,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await context.KostProperties
+            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        if (existing.Status != status)
+        {
+            existing.Status = status;
+            existing.UpdatedByUserId = updatedByUserId;
+            existing.UpdatedAt = updatedAt;
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
         return true;
     }
 

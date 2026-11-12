@@ -111,6 +111,30 @@ public class KostsController(
         return Ok(result.Data);
     }
 
+    /// <summary>
+    ///     Quickly update the publication status of a kost property (Draft, Published, or Archived).
+    /// </summary>
+    [HttpPatch("{id:guid}/status")]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(KostDetailResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateStatus(
+        Guid id,
+        [FromBody] UpdateKostStatusRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await kostService.UpdateStatusAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
