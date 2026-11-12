@@ -43,12 +43,6 @@ import { useMemo, useState } from "react";
 
 type StatusFilter = "all" | "active" | "inactive";
 
-const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
-  all: "Semua Status",
-  active: "Aktif",
-  inactive: "Nonaktif",
-};
-
 export interface OfficeListProps {
   offices: OfficeResponseDto[];
   isLoading?: boolean;
@@ -58,6 +52,13 @@ export interface OfficeListProps {
 export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+
+  const isFilterActive = statusFilter !== "all" || searchQuery.trim() !== "";
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setStatusFilter("all");
+  };
 
   const filteredOffices = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -81,10 +82,11 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      {/* Search, Status Filter, and Disabled Action Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-1 flex-col sm:flex-row sm:items-center gap-2">
-          <InputGroup className="w-full sm:max-w-sm">
+      {/* Search, Filter & Actions Toolbar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {/* Search */}
+          <InputGroup className="w-full sm:w-80">
             <InputGroupAddon align="inline-start">
               <Search />
             </InputGroupAddon>
@@ -107,16 +109,21 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
             )}
           </InputGroup>
 
+          {/* Grouped Filter Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" className="w-full sm:w-auto">
-                  <Filter data-icon="inline-start" />
-                  <span>{STATUS_FILTER_LABELS[statusFilter]}</span>
-                </Button>
+                <Button
+                  variant={isFilterActive ? "default" : "outline"}
+                  size="icon"
+                  className="shrink-0"
+                />
               }
-            />
-            <DropdownMenuContent align="start" className="w-44">
+            >
+              <Filter />
+              <span className="sr-only">Filter</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Filter Status</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
@@ -136,6 +143,18 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
+
+              {isFilterActive && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleResetFilters}
+                    className="cursor-pointer justify-center text-xs text-muted-foreground"
+                  >
+                    Reset Filter
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
