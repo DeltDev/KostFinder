@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using KostFinder.API.Controllers;
@@ -410,6 +410,142 @@ public class FacilityControllerTests
                 It.IsAny<UpdateFacilityDto>(),
                 cancellationTokenSource.Token),
             Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteFacilityAsync_FacilityExists_ReturnsNoContent()
+    {
+        // Arrange
+        _facilityServiceMock
+            .Setup(service => service.DeleteFacilityAsync(21, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true));
+
+        // Act
+        var result = await _controller.DeleteFacilityAsync(21, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<NoContentResult>();
+    }
+
+    [Test]
+    public async Task DeleteFacilityAsync_FacilityNotFound_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        _facilityServiceMock
+            .Setup(service => service.DeleteFacilityAsync(99, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                "Facility with id '99' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.DeleteFacilityAsync(99, CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Contain("99");
+    }
+
+    [Test]
+    public async Task DeleteFacilityAsync_FacilityStillReferenced_ReturnsConflict()
+    {
+        // Arrange
+        _facilityServiceMock
+            .Setup(service => service.DeleteFacilityAsync(21, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                "Facility with id '21' is still referenced.",
+                ServiceErrorType.Conflict));
+
+        // Act
+        var result = await _controller.DeleteFacilityAsync(21, CancellationToken.None);
+
+        // Assert
+        var conflictResult = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflictResult.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        conflictResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Contain("still referenced");
+    }
+
+    [Test]
+    public async Task DeleteFacilityAsync_ServiceFailsWithValidationError_ReturnsBadRequest()
+    {
+        // Arrange
+        _facilityServiceMock
+            .Setup(service => service.DeleteFacilityAsync(21, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure("Facility could not be deleted."));
+
+        // Act
+        var result = await _controller.DeleteFacilityAsync(21, CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Facility could not be deleted.");
+    }
+
+    [Test]
+    public async Task DeleteFacilityAsync_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+
+        _facilityServiceMock
+            .Setup(service => service.DeleteFacilityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true));
+
+        // Act
+        await _controller.DeleteFacilityAsync(21, cancellationTokenSource.Token);
+
+        // Assert
+        _facilityServiceMock.Verify(
+            service => service.DeleteFacilityAsync(21, cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void DeleteFacilityAsync_ActionIsDecorated_RestrictsRolesToManagement()
+    {
+        // Arrange
+        var action = typeof(FacilityController)
+            .GetMethod(nameof(FacilityController.DeleteFacilityAsync));
+
+        // Act
+        var authorizeAttribute = action?
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        action.Should().NotBeNull();
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be("HumanResources,Admin");
+    }
+
+    [Test]
+    public void DeleteFacilityAsync_ActionIsMapped_AcceptsDeleteByRouteIdWithoutJsonBody()
+    {
+        // Arrange
+        var action = typeof(FacilityController)
+            .GetMethod(nameof(FacilityController.DeleteFacilityAsync));
+
+        // Act
+        var httpDeleteAttribute = action?
+            .GetCustomAttributes(typeof(HttpDeleteAttribute), true)
+            .Cast<HttpDeleteAttribute>()
+            .SingleOrDefault();
+
+        var consumesAttribute = action?
+            .GetCustomAttributes(typeof(ConsumesAttribute), true)
+            .Cast<ConsumesAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        action.Should().NotBeNull();
+        httpDeleteAttribute.Should().NotBeNull();
+        httpDeleteAttribute!.Template.Should().Be("{id:int}");
+        consumesAttribute.Should().BeNull("a DELETE request has no body, so it must not require a JSON content type");
     }
 
     private static UpdateFacilityDto UpdateFacilityRequest()

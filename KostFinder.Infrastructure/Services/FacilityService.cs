@@ -81,4 +81,19 @@ public class FacilityService (
 
         return ServiceResult<UpdateFacilityDtoResponse>.Success(mapper.Map<UpdateFacilityDtoResponse>(facility));
     }
+
+    public async Task<ServiceResult<bool>> DeleteFacilityAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var facility = await facilityRepository.GetByIdAsync(id, cancellationToken);
+
+        if (facility is null)
+        {
+            return ServiceResult<bool>.Failure(
+                $"Facility with id '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+        await facilityRepository.DeleteAsync(facility, cancellationToken);
+
+        return ServiceResult<bool>.Success(true);
+    }
 }
