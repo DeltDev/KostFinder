@@ -11,4 +11,6 @@ public interface IOfficeRepository
         CancellationToken cancellationToken = default);
 
     Task<OfficeSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default);
+    Task<bool> ExistsByNameAsync(string name, CancellationToken cancellationToken = default);
+    Task AddAsync(Office office, CancellationToken cancellationToken = default);
 }

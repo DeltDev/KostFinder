@@ -67,4 +67,19 @@ public class OfficeRepository(AppDbContext context) : IOfficeRepository
 
         return new OfficeSummaryDto(totalOffices, activeOffices, totalCities);
     }
+
+    public async Task<bool> ExistsByNameAsync(string name, CancellationToken cancellationToken = default)
+    {
+        var normalizedName = name.Trim().ToLowerInvariant();
+
+        return await context.Offices
+            .AsNoTracking()
+            .AnyAsync(o => o.Name.Trim().ToLower() == normalizedName, cancellationToken);
+    }
+
+    public async Task AddAsync(Office office, CancellationToken cancellationToken = default)
+    {
+        await context.Offices.AddAsync(office, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+    }
 }

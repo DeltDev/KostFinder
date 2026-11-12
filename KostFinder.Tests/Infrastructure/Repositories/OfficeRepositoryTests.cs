@@ -382,4 +382,80 @@ public class OfficeRepositoryTests
         result.ActiveOffices.Should().Be(2);
         result.TotalCities.Should().Be(1);
     }
+
+    [Test]
+    public async Task ExistsByNameAsync_MatchingNameDifferentCaseAndWhitespace_ReturnsTrue()
+    {
+        // Arrange
+        _context.Offices.Add(new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "PT. Formulatrix Indonesia Salatiga",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.36m,
+            Longitude = 110.51m,
+            IsActive = true
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.ExistsByNameAsync("  pt. formulatrix indonesia salatiga  ");
+
+        // Assert
+        exists.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ExistsByNameAsync_NonExistentName_ReturnsFalse()
+    {
+        // Arrange
+        _context.Offices.Add(new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "PT. Formulatrix Indonesia Salatiga",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.36m,
+            Longitude = 110.51m,
+            IsActive = true
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.ExistsByNameAsync("Bandung Innovation Lab");
+
+        // Assert
+        exists.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AddAsync_ValidOffice_PersistsOfficeToDatabase()
+    {
+        // Arrange
+        var office = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Formulatrix Yogyakarta Hub",
+            Address = "Jl. Kaliurang KM 7, Sleman",
+            City = "Yogyakarta",
+            Latitude = -7.752411m,
+            Longitude = 110.391285m,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        // Act
+        await _repository.AddAsync(office);
+
+        // Assert
+        var saved = await _context.Offices.AsNoTracking().FirstOrDefaultAsync(o => o.Id == office.Id);
+        saved.Should().NotBeNull();
+        saved!.Name.Should().Be("Formulatrix Yogyakarta Hub");
+        saved.Address.Should().Be("Jl. Kaliurang KM 7, Sleman");
+        saved.City.Should().Be("Yogyakarta");
+        saved.Latitude.Should().Be(-7.752411m);
+        saved.Longitude.Should().Be(110.391285m);
+        saved.IsActive.Should().BeTrue();
+    }
 }

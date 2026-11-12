@@ -11,4 +11,8 @@ public interface IOfficeService
 
     Task<ServiceResult<OfficeSummaryDto>> GetOfficeSummaryAsync(
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<OfficeResponseDto>> CreateOfficeAsync(
+        CreateOfficeRequestDto request,
+        CancellationToken cancellationToken = default);
 }
