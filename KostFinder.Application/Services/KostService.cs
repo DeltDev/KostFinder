@@ -401,6 +401,14 @@ public class KostService(
                 ServiceErrorType.Validation);
         }
 
+        var sortBy = string.IsNullOrWhiteSpace(query.SortBy)
+            ? "distance"
+            : query.SortBy.Trim().ToLowerInvariant();
+
+        var sortDirection = string.IsNullOrWhiteSpace(query.SortDirection)
+            ? (sortBy is "createdat" or "newest" ? "desc" : "asc")
+            : query.SortDirection.Trim().ToLowerInvariant();
+
         var normalizedQuery = new KostFilterQueryDto
         {
             SearchTerm = string.IsNullOrWhiteSpace(query.SearchTerm) ? null : query.SearchTerm.Trim(),
@@ -411,7 +419,8 @@ public class KostService(
             OfficeId = query.OfficeId,
             FacilityIds = string.IsNullOrWhiteSpace(query.FacilityIds) ? null : query.FacilityIds.Trim(),
             AvailableOnly = query.AvailableOnly,
-            SortBy = string.IsNullOrWhiteSpace(query.SortBy) ? "distance_asc" : query.SortBy.Trim().ToLowerInvariant(),
+            SortBy = sortBy,
+            SortDirection = sortDirection,
             PageNumber = query.PageNumber,
             PageSize = query.PageSize
         };

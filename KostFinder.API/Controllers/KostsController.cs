@@ -19,7 +19,7 @@ public class KostsController(
     /// </summary>
     /// <remarks>
     ///     Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
-    ///     optional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).
+    ///     optional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and `sortDirection` (`ASC`, `DESC`).
     /// </remarks>
     [HttpGet]
     [AllowAnonymous]

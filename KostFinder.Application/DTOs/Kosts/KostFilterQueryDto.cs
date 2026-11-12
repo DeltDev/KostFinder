@@ -13,6 +13,7 @@ public class KostFilterQueryDto
     public string? FacilityIds { get; init; }
     public bool? AvailableOnly { get; init; }
     public string? SortBy { get; init; }
+    public string? SortDirection { get; init; }
     public int PageNumber { get; init; } = 1;
     public int PageSize { get; init; } = 10;
 }

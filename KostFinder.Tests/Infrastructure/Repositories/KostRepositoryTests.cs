@@ -391,7 +391,8 @@ public class KostRepositoryTests
         {
             MinPrice = 900000m,
             MaxPrice = 1500000m,
-            SortBy = "price_asc"
+            SortBy = "price",
+            SortDirection = "asc"
         });
 
         // Assert (900000 < 1500000 numerically even though "900000" > "1500000" lexicographically)
@@ -401,7 +402,8 @@ public class KostRepositoryTests
 
         var descending = await _repository.GetPagedAsync(new KostFilterQueryDto
         {
-            SortBy = "price_desc"
+            SortBy = "price",
+            SortDirection = "desc"
         });
         descending.Items.Select(i => i.BasePriceMonthly).Should().ContainInOrder(2500000m, 1500000m, 900000m);
     }
@@ -433,7 +435,8 @@ public class KostRepositoryTests
         var nearestWithin2Km = await _repository.GetPagedAsync(new KostFilterQueryDto
         {
             MaxDistanceKm = 2,
-            SortBy = "distance_asc"
+            SortBy = "distance",
+            SortDirection = "asc"
         });
 
         // Assert
@@ -468,7 +471,8 @@ public class KostRepositoryTests
         var availableOnly = await _repository.GetPagedAsync(new KostFilterQueryDto
         {
             AvailableOnly = true,
-            SortBy = "newest"
+            SortBy = "createdAt",
+            SortDirection = "desc"
         });
 
         // Assert
@@ -497,7 +501,8 @@ public class KostRepositoryTests
         // Act
         var page2 = await _repository.GetPagedAsync(new KostFilterQueryDto
         {
-            SortBy = "price_asc",
+            SortBy = "price",
+            SortDirection = "asc",
             PageNumber = 2,
             PageSize = 2
         });
@@ -510,6 +515,24 @@ public class KostRepositoryTests
         page2.HasPreviousPage.Should().BeTrue();
         page2.HasNextPage.Should().BeFalse();
         page2.Items.Should().ContainSingle().Which.Name.Should().Be("Kost Anggrek");
+    }
+
+    [Test]
+    public async Task GetPagedAsync_DistanceDescending_OrdersFromFarthestToNearest()
+    {
+        // Arrange
+        await SeedCatalogSampleDataAsync();
+
+        // Act
+        var result = await _repository.GetPagedAsync(new KostFilterQueryDto
+        {
+            SortBy = "distance",
+            SortDirection = "desc"
+        });
+
+        // Assert: Kost Anggrek (2500m), Kost Mawar (850m), Kost Melati (600m)
+        result.TotalCount.Should().Be(3);
+        result.Items.Select(i => i.Name).Should().ContainInOrder("Kost Anggrek", "Kost Mawar", "Kost Melati");
     }
 
     private async Task<(int AcId, int WifiId, Guid SalatigaOfficeId, Guid SemarangOfficeId)> SeedCatalogSampleDataAsync()

@@ -366,23 +366,48 @@ public class KostRepository(AppDbContext context) : IKostRepository
         IQueryable<KostProperty> query,
         KostFilterQueryDto filter)
     {
-        var sortBy = filter.SortBy?.Trim().ToLowerInvariant();
+        var sortBy = filter.SortBy?.Trim().ToLowerInvariant() ?? "distance";
+        var sortDirection = filter.SortDirection?.Trim().ToLowerInvariant() ?? "asc";
         var targetOfficeId = filter.OfficeId;
 
-        return sortBy switch
+        return (sortBy, sortDirection) switch
         {
-            "price_asc" => query
-                .OrderBy(k => (double)k.BasePriceMonthly)
-                .ThenBy(k => k.Name)
-                .ThenBy(k => k.Id),
-            "price_desc" => query
+            ("price", "desc") or ("price_desc", _) => query
                 .OrderByDescending(k => (double)k.BasePriceMonthly)
                 .ThenBy(k => k.Name)
                 .ThenBy(k => k.Id),
-            "newest" => query
+
+            ("price", _) or ("price_asc", _) => query
+                .OrderBy(k => (double)k.BasePriceMonthly)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+
+            ("createdat" or "newest", "asc") => query
+                .OrderBy(k => k.CreatedAt)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+
+            ("createdat" or "newest", _) => query
                 .OrderByDescending(k => k.CreatedAt)
                 .ThenBy(k => k.Name)
                 .ThenBy(k => k.Id),
+
+            ("distance", "desc") => targetOfficeId.HasValue
+                ? query
+                    .OrderByDescending(k => k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                        .Select(d => (int?)d.DistanceMeters)
+                        .Min() ?? int.MinValue)
+                    .ThenBy(k => k.Name)
+                    .ThenBy(k => k.Id)
+                : query
+                    .OrderByDescending(k => k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive)
+                        .Select(d => (int?)d.DistanceMeters)
+                        .Min() ?? int.MinValue)
+                    .ThenBy(k => k.Name)
+                    .ThenBy(k => k.Id),
+
             _ => targetOfficeId.HasValue
                 ? query
                     .OrderBy(k => k.KostOfficeDistances
