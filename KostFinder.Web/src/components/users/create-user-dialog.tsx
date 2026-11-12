@@ -1,3 +1,4 @@
+import { getErrorMessage } from "#/lib/error";
 import {
   getApiUsersQueryKey,
   getApiUsersSummaryQueryKey,
@@ -30,13 +31,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
-import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { ManagedUser, UserRole } from "./types";
 
 const createUserSchema = z.object({
   fullName: z
@@ -53,7 +52,7 @@ const createUserSchema = z.object({
   }),
 });
 
-export type CreateUserFormValues = z.infer<typeof createUserSchema>;
+type CreateUserFormValues = z.infer<typeof createUserSchema>;
 
 const ROLE_OPTIONS: Record<string, string> = {
   User: "User",
@@ -65,13 +64,11 @@ const ROLE_OPTIONS: Record<string, string> = {
 export interface CreateUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUserCreated: (newUser: ManagedUser) => void;
 }
 
 export function CreateUserDialog({
   open,
   onOpenChange,
-  onUserCreated,
 }: CreateUserDialogProps) {
   const queryClient = useQueryClient();
   const form = useForm<CreateUserFormValues>({
@@ -89,24 +86,10 @@ export function CreateUserDialog({
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: getApiUsersQueryKey() });
       queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
-      const newUser: ManagedUser = {
-        id: data.id ?? `usr_${Date.now()}`,
-        fullName: data.fullName ?? variables.body?.fullName ?? "",
-        email: data.email ?? variables.body?.email ?? "",
-        phoneNumber: "-",
-        role:
-          (data.role as UserRole) ??
-          (variables.body?.role as UserRole) ??
-          "User",
-        status: "Active",
-        joinedAt: data.createdAt ?? new Date().toISOString(),
-        propertiesCount: 0,
-      };
 
-      onUserCreated(newUser);
       toast.add({
         title: "Pengguna Ditambahkan",
-        description: `Akun ${newUser.fullName} berhasil dibuat.`,
+        description: `Akun ${data.fullName ?? variables.body?.fullName ?? ""} berhasil dibuat.`,
         type: "success",
       });
 
@@ -287,6 +270,3 @@ export function CreateUserDialog({
     </Dialog>
   );
 }
-
-export const AdminCreateUserDialog = CreateUserDialog;
-export type AdminCreateUserDialogProps = CreateUserDialogProps;

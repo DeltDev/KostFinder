@@ -45,6 +45,8 @@ builder.Services.AddScoped<IValidator<UpdateKostRequestDto>, UpdateKostRequestDt
 builder.Services.AddScoped<IValidator<KostFilterQueryDto>, KostFilterQueryDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateRoomRequestDto>, CreateRoomRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateUserRequestDto>, CreateUserRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<UpdateUserRequestDto>, UpdateUserRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<UpdateUserRoleRequestDto>, UpdateUserRoleRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateFacilityDto>, CreateFacilityDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateFacilityDto>, UpdateFacilityDtoValidator>();
 builder.Services.AddScoped<IKostService, KostService>();

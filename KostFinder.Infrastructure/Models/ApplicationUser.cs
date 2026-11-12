@@ -4,7 +4,7 @@ namespace KostFinder.Infrastructure.Models;
 
 public class ApplicationUser : IdentityUser<Guid>
 {
-    public string FullName { get; init; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
-    public DateTime? UpdatedAt { get; init; }
+    public DateTime? UpdatedAt { get; set; }
 }

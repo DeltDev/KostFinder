@@ -11,6 +11,18 @@ public interface IUserService
         CancellationToken cancellationToken = default
     );
 
+    Task<ServiceResult<UserResponseDto>> UpdateUserAsync(
+        Guid id,
+        UpdateUserRequestDto request,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<ServiceResult<UserResponseDto>> UpdateUserRoleAsync(
+        Guid id,
+        UpdateUserRoleRequestDto request,
+        CancellationToken cancellationToken = default
+    );
+
     Task<ServiceResult<PagedResult<UserResponseDto>>> GetAllUsersAsync(
         UserFilterQueryDto query,
         CancellationToken cancellationToken = default

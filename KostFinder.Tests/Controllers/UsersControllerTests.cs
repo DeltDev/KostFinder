@@ -312,4 +312,316 @@ public class UsersControllerTests
         // Assert
         _userServiceMock.Verify(s => s.GetUserSummaryAsync(cts.Token), Times.Once);
     }
+
+    [Test]
+    public async Task Update_ValidRequest_ReturnsOkWithUpdatedUser()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            FullName = "Updated Name",
+            Email = "updated@kostfinder.com"
+        };
+
+        var expectedDto = new UserResponseDto
+        {
+            Id = userId,
+            FullName = request.FullName,
+            Email = request.Email,
+            Role = UserRole.KostOwner,
+            CreatedAt = DateTime.UtcNow.AddDays(-1),
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Success(
+            expectedDto,
+            "User updated successfully.");
+
+        _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Update(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(expectedDto);
+    }
+
+    [Test]
+    public async Task Update_ServiceReturnsNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            FullName = "Updated Name",
+            Email = "updated@kostfinder.com"
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            $"User with ID '{userId}' was not found.",
+            ServiceErrorType.NotFound);
+
+        _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Update(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<NotFoundObjectResult>();
+        var notFoundResult = result as NotFoundObjectResult;
+        notFoundResult!.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        var errorResponse = notFoundResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be($"User with ID '{userId}' was not found.");
+    }
+
+    [Test]
+    public async Task Update_ServiceReturnsConflict_ReturnsConflict()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            FullName = "Updated Name",
+            Email = "existing@kostfinder.com"
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            "A user with this email already exists.",
+            ServiceErrorType.Conflict);
+
+        _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Update(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<ConflictObjectResult>();
+        var conflictResult = result as ConflictObjectResult;
+        conflictResult!.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        var errorResponse = conflictResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("A user with this email already exists.");
+    }
+
+    [Test]
+    public async Task Update_ServiceReturnsValidationError_ReturnsBadRequest()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            FullName = "",
+            Email = "invalid"
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            new[] { "Full name is required." },
+            "Validation failed.",
+            ServiceErrorType.Validation);
+
+        _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Update(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        var errorResponse = badRequestResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task Update_ServiceReturnsForbidden_ReturnsForbidden()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            FullName = "Admin Name",
+            Email = "admin@kostfinder.com"
+        };
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            "Forbidden.",
+            ServiceErrorType.Forbidden);
+
+        _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.Update(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<ObjectResult>();
+        var objectResult = result as ObjectResult;
+        objectResult!.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        var errorResponse = objectResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("Forbidden.");
+    }
+
+    [Test]
+    public async Task Update_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            FullName = "Updated Name",
+            Email = "updated@kostfinder.com"
+        };
+        using var cts = new CancellationTokenSource();
+
+        var serviceResult = ServiceResult<UserResponseDto>.Success(
+            new UserResponseDto { Id = userId },
+            "User updated successfully.");
+
+        _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, cts.Token))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        await _controller.Update(userId, request, cts.Token);
+
+        // Assert
+        _userServiceMock.Verify(s => s.UpdateUserAsync(userId, request, cts.Token), Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateRole_ValidRequest_ReturnsOkWithUpdatedUser()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.KostOwner);
+
+        var expectedDto = new UserResponseDto(
+            userId,
+            "user@kostfinder.com",
+            "User Name",
+            UserRole.KostOwner,
+            DateTime.UtcNow.AddDays(-1),
+            DateTime.UtcNow
+        );
+
+        var serviceResult = ServiceResult<UserResponseDto>.Success(
+            expectedDto,
+            "User role updated successfully.");
+
+        _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.UpdateRole(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(expectedDto);
+    }
+
+    [Test]
+    public async Task UpdateRole_ServiceReturnsNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.User);
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            $"User with ID '{userId}' was not found.",
+            ServiceErrorType.NotFound);
+
+        _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.UpdateRole(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<NotFoundObjectResult>();
+        var notFoundResult = result as NotFoundObjectResult;
+        notFoundResult!.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        var errorResponse = notFoundResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be($"User with ID '{userId}' was not found.");
+    }
+
+    [Test]
+    public async Task UpdateRole_ServiceReturnsValidationError_ReturnsBadRequest()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto((UserRole)999);
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            new[] { "A valid user role must be selected." },
+            "Validation failed.",
+            ServiceErrorType.Validation);
+
+        _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.UpdateRole(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        var errorResponse = badRequestResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task UpdateRole_ServiceReturnsForbidden_ReturnsForbidden()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.User);
+
+        var serviceResult = ServiceResult<UserResponseDto>.Failure(
+            "Administrator cannot demote their own account from the Admin role.",
+            ServiceErrorType.Forbidden);
+
+        _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.UpdateRole(userId, request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<ObjectResult>();
+        var objectResult = result as ObjectResult;
+        objectResult!.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        var errorResponse = objectResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("Administrator cannot demote their own account from the Admin role.");
+    }
+
+    [Test]
+    public async Task UpdateRole_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRoleRequestDto(UserRole.HumanResources);
+        using var cts = new CancellationTokenSource();
+
+        var serviceResult = ServiceResult<UserResponseDto>.Success(
+            new UserResponseDto { Id = userId },
+            "User role updated successfully.");
+
+        _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, cts.Token))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        await _controller.UpdateRole(userId, request, cts.Token);
+
+        // Assert
+        _userServiceMock.Verify(s => s.UpdateUserRoleAsync(userId, request, cts.Token), Times.Once);
+    }
 }
