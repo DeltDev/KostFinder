@@ -4,6 +4,7 @@ using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -24,28 +25,69 @@ public class ImagesControllerTests
     }
 
     [Test]
-    public async Task UploadKostImage_ValidFile_ReturnsCreatedWithStoredFile()
+    public async Task UploadKostImageAsync_ValidFile_ReturnsCreatedWithStoredFile()
     {
         // Arrange
         var file = CreateFormFile();
-        var storedFile = new StoredFileDto("/images/Kosts/photo.webp", "photo.webp", 1024);
+        var storedFile = StoredFile("kosts", "photo");
 
         _fileStorageServiceMock
             .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<StoredFileDto>.Success(storedFile));
 
         // Act
-        var result = await _controller.UploadKostImage(file, CancellationToken.None);
+        var result = await _controller.UploadKostImageAsync(file, CancellationToken.None);
 
         // Assert
-        result.Should().BeOfType<CreatedResult>();
-        var createdResult = result as CreatedResult;
-        createdResult!.Location.Should().Be(storedFile.Url);
+        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
+        createdResult.StatusCode.Should().Be(StatusCodes.Status201Created);
+        createdResult.Location.Should().Be(storedFile.Url);
         createdResult.Value.Should().Be(storedFile);
     }
 
     [Test]
-    public async Task UploadKostImage_StorageFailure_ReturnsBadRequestWithErrorResponse()
+    public async Task UploadKostImageAsync_ValidFile_PassesKostsCategoryToStorage()
+    {
+        // Arrange
+        var file = CreateFormFile();
+        FileUploadRequest? capturedRequest = null;
+
+        _fileStorageServiceMock
+            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<FileUploadRequest, CancellationToken>((request, _) => capturedRequest = request)
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(StoredFile("kosts", "photo")));
+
+        // Act
+        await _controller.UploadKostImageAsync(file, CancellationToken.None);
+
+        // Assert
+        capturedRequest!.Category.Should().Be(ImagesController.KostsCategory);
+        capturedRequest.ContentType.Should().Be("image/jpeg");
+        capturedRequest.OriginalFileName.Should().Be("photo.jpg");
+    }
+
+    [Test]
+    public async Task UploadRoomImageAsync_ValidFile_PassesRoomsCategoryToStorage()
+    {
+        // Arrange
+        var file = CreateFormFile();
+        FileUploadRequest? capturedRequest = null;
+
+        _fileStorageServiceMock
+            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<FileUploadRequest, CancellationToken>((request, _) => capturedRequest = request)
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(StoredFile("rooms", "room")));
+
+        // Act
+        var result = await _controller.UploadRoomImageAsync(file, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<CreatedResult>();
+        capturedRequest!.Category.Should().Be(ImagesController.RoomsCategory);
+    }
+
+    [Test]
+    public async Task UploadKostImageAsync_StorageFailure_ReturnsBadRequestWithErrorResponse()
     {
         // Arrange
         var file = CreateFormFile();
@@ -56,26 +98,25 @@ public class ImagesControllerTests
             .ReturnsAsync(failureResult);
 
         // Act
-        var result = await _controller.UploadKostImage(file, CancellationToken.None);
+        var result = await _controller.UploadKostImageAsync(file, CancellationToken.None);
 
         // Assert
-        result.Should().BeOfType<BadRequestObjectResult>();
-        var badRequestResult = result as BadRequestObjectResult;
-        badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
-        var error = badRequestResult.Value as ErrorResponse;
-        error!.Message.Should().Be("The file content is not a valid image.");
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("The file content is not a valid image.");
     }
 
     [Test]
-    public async Task UploadKostImage_NoFile_ReturnsBadRequestWithoutCallingStorage()
+    public async Task UploadKostImageAsync_NoFile_ReturnsBadRequestWithoutCallingStorage()
     {
         // Act
-        var result = await _controller.UploadKostImage(null, CancellationToken.None);
+        var result = await _controller.UploadKostImageAsync(null, CancellationToken.None);
 
         // Assert
-        result.Should().BeOfType<BadRequestObjectResult>();
-        var error = (result as BadRequestObjectResult)!.Value as ErrorResponse;
-        error!.Message.Should().Be("A non-empty image file is required.");
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("A non-empty image file is required.");
 
         _fileStorageServiceMock.Verify(
             s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()),
@@ -83,32 +124,199 @@ public class ImagesControllerTests
     }
 
     [Test]
-    public async Task UploadRoomImage_ValidFile_SavesUnderRoomsCategory()
+    public async Task UploadRoomImageAsync_EmptyFile_ReturnsBadRequestWithoutCallingStorage()
     {
         // Arrange
+        var file = CreateFormFile(contentLength: 0);
+
+        // Act
+        var result = await _controller.UploadRoomImageAsync(file, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+
+        _fileStorageServiceMock.Verify(
+            s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UploadKostImageAsync_CancellationTokenProvided_PassesTokenToStorage()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
         var file = CreateFormFile();
-        var storedFile = new StoredFileDto("/images/Rooms/photo.webp", "photo.webp", 1024);
-        FileUploadRequest? capturedRequest = null;
 
         _fileStorageServiceMock
             .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
-            .Callback<FileUploadRequest, CancellationToken>((request, _) => capturedRequest = request)
-            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(storedFile));
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(StoredFile("kosts", "photo")));
 
         // Act
-        var result = await _controller.UploadRoomImage(file, CancellationToken.None);
+        await _controller.UploadKostImageAsync(file, cancellationTokenSource.Token);
 
         // Assert
-        result.Should().BeOfType<CreatedResult>();
-        capturedRequest!.Category.Should().Be("Rooms");
-        capturedRequest.ContentType.Should().Be("image/jpeg");
+        _fileStorageServiceMock.Verify(
+            s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), cancellationTokenSource.Token),
+            Times.Once);
     }
 
-    private static FormFile CreateFormFile()
+    [Test]
+    public void ImagesController_IsDecorated_RequiresAuthentication()
     {
-        var content = new MemoryStream([0xFF, 0xD8, 0xFF, 0xE0]);
+        // Arrange
+        var controllerType = typeof(ImagesController);
 
-        return new FormFile(content, 0, content.Length, "file", "photo.jpg")
+        // Act
+        var authorizeAttribute = controllerType.GetCustomAttributes(typeof(AuthorizeAttribute), true);
+        var allowAnonymousAttribute = controllerType
+            .GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
+
+        // Assert
+        authorizeAttribute.Should().NotBeEmpty();
+        allowAnonymousAttribute.Should().BeEmpty();
+    }
+
+    [Test]
+    public void ImagesController_RouteIsSet_ServesApiImages()
+    {
+        // Arrange
+        var routeAttribute = typeof(ImagesController)
+            .GetCustomAttributes(typeof(RouteAttribute), true)
+            .Cast<RouteAttribute>()
+            .Single();
+
+        // Act
+        var route = routeAttribute.Template;
+
+        // Assert
+        route.Should().Be("api/images");
+    }
+
+    [Test]
+    public void UploadKostImageAsync_ActionIsMapped_PostsToKostsRoute()
+    {
+        // Act
+        var template = HttpPostTemplateOf(nameof(ImagesController.UploadKostImageAsync));
+
+        // Assert
+        template.Should().Be("kosts");
+    }
+
+    [Test]
+    public void UploadRoomImageAsync_ActionIsMapped_PostsToRoomsRoute()
+    {
+        // Act
+        var template = HttpPostTemplateOf(nameof(ImagesController.UploadRoomImageAsync));
+
+        // Assert
+        template.Should().Be("rooms");
+    }
+
+    [Test]
+    public void UploadActions_AreDecorated_LimitRequestBodySize()
+    {
+        // Act
+        var kostLimit = RequestSizeLimitOf(nameof(ImagesController.UploadKostImageAsync));
+        var roomLimit = RequestSizeLimitOf(nameof(ImagesController.UploadRoomImageAsync));
+
+        // Assert
+        kostLimit.Should().NotBeNull();
+        roomLimit.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task GetImageAsync_StoredImage_ReturnsWebpFileContent()
+    {
+        // Arrange
+        var webpBytes = "RIFF....WEBP"u8.ToArray();
+        var storedImage = new StoredImageDto(webpBytes, "image/webp");
+
+        _fileStorageServiceMock
+            .Setup(service => service.GetImageAsync("kosts", "abc.webp", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<StoredImageDto>.Success(storedImage));
+
+        // Act
+        var result = await _controller.GetImageAsync("kosts", "abc.webp", CancellationToken.None);
+
+        // Assert
+        var fileResult = result.Should().BeOfType<FileContentResult>().Subject;
+        fileResult.ContentType.Should().Be("image/webp");
+        fileResult.FileContents.Should().BeEquivalentTo(webpBytes);
+    }
+
+    [Test]
+    public async Task GetImageAsync_ImageNotAvailable_ReturnsNotFound()
+    {
+        // Arrange
+        _fileStorageServiceMock
+            .Setup(service => service.GetImageAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<StoredImageDto>.Failure("The image 'abc.webp' was not found."));
+
+        // Act
+        var result = await _controller.GetImageAsync("kosts", "abc.webp", CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("The image 'abc.webp' was not found.");
+    }
+
+    [Test]
+    public void GetImageAsync_ActionIsMapped_AllowsAnonymousImageRequests()
+    {
+        // Arrange
+        var action = typeof(ImagesController).GetMethod(nameof(ImagesController.GetImageAsync));
+
+        // Act
+        var httpGetAttribute = action?
+            .GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+
+        var allowAnonymousAttribute = action?
+            .GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
+
+        // Assert
+        action.Should().NotBeNull();
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("/images/temp/{category}/{fileName}");
+        allowAnonymousAttribute.Should().NotBeEmpty();
+    }
+
+    private static string? HttpPostTemplateOf(string actionName)
+    {
+        var action = typeof(ImagesController).GetMethod(actionName);
+
+        action.Should().NotBeNull();
+        return action!
+            .GetCustomAttributes(typeof(HttpPostAttribute), true)
+            .Cast<HttpPostAttribute>()
+            .Single()
+            .Template;
+    }
+
+    private static RequestSizeLimitAttribute? RequestSizeLimitOf(string actionName) =>
+        typeof(ImagesController)
+            .GetMethod(actionName)!
+            .GetCustomAttributes(typeof(RequestSizeLimitAttribute), true)
+            .Cast<RequestSizeLimitAttribute>()
+            .SingleOrDefault();
+
+    private static StoredFileDto StoredFile(string category, string baseName) =>
+        new(
+            $"/images/temp/{category}/{baseName}.webp",
+            $"{baseName}.webp",
+            1024,
+            $"/images/temp/{category}/{baseName}_thumb.webp",
+            $"{baseName}_thumb.webp",
+            10);
+
+    private static FormFile CreateFormFile(int contentLength = 4)
+    {
+        var content = new MemoryStream([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x00]);
+
+        return new FormFile(content, 0, contentLength, "file", "photo.jpg")
         {
             Headers = new HeaderDictionary(),
             ContentType = "image/jpeg"

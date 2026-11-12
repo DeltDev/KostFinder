@@ -494,6 +494,10 @@ KostFinder.API/Storage/Images/**/*.jpeg
 KostFinder.API/Storage/Images/**/*.png
 KostFinder.API/Storage/Images/**/*.webp
 KostFinder.API/Storage/Images/**/*.tmp
+!KostFinder.API/Storage/Images/**/.gitkeep
+
+# Temporary spool files for in-flight uploads
+KostFinder.API/Storage/tmp/
 
 .freebuff
 
