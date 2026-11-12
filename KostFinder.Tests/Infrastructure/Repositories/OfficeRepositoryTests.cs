@@ -828,4 +828,120 @@ public class OfficeRepositoryTests
         // Assert
         exists.Should().BeFalse();
     }
+
+    [Test]
+    public async Task GetByIdIncludingDeletedAsync_SoftDeletedOffice_ReturnsOffice()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _context.Offices.Add(new Office
+        {
+            Id = officeId,
+            Name = "Deleted Office",
+            Address = "Addr",
+            City = "Salatiga",
+            Latitude = -7.35m,
+            Longitude = 110.50m,
+            IsActive = true,
+            DeletedAt = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var result = await _repository.GetByIdIncludingDeletedAsync(officeId);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(officeId);
+        result.DeletedAt.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task RestoreAsync_SoftDeletedOffice_ClearsDeletedAtAndSyncsDistances()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var restoredAt = new DateTime(2026, 11, 12, 12, 0, 0, DateTimeKind.Utc);
+
+        _context.KostProperties.Add(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Test",
+            Description = "Desc",
+            Address = "Addr",
+            Latitude = -7.35m,
+            Longitude = 110.50m,
+            BasePriceMonthly = 1000000m,
+            ContactName = "Owner",
+            ContactNumber = "08123456789"
+        });
+        _context.Offices.Add(new Office
+        {
+            Id = officeId,
+            Name = "Restorable Office",
+            Address = "Addr",
+            City = "Salatiga",
+            Latitude = -7.36m,
+            Longitude = 110.51m,
+            IsActive = true,
+            DeletedAt = DateTime.UtcNow.AddDays(-1)
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var recalculatedDistances = new List<KostOfficeDistance>
+        {
+            new()
+            {
+                KostId = kostId,
+                OfficeId = officeId,
+                DistanceMeters = 1200,
+                UpdatedAt = restoredAt
+            }
+        };
+
+        // Act
+        var restored = await _repository.RestoreAsync(officeId, restoredAt, recalculatedDistances);
+        _context.ChangeTracker.Clear();
+
+        // Assert
+        restored.Should().BeTrue();
+        var saved = await _context.Offices
+            .Include(o => o.KostOfficeDistances)
+            .FirstOrDefaultAsync(o => o.Id == officeId);
+
+        saved.Should().NotBeNull();
+        saved!.DeletedAt.Should().BeNull();
+        saved.UpdatedAt.Should().Be(restoredAt);
+        saved.KostOfficeDistances.Should().ContainSingle(d => d.KostId == kostId && d.DistanceMeters == 1200);
+    }
+
+    [Test]
+    public async Task RestoreAsync_NonDeletedOrMissingOffice_ReturnsFalse()
+    {
+        // Arrange
+        var activeId = Guid.NewGuid();
+        _context.Offices.Add(new Office
+        {
+            Id = activeId,
+            Name = "Active Office",
+            Address = "Addr",
+            City = "Salatiga",
+            Latitude = -7.35m,
+            Longitude = 110.50m,
+            IsActive = true
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var activeResult = await _repository.RestoreAsync(activeId, DateTime.UtcNow, null);
+        var missingResult = await _repository.RestoreAsync(Guid.NewGuid(), DateTime.UtcNow, null);
+
+        // Assert
+        activeResult.Should().BeFalse();
+        missingResult.Should().BeFalse();
+    }
 }

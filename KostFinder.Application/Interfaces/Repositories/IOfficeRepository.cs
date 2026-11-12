@@ -14,6 +14,12 @@ public interface IOfficeRepository
 
     Task<OfficeSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default);
     Task<Office?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<Office?> GetByIdIncludingDeletedAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    );
+
     Task<bool> ExistsByNameAsync(string name, CancellationToken cancellationToken = default);
     Task AddAsync(Office office, CancellationToken cancellationToken = default);
 
@@ -26,6 +32,13 @@ public interface IOfficeRepository
     Task<bool> SoftDeleteAsync(
         Guid id,
         DateTime deletedAt,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<bool> RestoreAsync(
+        Guid id,
+        DateTime restoredAt,
+        IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
         CancellationToken cancellationToken = default
     );
 }

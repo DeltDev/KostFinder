@@ -29,4 +29,9 @@ public interface IOfficeService
         Guid id,
         CancellationToken cancellationToken = default
     );
+
+    Task<ServiceResult<OfficeResponseDto>> RestoreOfficeAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    );
 }

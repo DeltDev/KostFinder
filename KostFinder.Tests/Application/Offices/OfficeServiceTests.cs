@@ -744,4 +744,149 @@ public class OfficeServiceTests
             r => r.SoftDeleteAsync(officeId, It.Is<DateTime>(d => d.Kind == DateTimeKind.Utc), It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Test]
+    public async Task RestoreOfficeAsync_EmptyId_ReturnsValidationFailure()
+    {
+        // Act
+        var result = await _service.RestoreOfficeAsync(Guid.Empty);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Be("Office ID is required.");
+        _officeRepositoryMock.Verify(
+            r => r.GetByIdIncludingDeletedAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task RestoreOfficeAsync_OfficeNotFound_ReturnsNotFoundFailure()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Office?)null);
+
+        // Act
+        var result = await _service.RestoreOfficeAsync(officeId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Office '{officeId}' was not found.");
+    }
+
+    [Test]
+    public async Task RestoreOfficeAsync_OfficeNotDeleted_ReturnsConflictFailure()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Office
+            {
+                Id = officeId,
+                Name = "Active Office",
+                DeletedAt = null
+            });
+
+        // Act
+        var result = await _service.RestoreOfficeAsync(officeId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be($"Office '{officeId}' is not deleted.");
+    }
+
+    [Test]
+    public async Task RestoreOfficeAsync_DuplicateActiveNameExists_ReturnsConflictFailure()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Office
+            {
+                Id = officeId,
+                Name = "Formulatrix Salatiga",
+                DeletedAt = DateTime.UtcNow.AddDays(-1)
+            });
+        _officeRepositoryMock
+            .Setup(r => r.ExistsByNameAsync("Formulatrix Salatiga", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _service.RestoreOfficeAsync(officeId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("An office named 'Formulatrix Salatiga' already exists.");
+        _officeRepositoryMock.Verify(
+            r => r.RestoreAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task RestoreOfficeAsync_ValidDeletedOffice_RestoresAndRecalculatesDistances()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var deletedOffice = new Office
+        {
+            Id = officeId,
+            Name = "Formulatrix Salatiga",
+            Address = "Jl. Soekarno Hatta",
+            City = "Salatiga",
+            Latitude = -7.36m,
+            Longitude = 110.51m,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow.AddDays(-10),
+            DeletedAt = DateTime.UtcNow.AddDays(-1)
+        };
+
+        _officeRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deletedOffice);
+        _officeRepositoryMock
+            .Setup(r => r.ExistsByNameAsync("Formulatrix Salatiga", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _kostRepositoryMock
+            .Setup(r => r.GetAllCoordinatesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new KostCoordinateDto(kostId, -7.35m, 110.50m)]);
+        _officeRepositoryMock
+            .Setup(r => r.RestoreAsync(
+                officeId,
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _service.RestoreOfficeAsync(officeId);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Message.Should().Be("Office restored successfully.");
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(officeId);
+        result.Data.Name.Should().Be("Formulatrix Salatiga");
+        result.Data.UpdatedAt.Should().NotBeNull();
+
+        _officeRepositoryMock.Verify(
+            r => r.RestoreAsync(
+                officeId,
+                It.Is<DateTime>(d => d.Kind == DateTimeKind.Utc),
+                It.Is<IReadOnlyCollection<KostOfficeDistance>>(d => d.Count == 1 && d.First().KostId == kostId),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }
