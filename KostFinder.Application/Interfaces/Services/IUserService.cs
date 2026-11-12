@@ -1,3 +1,4 @@
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
 
@@ -7,6 +8,27 @@ public interface IUserService
 {
     Task<ServiceResult<UserResponseDto>> CreateUserAsync(
         CreateUserRequestDto request,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<ServiceResult<UserResponseDto>> UpdateUserAsync(
+        Guid id,
+        UpdateUserRequestDto request,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<ServiceResult<UserResponseDto>> UpdateUserRoleAsync(
+        Guid id,
+        UpdateUserRoleRequestDto request,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<ServiceResult<PagedResult<UserResponseDto>>> GetAllUsersAsync(
+        UserFilterQueryDto query,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<ServiceResult<UserSummaryDto>> GetUserSummaryAsync(
         CancellationToken cancellationToken = default
     );
 }

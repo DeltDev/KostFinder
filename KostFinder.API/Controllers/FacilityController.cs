@@ -12,7 +12,11 @@ namespace KostFinder.API.Controllers;
 
 [ApiController]
 [Route("api/facilities")]
-public class FacilityController(IFacilityService facilityService, IValidator<CreateFacilityDto> createFacilityValidator) : ControllerBase
+public class FacilityController(
+    IFacilityService facilityService, 
+    IValidator<CreateFacilityDto> createFacilityValidator,
+    IValidator<UpdateFacilityDto> updateFacilityValidator
+    ) : ControllerBase
 {
     /// <summary>
     ///     Get the public facility master data, grouped by category.
@@ -120,5 +124,77 @@ public class FacilityController(IFacilityService facilityService, IValidator<Cre
 
         return Created($"/api/facilities/{result.Data!.Id}", result.Data);
     }
-}
 
+    /// <summary>
+    ///     Update an existing facility in the master data.
+    /// </summary>
+    /// <remarks>
+    ///     The facility is selected by the id in the route; its name, icon and category are replaced with the
+    ///     submitted values (trimmed). Only HumanResources and Admin may update facilities; the catalog itself
+    ///     stays readable anonymously through GET /api/facilities.
+    ///
+    ///     Sample request (PUT /api/facilities/21):
+    ///
+    ///         {
+    ///           "name": "Mesin Cuci",
+    ///           "iconName": "washing-machine",
+    ///           "facilityCategory": "Shared"
+    ///         }
+    ///
+    ///     Sample response (200 OK):
+    ///
+    ///         {
+    ///           "id": 21,
+    ///           "name": "Mesin Cuci",
+    ///           "facilityCategory": "Shared",
+    ///           "iconName": "washing-machine"
+    ///         }
+    /// </remarks>
+    /// <param name="id">Identifier of the facility to update.</param>
+    /// <param name="request">The new facility values.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="200">The facility was updated; the response contains its new values.</response>
+    /// <response code="400">The payload failed validation, e.g. a missing name or an unknown category.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller's role may not update facilities.</response>
+    /// <response code="404">No facility exists with the supplied id.</response>
+    /// <response code="500">The facility could not be updated.</response>
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Consumes("application/json")]
+    [ProducesResponseType(typeof(UpdateFacilityDtoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> UpdateFacilityAsync(
+        int id,
+        [FromBody] UpdateFacilityDto request,
+        CancellationToken cancellationToken)
+    {
+        var validation = await updateFacilityValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+        {
+            var problemDetails = new ValidationProblemDetails(validation.ToModelState())
+            {
+                Status = StatusCodes.Status400BadRequest
+            };
+
+            return BadRequest(problemDetails);
+        }
+
+        var result = await facilityService.UpdateFacilityAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return result.ErrorType switch
+            {
+                ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+                ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+                _ => BadRequest(result.ToErrorResponse())
+            };
+        }
+
+        return Ok(result.Data);
+    }
+}

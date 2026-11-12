@@ -1,7 +1,11 @@
+using AutoMapper;
 using FluentValidation;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
+using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
 using KostFinder.Infrastructure.Models;
 using Microsoft.AspNetCore.Identity;
 
@@ -10,9 +14,48 @@ namespace KostFinder.Infrastructure.Services;
 public class UserService(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole<Guid>> roleManager,
-    IValidator<CreateUserRequestDto> validator
+    IValidator<CreateUserRequestDto> validator,
+    IValidator<UpdateUserRequestDto> updateValidator,
+    IValidator<UpdateUserRoleRequestDto> updateRoleValidator,
+    ICurrentUserService currentUserService,
+    IUserRepository userRepository,
+    IMapper mapper
 ) : IUserService
 {
+    public async Task<ServiceResult<PagedResult<UserResponseDto>>> GetAllUsersAsync(
+        UserFilterQueryDto query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var pagedUsers = await userRepository.GetAllAsync(query, cancellationToken);
+        var mappedItems = mapper.Map<IReadOnlyList<UserResponseDto>>(pagedUsers.Items);
+
+        var response = new PagedResult<UserResponseDto>
+        {
+            Items = mappedItems,
+            PageNumber = pagedUsers.PageNumber,
+            PageSize = pagedUsers.PageSize,
+            TotalCount = pagedUsers.TotalCount
+        };
+
+        return ServiceResult<PagedResult<UserResponseDto>>.Success(
+            response,
+            "Users retrieved successfully."
+        );
+    }
+
+    public async Task<ServiceResult<UserSummaryDto>> GetUserSummaryAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var summary = await userRepository.GetSummaryAsync(cancellationToken);
+
+        return ServiceResult<UserSummaryDto>.Success(
+            summary,
+            "User summary retrieved successfully."
+        );
+    }
+
     public async Task<ServiceResult<UserResponseDto>> CreateUserAsync(
         CreateUserRequestDto request,
         CancellationToken cancellationToken = default
@@ -87,12 +130,188 @@ public class UserService(
             Email = newUser.Email,
             FullName = newUser.FullName,
             Role = request.Role,
-            CreatedAt = newUser.CreatedAt
+            CreatedAt = newUser.CreatedAt,
+            UpdatedAt = newUser.UpdatedAt
         };
 
         return ServiceResult<UserResponseDto>.Success(
             response,
             "User created successfully."
+        );
+    }
+
+    public async Task<ServiceResult<UserResponseDto>> UpdateUserAsync(
+        Guid id,
+        UpdateUserRequestDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var validationResult = await updateValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Validation failed.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var user = await userManager.FindByIdAsync(id.ToString());
+        if (user == null)
+            return ServiceResult<UserResponseDto>.Failure(
+                $"User with ID '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        if (!string.Equals(user.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            var existingUserWithEmail = await userManager.FindByEmailAsync(normalizedEmail);
+            if (existingUserWithEmail != null && existingUserWithEmail.Id != id)
+                return ServiceResult<UserResponseDto>.Failure(
+                    "A user with this email already exists.",
+                    ServiceErrorType.Conflict
+                );
+        }
+
+        user.Email = normalizedEmail;
+        user.UserName = normalizedEmail;
+        user.FullName = request.FullName.Trim();
+        user.UpdatedAt = DateTime.UtcNow;
+
+        var updateResult = await userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            var errors = updateResult.Errors.Select(e => e.Description).ToList();
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Failed to update user.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var existingRoles = await userManager.GetRolesAsync(user);
+        var role = Enum.TryParse<UserRole>(existingRoles.FirstOrDefault(), true, out var parsedRole)
+            ? parsedRole
+            : UserRole.User;
+
+        var response = new UserResponseDto
+        {
+            Id = user.Id,
+            Email = user.Email,
+            FullName = user.FullName,
+            Role = role,
+            CreatedAt = user.CreatedAt,
+            UpdatedAt = user.UpdatedAt
+        };
+
+        return ServiceResult<UserResponseDto>.Success(
+            response,
+            "User updated successfully."
+        );
+    }
+
+    public async Task<ServiceResult<UserResponseDto>> UpdateUserRoleAsync(
+        Guid id,
+        UpdateUserRoleRequestDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var validationResult = await updateRoleValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Validation failed.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var user = await userManager.FindByIdAsync(id.ToString());
+        if (user == null)
+            return ServiceResult<UserResponseDto>.Failure(
+                $"User with ID '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var roleName = request.Role.ToString();
+        var roleExists = await roleManager.RoleExistsAsync(roleName);
+        if (!roleExists)
+            return ServiceResult<UserResponseDto>.Failure(
+                $"Role '{roleName}' does not exist.",
+                ServiceErrorType.Validation
+            );
+
+        var existingRoles = await userManager.GetRolesAsync(user);
+
+        // Self-demotion guard: Admin cannot demote their own account from the Admin role
+        if (currentUserService.UserId.HasValue &&
+            currentUserService.UserId.Value == id &&
+            existingRoles.Contains(nameof(UserRole.Admin), StringComparer.OrdinalIgnoreCase) &&
+            request.Role != UserRole.Admin
+           )
+            return ServiceResult<UserResponseDto>.Failure(
+                "Administrator cannot demote their own account from the Admin role.",
+                ServiceErrorType.Forbidden
+            );
+
+        var hasExactTargetRole = existingRoles.Count == 1 &&
+                                 string.Equals(existingRoles[0], roleName, StringComparison.OrdinalIgnoreCase);
+
+        if (!hasExactTargetRole)
+        {
+            if (existingRoles.Count > 0)
+            {
+                var removeResult = await userManager.RemoveFromRolesAsync(user, existingRoles);
+                if (!removeResult.Succeeded)
+                {
+                    var errors = removeResult.Errors.Select(e => e.Description).ToList();
+                    return ServiceResult<UserResponseDto>.Failure(
+                        errors,
+                        "Failed to update user roles.",
+                        ServiceErrorType.Validation
+                    );
+                }
+            }
+
+            var addResult = await userManager.AddToRoleAsync(user, roleName);
+            if (!addResult.Succeeded)
+            {
+                var errors = addResult.Errors.Select(e => e.Description).ToList();
+                return ServiceResult<UserResponseDto>.Failure(
+                    errors,
+                    "Failed to assign new role to user.",
+                    ServiceErrorType.Validation
+                );
+            }
+
+            user.UpdatedAt = DateTime.UtcNow;
+            var updateResult = await userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+            {
+                var errors = updateResult.Errors.Select(e => e.Description).ToList();
+                return ServiceResult<UserResponseDto>.Failure(
+                    errors,
+                    "Failed to update user.",
+                    ServiceErrorType.Validation
+                );
+            }
+        }
+
+        var response = new UserResponseDto(
+            user.Id,
+            user.Email ?? string.Empty,
+            user.FullName,
+            request.Role,
+            user.CreatedAt,
+            user.UpdatedAt
+        );
+
+        return ServiceResult<UserResponseDto>.Success(
+            response,
+            "User role updated successfully."
         );
     }
 }

@@ -11,6 +11,19 @@ export type AuthUserDto = {
     roles?: Array<string> | null;
 };
 
+export type CreateFacilityDto = {
+    name?: string | null;
+    iconName?: string | null;
+    facilityCategory?: FacilityCategory;
+};
+
+export type CreateFacilityDtoResponse = {
+    id?: number;
+    name?: string | null;
+    facilityCategory?: string | null;
+    iconName?: string | null;
+};
+
 export type CreateKostImageDto = {
     imagePath?: string | null;
     thumbnailPath?: string | null;
@@ -123,6 +136,32 @@ export type KostOfficeDistanceDto = {
     updatedAt?: string | null;
 };
 
+export type KostSummaryDto = {
+    id?: string;
+    name?: string | null;
+    type?: KostType;
+    address?: string | null;
+    latitude?: number;
+    longitude?: number;
+    basePriceMonthly?: number;
+    primaryThumbnailUrl?: string | null;
+    availableRooms?: number;
+    isAvailable?: boolean;
+    officeId?: string | null;
+    officeName?: string | null;
+    distanceToOfficeMeters?: number | null;
+};
+
+export type KostSummaryDtoPagedResult = {
+    items?: Array<KostSummaryDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    readonly totalPages?: number;
+    readonly hasPreviousPage?: boolean;
+    readonly hasNextPage?: boolean;
+};
+
 export type KostType = 'Unknown' | 'Male' | 'Female' | 'Mixed';
 
 export type LoginRequestDto = {
@@ -189,15 +228,84 @@ export type StoredFileDto = {
     sizeBytes?: number;
 };
 
+export type UpdateKostRequestDto = {
+    ownerId?: string | null;
+    name?: string | null;
+    description?: string | null;
+    type?: KostType;
+    address?: string | null;
+    latitude?: number;
+    longitude?: number;
+    gmapsUrl?: string | null;
+    contactName?: string | null;
+    contactNumber?: string | null;
+    facilityIds?: Array<number> | null;
+    images?: Array<CreateKostImageDto> | null;
+};
+
+export type UpdateUserRequestDto = {
+    fullName?: string | null;
+    email?: string | null;
+};
+
+export type UpdateUserRoleRequestDto = {
+    role?: UserRole;
+};
+
 export type UserResponseDto = {
     id?: string;
     email?: string | null;
     fullName?: string | null;
     role?: UserRole;
     createdAt?: string;
+    updatedAt?: string | null;
+};
+
+export type UserResponseDtoPagedResult = {
+    items?: Array<UserResponseDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    readonly totalPages?: number;
+    readonly hasPreviousPage?: boolean;
+    readonly hasNextPage?: boolean;
 };
 
 export type UserRole = 'Admin' | 'HumanResources' | 'KostOwner' | 'User';
+
+export type UserSummaryDto = {
+    totalUsers?: number;
+    userCount?: number;
+    kostOwnerCount?: number;
+    humanResourcesCount?: number;
+    adminCount?: number;
+};
+
+export type ValidationProblemDetails = {
+    type?: string | null;
+    title?: string | null;
+    status?: number | null;
+    detail?: string | null;
+    instance?: string | null;
+    errors?: {
+        [key: string]: Array<string>;
+    } | null;
+    [key: string]: unknown;
+};
+
+export type KostSummaryDtoPagedResultWritable = {
+    items?: Array<KostSummaryDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+};
+
+export type UserResponseDtoPagedResultWritable = {
+    items?: Array<UserResponseDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+};
 
 export type PostApiAuthLoginData = {
     body?: LoginRequestDto;
@@ -330,6 +438,50 @@ export type GetApiFacilitiesResponses = {
 
 export type GetApiFacilitiesResponse = GetApiFacilitiesResponses[keyof GetApiFacilitiesResponses];
 
+export type PostApiFacilitiesData = {
+    /**
+     * The facility to create.
+     */
+    body?: CreateFacilityDto;
+    path?: never;
+    query?: never;
+    url: '/api/facilities';
+};
+
+export type PostApiFacilitiesErrors = {
+    /**
+     * The payload failed validation, e.g. a missing name or an unknown category.
+     */
+    400: ValidationProblemDetails;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not create facilities.
+     */
+    403: ErrorResponse;
+    /**
+     * A facility with the same name already exists.
+     */
+    409: ErrorResponse;
+    /**
+     * The facility could not be created.
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiFacilitiesError = PostApiFacilitiesErrors[keyof PostApiFacilitiesErrors];
+
+export type PostApiFacilitiesResponses = {
+    /**
+     * The facility was created; the Location header points at its resource path.
+     */
+    201: CreateFacilityDtoResponse;
+};
+
+export type PostApiFacilitiesResponse = PostApiFacilitiesResponses[keyof PostApiFacilitiesResponses];
+
 export type PostApiImagesKostsData = {
     body?: {
         file?: Blob | File;
@@ -384,40 +536,46 @@ export type PostApiImagesRoomsResponses = {
 
 export type PostApiImagesRoomsResponse = PostApiImagesRoomsResponses[keyof PostApiImagesRoomsResponses];
 
-export type GetApiKostsByIdData = {
+export type GetApiKostsData = {
     body?: never;
-    path: {
-        id: string;
+    path?: never;
+    query?: {
+        SearchTerm?: string;
+        Type?: KostType;
+        MinPrice?: number;
+        MaxPrice?: number;
+        MaxDistanceKm?: number;
+        OfficeId?: string;
+        FacilityIds?: string;
+        AvailableOnly?: boolean;
+        SortBy?: string;
+        PageNumber?: number;
+        PageSize?: number;
     };
-    query?: never;
-    url: '/api/Kosts/{id}';
+    url: '/api/Kosts';
 };
 
-export type GetApiKostsByIdErrors = {
+export type GetApiKostsErrors = {
     /**
      * Bad Request
      */
     400: ErrorResponse;
-    /**
-     * Not Found
-     */
-    404: ErrorResponse;
     /**
      * Internal Server Error
      */
     500: ErrorResponse;
 };
 
-export type GetApiKostsByIdError = GetApiKostsByIdErrors[keyof GetApiKostsByIdErrors];
+export type GetApiKostsError = GetApiKostsErrors[keyof GetApiKostsErrors];
 
-export type GetApiKostsByIdResponses = {
+export type GetApiKostsResponses = {
     /**
      * OK
      */
-    200: KostDetailResponseDto;
+    200: KostSummaryDtoPagedResult;
 };
 
-export type GetApiKostsByIdResponse = GetApiKostsByIdResponses[keyof GetApiKostsByIdResponses];
+export type GetApiKostsResponse = GetApiKostsResponses[keyof GetApiKostsResponses];
 
 export type PostApiKostsData = {
     body?: CreateKostRequestDto;
@@ -455,6 +613,115 @@ export type PostApiKostsResponses = {
 };
 
 export type PostApiKostsResponse = PostApiKostsResponses[keyof PostApiKostsResponses];
+
+export type GetApiKostsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}';
+};
+
+export type GetApiKostsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiKostsByIdError = GetApiKostsByIdErrors[keyof GetApiKostsByIdErrors];
+
+export type GetApiKostsByIdResponses = {
+    /**
+     * OK
+     */
+    200: KostDetailResponseDto;
+};
+
+export type GetApiKostsByIdResponse = GetApiKostsByIdResponses[keyof GetApiKostsByIdResponses];
+
+export type PutApiKostsByIdData = {
+    body?: UpdateKostRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}';
+};
+
+export type PutApiKostsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type PutApiKostsByIdError = PutApiKostsByIdErrors[keyof PutApiKostsByIdErrors];
+
+export type PutApiKostsByIdResponses = {
+    /**
+     * OK
+     */
+    200: KostDetailResponseDto;
+};
+
+export type PutApiKostsByIdResponse = PutApiKostsByIdResponses[keyof PutApiKostsByIdResponses];
+
+export type GetApiRoomsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Rooms/{id}';
+};
+
+export type GetApiRoomsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiRoomsByIdError = GetApiRoomsByIdErrors[keyof GetApiRoomsByIdErrors];
+
+export type GetApiRoomsByIdResponses = {
+    /**
+     * OK
+     */
+    200: RoomDetailResponseDto;
+};
+
+export type GetApiRoomsByIdResponse = GetApiRoomsByIdResponses[keyof GetApiRoomsByIdResponses];
 
 export type PostApiKostsByKostIdRoomsData = {
     body?: CreateRoomRequestDto;
@@ -499,6 +766,44 @@ export type PostApiKostsByKostIdRoomsResponses = {
 
 export type PostApiKostsByKostIdRoomsResponse = PostApiKostsByKostIdRoomsResponses[keyof PostApiKostsByKostIdRoomsResponses];
 
+export type GetApiUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        Search?: string;
+        Role?: UserRole;
+        PageNumber?: number;
+        PageSize?: number;
+    };
+    url: '/api/Users';
+};
+
+export type GetApiUsersErrors = {
+    /**
+     * Failed to retrieve users.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view users.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiUsersError = GetApiUsersErrors[keyof GetApiUsersErrors];
+
+export type GetApiUsersResponses = {
+    /**
+     * Paginated list of users retrieved successfully.
+     */
+    200: UserResponseDtoPagedResult;
+};
+
+export type GetApiUsersResponse = GetApiUsersResponses[keyof GetApiUsersResponses];
+
 export type PostApiUsersData = {
     /**
      * User creation details including email, password, full name, and role.
@@ -538,3 +843,130 @@ export type PostApiUsersResponses = {
 };
 
 export type PostApiUsersResponse = PostApiUsersResponses[keyof PostApiUsersResponses];
+
+export type GetApiUsersSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Users/summary';
+};
+
+export type GetApiUsersSummaryErrors = {
+    /**
+     * Failed to retrieve user summary.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view user summary.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiUsersSummaryError = GetApiUsersSummaryErrors[keyof GetApiUsersSummaryErrors];
+
+export type GetApiUsersSummaryResponses = {
+    /**
+     * User summary retrieved successfully.
+     */
+    200: UserSummaryDto;
+};
+
+export type GetApiUsersSummaryResponse = GetApiUsersSummaryResponses[keyof GetApiUsersSummaryResponses];
+
+export type PutApiUsersByIdData = {
+    /**
+     * Updated user information including full name and email.
+     */
+    body?: UpdateUserRequestDto;
+    path: {
+        /**
+         * The unique identifier of the user to update.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Users/{id}';
+};
+
+export type PutApiUsersByIdErrors = {
+    /**
+     * Validation error or invalid request payload.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can update users.
+     */
+    403: ErrorResponse;
+    /**
+     * User not found.
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict - A user with the provided email already exists.
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiUsersByIdError = PutApiUsersByIdErrors[keyof PutApiUsersByIdErrors];
+
+export type PutApiUsersByIdResponses = {
+    /**
+     * User updated successfully.
+     */
+    200: UserResponseDto;
+};
+
+export type PutApiUsersByIdResponse = PutApiUsersByIdResponses[keyof PutApiUsersByIdResponses];
+
+export type PatchApiUsersByIdRoleData = {
+    /**
+     * Target role assignment.
+     */
+    body?: UpdateUserRoleRequestDto;
+    path: {
+        /**
+         * The unique identifier of the user whose role will be updated.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Users/{id}/role';
+};
+
+export type PatchApiUsersByIdRoleErrors = {
+    /**
+     * Validation error or invalid role.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can update user roles or self-demotion was attempted.
+     */
+    403: ErrorResponse;
+    /**
+     * User not found.
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiUsersByIdRoleError = PatchApiUsersByIdRoleErrors[keyof PatchApiUsersByIdRoleErrors];
+
+export type PatchApiUsersByIdRoleResponses = {
+    /**
+     * User role updated successfully.
+     */
+    200: UserResponseDto;
+};
+
+export type PatchApiUsersByIdRoleResponse = PatchApiUsersByIdRoleResponses[keyof PatchApiUsersByIdRoleResponses];

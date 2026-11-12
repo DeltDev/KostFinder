@@ -10,4 +10,8 @@ public interface IKostRepository
     Task<KostProperty?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<KostProperty?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<PagedResult<KostSummaryDto>> GetPagedAsync(KostFilterQueryDto filter, CancellationToken cancellationToken = default);
+    Task<bool> UpdateAsync(
+        KostProperty kost,
+        IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
+        CancellationToken cancellationToken = default);
 }

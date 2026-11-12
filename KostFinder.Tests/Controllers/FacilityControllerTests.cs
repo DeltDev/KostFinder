@@ -19,6 +19,7 @@ public class FacilityControllerTests
 {
     private Mock<IFacilityService> _facilityServiceMock = null!;
     private Mock<IValidator<CreateFacilityDto>> _createFacilityValidatorMock = null!;
+    private Mock<IValidator<UpdateFacilityDto>> _updateFacilityValidatorMock = null!;
     private FacilityController _controller = null!;
 
     [SetUp]
@@ -26,6 +27,12 @@ public class FacilityControllerTests
     {
         _facilityServiceMock = new Mock<IFacilityService>();
         _createFacilityValidatorMock = new Mock<IValidator<CreateFacilityDto>>();
+        _updateFacilityValidatorMock = new Mock<IValidator<UpdateFacilityDto>>();
+        _updateFacilityValidatorMock
+            .Setup(validator => validator.ValidateAsync(
+                It.IsAny<UpdateFacilityDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
         _createFacilityValidatorMock
             .Setup(validator => validator.ValidateAsync(
                 It.IsAny<CreateFacilityDto>(),
@@ -34,7 +41,8 @@ public class FacilityControllerTests
 
         _controller = new FacilityController(
             _facilityServiceMock.Object,
-            _createFacilityValidatorMock.Object);
+            _createFacilityValidatorMock.Object,
+            _updateFacilityValidatorMock.Object);
     }
 
     [Test]
@@ -145,13 +153,7 @@ public class FacilityControllerTests
     {
         // Arrange
         var request = CreateFacilityRequest();
-        var createdFacility = new CreateFacilityDtoResponse
-        {
-            Id = 21,
-            Name = "Mesin Cuci",
-            FacilityCategory = "Shared",
-            IconName = "washing-machine"
-        };
+        var createdFacility = new CreateFacilityDtoResponse { Id = 21, Name = "Mesin Cuci", FacilityCategory = "Shared", IconName = "washing-machine" };
 
         _facilityServiceMock
             .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
@@ -296,6 +298,129 @@ public class FacilityControllerTests
         consumesAttribute!.ContentTypes.Should().Contain("application/json");
     }
 
+
+    [Test]
+    public async Task UpdateFacilityAsync_ValidRequest_ReturnsOkWithUpdatedFacility()
+    {
+        // Arrange
+        var request = UpdateFacilityRequest();
+        var updatedFacility = new UpdateFacilityDtoResponse
+        {
+            Id = 21,
+            Name = "Mesin Cuci",
+            FacilityCategory = "Shared",
+            IconName = "washing-machine"
+        };
+
+        _facilityServiceMock
+            .Setup(service => service.UpdateFacilityAsync(
+                21,
+                It.IsAny<UpdateFacilityDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<UpdateFacilityDtoResponse>.Success(updatedFacility));
+
+        // Act
+        var result = await _controller.UpdateFacilityAsync(21, request, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(updatedFacility);
+    }
+
+    [Test]
+    public async Task UpdateFacilityAsync_FacilityNotFound_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        _facilityServiceMock
+            .Setup(service => service.UpdateFacilityAsync(
+                99,
+                It.IsAny<UpdateFacilityDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<UpdateFacilityDtoResponse>.Failure(
+                "Facility with id '99' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.UpdateFacilityAsync(99, UpdateFacilityRequest(), CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Contain("99");
+    }
+
+    [Test]
+    public async Task UpdateFacilityAsync_InvalidRequest_ReturnsValidationProblemWithoutCallingService()
+    {
+        // Arrange
+        var validationResult = new ValidationResult(
+            [new ValidationFailure(nameof(UpdateFacilityDto.Name), "Facility name is required.")]);
+
+        _updateFacilityValidatorMock
+            .Setup(validator => validator.ValidateAsync(
+                It.IsAny<UpdateFacilityDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(validationResult);
+
+        // Act
+        var result = await _controller.UpdateFacilityAsync(21, UpdateFacilityRequest(), CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ValidationProblemDetails>()
+            .Which.Errors.Should().ContainKey(nameof(UpdateFacilityDto.Name));
+
+        _facilityServiceMock.Verify(
+            service => service.UpdateFacilityAsync(
+                It.IsAny<int>(),
+                It.IsAny<UpdateFacilityDto>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateFacilityAsync_CancellationTokenProvided_PassesTokenToValidatorAndService()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+
+        _facilityServiceMock
+            .Setup(service => service.UpdateFacilityAsync(
+                It.IsAny<int>(),
+                It.IsAny<UpdateFacilityDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<UpdateFacilityDtoResponse>.Success(
+                new UpdateFacilityDtoResponse { Id = 21 }));
+
+        // Act
+        await _controller.UpdateFacilityAsync(21, UpdateFacilityRequest(), cancellationTokenSource.Token);
+
+        // Assert
+        _updateFacilityValidatorMock.Verify(
+            validator => validator.ValidateAsync(
+                It.IsAny<UpdateFacilityDto>(),
+                cancellationTokenSource.Token),
+            Times.Once);
+        _facilityServiceMock.Verify(
+            service => service.UpdateFacilityAsync(
+                21,
+                It.IsAny<UpdateFacilityDto>(),
+                cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    private static UpdateFacilityDto UpdateFacilityRequest()
+    {
+        return new UpdateFacilityDto
+        {
+            Name = "Mesin Cuci",
+            IconName = "washing-machine",
+            FacilityCategory = FacilityCategory.Shared
+        };
+    }
     private static CreateFacilityDto CreateFacilityRequest()
     {
         return new CreateFacilityDto
