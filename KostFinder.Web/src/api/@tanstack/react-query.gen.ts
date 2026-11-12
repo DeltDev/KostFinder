@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiRoomsById, getApiUsers, getApiUsersSummary, type Options, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers, putApiKostsById, putApiUsersById } from '../sdk.gen';
-import type { GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
+import { deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiRoomsById, getApiUsers, getApiUsersSummary, type Options, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiUsersById } from '../sdk.gen';
+import type { DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -170,6 +170,44 @@ export const postApiFacilitiesMutation = (options?: Partial<Options<PostApiFacil
     const mutationOptions: UseMutationOptions<PostApiFacilitiesResponse, PostApiFacilitiesError, Options<PostApiFacilitiesData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiFacilities({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update an existing facility in the master data.
+ *
+ * The facility is selected by the id in the route; its name, icon and category are replaced with the
+ * submitted values (trimmed). Only HumanResources and Admin may update facilities; the catalog itself
+ * stays readable anonymously through GET /api/facilities.
+ *
+ * Sample request (PUT /api/facilities/21):
+ *
+ * {
+ * "name": "Mesin Cuci",
+ * "iconName": "washing-machine",
+ * "facilityCategory": "Shared"
+ * }
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "id": 21,
+ * "name": "Mesin Cuci",
+ * "facilityCategory": "Shared",
+ * "iconName": "washing-machine"
+ * }
+ */
+export const putApiFacilitiesByIdMutation = (options?: Partial<Options<PutApiFacilitiesByIdData>>): UseMutationOptions<PutApiFacilitiesByIdResponse, PutApiFacilitiesByIdError, Options<PutApiFacilitiesByIdData>> => {
+    const mutationOptions: UseMutationOptions<PutApiFacilitiesByIdResponse, PutApiFacilitiesByIdError, Options<PutApiFacilitiesByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiFacilitiesById({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -377,6 +415,23 @@ export const getApiUsersSummaryOptions = (options?: Options<GetApiUsersSummaryDa
     },
     queryKey: getApiUsersSummaryQueryKey(options)
 });
+
+/**
+ * Soft-delete a user by ID (Administrator only).
+ */
+export const deleteApiUsersByIdMutation = (options?: Partial<Options<DeleteApiUsersByIdData>>): UseMutationOptions<DeleteApiUsersByIdResponse, DeleteApiUsersByIdError, Options<DeleteApiUsersByIdData>> => {
+    const mutationOptions: UseMutationOptions<DeleteApiUsersByIdResponse, DeleteApiUsersByIdError, Options<DeleteApiUsersByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteApiUsersById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 /**
  * Update an existing user's profile details (FullName and Email) (Administrator only).

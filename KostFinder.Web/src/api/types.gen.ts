@@ -228,6 +228,19 @@ export type StoredFileDto = {
     sizeBytes?: number;
 };
 
+export type UpdateFacilityDto = {
+    name?: string | null;
+    iconName?: string | null;
+    facilityCategory?: FacilityCategory;
+};
+
+export type UpdateFacilityDtoResponse = {
+    id?: number;
+    name?: string | null;
+    facilityCategory?: string | null;
+    iconName?: string | null;
+};
+
 export type UpdateKostRequestDto = {
     ownerId?: string | null;
     name?: string | null;
@@ -481,6 +494,55 @@ export type PostApiFacilitiesResponses = {
 };
 
 export type PostApiFacilitiesResponse = PostApiFacilitiesResponses[keyof PostApiFacilitiesResponses];
+
+export type PutApiFacilitiesByIdData = {
+    /**
+     * The new facility values.
+     */
+    body?: UpdateFacilityDto;
+    path: {
+        /**
+         * Identifier of the facility to update.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/facilities/{id}';
+};
+
+export type PutApiFacilitiesByIdErrors = {
+    /**
+     * The payload failed validation, e.g. a missing name or an unknown category.
+     */
+    400: ValidationProblemDetails;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not update facilities.
+     */
+    403: ErrorResponse;
+    /**
+     * No facility exists with the supplied id.
+     */
+    404: ErrorResponse;
+    /**
+     * The facility could not be updated.
+     */
+    500: ErrorResponse;
+};
+
+export type PutApiFacilitiesByIdError = PutApiFacilitiesByIdErrors[keyof PutApiFacilitiesByIdErrors];
+
+export type PutApiFacilitiesByIdResponses = {
+    /**
+     * The facility was updated; the response contains its new values.
+     */
+    200: UpdateFacilityDtoResponse;
+};
+
+export type PutApiFacilitiesByIdResponse = PutApiFacilitiesByIdResponses[keyof PutApiFacilitiesByIdResponses];
 
 export type PostApiImagesKostsData = {
     body?: {
@@ -876,6 +938,48 @@ export type GetApiUsersSummaryResponses = {
 };
 
 export type GetApiUsersSummaryResponse = GetApiUsersSummaryResponses[keyof GetApiUsersSummaryResponses];
+
+export type DeleteApiUsersByIdData = {
+    body?: never;
+    path: {
+        /**
+         * The unique identifier of the user to delete.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Users/{id}';
+};
+
+export type DeleteApiUsersByIdErrors = {
+    /**
+     * Invalid user ID or administrator attempted to delete their own account.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can delete users.
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found - Active user with the specified ID was not found.
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiUsersByIdError = DeleteApiUsersByIdErrors[keyof DeleteApiUsersByIdErrors];
+
+export type DeleteApiUsersByIdResponses = {
+    /**
+     * User deleted successfully.
+     */
+    204: void;
+};
+
+export type DeleteApiUsersByIdResponse = DeleteApiUsersByIdResponses[keyof DeleteApiUsersByIdResponses];
 
 export type PutApiUsersByIdData = {
     /**

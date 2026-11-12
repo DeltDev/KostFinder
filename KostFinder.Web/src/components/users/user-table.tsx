@@ -46,10 +46,12 @@ import {
   Plus,
   Search,
   Shield,
+  Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CreateUserDialog } from "./create-user-dialog";
+import { DeleteUserDialog } from "./delete-user-dialog";
 import { EditUserDialog } from "./edit-user-dialog";
 import { EditUserRoleDialog } from "./edit-user-role-dialog";
 
@@ -175,6 +177,9 @@ export function UserTable({
 
   // Edit user profile state
   const [userToEdit, setUserToEdit] = useState<UserResponseDto | null>(null);
+  const [userToDelete, setUserToDelete] = useState<UserResponseDto | null>(
+    null,
+  );
 
   const handleOpenEditUser = (user: UserResponseDto) => {
     setUserToEdit(user);
@@ -182,6 +187,10 @@ export function UserTable({
 
   const handleOpenRoleDialog = (user: UserResponseDto) => {
     setSelectedUserForRole(user);
+  };
+
+  const handleOpenDeleteUser = (user: UserResponseDto) => {
+    setUserToDelete(user);
   };
 
   const resolvedTotalCount = totalCount ?? users.length;
@@ -421,13 +430,24 @@ export function UserTable({
                           </DropdownMenuItem>
 
                           {user.id !== currentUser?.id && (
-                            <DropdownMenuItem
-                              onClick={() => handleOpenRoleDialog(user)}
-                              className="cursor-pointer"
-                            >
-                              <Shield />
-                              <span>Ubah Role</span>
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuItem
+                                onClick={() => handleOpenRoleDialog(user)}
+                                className="cursor-pointer"
+                              >
+                                <Shield />
+                                <span>Ubah Role</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => handleOpenDeleteUser(user)}
+                                className="cursor-pointer"
+                              >
+                                <Trash2 />
+                                <span>Hapus Pengguna</span>
+                              </DropdownMenuItem>
+                            </>
                           )}
                         </DropdownMenuGroup>
                       </DropdownMenuContent>
@@ -540,6 +560,15 @@ export function UserTable({
         user={userToEdit}
         onOpenChange={(open) => {
           if (!open) setUserToEdit(null);
+        }}
+      />
+
+      {/* Delete User Confirmation Dialog */}
+      <DeleteUserDialog
+        open={!!userToDelete}
+        user={userToDelete}
+        onOpenChange={(open) => {
+          if (!open) setUserToDelete(null);
         }}
       />
     </div>
