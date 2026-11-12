@@ -10,4 +10,5 @@ public interface IFacilityRepository
     Task<bool> FacilityNameExistsAsync(string name, CancellationToken cancellationToken = default);
     Task AddAsync(Facility facility, CancellationToken cancellationToken = default);
     Task UpdateAsync(Facility facility, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Facility facility, CancellationToken cancellationToken = default);
 }

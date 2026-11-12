@@ -197,4 +197,69 @@ public class FacilityController(
 
         return Ok(result.Data);
     }
+
+    /// <summary>
+    ///     Delete a facility from the master data.
+    /// </summary>
+    /// <remarks>
+    ///     The facility is selected by the id in the route and removed permanently. Facilities are master data, so
+    ///     deleting one also removes it from every kost and room that references it (the join rows cascade), and
+    ///     those listings simply stop showing it. The freed name can be used by a new facility afterwards.
+    ///
+    ///     Only HumanResources and Admin may delete facilities; the catalog itself stays readable anonymously
+    ///     through GET /api/facilities.
+    ///
+    ///     Sample request:
+    ///
+    ///         DELETE /api/facilities/21
+    ///
+    ///     Sample response (204 No Content):
+    ///
+    ///         (empty body)
+    /// </remarks>
+    /// <param name="id">Identifier of the facility to delete.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="204">The facility was deleted; the response has no body.</response>
+    /// <response code="400">The facility could not be deleted.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller's role may not delete facilities.</response>
+    /// <response code="404">No facility exists with the supplied id.</response>
+    /// <response code="409">The facility is still referenced and could not be deleted.</response>
+    /// <response code="500">The facility could not be deleted.</response>
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DeleteFacilityAsync(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var result = await facilityService.DeleteFacilityAsync(id, cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+        return NoContent();
+    }
+    
+    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    {
+        return result.ErrorType switch
+        {
+            ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+            ServiceErrorType.Forbidden => StatusCode(
+                StatusCodes.Status403Forbidden,
+                result.ToErrorResponse()
+            ),
+            ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+            ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
+        };
+    }
 }

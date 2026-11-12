@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using FluentAssertions;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
@@ -396,6 +396,82 @@ public class FacilityServiceTests
             Times.Once);
         _facilityRepositoryMock.Verify(
             repository => repository.UpdateAsync(It.IsAny<Facility>(), cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteFacilityAsync_ExistingFacility_DeletesFacilityAndReturnsSuccess()
+    {
+        // Arrange
+        var facility = CreateFacility(21, "Mesin Cuci", FacilityCategory.Shared, "washing-machine");
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(21, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(facility);
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.DeleteAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        var result = await _service.DeleteFacilityAsync(21);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeTrue();
+        result.ErrorType.Should().Be(ServiceErrorType.None);
+
+        _facilityRepositoryMock.Verify(
+            repository => repository.DeleteAsync(facility, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteFacilityAsync_UnknownId_ReturnsNotFoundFailureWithoutDeleting()
+    {
+        // Arrange
+        _facilityRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(99, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Facility?)null);
+
+        // Act
+        var result = await _service.DeleteFacilityAsync(99);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Data.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Errors.Should().ContainSingle()
+            .Which.Should().Contain("99");
+
+        _facilityRepositoryMock.Verify(
+            repository => repository.DeleteAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteFacilityAsync_CancellationTokenProvided_PassesTokenToRepository()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(21, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateFacility(21, "AC", FacilityCategory.Room, "air-vent"));
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.DeleteAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await _service.DeleteFacilityAsync(21, cancellationTokenSource.Token);
+
+        // Assert
+        _facilityRepositoryMock.Verify(
+            repository => repository.GetByIdAsync(21, cancellationTokenSource.Token),
+            Times.Once);
+        _facilityRepositoryMock.Verify(
+            repository => repository.DeleteAsync(It.IsAny<Facility>(), cancellationTokenSource.Token),
             Times.Once);
     }
 

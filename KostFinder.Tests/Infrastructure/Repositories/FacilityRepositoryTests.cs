@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
@@ -238,6 +238,132 @@ public class FacilityRepositoryTests
 
         // Assert
         exists.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task DeleteAsync_ExistingFacility_RemovesFacilityFromDatabase()
+    {
+        // Arrange
+        var facility = CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi");
+        _context.Facilities.Add(facility);
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _repository.DeleteAsync(facility);
+
+        // Assert
+        var stillStored = await _context.Facilities
+            .AsNoTracking()
+            .AnyAsync(f => f.Id == facility.Id);
+        stillStored.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task DeleteAsync_ExistingFacility_FreesNameForReuse()
+    {
+        // Arrange
+        var facility = CreateFacility("Mesin Cuci", FacilityCategory.Shared, "washing-machine");
+        _context.Facilities.Add(facility);
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _repository.DeleteAsync(facility);
+
+        // Assert
+        var exists = await _repository.FacilityNameExistsAsync("Mesin Cuci");
+        exists.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task DeleteAsync_FacilityUsedByKostAndRoom_RemovesFacilityAssignments()
+    {
+        // Arrange
+        var facility = CreateFacility("AC", FacilityCategory.Room, "air-vent");
+        _context.Facilities.Add(facility);
+        await _context.SaveChangesAsync();
+
+        var kost = CreateKost("Kost Testing");
+        var room = CreateRoom(kost.Id, "Kamar 1");
+        _context.KostProperties.Add(kost);
+        _context.Rooms.Add(room);
+        await _context.SaveChangesAsync();
+
+        _context.KostFacilities.Add(new KostFacility { KostId = kost.Id, FacilityId = facility.Id });
+        _context.RoomFacilities.Add(new RoomFacility { RoomId = room.Id, FacilityId = facility.Id });
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _repository.DeleteAsync(facility);
+
+        // Assert
+        var kostAssignmentExists = await _context.KostFacilities
+            .AsNoTracking()
+            .AnyAsync(kf => kf.FacilityId == facility.Id);
+        var roomAssignmentExists = await _context.RoomFacilities
+            .AsNoTracking()
+            .AnyAsync(rf => rf.FacilityId == facility.Id);
+
+        kostAssignmentExists.Should().BeFalse();
+        roomAssignmentExists.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task DeleteAsync_FacilityUsedByKost_KeepsKostAndRoom()
+    {
+        // Arrange
+        var facility = CreateFacility("AC", FacilityCategory.Room, "air-vent");
+        _context.Facilities.Add(facility);
+        await _context.SaveChangesAsync();
+
+        var kost = CreateKost("Kost Testing");
+        var room = CreateRoom(kost.Id, "Kamar 1");
+        _context.KostProperties.Add(kost);
+        _context.Rooms.Add(room);
+        await _context.SaveChangesAsync();
+
+        _context.KostFacilities.Add(new KostFacility { KostId = kost.Id, FacilityId = facility.Id });
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _repository.DeleteAsync(facility);
+
+        // Assert
+        var kostExists = await _context.KostProperties.AsNoTracking().AnyAsync(k => k.Id == kost.Id);
+        var roomExists = await _context.Rooms.AsNoTracking().AnyAsync(r => r.Id == room.Id);
+
+        kostExists.Should().BeTrue();
+        roomExists.Should().BeTrue();
+    }
+
+    private static KostProperty CreateKost(string name)
+    {
+        return new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            Description = "A test kost",
+            Type = KostType.Mixed,
+            Address = "Jl. Testing 1",
+            Latitude = -6.2m,
+            Longitude = 106.8m,
+            GmapsUrl = "https://maps.example.com",
+            BasePriceMonthly = 1500000m,
+            ContactName = "Owner",
+            ContactNumber = "081234567890"
+        };
+    }
+
+    private static Room CreateRoom(Guid kostId, string name)
+    {
+        return new Room
+        {
+            Id = Guid.NewGuid(),
+            KostId = kostId,
+            Name = name,
+            AvailableRooms = 1,
+            PriceMonthly = 1200000m,
+            Description = "A test room"
+        };
     }
 
     private static Facility CreateFacility(string name, FacilityCategory category, string iconName)

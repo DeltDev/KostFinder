@@ -58,4 +58,10 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
         context.Facilities.Update(facility);
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task DeleteAsync(Facility facility, CancellationToken cancellationToken = default)
+    {
+        context.Facilities.Remove(facility);
+        await context.SaveChangesAsync(cancellationToken);
+    }
 }
