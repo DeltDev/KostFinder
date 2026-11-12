@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.DTOs.Rooms;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -19,9 +20,11 @@ public class RoomService(
     IRoomRepository roomRepository,
     IFacilityRepository facilityRepository,
     ICurrentUserService currentUserService,
+    IFileStorageService fileStorageService,
     IMapper mapper
 ) : IRoomService
 {
+    private const string RoomImageStorageCategory = "rooms";
     public async Task<ServiceResult<RoomDetailResponseDto>> CreateAsync(
         CreateRoomRequestDto request,
         CancellationToken cancellationToken = default)
@@ -76,8 +79,17 @@ public class RoomService(
                 facilityValidation.ErrorType);
         }
 
+        var imagePromotion = await PromoteRoomImagesAsync(request.Images, cancellationToken);
+        if (!imagePromotion.IsSuccess)
+        {
+            return ServiceResult<RoomDetailResponseDto>.Failure(
+                imagePromotion.Errors,
+                imagePromotion.Message,
+                imagePromotion.ErrorType);
+        }
+
         var now = DateTime.UtcNow;
-        var room = BuildRoomEntity(request, now, distinctFacilityIds);
+        var room = BuildRoomEntity(request, imagePromotion.Data!, now, distinctFacilityIds);
 
         await roomRepository.AddAsync(room, currentUserId, cancellationToken);
 
@@ -230,11 +242,20 @@ public class RoomService(
                 facilityValidation.ErrorType);
         }
 
+        var imagePromotion = await PromoteRoomImagesAsync(request.Images, cancellationToken);
+        if (!imagePromotion.IsSuccess)
+        {
+            return ServiceResult<RoomDetailResponseDto>.Failure(
+                imagePromotion.Errors,
+                imagePromotion.Message,
+                imagePromotion.ErrorType);
+        }
+
         var updatedRoom = mapper.Map<Room>(request);
         updatedRoom.Id = id;
         updatedRoom.KostId = existingRoom.KostId;
         updatedRoom.UpdatedAt = DateTime.UtcNow;
-        PopulateImagesAndFacilities(updatedRoom, request.Images, distinctFacilityIds);
+        PopulateImagesAndFacilities(updatedRoom, imagePromotion.Data!, distinctFacilityIds);
 
         var updated = await roomRepository.UpdateAsync(updatedRoom, currentUserId, cancellationToken);
         if (!updated)
@@ -423,8 +444,47 @@ public class RoomService(
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
     }
 
+    private async Task<ServiceResult<IReadOnlyList<CreateRoomImageDto>>> PromoteRoomImagesAsync(
+        IReadOnlyList<CreateRoomImageDto> images,
+        CancellationToken cancellationToken)
+    {
+        if (images.Count == 0)
+        {
+            return ServiceResult<IReadOnlyList<CreateRoomImageDto>>.Success(images);
+        }
+
+        var pathPairs = images
+            .Select(i => new ImagePathPairDto(i.ImagePath.Trim(), i.ThumbnailPath.Trim()))
+            .ToList();
+
+        var promotionResult = await fileStorageService.PromoteTempImagesAsync(
+            RoomImageStorageCategory,
+            pathPairs,
+            cancellationToken);
+        if (!promotionResult.IsSuccess)
+        {
+            return ServiceResult<IReadOnlyList<CreateRoomImageDto>>.Failure(
+                promotionResult.Errors,
+                promotionResult.Message,
+                promotionResult.ErrorType);
+        }
+
+        var promotedImages = images
+            .Zip(promotionResult.Data!, (dto, promoted) => new CreateRoomImageDto
+            {
+                ImagePath = promoted.ImagePath,
+                ThumbnailPath = promoted.ThumbnailPath,
+                Caption = dto.Caption,
+                DisplayOrder = dto.DisplayOrder
+            })
+            .ToList();
+
+        return ServiceResult<IReadOnlyList<CreateRoomImageDto>>.Success(promotedImages);
+    }
+
     private Room BuildRoomEntity(
         CreateRoomRequestDto request,
+        IReadOnlyList<CreateRoomImageDto> promotedImages,
         DateTime timestamp,
         IReadOnlyList<int> distinctFacilityIds)
     {
@@ -433,7 +493,7 @@ public class RoomService(
         room.KostId = request.KostId;
         room.CreatedAt = timestamp;
         room.UpdatedAt = null;
-        PopulateImagesAndFacilities(room, request.Images, distinctFacilityIds);
+        PopulateImagesAndFacilities(room, promotedImages, distinctFacilityIds);
         return room;
     }
 

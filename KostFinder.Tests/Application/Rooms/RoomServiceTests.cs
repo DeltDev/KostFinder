@@ -2,6 +2,7 @@ using AutoMapper;
 using FluentAssertions;
 using FluentValidation;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.DTOs.Rooms;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -17,6 +18,9 @@ namespace KostFinder.Tests.Application.Rooms;
 [TestFixture]
 public class RoomServiceTests
 {
+    private const string ValidHexIdA = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
+    private const string ValidHexIdB = "1a2b3c4d5e6f708192a3b4c5d6e7f809";
+
     private IValidator<CreateRoomRequestDto> _validator = null!;
     private IValidator<UpdateRoomRequestDto> _updateValidator = null!;
     private IValidator<UpdateRoomAvailabilityRequestDto> _updateAvailabilityValidator = null!;
@@ -24,6 +28,7 @@ public class RoomServiceTests
     private Mock<IRoomRepository> _roomRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
     private Mock<ICurrentUserService> _currentUserServiceMock = null!;
+    private Mock<IFileStorageService> _fileStorageServiceMock = null!;
     private IMapper _mapper = null!;
     private RoomService _service = null!;
 
@@ -37,6 +42,22 @@ public class RoomServiceTests
         _roomRepositoryMock = new Mock<IRoomRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
+        _fileStorageServiceMock = new Mock<IFileStorageService>();
+
+        _fileStorageServiceMock
+            .Setup(s => s.PromoteTempImagesAsync(
+                "rooms",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, IReadOnlyList<ImagePathPairDto> pairs, CancellationToken _) =>
+            {
+                var promoted = pairs
+                    .Select(p => new ImagePathPairDto(
+                        PromoteTestPath(p.ImagePath),
+                        PromoteTestPath(p.ThumbnailPath)))
+                    .ToList();
+                return ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(promoted);
+            });
 
         var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<RoomMappingProfile>());
         mapperConfig.AssertConfigurationIsValid();
@@ -50,6 +71,7 @@ public class RoomServiceTests
             _roomRepositoryMock.Object,
             _facilityRepositoryMock.Object,
             _currentUserServiceMock.Object,
+            _fileStorageServiceMock.Object,
             _mapper);
     }
 
@@ -97,16 +119,63 @@ public class RoomServiceTests
         result.Data.Width.Should().Be(4.00m);
         result.Data.Facilities.Should().HaveCount(2);
         result.Data.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
-        result.Data.Images[0].ImagePath.Should().Be("/images/temp/rooms/bed.webp");
+        result.Data.Images[0].ImagePath.Should().Be($"/images/rooms/{ValidHexIdB}.webp");
+        result.Data.Images[0].ThumbnailPath.Should().Be($"/images/rooms/{ValidHexIdB}_thumb.webp");
 
         persistedRoom.Should().NotBeNull();
         persistedRoom!.KostId.Should().Be(kostId);
         persistedRoom.RoomFacilities.Should().HaveCount(2);
         persistedRoom.Images.Should().HaveCount(2);
 
+        _fileStorageServiceMock.Verify(
+            s => s.PromoteTempImagesAsync(
+                "rooms",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
         _roomRepositoryMock.Verify(
             r => r.AddAsync(It.IsAny<Room>(), ownerId, It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Test]
+    public async Task CreateAsync_TempImagePromotionFails_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        SetupKost(kostId, ownerId, PublicationStatus.Published);
+
+        _roomRepositoryMock
+            .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new Facility { Id = 1, Name = "Kamar Mandi Dalam", Category = FacilityCategory.Room, IconName = "bath" },
+                new Facility { Id = 2, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" }
+            ]);
+        _fileStorageServiceMock
+            .Setup(s => s.PromoteTempImagesAsync(
+                "rooms",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                "Temporary image was not found.",
+                ServiceErrorType.Validation));
+
+        var request = CreateValidRequest(kostId: kostId);
+
+        // Act
+        var result = await _service.CreateAsync(request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _roomRepositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<Room>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]
@@ -504,8 +573,8 @@ public class RoomServiceTests
             [
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/temp/rooms/bed.webp",
-                    ThumbnailPath = "/images/temp/rooms/bed-thumb.webp",
+                    ImagePath = $"/images/temp/rooms/{ValidHexIdB}.webp",
+                    ThumbnailPath = $"/images/temp/rooms/{ValidHexIdB}_thumb.webp",
                     Caption = null!,
                     DisplayOrder = 0
                 }
@@ -1378,6 +1447,106 @@ public class RoomServiceTests
     }
 
     [Test]
+    public async Task UpdateAsync_MixedTempAndPermanentImages_PromotesTempImagesBeforePersisting()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+        _roomRepositoryMock
+            .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        Room? persistedRoom = null;
+        _roomRepositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<Room>(), ownerId, It.IsAny<CancellationToken>()))
+            .Callback<Room, Guid, CancellationToken>((room, _, _) => persistedRoom = room)
+            .ReturnsAsync(true);
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Published));
+
+        var request = CreateValidUpdateRequest(
+            facilityIds: [],
+            images:
+            [
+                new CreateRoomImageDto
+                {
+                    ImagePath = $"/images/temp/rooms/{ValidHexIdA}.webp",
+                    ThumbnailPath = $"/images/temp/rooms/{ValidHexIdA}_thumb.webp",
+                    Caption = "New upload",
+                    DisplayOrder = 0
+                },
+                new CreateRoomImageDto
+                {
+                    ImagePath = $"/images/rooms/{ValidHexIdB}.webp",
+                    ThumbnailPath = $"/images/rooms/{ValidHexIdB}_thumb.webp",
+                    Caption = "Existing permanent",
+                    DisplayOrder = 1
+                }
+            ]);
+
+        // Act
+        var result = await _service.UpdateAsync(roomId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        persistedRoom.Should().NotBeNull();
+        persistedRoom!.Images.Select(i => i.ImagePath).Should().ContainInOrder(
+            $"/images/rooms/{ValidHexIdA}.webp",
+            $"/images/rooms/{ValidHexIdB}.webp");
+        persistedRoom.Images.Select(i => i.ThumbnailPath).Should().ContainInOrder(
+            $"/images/rooms/{ValidHexIdA}_thumb.webp",
+            $"/images/rooms/{ValidHexIdB}_thumb.webp");
+        _fileStorageServiceMock.Verify(
+            s => s.PromoteTempImagesAsync(
+                "rooms",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateAsync_TempImagePromotionFails_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+        _roomRepositoryMock
+            .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _fileStorageServiceMock
+            .Setup(s => s.PromoteTempImagesAsync(
+                "rooms",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                "Temporary image was not found.",
+                ServiceErrorType.Validation));
+
+        var request = CreateValidUpdateRequest(facilityIds: []);
+
+        // Act
+        var result = await _service.UpdateAsync(roomId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _roomRepositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<Room>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task DeleteAsync_ValidRequestAsOwningKostOwner_DeletesRoomAndReturnsSuccess()
     {
         // Arrange
@@ -1572,15 +1741,15 @@ public class RoomServiceTests
             [
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/Rooms/bath.webp",
-                    ThumbnailPath = "/images/Rooms/bath-thumb.webp",
+                    ImagePath = $"/images/rooms/{ValidHexIdA}.webp",
+                    ThumbnailPath = $"/images/rooms/{ValidHexIdA}_thumb.webp",
                     Caption = "Kamar mandi",
                     DisplayOrder = 1
                 },
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/Rooms/bed.webp",
-                    ThumbnailPath = "/images/Rooms/bed-thumb.webp",
+                    ImagePath = $"/images/rooms/{ValidHexIdB}.webp",
+                    ThumbnailPath = $"/images/rooms/{ValidHexIdB}_thumb.webp",
                     Caption = "Area tidur",
                     DisplayOrder = 0
                 }
@@ -1694,19 +1863,36 @@ public class RoomServiceTests
             [
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/temp/rooms/bath.webp",
-                    ThumbnailPath = "/images/temp/rooms/bath-thumb.webp",
+                    ImagePath = $"/images/temp/rooms/{ValidHexIdA}.webp",
+                    ThumbnailPath = $"/images/temp/rooms/{ValidHexIdA}_thumb.webp",
                     Caption = "Kamar mandi",
                     DisplayOrder = 1
                 },
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/temp/rooms/bed.webp",
-                    ThumbnailPath = "/images/temp/rooms/bed-thumb.webp",
+                    ImagePath = $"/images/temp/rooms/{ValidHexIdB}.webp",
+                    ThumbnailPath = $"/images/temp/rooms/{ValidHexIdB}_thumb.webp",
                     Caption = "Area tidur",
                     DisplayOrder = 0
                 }
             ]
         };
+    }
+
+    private static string PromoteTestPath(string path)
+    {
+        const string tempPrefix = "/images/temp/rooms/";
+        const string permanentPrefix = "/images/rooms/";
+        if (path.StartsWith(tempPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return permanentPrefix + path[tempPrefix.Length..];
+        }
+
+        if (path.StartsWith(permanentPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return permanentPrefix + path[permanentPrefix.Length..];
+        }
+
+        return path;
     }
 }
