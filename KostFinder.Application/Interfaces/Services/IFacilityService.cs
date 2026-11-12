@@ -15,4 +15,7 @@ public interface IFacilityService
         UpdateFacilityDto dto,
         CancellationToken cancellationToken = default
         );
+    
+    Task<ServiceResult<bool>> DeleteFacilityAsync(int id, CancellationToken cancellationToken = default);
+    
 }
