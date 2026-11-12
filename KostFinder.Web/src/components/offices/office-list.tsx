@@ -47,10 +47,18 @@ type StatusFilter = "all" | "active" | "inactive";
 export interface OfficeListProps {
   offices: OfficeResponseDto[];
   isLoading?: boolean;
+  onClickCreateOffice?: () => void;
+  onClickEditOffice?: (office: OfficeResponseDto) => void;
   className?: string;
 }
 
-export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
+export function OfficeList({
+  offices,
+  isLoading,
+  onClickCreateOffice,
+  onClickEditOffice,
+  className,
+}: OfficeListProps) {
   const search = useSearch({ from: "/_authenticated/_admin/admin/office/" });
   const navigate = useNavigate({ from: "/admin/office/" });
 
@@ -192,11 +200,8 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
           </DropdownMenu>
         </div>
 
-        {/* Create Branch Button (disabled until upsert endpoint is available) */}
-        <Button
-          disabled
-          title="Fitur tambah cabang akan tersedia setelah endpoint upsert tersedia"
-        >
+        {/* Create Branch Button */}
+        <Button onClick={onClickCreateOffice}>
           <Plus data-icon="inline-start" />
           <span>Tambah Cabang</span>
         </Button>
@@ -318,7 +323,9 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
                     <DropdownMenuContent align="end" className="w-44">
                       <DropdownMenuGroup>
                         <DropdownMenuLabel>Aksi Cabang</DropdownMenuLabel>
-                        <DropdownMenuItem disabled>
+                        <DropdownMenuItem
+                          onClick={() => onClickEditOffice?.(office)}
+                        >
                           <Edit2 />
                           <span>Ubah Data</span>
                         </DropdownMenuItem>

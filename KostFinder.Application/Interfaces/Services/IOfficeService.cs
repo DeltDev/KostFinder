@@ -7,8 +7,21 @@ public interface IOfficeService
 {
     Task<ServiceResult<IReadOnlyList<OfficeResponseDto>>> GetAllOfficesAsync(
         OfficeFilterQueryDto? query = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<ServiceResult<OfficeSummaryDto>> GetOfficeSummaryAsync(
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
+
+    Task<ServiceResult<OfficeResponseDto>> CreateOfficeAsync(
+        CreateOfficeRequestDto request,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<ServiceResult<OfficeResponseDto>> UpdateOfficeAsync(
+        Guid id,
+        UpdateOfficeRequestDto request,
+        CancellationToken cancellationToken = default
+    );
 }

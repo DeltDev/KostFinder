@@ -2,12 +2,19 @@ import {
   getApiOfficesOptions,
   getApiOfficesSummaryQueryKey,
 } from "@/api/@tanstack/react-query.gen";
-import { OfficeList, OfficeMetrics } from "@/components/offices";
+import type { OfficeResponseDto } from "@/api/types.gen";
+import {
+  CreateOfficeDialog,
+  EditOfficeDialog,
+  OfficeList,
+  OfficeMetrics,
+} from "@/components/offices";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
+import { useState } from "react";
 import { z } from "zod";
 
 const officeSearchSchema = z.object({
@@ -33,6 +40,10 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/office/")({
 function AdminOfficePage() {
   const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [officeToEdit, setOfficeToEdit] = useState<OfficeResponseDto | null>(
+    null,
+  );
   const hasActiveFilter = Boolean(searchParams.search || searchParams.status);
 
   const {
@@ -103,7 +114,27 @@ function AdminOfficePage() {
       <OfficeMetrics />
 
       {/* Main Office Directory */}
-      <OfficeList offices={offices} isLoading={isLoading} />
+      <OfficeList
+        offices={offices}
+        isLoading={isLoading}
+        onClickCreateOffice={() => setIsCreateDialogOpen(true)}
+        onClickEditOffice={setOfficeToEdit}
+      />
+
+      {/* Create Office Dialog */}
+      <CreateOfficeDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+      />
+
+      {/* Edit Office Dialog */}
+      <EditOfficeDialog
+        open={!!officeToEdit}
+        office={officeToEdit}
+        onOpenChange={(open) => {
+          if (!open) setOfficeToEdit(null);
+        }}
+      />
     </div>
   );
 }

@@ -178,4 +178,288 @@ public class OfficesControllerTests
         // Assert
         _officeServiceMock.Verify(s => s.GetOfficeSummaryAsync(cts.Token), Times.Once);
     }
+
+    [Test]
+    public async Task Create_ServiceSucceeds_ReturnsCreatedWithOfficeResponseDto()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var request = new CreateOfficeRequestDto
+        {
+            Name = "Formulatrix Yogyakarta Hub",
+            Address = "Jl. Kaliurang KM 7, Sleman",
+            City = "Yogyakarta",
+            Latitude = -7.752411m,
+            Longitude = 110.391285m
+        };
+        var responseDto = new OfficeResponseDto(
+            officeId,
+            request.Name,
+            request.Address,
+            request.City,
+            request.Latitude,
+            request.Longitude,
+            true,
+            DateTime.UtcNow,
+            null);
+
+        _officeServiceMock
+            .Setup(s => s.CreateOfficeAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Success(responseDto, "Office created successfully."));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
+        createdResult.StatusCode.Should().Be(StatusCodes.Status201Created);
+        createdResult.Location.Should().Be($"/api/offices/{officeId}");
+        createdResult.Value.Should().Be(responseDto);
+    }
+
+    [Test]
+    public async Task Create_ServiceFailsWithValidationError_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var request = new CreateOfficeRequestDto();
+        _officeServiceMock
+            .Setup(s => s.CreateOfficeAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                new[] { "Office name is required." },
+                "Validation failed.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        var error = badRequestResult.Value.Should().BeOfType<ErrorResponse>().Subject;
+        error.Message.Should().Be("Validation failed.");
+        error.Errors.Should().Contain("Office name is required.");
+    }
+
+    [Test]
+    public async Task Create_ServiceFailsWithConflict_ReturnsConflictWithErrorResponse()
+    {
+        // Arrange
+        var request = new CreateOfficeRequestDto
+        {
+            Name = "PT. Formulatrix Indonesia Salatiga",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m
+        };
+        _officeServiceMock
+            .Setup(s => s.CreateOfficeAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                "An office named 'PT. Formulatrix Indonesia Salatiga' already exists.",
+                ServiceErrorType.Conflict));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var conflictResult = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflictResult.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        conflictResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("An office named 'PT. Formulatrix Indonesia Salatiga' already exists.");
+    }
+
+    [Test]
+    public async Task Create_ServiceFailsWithForbidden_ReturnsForbiddenWithErrorResponse()
+    {
+        // Arrange
+        var request = new CreateOfficeRequestDto
+        {
+            Name = "Formulatrix Yogyakarta Hub",
+            Address = "Jl. Kaliurang KM 7, Sleman",
+            City = "Yogyakarta",
+            Latitude = -7.752411m,
+            Longitude = 110.391285m
+        };
+        _officeServiceMock
+            .Setup(s => s.CreateOfficeAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                "Only Administrator can create offices.",
+                ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        // Assert
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        objectResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Only Administrator can create offices.");
+    }
+
+    [Test]
+    public async Task Create_CancellationTokenProvided_ForwardsTokenToService()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        var request = new CreateOfficeRequestDto
+        {
+            Name = "Formulatrix Yogyakarta Hub",
+            Address = "Jl. Kaliurang KM 7, Sleman",
+            City = "Yogyakarta",
+            Latitude = -7.752411m,
+            Longitude = 110.391285m
+        };
+        _officeServiceMock
+            .Setup(s => s.CreateOfficeAsync(request, cts.Token))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Success(new OfficeResponseDto()));
+
+        // Act
+        await _controller.Create(request, cts.Token);
+
+        // Assert
+        _officeServiceMock.Verify(s => s.CreateOfficeAsync(request, cts.Token), Times.Once);
+    }
+
+    [Test]
+    public async Task Update_ServiceSucceeds_ReturnsOkWithOfficeResponseDto()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var request = new UpdateOfficeRequestDto(
+            "Formulatrix Yogyakarta Hub",
+            "Jl. Kaliurang KM 7, Sleman",
+            "Yogyakarta",
+            -7.752411m,
+            110.391285m,
+            false);
+        var responseDto = new OfficeResponseDto(
+            officeId,
+            request.Name,
+            request.Address,
+            request.City,
+            request.Latitude,
+            request.Longitude,
+            false,
+            DateTime.UtcNow.AddDays(-1),
+            DateTime.UtcNow);
+
+        _officeServiceMock
+            .Setup(s => s.UpdateOfficeAsync(officeId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Success(responseDto, "Office updated successfully."));
+
+        // Act
+        var result = await _controller.Update(officeId, request, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().Be(responseDto);
+    }
+
+    [Test]
+    public async Task Update_ServiceFailsWithValidationError_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var request = new UpdateOfficeRequestDto();
+        _officeServiceMock
+            .Setup(s => s.UpdateOfficeAsync(officeId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                new[] { "IsActive status is required." },
+                "Validation failed.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Update(officeId, request, CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task Update_ServiceFailsWithNotFound_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var request = new UpdateOfficeRequestDto("Name", "Addr", "City", -7.36m, 110.51m, true);
+        _officeServiceMock
+            .Setup(s => s.UpdateOfficeAsync(officeId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                $"Office '{officeId}' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Update(officeId, request, CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be($"Office '{officeId}' was not found.");
+    }
+
+    [Test]
+    public async Task Update_ServiceFailsWithConflict_ReturnsConflictWithErrorResponse()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var request = new UpdateOfficeRequestDto("Existing Office", "Addr", "City", -7.36m, 110.51m, true);
+        _officeServiceMock
+            .Setup(s => s.UpdateOfficeAsync(officeId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                "An office named 'Existing Office' already exists.",
+                ServiceErrorType.Conflict));
+
+        // Act
+        var result = await _controller.Update(officeId, request, CancellationToken.None);
+
+        // Assert
+        var conflictResult = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflictResult.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        conflictResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("An office named 'Existing Office' already exists.");
+    }
+
+    [Test]
+    public async Task Update_ServiceFailsWithForbidden_ReturnsForbiddenWithErrorResponse()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var request = new UpdateOfficeRequestDto("Name", "Addr", "City", -7.36m, 110.51m, true);
+        _officeServiceMock
+            .Setup(s => s.UpdateOfficeAsync(officeId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                "Only Administrator can update offices.",
+                ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.Update(officeId, request, CancellationToken.None);
+
+        // Assert
+        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        objectResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Only Administrator can update offices.");
+    }
+
+    [Test]
+    public async Task Update_CancellationTokenProvided_ForwardsTokenToService()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        using var cts = new CancellationTokenSource();
+        var request = new UpdateOfficeRequestDto("Name", "Addr", "City", -7.36m, 110.51m, true);
+        _officeServiceMock
+            .Setup(s => s.UpdateOfficeAsync(officeId, request, cts.Token))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Success(new OfficeResponseDto()));
+
+        // Act
+        await _controller.Update(officeId, request, cts.Token);
+
+        // Assert
+        _officeServiceMock.Verify(s => s.UpdateOfficeAsync(officeId, request, cts.Token), Times.Once);
+    }
 }

@@ -46,6 +46,14 @@ export type CreateKostRequestDto = {
     images?: Array<CreateKostImageDto> | null;
 };
 
+export type CreateOfficeRequestDto = {
+    name?: string | null;
+    address?: string | null;
+    city?: string | null;
+    latitude?: number;
+    longitude?: number;
+};
+
 export type CreateRoomImageDto = {
     imagePath?: string | null;
     thumbnailPath?: string | null;
@@ -286,6 +294,34 @@ export type UpdateKostRequestDto = {
     images?: Array<CreateKostImageDto> | null;
 };
 
+export type UpdateKostStatusRequestDto = {
+    status?: PublicationStatus;
+};
+
+export type UpdateOfficeRequestDto = {
+    name?: string | null;
+    address?: string | null;
+    city?: string | null;
+    latitude?: number;
+    longitude?: number;
+    isActive?: boolean | null;
+};
+
+export type UpdateRoomAvailabilityRequestDto = {
+    availableRooms?: number;
+};
+
+export type UpdateRoomRequestDto = {
+    name?: string | null;
+    availableRooms?: number;
+    priceMonthly?: number;
+    length?: number | null;
+    width?: number | null;
+    description?: string | null;
+    facilityIds?: Array<number> | null;
+    images?: Array<CreateRoomImageDto> | null;
+};
+
 export type UpdateUserRequestDto = {
     fullName?: string | null;
     email?: string | null;
@@ -524,6 +560,56 @@ export type PostApiFacilitiesResponses = {
 };
 
 export type PostApiFacilitiesResponse = PostApiFacilitiesResponses[keyof PostApiFacilitiesResponses];
+
+export type DeleteApiFacilitiesByIdData = {
+    body?: never;
+    path: {
+        /**
+         * Identifier of the facility to delete.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/facilities/{id}';
+};
+
+export type DeleteApiFacilitiesByIdErrors = {
+    /**
+     * The facility could not be deleted.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not delete facilities.
+     */
+    403: ErrorResponse;
+    /**
+     * No facility exists with the supplied id.
+     */
+    404: ErrorResponse;
+    /**
+     * The facility is still referenced and could not be deleted.
+     */
+    409: ErrorResponse;
+    /**
+     * The facility could not be deleted.
+     */
+    500: ErrorResponse;
+};
+
+export type DeleteApiFacilitiesByIdError = DeleteApiFacilitiesByIdErrors[keyof DeleteApiFacilitiesByIdErrors];
+
+export type DeleteApiFacilitiesByIdResponses = {
+    /**
+     * The facility was deleted; the response has no body.
+     */
+    204: void;
+};
+
+export type DeleteApiFacilitiesByIdResponse = DeleteApiFacilitiesByIdResponses[keyof DeleteApiFacilitiesByIdResponses];
 
 export type PutApiFacilitiesByIdData = {
     /**
@@ -838,6 +924,45 @@ export type PutApiKostsByIdResponses = {
 
 export type PutApiKostsByIdResponse = PutApiKostsByIdResponses[keyof PutApiKostsByIdResponses];
 
+export type PatchApiKostsByIdStatusData = {
+    body?: UpdateKostStatusRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}/status';
+};
+
+export type PatchApiKostsByIdStatusErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiKostsByIdStatusError = PatchApiKostsByIdStatusErrors[keyof PatchApiKostsByIdStatusErrors];
+
+export type PatchApiKostsByIdStatusResponses = {
+    /**
+     * OK
+     */
+    200: KostDetailResponseDto;
+};
+
+export type PatchApiKostsByIdStatusResponse = PatchApiKostsByIdStatusResponses[keyof PatchApiKostsByIdStatusResponses];
+
 export type GetApiOfficesData = {
     body?: never;
     path?: never;
@@ -878,6 +1003,50 @@ export type GetApiOfficesResponses = {
 
 export type GetApiOfficesResponse = GetApiOfficesResponses[keyof GetApiOfficesResponses];
 
+export type PostApiOfficesData = {
+    /**
+     * Office creation details including name, address, city, latitude, and longitude.
+     */
+    body?: CreateOfficeRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/Offices';
+};
+
+export type PostApiOfficesErrors = {
+    /**
+     * Validation error or invalid request payload.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can create offices.
+     */
+    403: ErrorResponse;
+    /**
+     * Conflict - An office with the provided name already exists.
+     */
+    409: ErrorResponse;
+    /**
+     * An unexpected error occurred while creating the office.
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiOfficesError = PostApiOfficesErrors[keyof PostApiOfficesErrors];
+
+export type PostApiOfficesResponses = {
+    /**
+     * Office created successfully.
+     */
+    201: OfficeResponseDto;
+};
+
+export type PostApiOfficesResponse = PostApiOfficesResponses[keyof PostApiOfficesResponses];
+
 export type GetApiOfficesSummaryData = {
     body?: never;
     path?: never;
@@ -915,6 +1084,98 @@ export type GetApiOfficesSummaryResponses = {
 
 export type GetApiOfficesSummaryResponse = GetApiOfficesSummaryResponses[keyof GetApiOfficesSummaryResponses];
 
+export type PutApiOfficesByIdData = {
+    /**
+     * Updated office details including name, address, city, latitude, longitude, and active status.
+     */
+    body?: UpdateOfficeRequestDto;
+    path: {
+        /**
+         * The unique identifier of the office to update.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Offices/{id}';
+};
+
+export type PutApiOfficesByIdErrors = {
+    /**
+     * Validation error or invalid request payload.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can update offices.
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found - Office with the specified ID was not found.
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict - An office with the provided name already exists.
+     */
+    409: ErrorResponse;
+    /**
+     * An unexpected error occurred while updating the office.
+     */
+    500: ErrorResponse;
+};
+
+export type PutApiOfficesByIdError = PutApiOfficesByIdErrors[keyof PutApiOfficesByIdErrors];
+
+export type PutApiOfficesByIdResponses = {
+    /**
+     * Office updated successfully.
+     */
+    200: OfficeResponseDto;
+};
+
+export type PutApiOfficesByIdResponse = PutApiOfficesByIdResponses[keyof PutApiOfficesByIdResponses];
+
+export type DeleteApiRoomsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Rooms/{id}';
+};
+
+export type DeleteApiRoomsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiRoomsByIdError = DeleteApiRoomsByIdErrors[keyof DeleteApiRoomsByIdErrors];
+
+export type DeleteApiRoomsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiRoomsByIdResponse = DeleteApiRoomsByIdResponses[keyof DeleteApiRoomsByIdResponses];
+
 export type GetApiRoomsByIdData = {
     body?: never;
     path: {
@@ -949,6 +1210,49 @@ export type GetApiRoomsByIdResponses = {
 };
 
 export type GetApiRoomsByIdResponse = GetApiRoomsByIdResponses[keyof GetApiRoomsByIdResponses];
+
+export type PutApiRoomsByIdData = {
+    body?: UpdateRoomRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Rooms/{id}';
+};
+
+export type PutApiRoomsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiRoomsByIdError = PutApiRoomsByIdErrors[keyof PutApiRoomsByIdErrors];
+
+export type PutApiRoomsByIdResponses = {
+    /**
+     * OK
+     */
+    200: RoomDetailResponseDto;
+};
+
+export type PutApiRoomsByIdResponse = PutApiRoomsByIdResponses[keyof PutApiRoomsByIdResponses];
 
 export type PostApiKostsByKostIdRoomsData = {
     body?: CreateRoomRequestDto;
@@ -992,6 +1296,45 @@ export type PostApiKostsByKostIdRoomsResponses = {
 };
 
 export type PostApiKostsByKostIdRoomsResponse = PostApiKostsByKostIdRoomsResponses[keyof PostApiKostsByKostIdRoomsResponses];
+
+export type PatchApiRoomsByIdAvailabilityData = {
+    body?: UpdateRoomAvailabilityRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Rooms/{id}/availability';
+};
+
+export type PatchApiRoomsByIdAvailabilityErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiRoomsByIdAvailabilityError = PatchApiRoomsByIdAvailabilityErrors[keyof PatchApiRoomsByIdAvailabilityErrors];
+
+export type PatchApiRoomsByIdAvailabilityResponses = {
+    /**
+     * OK
+     */
+    200: RoomDetailResponseDto;
+};
+
+export type PatchApiRoomsByIdAvailabilityResponse = PatchApiRoomsByIdAvailabilityResponses[keyof PatchApiRoomsByIdAvailabilityResponses];
 
 export type GetApiUsersData = {
     body?: never;

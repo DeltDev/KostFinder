@@ -65,4 +65,84 @@ public class OfficesController(
 
         return Ok(result.Data);
     }
+
+    /// <summary>
+    ///     Create a new Formulatrix office (Administrator only).
+    /// </summary>
+    /// <param name="request">Office creation details including name, address, city, latitude, and longitude.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="201">Office created successfully.</response>
+    /// <response code="400">Validation error or invalid request payload.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can create offices.</response>
+    /// <response code="409">Conflict - An office with the provided name already exists.</response>
+    /// <response code="500">An unexpected error occurred while creating the office.</response>
+    [HttpPost]
+    [ProducesResponseType(typeof(OfficeResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateOfficeRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await officeService.CreateOfficeAsync(request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Created(
+            $"/api/offices/{result.Data!.Id}",
+            result.Data
+        );
+    }
+
+    /// <summary>
+    ///     Update an existing Formulatrix office, including its active status (Administrator only).
+    /// </summary>
+    /// <param name="id">The unique identifier of the office to update.</param>
+    /// <param name="request">Updated office details including name, address, city, latitude, longitude, and active status.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">Office updated successfully.</response>
+    /// <response code="400">Validation error or invalid request payload.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can update offices.</response>
+    /// <response code="404">Not Found - Office with the specified ID was not found.</response>
+    /// <response code="409">Conflict - An office with the provided name already exists.</response>
+    /// <response code="500">An unexpected error occurred while updating the office.</response>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(OfficeResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateOfficeRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await officeService.UpdateOfficeAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    {
+        return result.ErrorType switch
+        {
+            ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+            ServiceErrorType.Forbidden => StatusCode(
+                StatusCodes.Status403Forbidden,
+                result.ToErrorResponse()
+            ),
+            ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+            ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
+        };
+    }
 }

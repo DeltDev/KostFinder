@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiOffices, getApiOfficesSummary, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiUsersById } from '../sdk.gen';
-import type { DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesResponse, GetApiOfficesSummaryData, GetApiOfficesSummaryError, GetApiOfficesSummaryResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
+import { deleteApiFacilitiesById, deleteApiRoomsById, deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiOffices, getApiOfficesSummary, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiOffices, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiOfficesById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesResponse, GetApiOfficesSummaryData, GetApiOfficesSummaryError, GetApiOfficesSummaryResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -170,6 +170,38 @@ export const postApiFacilitiesMutation = (options?: Partial<Options<PostApiFacil
     const mutationOptions: UseMutationOptions<PostApiFacilitiesResponse, PostApiFacilitiesError, Options<PostApiFacilitiesData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiFacilities({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a facility from the master data.
+ *
+ * The facility is selected by the id in the route and removed permanently. Facilities are master data, so
+ * deleting one also removes it from every kost and room that references it (the join rows cascade), and
+ * those listings simply stop showing it. The freed name can be used by a new facility afterwards.
+ *
+ * Only HumanResources and Admin may delete facilities; the catalog itself stays readable anonymously
+ * through GET /api/facilities.
+ *
+ * Sample request:
+ *
+ * DELETE /api/facilities/21
+ *
+ * Sample response (204 No Content):
+ *
+ * (empty body)
+ */
+export const deleteApiFacilitiesByIdMutation = (options?: Partial<Options<DeleteApiFacilitiesByIdData>>): UseMutationOptions<DeleteApiFacilitiesByIdResponse, DeleteApiFacilitiesByIdError, Options<DeleteApiFacilitiesByIdData>> => {
+    const mutationOptions: UseMutationOptions<DeleteApiFacilitiesByIdResponse, DeleteApiFacilitiesByIdError, Options<DeleteApiFacilitiesByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteApiFacilitiesById({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -387,6 +419,23 @@ export const putApiKostsByIdMutation = (options?: Partial<Options<PutApiKostsByI
     return mutationOptions;
 };
 
+/**
+ * Quickly update the publication status of a kost property (Draft, Published, or Archived).
+ */
+export const patchApiKostsByIdStatusMutation = (options?: Partial<Options<PatchApiKostsByIdStatusData>>): UseMutationOptions<PatchApiKostsByIdStatusResponse, PatchApiKostsByIdStatusError, Options<PatchApiKostsByIdStatusData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiKostsByIdStatusResponse, PatchApiKostsByIdStatusError, Options<PatchApiKostsByIdStatusData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiKostsByIdStatus({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const getApiOfficesQueryKey = (options?: Options<GetApiOfficesData>) => createQueryKey('getApiOffices', options);
 
 /**
@@ -405,6 +454,23 @@ export const getApiOfficesOptions = (options?: Options<GetApiOfficesData>) => qu
     queryKey: getApiOfficesQueryKey(options)
 });
 
+/**
+ * Create a new Formulatrix office (Administrator only).
+ */
+export const postApiOfficesMutation = (options?: Partial<Options<PostApiOfficesData>>): UseMutationOptions<PostApiOfficesResponse, PostApiOfficesError, Options<PostApiOfficesData>> => {
+    const mutationOptions: UseMutationOptions<PostApiOfficesResponse, PostApiOfficesError, Options<PostApiOfficesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiOffices({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const getApiOfficesSummaryQueryKey = (options?: Options<GetApiOfficesSummaryData>) => createQueryKey('getApiOfficesSummary', options);
 
 /**
@@ -422,6 +488,41 @@ export const getApiOfficesSummaryOptions = (options?: Options<GetApiOfficesSumma
     },
     queryKey: getApiOfficesSummaryQueryKey(options)
 });
+
+/**
+ * Update an existing Formulatrix office, including its active status (Administrator only).
+ */
+export const putApiOfficesByIdMutation = (options?: Partial<Options<PutApiOfficesByIdData>>): UseMutationOptions<PutApiOfficesByIdResponse, PutApiOfficesByIdError, Options<PutApiOfficesByIdData>> => {
+    const mutationOptions: UseMutationOptions<PutApiOfficesByIdResponse, PutApiOfficesByIdError, Options<PutApiOfficesByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiOfficesById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a room tier and automatically sync or reset the parent kost property's base monthly price
+ * (reverting a Published kost to Draft when its last room is deleted).
+ */
+export const deleteApiRoomsByIdMutation = (options?: Partial<Options<DeleteApiRoomsByIdData>>): UseMutationOptions<DeleteApiRoomsByIdResponse, DeleteApiRoomsByIdError, Options<DeleteApiRoomsByIdData>> => {
+    const mutationOptions: UseMutationOptions<DeleteApiRoomsByIdResponse, DeleteApiRoomsByIdError, Options<DeleteApiRoomsByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteApiRoomsById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const getApiRoomsByIdQueryKey = (options: Options<GetApiRoomsByIdData>) => createQueryKey('getApiRoomsById', options);
 
@@ -442,12 +543,47 @@ export const getApiRoomsByIdOptions = (options: Options<GetApiRoomsByIdData>) =>
 });
 
 /**
+ * Update an existing room tier's details, facilities, and image gallery,
+ * automatically syncing the parent kost property's base monthly price.
+ */
+export const putApiRoomsByIdMutation = (options?: Partial<Options<PutApiRoomsByIdData>>): UseMutationOptions<PutApiRoomsByIdResponse, PutApiRoomsByIdError, Options<PutApiRoomsByIdData>> => {
+    const mutationOptions: UseMutationOptions<PutApiRoomsByIdResponse, PutApiRoomsByIdError, Options<PutApiRoomsByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiRoomsById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
  * Create a new room tier under a kost property with room facilities, images, and automatic base price sync.
  */
 export const postApiKostsByKostIdRoomsMutation = (options?: Partial<Options<PostApiKostsByKostIdRoomsData>>): UseMutationOptions<PostApiKostsByKostIdRoomsResponse, PostApiKostsByKostIdRoomsError, Options<PostApiKostsByKostIdRoomsData>> => {
     const mutationOptions: UseMutationOptions<PostApiKostsByKostIdRoomsResponse, PostApiKostsByKostIdRoomsError, Options<PostApiKostsByKostIdRoomsData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiKostsByKostIdRooms({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Quickly update the available rooms count for a room tier.
+ */
+export const patchApiRoomsByIdAvailabilityMutation = (options?: Partial<Options<PatchApiRoomsByIdAvailabilityData>>): UseMutationOptions<PatchApiRoomsByIdAvailabilityResponse, PatchApiRoomsByIdAvailabilityError, Options<PatchApiRoomsByIdAvailabilityData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiRoomsByIdAvailabilityResponse, PatchApiRoomsByIdAvailabilityError, Options<PatchApiRoomsByIdAvailabilityData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiRoomsByIdAvailability({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
