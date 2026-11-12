@@ -99,7 +99,9 @@ public class UserRepository(AppDbContext context) : IUserRepository
                 FullName = u.FullName,
                 Role = role,
                 CreatedAt = u.CreatedAt,
-                UpdatedAt = u.UpdatedAt
+                UpdatedAt = u.UpdatedAt,
+                IsDeleted = u.IsDeleted,
+                DeletedAt = u.DeletedAt
             };
         }).ToList();
 
@@ -120,6 +122,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
 
         var roleCounts = await (
             from ur in context.UserRoles.AsNoTracking()
+            join u in context.Users.AsNoTracking() on ur.UserId equals u.Id
             join r in context.Roles.AsNoTracking() on ur.RoleId equals r.Id
             where !string.IsNullOrEmpty(r.Name)
             group ur by r.Name
@@ -138,6 +141,23 @@ public class UserRepository(AppDbContext context) : IUserRepository
             ownerCount,
             hrCount,
             adminCount
+        );
+    }
+
+    public async Task<bool> ExistsByEmailAsync(
+        string email,
+        bool includeDeleted = false,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var normalizedUpper = email.Trim().ToUpperInvariant();
+        var query = includeDeleted
+            ? context.Users.IgnoreQueryFilters().AsNoTracking()
+            : context.Users.AsNoTracking();
+
+        return await query.AnyAsync(
+            u => u.NormalizedEmail == normalizedUpper || u.NormalizedUserName == normalizedUpper,
+            cancellationToken
         );
     }
 }

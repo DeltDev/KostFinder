@@ -85,21 +85,53 @@ public class UsersController(
     {
         var result = await userService.CreateUserAsync(request, cancellationToken);
         if (!result.IsSuccess)
-            return result.ErrorType switch
-            {
-                ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
-                ServiceErrorType.Forbidden => StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    result.ToErrorResponse()
-                ),
-                ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
-                ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse())
-            };
+            return MapErrorResult(result);
 
         return Created(
             $"/api/users/{result.Data!.Id}",
             result.Data
         );
+    }
+
+    /// <summary>
+    ///     Soft-delete a user by ID (Administrator only).
+    /// </summary>
+    /// <param name="id">The unique identifier of the user to delete.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="204">User deleted successfully.</response>
+    /// <response code="400">Invalid user ID or administrator attempted to delete their own account.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can delete users.</response>
+    /// <response code="404">Not Found - Active user with the specified ID was not found.</response>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await userService.DeleteUserAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return NoContent();
+    }
+
+    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    {
+        return result.ErrorType switch
+        {
+            ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+            ServiceErrorType.Forbidden => StatusCode(
+                StatusCodes.Status403Forbidden,
+                result.ToErrorResponse()
+            ),
+            ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+            ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
+        };
     }
 }

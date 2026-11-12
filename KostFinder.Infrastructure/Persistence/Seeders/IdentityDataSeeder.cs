@@ -72,6 +72,17 @@ public class IdentityDataSeeder(
         var existingUser = await userManager.FindByEmailAsync(email);
         if (existingUser == null)
         {
+            var normalizedUpper = email.Trim().ToUpperInvariant();
+            var existsIncludingDeleted = await context.Users
+                .IgnoreQueryFilters()
+                .AnyAsync(u => u.NormalizedEmail == normalizedUpper || u.NormalizedUserName == normalizedUpper);
+
+            if (existsIncludingDeleted)
+            {
+                logger.LogInformation("Seed user '{Email}' is soft-deleted; skipping recreation.", email);
+                return;
+            }
+
             var user = new ApplicationUser
             {
                 Id = Guid.NewGuid(),

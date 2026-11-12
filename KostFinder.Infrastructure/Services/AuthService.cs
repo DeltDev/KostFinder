@@ -22,7 +22,7 @@ public class AuthService(
     public async Task<ServiceResult<LoginResponseDto>> LoginAsync(LoginRequestDto request)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
-        if (user == null)
+        if (user == null || user.IsDeleted)
             return ServiceResult<LoginResponseDto>.Failure("Invalid email or password.");
 
         var isPasswordValid = await userManager.CheckPasswordAsync(user, request.Password);
@@ -80,7 +80,7 @@ public class AuthService(
             return ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.");
 
         var user = await userManager.FindByIdAsync(existingToken.UserId.ToString());
-        if (user == null)
+        if (user == null || user.IsDeleted)
             return ServiceResult<RefreshTokenResponseDto>.Failure("User not found.");
 
         var newRefreshTokenString = jwtTokenService.GenerateRefreshToken();
@@ -133,7 +133,7 @@ public class AuthService(
     public async Task<ServiceResult<AuthUserDto>> GetCurrentUserAsync(Guid userId)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user == null)
+        if (user == null || user.IsDeleted)
             return ServiceResult<AuthUserDto>.Failure("User not found.");
 
         var roles = await userManager.GetRolesAsync(user);

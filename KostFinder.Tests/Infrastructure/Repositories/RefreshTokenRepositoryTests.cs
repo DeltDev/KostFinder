@@ -136,5 +136,60 @@ public class RefreshTokenRepositoryTests
         updated.IsRevoked.Should().BeTrue();
         updated.RevokedAt.Should().NotBeNull();
     }
+
+    [Test]
+    public async Task RevokeAllByUserIdAsync_ActiveTokensExist_RevokesOnlyUsersActiveTokens()
+    {
+        // Arrange
+        var targetUserId = Guid.NewGuid();
+        var otherUserId = Guid.NewGuid();
+        var targetUser = new ApplicationUser { Id = targetUserId, UserName = "target@test.com", Email = "target@test.com", FullName = "Target" };
+        var otherUser = new ApplicationUser { Id = otherUserId, UserName = "other@test.com", Email = "other@test.com", FullName = "Other" };
+        _context.Users.AddRange(targetUser, otherUser);
+
+        var initialRevokedAt = DateTime.UtcNow.AddDays(-1);
+        var activeToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = targetUserId,
+            Token = "target-active",
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            CreatedAt = DateTime.UtcNow
+        };
+        var alreadyRevokedToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = targetUserId,
+            Token = "target-revoked",
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            CreatedAt = DateTime.UtcNow.AddDays(-2),
+            RevokedAt = initialRevokedAt
+        };
+        var otherUserToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = otherUserId,
+            Token = "other-active",
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.RefreshTokens.AddRange(activeToken, alreadyRevokedToken, otherUserToken);
+        await _context.SaveChangesAsync();
+
+        var revokedAt = DateTime.UtcNow;
+
+        // Act
+        await _repository.RevokeAllByUserIdAsync(targetUserId, revokedAt);
+
+        // Assert
+        var dbTargetActive = await _context.RefreshTokens.FirstAsync(rt => rt.Id == activeToken.Id);
+        var dbTargetRevoked = await _context.RefreshTokens.FirstAsync(rt => rt.Id == alreadyRevokedToken.Id);
+        var dbOtherActive = await _context.RefreshTokens.FirstAsync(rt => rt.Id == otherUserToken.Id);
+
+        dbTargetActive.RevokedAt.Should().Be(revokedAt);
+        dbTargetRevoked.RevokedAt.Should().Be(initialRevokedAt);
+        dbOtherActive.RevokedAt.Should().BeNull();
+    }
 }
 

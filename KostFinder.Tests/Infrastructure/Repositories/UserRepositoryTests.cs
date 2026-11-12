@@ -345,5 +345,99 @@ public class UserRepositoryTests
         result.KostOwnerCount.Should().Be(2);
         result.UserCount.Should().Be(2); // explicitUser + orphanUser
     }
+
+    [Test]
+    public async Task GetAllAsync_SoftDeletedUserExists_ExcludesSoftDeletedUser()
+    {
+        // Arrange
+        var activeUser = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "active@test.com",
+            NormalizedUserName = "ACTIVE@TEST.COM",
+            Email = "active@test.com",
+            NormalizedEmail = "ACTIVE@TEST.COM",
+            FullName = "Active User",
+            CreatedAt = DateTime.UtcNow
+        };
+        var deletedUser = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "deleted@test.com",
+            NormalizedUserName = "DELETED@TEST.COM",
+            Email = "deleted@test.com",
+            NormalizedEmail = "DELETED@TEST.COM",
+            FullName = "Deleted User",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Users.AddRange(activeUser, deletedUser);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllAsync(new UserFilterQueryDto());
+
+        // Assert
+        result.TotalCount.Should().Be(1);
+        result.Items.Should().ContainSingle(u => u.Id == activeUser.Id);
+    }
+
+    [Test]
+    public async Task GetSummaryAsync_SoftDeletedUsersExist_ExcludesSoftDeletedUsersFromTotalAndRoleCounts()
+    {
+        // Arrange
+        var adminRole = new IdentityRole<Guid> { Id = Guid.NewGuid(), Name = nameof(UserRole.Admin), NormalizedName = nameof(UserRole.Admin).ToUpperInvariant() };
+        var hrRole = new IdentityRole<Guid> { Id = Guid.NewGuid(), Name = nameof(UserRole.HumanResources), NormalizedName = nameof(UserRole.HumanResources).ToUpperInvariant() };
+        _context.Roles.AddRange(adminRole, hrRole);
+
+        var activeAdmin = new ApplicationUser { Id = Guid.NewGuid(), UserName = "admin@test.com", Email = "admin@test.com", FullName = "Active Admin", CreatedAt = DateTime.UtcNow };
+        var deletedHr = new ApplicationUser { Id = Guid.NewGuid(), UserName = "hr@test.com", Email = "hr@test.com", FullName = "Deleted HR", IsDeleted = true, DeletedAt = DateTime.UtcNow, CreatedAt = DateTime.UtcNow };
+        _context.Users.AddRange(activeAdmin, deletedHr);
+
+        _context.UserRoles.AddRange(
+            new IdentityUserRole<Guid> { UserId = activeAdmin.Id, RoleId = adminRole.Id },
+            new IdentityUserRole<Guid> { UserId = deletedHr.Id, RoleId = hrRole.Id }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetSummaryAsync();
+
+        // Assert
+        result.TotalUsers.Should().Be(1);
+        result.AdminCount.Should().Be(1);
+        result.HumanResourcesCount.Should().Be(0);
+        result.KostOwnerCount.Should().Be(0);
+        result.UserCount.Should().Be(0);
+    }
+
+    [Test]
+    public async Task ExistsByEmailAsync_SoftDeletedUserExists_ReturnsFalseWhenExcludeDeletedAndTrueWhenIncludeDeleted()
+    {
+        // Arrange
+        var deletedUser = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "deleted@test.com",
+            NormalizedUserName = "DELETED@TEST.COM",
+            Email = "deleted@test.com",
+            NormalizedEmail = "DELETED@TEST.COM",
+            FullName = "Deleted User",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Users.Add(deletedUser);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var activeOnly = await _repository.ExistsByEmailAsync("deleted@test.com", includeDeleted: false);
+        var includingDeleted = await _repository.ExistsByEmailAsync("deleted@test.com", includeDeleted: true);
+
+        // Assert
+        activeOnly.Should().BeFalse();
+        includingDeleted.Should().BeTrue();
+    }
 }
 

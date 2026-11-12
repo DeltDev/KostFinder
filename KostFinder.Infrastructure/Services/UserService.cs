@@ -15,6 +15,8 @@ public class UserService(
     RoleManager<IdentityRole<Guid>> roleManager,
     IValidator<CreateUserRequestDto> validator,
     IUserRepository userRepository,
+    ICurrentUserService currentUserService,
+    IRefreshTokenRepository refreshTokenRepository,
     IMapper mapper
 ) : IUserService
 {
@@ -71,7 +73,7 @@ public class UserService(
 
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         var existingUser = await userManager.FindByEmailAsync(normalizedEmail);
-        if (existingUser != null)
+        if (existingUser != null || await userRepository.ExistsByEmailAsync(normalizedEmail, true, cancellationToken))
             return ServiceResult<UserResponseDto>.Failure(
                 "A user with this email already exists.",
                 ServiceErrorType.Conflict
@@ -133,5 +135,58 @@ public class UserService(
             response,
             "User created successfully."
         );
+    }
+
+    public async Task<ServiceResult<bool>> DeleteUserAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (id == Guid.Empty)
+            return ServiceResult<bool>.Failure(
+                "User ID is required.",
+                ServiceErrorType.Validation
+            );
+
+        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+            return ServiceResult<bool>.Failure(
+                "Authentication is required to delete a user.",
+                ServiceErrorType.Unauthorized
+            );
+
+        if (currentUserService.UserId.Value == id)
+            return ServiceResult<bool>.Failure(
+                "You cannot delete your own account.",
+                ServiceErrorType.Validation
+            );
+
+        var user = await userManager.FindByIdAsync(id.ToString());
+        if (user is null || user.IsDeleted)
+            return ServiceResult<bool>.Failure(
+                $"User '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var now = DateTime.UtcNow;
+        user.IsDeleted = true;
+        user.DeletedAt = now;
+        user.UpdatedAt = now;
+        user.SecurityStamp = Guid.NewGuid().ToString();
+
+        var updateResult = await userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            var errors = updateResult.Errors.Select(e => e.Description).ToList();
+
+            return ServiceResult<bool>.Failure(
+                errors,
+                "Failed to delete user.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        await refreshTokenRepository.RevokeAllByUserIdAsync(user.Id, now, cancellationToken);
+
+        return ServiceResult<bool>.Success(true, "User deleted successfully.");
     }
 }

@@ -19,4 +19,9 @@ public interface IUserService
     Task<ServiceResult<UserSummaryDto>> GetUserSummaryAsync(
         CancellationToken cancellationToken = default
     );
+
+    Task<ServiceResult<bool>> DeleteUserAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    );
 }
