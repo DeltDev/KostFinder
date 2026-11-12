@@ -85,17 +85,7 @@ public class UsersController(
     {
         var result = await userService.CreateUserAsync(request, cancellationToken);
         if (!result.IsSuccess)
-            return result.ErrorType switch
-            {
-                ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
-                ServiceErrorType.Forbidden => StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    result.ToErrorResponse()
-                ),
-                ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
-                ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse())
-            };
+            return MapErrorResult(result);
 
         return Created(
             $"/api/users/{result.Data!.Id}",
@@ -129,18 +119,52 @@ public class UsersController(
     {
         var result = await userService.UpdateUserAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
-            return result.ErrorType switch
-            {
-                ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
-                ServiceErrorType.Forbidden => StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    result.ToErrorResponse()
-                ),
-                ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
-                ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse())
-            };
+            return MapErrorResult(result);
 
         return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Update an existing user's role (Administrator only).
+    /// </summary>
+    /// <param name="id">The unique identifier of the user whose role will be updated.</param>
+    /// <param name="request">Target role assignment.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">User role updated successfully.</response>
+    /// <response code="400">Validation error or invalid role.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can update user roles or self-demotion was attempted.</response>
+    /// <response code="404">User not found.</response>
+    [HttpPatch("{id:guid}/role")]
+    [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateRole(
+        Guid id,
+        [FromBody] UpdateUserRoleRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await userService.UpdateUserRoleAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    {
+        return result.ErrorType switch
+        {
+            ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+            ServiceErrorType.Forbidden => StatusCode(
+                StatusCodes.Status403Forbidden,
+                result.ToErrorResponse()
+            ),
+            ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+            ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
+        };
     }
 }

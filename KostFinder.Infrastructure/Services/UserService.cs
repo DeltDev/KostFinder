@@ -16,6 +16,8 @@ public class UserService(
     RoleManager<IdentityRole<Guid>> roleManager,
     IValidator<CreateUserRequestDto> validator,
     IValidator<UpdateUserRequestDto> updateValidator,
+    IValidator<UpdateUserRoleRequestDto> updateRoleValidator,
+    ICurrentUserService currentUserService,
     IUserRepository userRepository,
     IMapper mapper
 ) : IUserService
@@ -207,6 +209,109 @@ public class UserService(
         return ServiceResult<UserResponseDto>.Success(
             response,
             "User updated successfully."
+        );
+    }
+
+    public async Task<ServiceResult<UserResponseDto>> UpdateUserRoleAsync(
+        Guid id,
+        UpdateUserRoleRequestDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var validationResult = await updateRoleValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
+            return ServiceResult<UserResponseDto>.Failure(
+                errors,
+                "Validation failed.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        var user = await userManager.FindByIdAsync(id.ToString());
+        if (user == null)
+            return ServiceResult<UserResponseDto>.Failure(
+                $"User with ID '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var roleName = request.Role.ToString();
+        var roleExists = await roleManager.RoleExistsAsync(roleName);
+        if (!roleExists)
+            return ServiceResult<UserResponseDto>.Failure(
+                $"Role '{roleName}' does not exist.",
+                ServiceErrorType.Validation
+            );
+
+        var existingRoles = await userManager.GetRolesAsync(user);
+
+        // Self-demotion guard: Admin cannot demote their own account from the Admin role
+        if (currentUserService.UserId.HasValue &&
+            currentUserService.UserId.Value == id &&
+            existingRoles.Contains(nameof(UserRole.Admin), StringComparer.OrdinalIgnoreCase) &&
+            request.Role != UserRole.Admin
+           )
+            return ServiceResult<UserResponseDto>.Failure(
+                "Administrator cannot demote their own account from the Admin role.",
+                ServiceErrorType.Forbidden
+            );
+
+        var hasExactTargetRole = existingRoles.Count == 1 &&
+                                 string.Equals(existingRoles[0], roleName, StringComparison.OrdinalIgnoreCase);
+
+        if (!hasExactTargetRole)
+        {
+            if (existingRoles.Count > 0)
+            {
+                var removeResult = await userManager.RemoveFromRolesAsync(user, existingRoles);
+                if (!removeResult.Succeeded)
+                {
+                    var errors = removeResult.Errors.Select(e => e.Description).ToList();
+                    return ServiceResult<UserResponseDto>.Failure(
+                        errors,
+                        "Failed to update user roles.",
+                        ServiceErrorType.Validation
+                    );
+                }
+            }
+
+            var addResult = await userManager.AddToRoleAsync(user, roleName);
+            if (!addResult.Succeeded)
+            {
+                var errors = addResult.Errors.Select(e => e.Description).ToList();
+                return ServiceResult<UserResponseDto>.Failure(
+                    errors,
+                    "Failed to assign new role to user.",
+                    ServiceErrorType.Validation
+                );
+            }
+
+            user.UpdatedAt = DateTime.UtcNow;
+            var updateResult = await userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+            {
+                var errors = updateResult.Errors.Select(e => e.Description).ToList();
+                return ServiceResult<UserResponseDto>.Failure(
+                    errors,
+                    "Failed to update user.",
+                    ServiceErrorType.Validation
+                );
+            }
+        }
+
+        var response = new UserResponseDto(
+            user.Id,
+            user.Email ?? string.Empty,
+            user.FullName,
+            request.Role,
+            user.CreatedAt,
+            user.UpdatedAt
+        );
+
+        return ServiceResult<UserResponseDto>.Success(
+            response,
+            "User role updated successfully."
         );
     }
 }
