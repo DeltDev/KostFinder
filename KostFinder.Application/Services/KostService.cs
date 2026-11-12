@@ -3,6 +3,7 @@ using FluentValidation;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -21,9 +22,12 @@ public class KostService(
     IOfficeRepository officeRepository,
     IUserLookupRepository userLookupRepository,
     ICurrentUserService currentUserService,
+    IFileStorageService fileStorageService,
     IMapper mapper
 ) : IKostService
 {
+    private const string KostImageStorageCategory = "kosts";
+
     public async Task<ServiceResult<KostDetailResponseDto>> CreateAsync(
         CreateKostRequestDto request,
         CancellationToken cancellationToken = default)
@@ -71,11 +75,21 @@ public class KostService(
                 facilityValidation.ErrorType);
         }
 
+        var imagePromotion = await PromoteKostImagesAsync(request.Images, cancellationToken);
+        if (!imagePromotion.IsSuccess)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                imagePromotion.Errors,
+                imagePromotion.Message,
+                imagePromotion.ErrorType);
+        }
+
         var activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
         var now = DateTime.UtcNow;
 
         var kost = BuildKostEntity(
             request,
+            imagePromotion.Data!,
             ownerResolution.Data,
             currentUserId,
             now,
@@ -160,6 +174,15 @@ public class KostService(
                 facilityValidation.ErrorType);
         }
 
+        var imagePromotion = await PromoteKostImagesAsync(request.Images, cancellationToken);
+        if (!imagePromotion.IsSuccess)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                imagePromotion.Errors,
+                imagePromotion.Message,
+                imagePromotion.ErrorType);
+        }
+
         var now = DateTime.UtcNow;
         var coordinatesChanged = existingKost.Latitude != request.Latitude
             || existingKost.Longitude != request.Longitude;
@@ -181,7 +204,7 @@ public class KostService(
         updatedKost.OwnerId = ownerResolution.Data;
         updatedKost.UpdatedByUserId = currentUserId;
         updatedKost.UpdatedAt = now;
-        PopulateImagesAndFacilities(updatedKost, request.Images, distinctFacilityIds);
+        PopulateImagesAndFacilities(updatedKost, imagePromotion.Data!, distinctFacilityIds);
 
         var updated = await kostRepository.UpdateAsync(updatedKost, recalculatedDistances, cancellationToken);
         if (!updated)
@@ -492,8 +515,26 @@ public class KostService(
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
     }
 
+    private Task<ServiceResult<IReadOnlyList<CreateKostImageDto>>> PromoteKostImagesAsync(
+        IReadOnlyList<CreateKostImageDto> images,
+        CancellationToken cancellationToken) =>
+        ImagePromotionHelper.PromoteAsync(
+            fileStorageService,
+            KostImageStorageCategory,
+            images,
+            i => new ImagePathPairDto(i.ImagePath.Trim(), i.ThumbnailPath.Trim()),
+            (dto, promoted) => new CreateKostImageDto
+            {
+                ImagePath = promoted.ImagePath,
+                ThumbnailPath = promoted.ThumbnailPath,
+                Caption = dto.Caption,
+                DisplayOrder = dto.DisplayOrder
+            },
+            cancellationToken);
+
     private KostProperty BuildKostEntity(
         CreateKostRequestDto request,
+        IReadOnlyList<CreateKostImageDto> promotedImages,
         Guid? ownerId,
         Guid currentUserId,
         DateTime timestamp,
@@ -509,7 +550,7 @@ public class KostService(
         kost.CreatedAt = timestamp;
         kost.UpdatedAt = null;
 
-        PopulateImagesAndFacilities(kost, request.Images, distinctFacilityIds);
+        PopulateImagesAndFacilities(kost, promotedImages, distinctFacilityIds);
 
         foreach (var distance in KostOfficeDistanceHelper.BuildForKost(
                      kost.Id,

@@ -444,43 +444,22 @@ public class RoomService(
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
     }
 
-    private async Task<ServiceResult<IReadOnlyList<CreateRoomImageDto>>> PromoteRoomImagesAsync(
+    private Task<ServiceResult<IReadOnlyList<CreateRoomImageDto>>> PromoteRoomImagesAsync(
         IReadOnlyList<CreateRoomImageDto> images,
-        CancellationToken cancellationToken)
-    {
-        if (images.Count == 0)
-        {
-            return ServiceResult<IReadOnlyList<CreateRoomImageDto>>.Success(images);
-        }
-
-        var pathPairs = images
-            .Select(i => new ImagePathPairDto(i.ImagePath.Trim(), i.ThumbnailPath.Trim()))
-            .ToList();
-
-        var promotionResult = await fileStorageService.PromoteTempImagesAsync(
+        CancellationToken cancellationToken) =>
+        ImagePromotionHelper.PromoteAsync(
+            fileStorageService,
             RoomImageStorageCategory,
-            pathPairs,
-            cancellationToken);
-        if (!promotionResult.IsSuccess)
-        {
-            return ServiceResult<IReadOnlyList<CreateRoomImageDto>>.Failure(
-                promotionResult.Errors,
-                promotionResult.Message,
-                promotionResult.ErrorType);
-        }
-
-        var promotedImages = images
-            .Zip(promotionResult.Data!, (dto, promoted) => new CreateRoomImageDto
+            images,
+            i => new ImagePathPairDto(i.ImagePath.Trim(), i.ThumbnailPath.Trim()),
+            (dto, promoted) => new CreateRoomImageDto
             {
                 ImagePath = promoted.ImagePath,
                 ThumbnailPath = promoted.ThumbnailPath,
                 Caption = dto.Caption,
                 DisplayOrder = dto.DisplayOrder
-            })
-            .ToList();
-
-        return ServiceResult<IReadOnlyList<CreateRoomImageDto>>.Success(promotedImages);
-    }
+            },
+            cancellationToken);
 
     private Room BuildRoomEntity(
         CreateRoomRequestDto request,
