@@ -29,4 +29,13 @@ public interface IFileStorageService
         string category,
         string fileName,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves any temporary image and thumbnail paths under <c>/images/temp/{category}/</c> into
+    /// <c>/images/{category}/</c> and returns normalized permanent relative paths.
+    /// </summary>
+    Task<ServiceResult<IReadOnlyList<ImagePathPairDto>>> PromoteTempImagesAsync(
+        string category,
+        IReadOnlyList<ImagePathPairDto> images,
+        CancellationToken cancellationToken = default);
 }

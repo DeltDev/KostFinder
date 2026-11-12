@@ -7,6 +7,9 @@ namespace KostFinder.Tests.Validators.Rooms;
 [TestFixture]
 public class UpdateRoomRequestDtoValidatorTests
 {
+    private const string ValidHexIdA = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
+    private const string ValidHexIdB = "1a2b3c4d5e6f708192a3b4c5d6e7f809";
+
     private UpdateRoomRequestDtoValidator _validator = null!;
 
     [SetUp]
@@ -133,6 +136,35 @@ public class UpdateRoomRequestDtoValidatorTests
     }
 
     [Test]
+    public void Validate_TemporaryAndPermanentRoomImagePaths_ValidationSucceeds()
+    {
+        // Arrange
+        var dto = CreateValidDto(images:
+        [
+            new CreateRoomImageDto
+            {
+                ImagePath = $"/images/temp/rooms/{ValidHexIdA}.webp",
+                ThumbnailPath = $"/images/temp/rooms/{ValidHexIdA}_thumb.webp",
+                Caption = "Uploaded temp",
+                DisplayOrder = 0
+            },
+            new CreateRoomImageDto
+            {
+                ImagePath = $"/images/rooms/{ValidHexIdB}.webp",
+                ThumbnailPath = $"/images/rooms/{ValidHexIdB}_thumb.webp",
+                Caption = "Existing permanent",
+                DisplayOrder = 1
+            }
+        ]);
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
     public void Validate_InvalidImagePath_HasValidationError()
     {
         // Arrange
@@ -140,8 +172,8 @@ public class UpdateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Kosts/wrong.webp",
-                ThumbnailPath = "/images/Rooms/thumb.webp",
+                ImagePath = $"/images/Kosts/{ValidHexIdA}.webp",
+                ThumbnailPath = $"/images/rooms/{ValidHexIdA}_thumb.webp",
                 Caption = string.Empty,
                 DisplayOrder = 0
             }
@@ -153,6 +185,30 @@ public class UpdateRoomRequestDtoValidatorTests
         // Assert
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName.EndsWith(nameof(CreateRoomImageDto.ImagePath)));
+    }
+
+    [Test]
+    public void Validate_NonStrictRoomImageFileNames_HasValidationError()
+    {
+        // Arrange
+        var dto = CreateValidDto(images:
+        [
+            new CreateRoomImageDto
+            {
+                ImagePath = "/images/rooms/sample.webp",
+                ThumbnailPath = "/images/rooms/sample-thumb.webp",
+                Caption = string.Empty,
+                DisplayOrder = 0
+            }
+        ]);
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName.EndsWith(nameof(CreateRoomImageDto.ImagePath)));
+        result.Errors.Should().Contain(e => e.PropertyName.EndsWith(nameof(CreateRoomImageDto.ThumbnailPath)));
     }
 
     private static UpdateRoomRequestDto CreateValidDto(
@@ -178,8 +234,8 @@ public class UpdateRoomRequestDtoValidatorTests
             [
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/Rooms/sample.webp",
-                    ThumbnailPath = "/images/Rooms/sample-thumb.webp",
+                    ImagePath = $"/images/rooms/{ValidHexIdA}.webp",
+                    ThumbnailPath = $"/images/rooms/{ValidHexIdA}_thumb.webp",
                     Caption = "Interior kamar",
                     DisplayOrder = 0
                 }
