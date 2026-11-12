@@ -1,4 +1,5 @@
 using FluentAssertions;
+using KostFinder.Application.DTOs.Offices;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Repositories;
@@ -136,5 +137,155 @@ public class OfficeRepositoryTests
 
         // Assert
         result.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetAllAsync_SearchMatchesNameCityOrAddress_ReturnsMatchingOfficesCaseInsensitive()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "PT. Formulatrix Indonesia",
+                Address = "Jl. Soekarno Hatta No.121",
+                City = "Salatiga",
+                Latitude = -7.36m,
+                Longitude = 110.51m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Semarang Hub",
+                Address = "Jl. Tugu Wijaya III No.5",
+                City = "Semarang",
+                Latitude = -6.96m,
+                Longitude = 110.33m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Innovation Lab",
+                Address = "Jl. Dr. Djunjunan No.2",
+                City = "Bandung",
+                Latitude = -6.89m,
+                Longitude = 107.58m,
+                IsActive = false
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var byName = await _repository.GetAllAsync(new OfficeFilterQueryDto(Search: "  formulatrix  "));
+        var byCity = await _repository.GetAllAsync(new OfficeFilterQueryDto(Search: "SEMARANG"));
+        var byAddress = await _repository.GetAllAsync(new OfficeFilterQueryDto(Search: "djunjunan"));
+
+        // Assert
+        byName.Should().ContainSingle().Which.City.Should().Be("Salatiga");
+        byCity.Should().ContainSingle().Which.Name.Should().Be("Semarang Hub");
+        byAddress.Should().ContainSingle().Which.City.Should().Be("Bandung");
+    }
+
+    [Test]
+    public async Task GetAllAsync_IsActiveTrue_ReturnsOnlyActiveOffices()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Active Office",
+                Address = "Addr 1",
+                City = "Salatiga",
+                Latitude = -7.35m,
+                Longitude = 110.50m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Inactive Office",
+                Address = "Addr 2",
+                City = "Bandung",
+                Latitude = -6.89m,
+                Longitude = 107.58m,
+                IsActive = false
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllAsync(new OfficeFilterQueryDto(IsActive: true));
+
+        // Assert
+        result.Should().ContainSingle().Which.Name.Should().Be("Active Office");
+    }
+
+    [Test]
+    public async Task GetAllAsync_IsActiveFalse_ReturnsOnlyInactiveOffices()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Active Office",
+                Address = "Addr 1",
+                City = "Salatiga",
+                Latitude = -7.35m,
+                Longitude = 110.50m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Inactive Office",
+                Address = "Addr 2",
+                City = "Bandung",
+                Latitude = -6.89m,
+                Longitude = 107.58m,
+                IsActive = false
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllAsync(new OfficeFilterQueryDto(IsActive: false));
+
+        // Assert
+        result.Should().ContainSingle().Which.Name.Should().Be("Inactive Office");
+    }
+
+    [Test]
+    public async Task GetAllAsync_SearchAndIsActiveCombined_ReturnsMatchingFilteredOffices()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Salatiga Main",
+                Address = "Jl. Soekarno Hatta",
+                City = "Salatiga",
+                Latitude = -7.35m,
+                Longitude = 110.50m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Salatiga Old",
+                Address = "Jl. Diponegoro",
+                City = "Salatiga",
+                Latitude = -7.33m,
+                Longitude = 110.50m,
+                IsActive = false
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllAsync(new OfficeFilterQueryDto(Search: "Salatiga", IsActive: true));
+
+        // Assert
+        result.Should().ContainSingle().Which.Name.Should().Be("Salatiga Main");
     }
 }

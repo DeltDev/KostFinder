@@ -1,5 +1,6 @@
 using AutoMapper;
 using FluentAssertions;
+using KostFinder.Application.DTOs.Offices;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Mappings;
 using KostFinder.Application.Services;
@@ -65,7 +66,7 @@ public class OfficeServiceTests
         };
 
         _officeRepositoryMock
-            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetAllAsync(It.IsAny<OfficeFilterQueryDto?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(offices);
 
         // Act
@@ -108,7 +109,7 @@ public class OfficeServiceTests
     {
         // Arrange
         _officeRepositoryMock
-            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetAllAsync(It.IsAny<OfficeFilterQueryDto?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<Office>());
 
         // Act
@@ -118,5 +119,37 @@ public class OfficeServiceTests
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().NotBeNull();
         result.Data.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetAllOfficesAsync_WithFilterQuery_ForwardsQueryToRepositoryAndReturnsMappedOffices()
+    {
+        // Arrange
+        var query = new OfficeFilterQueryDto(Search: "Salatiga", IsActive: true);
+        var offices = new List<Office>
+        {
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Name = "PT. Formulatrix Indonesia Salatiga",
+                Address = "Jl. Soekarno Hatta No.121",
+                City = "Salatiga",
+                Latitude = -7.366327m,
+                Longitude = 110.514347m,
+                IsActive = true
+            }
+        };
+
+        _officeRepositoryMock
+            .Setup(r => r.GetAllAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(offices);
+
+        // Act
+        var result = await _service.GetAllOfficesAsync(query);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().ContainSingle().Which.City.Should().Be("Salatiga");
+        _officeRepositoryMock.Verify(r => r.GetAllAsync(query, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

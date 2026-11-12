@@ -16,8 +16,9 @@ public class OfficesController(
 ) : ControllerBase
 {
     /// <summary>
-    ///     Get all registered Formulatrix offices, including active and inactive entries (Administrator only).
+    ///     Get all registered Formulatrix offices with optional search and active-status filtering (Administrator only).
     /// </summary>
+    /// <param name="query">Optional filter parameters including search term and active status.</param>
     /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
     /// <response code="200">List of offices retrieved successfully.</response>
     /// <response code="400">Failed to retrieve offices.</response>
@@ -30,9 +31,11 @@ public class OfficesController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] OfficeFilterQueryDto query,
+        CancellationToken cancellationToken)
     {
-        var result = await officeService.GetAllOfficesAsync(cancellationToken);
+        var result = await officeService.GetAllOfficesAsync(query, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result.ToErrorResponse());
 

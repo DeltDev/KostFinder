@@ -12,9 +12,10 @@ public class OfficeService(
 ) : IOfficeService
 {
     public async Task<ServiceResult<IReadOnlyList<OfficeResponseDto>>> GetAllOfficesAsync(
+        OfficeFilterQueryDto? query = null,
         CancellationToken cancellationToken = default)
     {
-        var offices = await officeRepository.GetAllAsync(cancellationToken);
+        var offices = await officeRepository.GetAllAsync(query, cancellationToken);
         var mappedOffices = mapper.Map<IReadOnlyList<OfficeResponseDto>>(offices);
 
         return ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(

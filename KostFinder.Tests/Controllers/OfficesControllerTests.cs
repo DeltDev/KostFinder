@@ -55,12 +55,13 @@ public class OfficesControllerTests
                 null)
         };
 
+        var query = new OfficeFilterQueryDto();
         _officeServiceMock
-            .Setup(s => s.GetAllOfficesAsync(It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllOfficesAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(offices));
 
         // Act
-        var result = await _controller.GetAll(CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
@@ -72,13 +73,14 @@ public class OfficesControllerTests
     public async Task GetAll_NoOfficesExist_ReturnsOkWithEmptyList()
     {
         // Arrange
+        var query = new OfficeFilterQueryDto();
         var offices = Array.Empty<OfficeResponseDto>();
         _officeServiceMock
-            .Setup(s => s.GetAllOfficesAsync(It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllOfficesAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(offices));
 
         // Act
-        var result = await _controller.GetAll(CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
@@ -91,17 +93,37 @@ public class OfficesControllerTests
     public async Task GetAll_ServiceFails_ReturnsBadRequestWithErrorResponse()
     {
         // Arrange
+        var query = new OfficeFilterQueryDto();
         _officeServiceMock
-            .Setup(s => s.GetAllOfficesAsync(It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllOfficesAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Failure("Failed to retrieve offices."));
 
         // Act
-        var result = await _controller.GetAll(CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
         badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         badRequestResult.Value.Should().BeOfType<ErrorResponse>()
             .Which.Message.Should().Be("Failed to retrieve offices.");
+    }
+
+    [Test]
+    public async Task GetAll_WithFilterQuery_ForwardsQueryToService()
+    {
+        // Arrange
+        var query = new OfficeFilterQueryDto(Search: "Salatiga", IsActive: true);
+        var offices = new List<OfficeResponseDto>();
+
+        _officeServiceMock
+            .Setup(s => s.GetAllOfficesAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(offices));
+
+        // Act
+        var result = await _controller.GetAll(query, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        _officeServiceMock.Verify(s => s.GetAllOfficesAsync(query, It.IsAny<CancellationToken>()), Times.Once);
     }
 }
