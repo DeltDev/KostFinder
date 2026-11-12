@@ -46,6 +46,14 @@ export type CreateKostRequestDto = {
     images?: Array<CreateKostImageDto> | null;
 };
 
+export type CreateOfficeRequestDto = {
+    name?: string | null;
+    address?: string | null;
+    city?: string | null;
+    latitude?: number;
+    longitude?: number;
+};
+
 export type CreateRoomImageDto = {
     imagePath?: string | null;
     thumbnailPath?: string | null;
@@ -877,6 +885,50 @@ export type GetApiOfficesResponses = {
 };
 
 export type GetApiOfficesResponse = GetApiOfficesResponses[keyof GetApiOfficesResponses];
+
+export type PostApiOfficesData = {
+    /**
+     * Office creation details including name, address, city, latitude, and longitude.
+     */
+    body?: CreateOfficeRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/Offices';
+};
+
+export type PostApiOfficesErrors = {
+    /**
+     * Validation error or invalid request payload.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can create offices.
+     */
+    403: ErrorResponse;
+    /**
+     * Conflict - An office with the provided name already exists.
+     */
+    409: ErrorResponse;
+    /**
+     * An unexpected error occurred while creating the office.
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiOfficesError = PostApiOfficesErrors[keyof PostApiOfficesErrors];
+
+export type PostApiOfficesResponses = {
+    /**
+     * Office created successfully.
+     */
+    201: OfficeResponseDto;
+};
+
+export type PostApiOfficesResponse = PostApiOfficesResponses[keyof PostApiOfficesResponses];
 
 export type GetApiOfficesSummaryData = {
     body?: never;

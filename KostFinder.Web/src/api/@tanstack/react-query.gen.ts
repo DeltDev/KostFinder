@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiOffices, getApiOfficesSummary, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiUsersById } from '../sdk.gen';
-import type { DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesResponse, GetApiOfficesSummaryData, GetApiOfficesSummaryError, GetApiOfficesSummaryResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
+import { deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiOffices, getApiOfficesSummary, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiKostsByKostIdRooms, postApiOffices, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiUsersById } from '../sdk.gen';
+import type { DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesResponse, GetApiOfficesSummaryData, GetApiOfficesSummaryError, GetApiOfficesSummaryResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsError, PostApiKostsByKostIdRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -404,6 +404,23 @@ export const getApiOfficesOptions = (options?: Options<GetApiOfficesData>) => qu
     },
     queryKey: getApiOfficesQueryKey(options)
 });
+
+/**
+ * Create a new Formulatrix office (Administrator only).
+ */
+export const postApiOfficesMutation = (options?: Partial<Options<PostApiOfficesData>>): UseMutationOptions<PostApiOfficesResponse, PostApiOfficesError, Options<PostApiOfficesData>> => {
+    const mutationOptions: UseMutationOptions<PostApiOfficesResponse, PostApiOfficesError, Options<PostApiOfficesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiOffices({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const getApiOfficesSummaryQueryKey = (options?: Options<GetApiOfficesSummaryData>) => createQueryKey('getApiOfficesSummary', options);
 

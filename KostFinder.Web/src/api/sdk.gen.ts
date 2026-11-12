@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesResponses, GetApiOfficesSummaryData, GetApiOfficesSummaryErrors, GetApiOfficesSummaryResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
+import type { DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesResponses, GetApiOfficesSummaryData, GetApiOfficesSummaryErrors, GetApiOfficesSummaryResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -294,6 +294,19 @@ export const getApiOffices = <ThrowOnError extends boolean = false>(options?: Op
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Offices',
     ...options
+});
+
+/**
+ * Create a new Formulatrix office (Administrator only).
+ */
+export const postApiOffices = <ThrowOnError extends boolean = false>(options?: Options<PostApiOfficesData, ThrowOnError>): RequestResult<PostApiOfficesResponses, PostApiOfficesErrors, ThrowOnError> => (options?.client ?? client).post<PostApiOfficesResponses, PostApiOfficesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Offices',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
 });
 
 /**
