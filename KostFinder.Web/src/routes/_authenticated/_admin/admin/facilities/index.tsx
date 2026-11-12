@@ -1,4 +1,5 @@
 ﻿import {
+  deleteApiFacilitiesByIdMutation,
   getApiFacilitiesOptions,
   getApiFacilitiesQueryKey,
   postApiFacilitiesMutation,
@@ -81,6 +82,33 @@ function AdminFacilitiesPage() {
 
   const handleUpdate = async (id: number, input: UpdateFacilityDto) => {
     await updateFacilityMutation.mutateAsync({ path: { id }, body: input });
+  };
+
+  const deleteFacilityMutation = useMutation({
+    ...deleteApiFacilitiesByIdMutation(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: getApiFacilitiesQueryKey() });
+
+      toast.add({
+        title: "Fasilitas Dihapus",
+        description: "Fasilitas telah dihapus dari master data.",
+        type: "success",
+      });
+    },
+    onError: (mutationError) => {
+      toast.add({
+        title: "Gagal Menghapus Fasilitas",
+        description: getErrorMessage(
+          mutationError,
+          "Terjadi kesalahan saat menghapus fasilitas.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  const handleDelete = async (id: number) => {
+    await deleteFacilityMutation.mutateAsync({ path: { id } });
   };
 
   // GET /api/facilities returns the master data grouped by category; the table works on a flat list.
@@ -207,7 +235,7 @@ function AdminFacilitiesPage() {
         isLoading={isLoading}
         onCreate={handleCreate}
         onUpdate={handleUpdate}
-        onUpdateFacilities={setFacilities}
+        onDelete={handleDelete}
       />
     </div>
   );
