@@ -31,6 +31,11 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<Facility?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await context.Facilities.FirstOrDefaultAsync(facility => facility.Id == id, cancellationToken);
+    }
+
     public async Task<bool> FacilityNameExistsAsync(
         string name,
         CancellationToken cancellationToken = default)
@@ -45,6 +50,12 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
     public async Task AddAsync(Facility facility, CancellationToken cancellationToken = default)
     {
         await context.Facilities.AddAsync(facility, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task UpdateAsync(Facility facility, CancellationToken cancellationToken = default)
+    {
+        context.Facilities.Update(facility);
         await context.SaveChangesAsync(cancellationToken);
     }
 }

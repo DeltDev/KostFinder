@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
@@ -16,7 +16,7 @@ public class FacilityService (
         CancellationToken cancellationToken = default)
     {
         var facilities = await facilityRepository.GetAllAsync(cancellationToken);
-        
+
         var groups = facilities
             .GroupBy(f => f.Category)
             .OrderBy(g => g.Key)
@@ -53,5 +53,32 @@ public class FacilityService (
         await facilityRepository.AddAsync(facility, cancellationToken);
 
         return ServiceResult<CreateFacilityDtoResponse>.Success(mapper.Map<CreateFacilityDtoResponse>(facility));
+    }
+
+    public async Task<ServiceResult<UpdateFacilityDtoResponse>> UpdateFacilityAsync(
+        int id,
+        UpdateFacilityDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        var facility = await facilityRepository.GetByIdAsync(id, cancellationToken);
+        if (facility is null)
+        {
+            return ServiceResult<UpdateFacilityDtoResponse>.Failure(
+                $"Facility with id '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        var facilityName = dto.Name.Trim();
+        var iconName = dto.IconName.Trim();
+
+        mapper.Map(dto, facility);
+        facility.Name = facilityName;
+        facility.IconName = iconName;
+
+        await facilityRepository.UpdateAsync(facility, cancellationToken);
+
+        return ServiceResult<UpdateFacilityDtoResponse>.Success(mapper.Map<UpdateFacilityDtoResponse>(facility));
     }
 }

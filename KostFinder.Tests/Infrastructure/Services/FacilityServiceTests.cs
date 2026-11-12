@@ -310,6 +310,108 @@ public class FacilityServiceTests
             Times.Once);
     }
 
+    [Test]
+    public async Task UpdateFacilityAsync_ExistingFacility_UpdatesAndReturnsMappedDto()
+    {
+        // Arrange
+        var facility = CreateFacility(21, "AC", FacilityCategory.Room, "air-vent");
+        Facility? persistedFacility = null;
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(21, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(facility);
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.UpdateAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()))
+            .Callback<Facility, CancellationToken>((updated, _) => persistedFacility = updated)
+            .Returns(Task.CompletedTask);
+
+        // Act
+        var result = await _service.UpdateFacilityAsync(
+            21,
+            CreateUpdateRequest("  Mesin Cuci  ", "  washing-machine  ", FacilityCategory.Shared));
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(21);
+        result.Data.Name.Should().Be("Mesin Cuci");
+        result.Data.IconName.Should().Be("washing-machine");
+        result.Data.FacilityCategory.Should().Be("Shared");
+
+        persistedFacility.Should().NotBeNull();
+        persistedFacility!.Name.Should().Be("Mesin Cuci");
+        persistedFacility.IconName.Should().Be("washing-machine");
+        persistedFacility.Category.Should().Be(FacilityCategory.Shared);
+    }
+
+    [Test]
+    public async Task UpdateFacilityAsync_UnknownId_ReturnsNotFoundFailureWithoutPersisting()
+    {
+        // Arrange
+        _facilityRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(99, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Facility?)null);
+
+        // Act
+        var result = await _service.UpdateFacilityAsync(
+            99,
+            CreateUpdateRequest("AC", "air-vent", FacilityCategory.Room));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Data.Should().BeNull();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Errors.Should().ContainSingle()
+            .Which.Should().Contain("99");
+
+        _facilityRepositoryMock.Verify(
+            repository => repository.UpdateAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateFacilityAsync_CancellationTokenProvided_PassesTokenToRepository()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(21, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateFacility(21, "AC", FacilityCategory.Room, "air-vent"));
+
+        _facilityRepositoryMock
+            .Setup(repository => repository.UpdateAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await _service.UpdateFacilityAsync(
+            21,
+            CreateUpdateRequest("Mesin Cuci", "washing-machine", FacilityCategory.Shared),
+            cancellationTokenSource.Token);
+
+        // Assert
+        _facilityRepositoryMock.Verify(
+            repository => repository.GetByIdAsync(21, cancellationTokenSource.Token),
+            Times.Once);
+        _facilityRepositoryMock.Verify(
+            repository => repository.UpdateAsync(It.IsAny<Facility>(), cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    private static UpdateFacilityDto CreateUpdateRequest(
+        string name,
+        string iconName,
+        FacilityCategory category)
+    {
+        return new UpdateFacilityDto
+        {
+            Name = name,
+            IconName = iconName,
+            FacilityCategory = category
+        };
+    }
+
     private void SetupNameExists(bool exists)
     {
         _facilityRepositoryMock
