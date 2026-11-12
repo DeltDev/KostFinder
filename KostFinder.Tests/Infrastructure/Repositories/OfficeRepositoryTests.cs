@@ -82,4 +82,59 @@ public class OfficeRepositoryTests
         result.Should().HaveCount(2);
         result.Select(o => o.Name).Should().ContainInOrder("Alpha Office", "Zebra Office");
     }
+
+    [Test]
+    public async Task GetAllAsync_MixedActiveAndInactiveOffices_ReturnsAllOfficesOrderedByName()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Zebra Office",
+                Address = "Addr 1",
+                City = "Salatiga",
+                Latitude = -7.35m,
+                Longitude = 110.50m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Alpha Office",
+                Address = "Addr 2",
+                City = "Semarang",
+                Latitude = -6.96m,
+                Longitude = 110.33m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Closed Office",
+                Address = "Addr 3",
+                City = "Bandung",
+                Latitude = -6.89m,
+                Longitude = 107.58m,
+                IsActive = false
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllAsync();
+
+        // Assert
+        result.Should().HaveCount(3);
+        result.Select(o => o.Name).Should().ContainInOrder("Alpha Office", "Closed Office", "Zebra Office");
+    }
+
+    [Test]
+    public async Task GetAllAsync_NoOfficesExist_ReturnsEmptyList()
+    {
+        // Act
+        var result = await _repository.GetAllAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
 }

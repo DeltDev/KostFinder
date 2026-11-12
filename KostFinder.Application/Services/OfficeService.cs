@@ -1,0 +1,25 @@
+using AutoMapper;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Offices;
+using KostFinder.Application.Interfaces.Repositories;
+using KostFinder.Application.Interfaces.Services;
+
+namespace KostFinder.Application.Services;
+
+public class OfficeService(
+    IOfficeRepository officeRepository,
+    IMapper mapper
+) : IOfficeService
+{
+    public async Task<ServiceResult<IReadOnlyList<OfficeResponseDto>>> GetAllOfficesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var offices = await officeRepository.GetAllAsync(cancellationToken);
+        var mappedOffices = mapper.Map<IReadOnlyList<OfficeResponseDto>>(offices);
+
+        return ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(
+            mappedOffices,
+            "Offices retrieved successfully."
+        );
+    }
+}

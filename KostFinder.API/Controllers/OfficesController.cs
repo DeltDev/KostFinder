@@ -1,0 +1,41 @@
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Offices;
+using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace KostFinder.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize(Roles = nameof(UserRole.Admin))]
+public class OfficesController(
+    IOfficeService officeService
+) : ControllerBase
+{
+    /// <summary>
+    ///     Get all registered Formulatrix offices, including active and inactive entries (Administrator only).
+    /// </summary>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">List of offices retrieved successfully.</response>
+    /// <response code="400">Failed to retrieve offices.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can view offices.</response>
+    /// <response code="500">An unexpected error occurred while retrieving offices.</response>
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<OfficeResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var result = await officeService.GetAllOfficesAsync(cancellationToken);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
+}

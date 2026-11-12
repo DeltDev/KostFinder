@@ -35,7 +35,8 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Application Layer Registrations (Manual Registration)
 builder.Services.AddAutoMapper(
     typeof(AuthMappingProfile), typeof(KostMappingProfile),
-    typeof(RoomMappingProfile), typeof(UserMappingProfile)
+    typeof(RoomMappingProfile), typeof(UserMappingProfile),
+    typeof(OfficeMappingProfile)
 );
 builder.Services.AddScoped<IValidator<LoginRequestDto>, LoginRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RefreshTokenRequestDto>, RefreshTokenRequestDtoValidator>();
@@ -51,6 +52,7 @@ builder.Services.AddScoped<IValidator<CreateFacilityDto>, CreateFacilityDtoValid
 builder.Services.AddScoped<IValidator<UpdateFacilityDto>, UpdateFacilityDtoValidator>();
 builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
+builder.Services.AddScoped<IOfficeService, OfficeService>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));

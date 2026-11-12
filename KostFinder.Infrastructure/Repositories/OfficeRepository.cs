@@ -15,4 +15,12 @@ public class OfficeRepository(AppDbContext context) : IOfficeRepository
             .OrderBy(o => o.Name)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Office>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return await context.Offices
+            .AsNoTracking()
+            .OrderBy(o => o.Name)
+            .ToListAsync(cancellationToken);
+    }
 }
