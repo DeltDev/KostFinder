@@ -1,9 +1,10 @@
-import {
+﻿import {
   getApiFacilitiesOptions,
   getApiFacilitiesQueryKey,
   postApiFacilitiesMutation,
+  putApiFacilitiesByIdMutation,
 } from "@/api/@tanstack/react-query.gen";
-import type { CreateFacilityDto } from "@/api/types.gen";
+import type { CreateFacilityDto, UpdateFacilityDto } from "@/api/types.gen";
 import { AdminFacilityTable } from "@/components/admin";
 import type { AdminFacility } from "@/components/admin";
 import { Button } from "@/components/ui/button";
@@ -51,8 +52,35 @@ function AdminFacilitiesPage() {
     },
   });
 
+  const updateFacilityMutation = useMutation({
+    ...putApiFacilitiesByIdMutation(),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: getApiFacilitiesQueryKey() });
+
+      toast.add({
+        title: "Fasilitas Diperbarui",
+        description: `Fasilitas "${updated?.name ?? ""}" berhasil diperbarui.`,
+        type: "success",
+      });
+    },
+    onError: (mutationError) => {
+      toast.add({
+        title: "Gagal Memperbarui Fasilitas",
+        description: getErrorMessage(
+          mutationError,
+          "Terjadi kesalahan saat memperbarui fasilitas.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
   const handleCreate = async (input: CreateFacilityDto) => {
     await createFacilityMutation.mutateAsync({ body: input });
+  };
+
+  const handleUpdate = async (id: number, input: UpdateFacilityDto) => {
+    await updateFacilityMutation.mutateAsync({ path: { id }, body: input });
   };
 
   // GET /api/facilities returns the master data grouped by category; the table works on a flat list.
@@ -178,6 +206,7 @@ function AdminFacilitiesPage() {
         facilities={facilities}
         isLoading={isLoading}
         onCreate={handleCreate}
+        onUpdate={handleUpdate}
         onUpdateFacilities={setFacilities}
       />
     </div>

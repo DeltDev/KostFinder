@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -84,13 +84,14 @@ import {
   Loader2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { CreateFacilityDto } from "@/api/types.gen";
+import type { CreateFacilityDto, UpdateFacilityDto } from "@/api/types.gen";
 import type { AdminFacility } from "./types";
 
 export interface AdminFacilityTableProps {
   facilities: AdminFacility[];
   isLoading?: boolean;
   onCreate: (input: CreateFacilityDto) => Promise<void>;
+  onUpdate: (id: number, input: UpdateFacilityDto) => Promise<void>;
   onUpdateFacilities: (updated: AdminFacility[]) => void;
   className?: string;
 }
@@ -119,6 +120,7 @@ export function AdminFacilityTable({
   facilities,
   isLoading = false,
   onCreate,
+  onUpdate,
   onUpdateFacilities,
   className,
 }: AdminFacilityTableProps) {
@@ -189,30 +191,24 @@ export function AdminFacilityTable({
     if (!facilityName.trim() || isSaving) return;
 
     if (editingFacilityId !== null) {
-      const updated = facilities.map((f) => {
-        if (f.id === editingFacilityId) {
-          return {
-            ...f,
-            name: facilityName.trim(),
-            category,
-            iconName: icon,
-          };
-        }
-        return f;
-      });
+      try {
+        setIsSaving(true);
+        await onUpdate(editingFacilityId, {
+          name: facilityName.trim(),
+          iconName: icon,
+          facilityCategory: category,
+        });
 
-      onUpdateFacilities(updated);
-      toast.add({
-        title: "Fasilitas Diperbarui",
-        description: `Fasilitas "${facilityName.trim()}" berhasil diperbarui.`,
-        type: "success",
-      });
-
-      setFacilityName("");
-      setCategory("Room");
-      setIcon("Sparkles");
-      setEditingFacilityId(null);
-      setIsOpen(false);
+        setFacilityName("");
+        setCategory("Room");
+        setIcon("Sparkles");
+        setEditingFacilityId(null);
+        setIsOpen(false);
+      } catch {
+        // Failure is reported by the page-level mutation toast; keep the dialog open.
+      } finally {
+        setIsSaving(false);
+      }
       return;
     }
 
