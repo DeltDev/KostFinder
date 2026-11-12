@@ -81,13 +81,16 @@ import {
   Wifi,
   Wind,
   X,
+  Loader2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import type { CreateFacilityDto } from "@/api/types.gen";
 import type { AdminFacility } from "./types";
 
 export interface AdminFacilityTableProps {
   facilities: AdminFacility[];
   isLoading?: boolean;
+  onCreate: (input: CreateFacilityDto) => Promise<void>;
   onUpdateFacilities: (updated: AdminFacility[]) => void;
   className?: string;
 }
@@ -115,6 +118,7 @@ const FACILITY_CATEGORY_LABELS: Record<AdminFacility["category"], string> = {
 export function AdminFacilityTable({
   facilities,
   isLoading = false,
+  onCreate,
   onUpdateFacilities,
   className,
 }: AdminFacilityTableProps) {
@@ -133,6 +137,7 @@ export function AdminFacilityTable({
   // Delete dialog state
   const [facilityToDelete, setFacilityToDelete] =
     useState<AdminFacility | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const filteredFacilities = useMemo(() => {
     return facilities.filter((f) => {
@@ -179,11 +184,11 @@ export function AdminFacilityTable({
     setIsOpen(true);
   };
 
-  const handleSaveFacility = (e: React.FormEvent) => {
+  const handleSaveFacility = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!facilityName.trim()) return;
+    if (!facilityName.trim() || isSaving) return;
 
-    if (editingFacilityId) {
+    if (editingFacilityId !== null) {
       const updated = facilities.map((f) => {
         if (f.id === editingFacilityId) {
           return {
@@ -202,28 +207,33 @@ export function AdminFacilityTable({
         description: `Fasilitas "${facilityName.trim()}" berhasil diperbarui.`,
         type: "success",
       });
-    } else {
-      const newFacility: AdminFacility = {
-        id: Date.now(),
-        name: facilityName.trim(),
-        category,
-        iconName: icon,
-        kostCount: 0,
-      };
 
-      onUpdateFacilities([...facilities, newFacility]);
-      toast.add({
-        title: "Fasilitas Ditambahkan",
-        description: `Fasilitas "${newFacility.name}" berhasil ditambahkan ke master data.`,
-        type: "success",
-      });
+      setFacilityName("");
+      setCategory("Room");
+      setIcon("Sparkles");
+      setEditingFacilityId(null);
+      setIsOpen(false);
+      return;
     }
 
-    setFacilityName("");
-    setCategory("Room");
-    setIcon("Sparkles");
-    setEditingFacilityId(null);
-    setIsOpen(false);
+    try {
+      setIsSaving(true);
+      await onCreate({
+        name: facilityName.trim(),
+        iconName: icon,
+        facilityCategory: category,
+      });
+
+      setFacilityName("");
+      setCategory("Room");
+      setIcon("Sparkles");
+      setEditingFacilityId(null);
+      setIsOpen(false);
+    } catch {
+      // Failure is reported by the page-level mutation toast; keep the dialog open.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const confirmDeleteFacility = () => {
@@ -667,7 +677,10 @@ export function AdminFacilityTable({
               >
                 Batal
               </Button>
-              <Button type="submit">
+              <Button type="submit" disabled={isSaving}>
+                {isSaving && (
+                  <Loader2 className="animate-spin" data-icon="inline-start" />
+                )}
                 {editingFacilityId ? "Simpan Perubahan" : "Simpan Fasilitas"}
               </Button>
             </DialogFooter>

@@ -1,10 +1,16 @@
-import { getApiFacilitiesOptions } from "@/api/@tanstack/react-query.gen";
+import {
+  getApiFacilitiesOptions,
+  getApiFacilitiesQueryKey,
+  postApiFacilitiesMutation,
+} from "@/api/@tanstack/react-query.gen";
+import type { CreateFacilityDto } from "@/api/types.gen";
 import { AdminFacilityTable } from "@/components/admin";
 import type { AdminFacility } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -16,9 +22,38 @@ export const Route = createFileRoute(
 });
 
 function AdminFacilitiesPage() {
+  const queryClient = useQueryClient();
+
   const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
     ...getApiFacilitiesOptions(),
   });
+
+  const createFacilityMutation = useMutation({
+    ...postApiFacilitiesMutation(),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: getApiFacilitiesQueryKey() });
+
+      toast.add({
+        title: "Fasilitas Ditambahkan",
+        description: `Fasilitas "${created?.name ?? ""}" berhasil ditambahkan ke master data.`,
+        type: "success",
+      });
+    },
+    onError: (mutationError) => {
+      toast.add({
+        title: "Gagal Menambahkan Fasilitas",
+        description: getErrorMessage(
+          mutationError,
+          "Terjadi kesalahan saat menambahkan fasilitas.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  const handleCreate = async (input: CreateFacilityDto) => {
+    await createFacilityMutation.mutateAsync({ body: input });
+  };
 
   // GET /api/facilities returns the master data grouped by category; the table works on a flat list.
   const apiFacilities = useMemo<AdminFacility[]>(
@@ -142,6 +177,7 @@ function AdminFacilitiesPage() {
       <AdminFacilityTable
         facilities={facilities}
         isLoading={isLoading}
+        onCreate={handleCreate}
         onUpdateFacilities={setFacilities}
       />
     </div>
