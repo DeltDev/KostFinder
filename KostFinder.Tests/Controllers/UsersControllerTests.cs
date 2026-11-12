@@ -321,8 +321,7 @@ public class UsersControllerTests
         var request = new UpdateUserRequestDto
         {
             FullName = "Updated Name",
-            Email = "updated@kostfinder.com",
-            Role = UserRole.KostOwner
+            Email = "updated@kostfinder.com"
         };
 
         var expectedDto = new UserResponseDto
@@ -330,7 +329,7 @@ public class UsersControllerTests
             Id = userId,
             FullName = request.FullName,
             Email = request.Email,
-            Role = request.Role,
+            Role = UserRole.KostOwner,
             CreatedAt = DateTime.UtcNow.AddDays(-1),
             UpdatedAt = DateTime.UtcNow
         };
@@ -360,8 +359,7 @@ public class UsersControllerTests
         var request = new UpdateUserRequestDto
         {
             FullName = "Updated Name",
-            Email = "updated@kostfinder.com",
-            Role = UserRole.User
+            Email = "updated@kostfinder.com"
         };
 
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
@@ -390,8 +388,7 @@ public class UsersControllerTests
         var request = new UpdateUserRequestDto
         {
             FullName = "Updated Name",
-            Email = "existing@kostfinder.com",
-            Role = UserRole.User
+            Email = "existing@kostfinder.com"
         };
 
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
@@ -420,8 +417,7 @@ public class UsersControllerTests
         var request = new UpdateUserRequestDto
         {
             FullName = "",
-            Email = "invalid",
-            Role = UserRole.User
+            Email = "invalid"
         };
 
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
@@ -451,12 +447,11 @@ public class UsersControllerTests
         var request = new UpdateUserRequestDto
         {
             FullName = "Admin Name",
-            Email = "admin@kostfinder.com",
-            Role = UserRole.User
+            Email = "admin@kostfinder.com"
         };
 
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
-            "Administrator cannot demote their own account from the Admin role.",
+            "Forbidden.",
             ServiceErrorType.Forbidden);
 
         _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, It.IsAny<CancellationToken>()))
@@ -470,7 +465,7 @@ public class UsersControllerTests
         var objectResult = result as ObjectResult;
         objectResult!.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
         var errorResponse = objectResult.Value as ErrorResponse;
-        errorResponse!.Message.Should().Be("Administrator cannot demote their own account from the Admin role.");
+        errorResponse!.Message.Should().Be("Forbidden.");
     }
 
     [Test]
@@ -481,8 +476,7 @@ public class UsersControllerTests
         var request = new UpdateUserRequestDto
         {
             FullName = "Updated Name",
-            Email = "updated@kostfinder.com",
-            Role = UserRole.User
+            Email = "updated@kostfinder.com"
         };
         using var cts = new CancellationTokenSource();
 

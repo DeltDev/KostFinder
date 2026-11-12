@@ -1,7 +1,6 @@
 using FluentAssertions;
 using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Validators.Users;
-using KostFinder.Domain.Enums;
 
 namespace KostFinder.Tests.Validators.Users;
 
@@ -23,8 +22,7 @@ public class UpdateUserRequestDtoValidatorTests
         var dto = new UpdateUserRequestDto
         {
             Email = "",
-            FullName = "John Doe",
-            Role = UserRole.User
+            FullName = "John Doe"
         };
 
         // Act
@@ -42,8 +40,7 @@ public class UpdateUserRequestDtoValidatorTests
         var dto = new UpdateUserRequestDto
         {
             Email = "not-an-email",
-            FullName = "John Doe",
-            Role = UserRole.User
+            FullName = "John Doe"
         };
 
         // Act
@@ -61,8 +58,7 @@ public class UpdateUserRequestDtoValidatorTests
         var dto = new UpdateUserRequestDto
         {
             Email = new string('a', 250) + "@domain.com",
-            FullName = "John Doe",
-            Role = UserRole.User
+            FullName = "John Doe"
         };
 
         // Act
@@ -80,8 +76,7 @@ public class UpdateUserRequestDtoValidatorTests
         var dto = new UpdateUserRequestDto
         {
             Email = "john@example.com",
-            FullName = "",
-            Role = UserRole.User
+            FullName = ""
         };
 
         // Act
@@ -99,8 +94,7 @@ public class UpdateUserRequestDtoValidatorTests
         var dto = new UpdateUserRequestDto
         {
             Email = "john@example.com",
-            FullName = new string('a', 151),
-            Role = UserRole.User
+            FullName = new string('a', 151)
         };
 
         // Act
@@ -112,33 +106,13 @@ public class UpdateUserRequestDtoValidatorTests
     }
 
     [Test]
-    public void Validate_InvalidRole_HasValidationError()
-    {
-        // Arrange
-        var dto = new UpdateUserRequestDto
-        {
-            Email = "john@example.com",
-            FullName = "John Doe",
-            Role = (UserRole)999
-        };
-
-        // Act
-        var result = _validator.Validate(dto);
-
-        // Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(UpdateUserRequestDto.Role));
-    }
-
-    [Test]
     public void Validate_ValidRequest_PassesValidation()
     {
         // Arrange
         var dto = new UpdateUserRequestDto
         {
             Email = "john.doe@example.com",
-            FullName = "John Doe",
-            Role = UserRole.KostOwner
+            FullName = "John Doe"
         };
 
         // Act
@@ -148,4 +122,3 @@ public class UpdateUserRequestDtoValidatorTests
         result.IsValid.Should().BeTrue();
     }
 }
-

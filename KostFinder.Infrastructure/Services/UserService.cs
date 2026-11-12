@@ -16,7 +16,6 @@ public class UserService(
     RoleManager<IdentityRole<Guid>> roleManager,
     IValidator<CreateUserRequestDto> validator,
     IValidator<UpdateUserRequestDto> updateValidator,
-    ICurrentUserService currentUserService,
     IUserRepository userRepository,
     IMapper mapper
 ) : IUserService
@@ -174,53 +173,6 @@ public class UserService(
                 );
         }
 
-        var roleName = request.Role.ToString();
-        var roleExists = await roleManager.RoleExistsAsync(roleName);
-        if (!roleExists)
-            return ServiceResult<UserResponseDto>.Failure(
-                $"Role '{roleName}' does not exist.",
-                ServiceErrorType.Validation
-            );
-
-        // Self-demotion guard: Admin cannot demote their own account from the Admin role
-        if (currentUserService.UserId.HasValue && currentUserService.UserId.Value == id)
-        {
-            var currentRoles = await userManager.GetRolesAsync(user);
-            if (currentRoles.Contains(nameof(UserRole.Admin), StringComparer.OrdinalIgnoreCase) &&
-                request.Role != UserRole.Admin)
-                return ServiceResult<UserResponseDto>.Failure(
-                    "Administrator cannot demote their own account from the Admin role.",
-                    ServiceErrorType.Forbidden
-                );
-        }
-
-        // Update role if changed
-        var existingRoles = await userManager.GetRolesAsync(user);
-        if (!existingRoles.Contains(roleName, StringComparer.OrdinalIgnoreCase))
-        {
-            var removeResult = await userManager.RemoveFromRolesAsync(user, existingRoles);
-            if (!removeResult.Succeeded)
-            {
-                var errors = removeResult.Errors.Select(e => e.Description).ToList();
-                return ServiceResult<UserResponseDto>.Failure(
-                    errors,
-                    "Failed to update user roles.",
-                    ServiceErrorType.Validation
-                );
-            }
-
-            var addResult = await userManager.AddToRoleAsync(user, roleName);
-            if (!addResult.Succeeded)
-            {
-                var errors = addResult.Errors.Select(e => e.Description).ToList();
-                return ServiceResult<UserResponseDto>.Failure(
-                    errors,
-                    "Failed to assign new role to user.",
-                    ServiceErrorType.Validation
-                );
-            }
-        }
-
         user.Email = normalizedEmail;
         user.UserName = normalizedEmail;
         user.FullName = request.FullName.Trim();
@@ -237,12 +189,17 @@ public class UserService(
             );
         }
 
+        var existingRoles = await userManager.GetRolesAsync(user);
+        var role = Enum.TryParse<UserRole>(existingRoles.FirstOrDefault(), true, out var parsedRole)
+            ? parsedRole
+            : UserRole.User;
+
         var response = new UserResponseDto
         {
             Id = user.Id,
             Email = user.Email,
             FullName = user.FullName,
-            Role = request.Role,
+            Role = role,
             CreatedAt = user.CreatedAt,
             UpdatedAt = user.UpdatedAt
         };
