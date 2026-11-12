@@ -1,14 +1,7 @@
+import type { UserResponseDto, UserRole } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +13,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Field, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
   InputGroupAddon,
@@ -36,14 +28,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -53,8 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { UserResponseDto, UserRole } from "@/api/types.gen";
-import { toast } from "@/components/ui/toast";
+import { useAuth } from "@/hooks/use-auth";
 import { getRouteApi } from "@tanstack/react-router";
 import {
   Edit2,
@@ -68,16 +51,9 @@ import {
 import { useEffect, useState } from "react";
 import { CreateUserDialog } from "./create-user-dialog";
 import { EditUserDialog } from "./edit-user-dialog";
+import { EditUserRoleDialog } from "./edit-user-role-dialog";
 
 const routeApi = getRouteApi("/_authenticated/_admin/admin/users/");
-
-const ROLE_FILTER_LABELS: Record<string, string> = {
-  All: "Semua Role",
-  User: "User",
-  KostOwner: "Kost Owner",
-  HumanResources: "HR Onboarding",
-  Admin: "Administrator",
-};
 
 const getVisiblePages = (
   current: number,
@@ -112,6 +88,7 @@ export function UserTable({
 }: UserTableProps) {
   const search = routeApi.useSearch();
   const navigate = routeApi.useNavigate();
+  const currentUser = useAuth((state) => state.user);
 
   const roleFilter: UserRole | "All" = search.role;
   const activeSearch = search.search;
@@ -195,7 +172,6 @@ export function UserTable({
 
   const [selectedUserForRole, setSelectedUserForRole] =
     useState<UserResponseDto | null>(null);
-  const [selectedRole, setSelectedRole] = useState<UserRole>("User");
 
   // Edit user profile state
   const [userToEdit, setUserToEdit] = useState<UserResponseDto | null>(null);
@@ -206,17 +182,6 @@ export function UserTable({
 
   const handleOpenRoleDialog = (user: UserResponseDto) => {
     setSelectedUserForRole(user);
-    setSelectedRole(user.role ?? "User");
-  };
-
-  const handleSaveRole = () => {
-    if (!selectedUserForRole) return;
-    toast.add({
-      title: "Role Diperbarui",
-      description: `Hak akses pengguna berhasil diubah menjadi ${selectedRole}.`,
-      type: "success",
-    });
-    setSelectedUserForRole(null);
   };
 
   const resolvedTotalCount = totalCount ?? users.length;
@@ -455,13 +420,15 @@ export function UserTable({
                             <span>Ubah Profil</span>
                           </DropdownMenuItem>
 
-                          <DropdownMenuItem
-                            onClick={() => handleOpenRoleDialog(user)}
-                            className="cursor-pointer"
-                          >
-                            <Shield />
-                            <span>Ubah Role</span>
-                          </DropdownMenuItem>
+                          {user.id !== currentUser?.id && (
+                            <DropdownMenuItem
+                              onClick={() => handleOpenRoleDialog(user)}
+                              className="cursor-pointer"
+                            >
+                              <Shield />
+                              <span>Ubah Role</span>
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuGroup>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -553,73 +520,13 @@ export function UserTable({
       </div>
 
       {/* Role Change Dialog */}
-      <Dialog
+      <EditUserRoleDialog
         open={!!selectedUserForRole}
+        user={selectedUserForRole}
         onOpenChange={(open) => {
           if (!open) setSelectedUserForRole(null);
         }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Ubah Hak Akses (Role)</DialogTitle>
-            <DialogDescription>
-              Tentukan hak akses untuk pengguna{" "}
-              <span className="font-medium text-foreground">
-                {selectedUserForRole?.fullName}
-              </span>
-              .
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="py-2">
-            <Field>
-              <FieldLabel htmlFor="change-role">Pilih Role Baru</FieldLabel>
-              <Select
-                items={ROLE_FILTER_LABELS}
-                value={selectedRole}
-                onValueChange={(val) => {
-                  if (val) {
-                    setSelectedRole(val as UserRole);
-                  }
-                }}
-              >
-                <SelectTrigger id="change-role" className="w-full">
-                  <SelectValue placeholder="Pilih role...">
-                    {(value: string | null) =>
-                      value
-                        ? (ROLE_FILTER_LABELS[value] ?? value)
-                        : "Pilih role..."
-                    }
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="User">User</SelectItem>
-                    <SelectItem value="KostOwner">Kost Owner</SelectItem>
-                    <SelectItem value="HumanResources">
-                      HR Onboarding
-                    </SelectItem>
-                    <SelectItem value="Admin">Administrator</SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </Field>
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setSelectedUserForRole(null)}
-            >
-              Batal
-            </Button>
-            <Button type="button" onClick={handleSaveRole}>
-              Simpan Perubahan
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      />
 
       {/* Create User Dialog */}
       <CreateUserDialog
