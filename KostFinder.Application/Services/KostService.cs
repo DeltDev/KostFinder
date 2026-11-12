@@ -290,6 +290,56 @@ public class KostService(
             "Kost property status updated successfully.");
     }
 
+    public async Task<ServiceResult<bool>> DeleteAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return ServiceResult<bool>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation);
+        }
+
+        var callerAccess = ValidateCaller(
+            "Authentication is required to delete a kost property.",
+            "You do not have permission to delete a kost property.");
+        if (!callerAccess.IsSuccess)
+        {
+            return ServiceResult<bool>.Failure(
+                callerAccess.Errors,
+                callerAccess.Message,
+                callerAccess.ErrorType);
+        }
+
+        var (currentUserId, isPrivileged) = callerAccess.Data;
+
+        var existingKost = await kostRepository.GetByIdAsync(id, cancellationToken);
+        if (existingKost is null)
+        {
+            return ServiceResult<bool>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        if (!isPrivileged && existingKost.OwnerId != currentUserId)
+        {
+            return ServiceResult<bool>.Failure(
+                "You do not have permission to delete this kost property.",
+                ServiceErrorType.Forbidden);
+        }
+
+        var deleted = await kostRepository.DeleteAsync(id, currentUserId, DateTime.UtcNow, cancellationToken);
+        if (!deleted)
+        {
+            return ServiceResult<bool>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        return ServiceResult<bool>.Success(true, "Kost property deleted successfully.");
+    }
+
     public async Task<ServiceResult<KostDetailResponseDto>> GetByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default)

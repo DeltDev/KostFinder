@@ -110,6 +110,9 @@ public class AppDbContext(
             entity.HasIndex(k => k.OwnerId);
             entity.HasIndex(k => k.Status);
             entity.HasIndex(k => k.Type);
+            entity.HasIndex(k => k.DeletedAt);
+
+            entity.HasQueryFilter(k => k.DeletedAt == null);
         });
 
         builder.Entity<Room>(entity =>
@@ -146,6 +149,8 @@ public class AppDbContext(
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(r => r.KostId);
+
+            entity.HasQueryFilter(r => r.Kost != null && r.Kost.DeletedAt == null);
         });
 
         builder.Entity<KostImage>(entity =>
@@ -174,6 +179,8 @@ public class AppDbContext(
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(i => new { i.KostId, i.DisplayOrder });
+
+            entity.HasQueryFilter(i => i.Kost != null && i.Kost.DeletedAt == null);
         });
 
         builder.Entity<RoomImage>(entity =>
@@ -202,6 +209,8 @@ public class AppDbContext(
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(i => new { i.RoomId, i.DisplayOrder });
+
+            entity.HasQueryFilter(i => i.Room != null && i.Room.Kost != null && i.Room.Kost.DeletedAt == null);
         });
 
         builder.Entity<Facility>(entity =>
@@ -242,6 +251,8 @@ public class AppDbContext(
                 .WithMany(f => f.KostFacilities)
                 .HasForeignKey(kf => kf.FacilityId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(kf => kf.Kost != null && kf.Kost.DeletedAt == null);
         });
 
         builder.Entity<RoomFacility>(entity =>
@@ -259,6 +270,8 @@ public class AppDbContext(
                 .WithMany(f => f.RoomFacilities)
                 .HasForeignKey(rf => rf.FacilityId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(rf => rf.Room != null && rf.Room.Kost != null && rf.Room.Kost.DeletedAt == null);
         });
 
         builder.Entity<Office>(entity =>
@@ -306,6 +319,8 @@ builder.Entity<KostOfficeDistance>(entity =>
                 .WithMany(o => o.KostOfficeDistances)
                 .HasForeignKey(kod => kod.OfficeId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(kod => kod.Kost != null && kod.Kost.DeletedAt == null);
         });
         builder.Entity<RefreshToken>(entity =>
         {

@@ -1123,4 +1123,206 @@ public class KostRepositoryTests
         // Assert
         updated.Should().BeFalse();
     }
+
+    [Test]
+    public async Task DeleteAsync_ExistingKost_SetsDeletedAtAuditFieldsAndPreservesRowAndRelations()
+    {
+        // Arrange
+        var owner = new ApplicationUser { Id = Guid.NewGuid(), Email = "owner-del@test.com", FullName = "Owner" };
+        var office = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "PT. Formulatrix Indonesia Salatiga",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m,
+            IsActive = true
+        };
+        var wifi = new Facility { Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" };
+        _context.Users.Add(owner);
+        _context.Offices.Add(office);
+        _context.Facilities.Add(wifi);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        var createdAt = new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc);
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            OwnerId = owner.Id,
+            CreatedByUserId = owner.Id,
+            Name = "Kost Soft Delete",
+            Type = KostType.Mixed,
+            Address = "Jl. Soft Delete No. 1",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            BasePriceMonthly = 1200000m,
+            ContactNumber = "6281111111111",
+            Status = PublicationStatus.Published,
+            CreatedAt = createdAt,
+            Images =
+            [
+                new KostImage
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    ImagePath = "/images/Kosts/del.webp",
+                    ThumbnailPath = "/images/Kosts/del-thumb.webp",
+                    DisplayOrder = 0
+                }
+            ],
+            KostFacilities = [new KostFacility { KostId = kostId, FacilityId = wifi.Id }],
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance
+                {
+                    KostId = kostId,
+                    OfficeId = office.Id,
+                    DistanceMeters = 800,
+                    UpdatedAt = createdAt
+                }
+            ],
+            Rooms =
+            [
+                new Room
+                {
+                    Id = roomId,
+                    KostId = kostId,
+                    Name = "Standard",
+                    AvailableRooms = 2,
+                    PriceMonthly = 1200000m,
+                    CreatedAt = createdAt
+                }
+            ]
+        });
+
+        _context.ChangeTracker.Clear();
+        var deletedAt = new DateTime(2026, 11, 12, 12, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var deleted = await _repository.DeleteAsync(kostId, owner.Id, deletedAt);
+
+        // Assert
+        deleted.Should().BeTrue();
+
+        var filtered = await _repository.GetByIdAsync(kostId);
+        filtered.Should().BeNull();
+
+        var persisted = await _context.KostProperties
+            .IgnoreQueryFilters()
+            .Include(k => k.Rooms)
+            .Include(k => k.Images)
+            .Include(k => k.KostFacilities)
+            .Include(k => k.KostOfficeDistances)
+            .AsNoTracking()
+            .SingleAsync(k => k.Id == kostId);
+
+        persisted.DeletedAt.Should().Be(deletedAt);
+        persisted.UpdatedAt.Should().Be(deletedAt);
+        persisted.UpdatedByUserId.Should().Be(owner.Id);
+        persisted.Status.Should().Be(PublicationStatus.Published);
+        persisted.BasePriceMonthly.Should().Be(1200000m);
+        persisted.Rooms.Should().ContainSingle().Which.Id.Should().Be(roomId);
+        persisted.Images.Should().ContainSingle();
+        persisted.KostFacilities.Should().ContainSingle();
+        persisted.KostOfficeDistances.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task DeleteAsync_AlreadySoftDeletedKost_ReturnsFalse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var deleterId = Guid.NewGuid();
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Sudah Dihapus",
+            Type = KostType.Female,
+            Address = "Jl. Terhapus",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            ContactNumber = "6281111111111",
+            DeletedAt = DateTime.UtcNow.AddDays(-1)
+        });
+
+        // Act
+        var deleted = await _repository.DeleteAsync(kostId, deleterId, DateTime.UtcNow);
+
+        // Assert
+        deleted.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task DeleteAsync_NonExistentId_ReturnsFalse()
+    {
+        // Act
+        var deleted = await _repository.DeleteAsync(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow);
+
+        // Assert
+        deleted.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Queries_SoftDeletedKostExists_ExcludesFromAllReadAndUpdateOperations()
+    {
+        // Arrange
+        var deletedKostId = Guid.NewGuid();
+        var activeKostId = Guid.NewGuid();
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = deletedKostId,
+            Name = "Kost Dihapus",
+            Type = KostType.Female,
+            Address = "Jl. Dihapus",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            BasePriceMonthly = 900000m,
+            ContactNumber = "6281111111111",
+            Status = PublicationStatus.Published,
+            DeletedAt = DateTime.UtcNow,
+            Rooms =
+            [
+                new Room
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = deletedKostId,
+                    Name = "Standard",
+                    AvailableRooms = 2,
+                    PriceMonthly = 900000m
+                }
+            ]
+        });
+        await _repository.AddAsync(new KostProperty
+        {
+            Id = activeKostId,
+            Name = "Kost Aktif",
+            Type = KostType.Female,
+            Address = "Jl. Aktif",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            BasePriceMonthly = 1000000m,
+            ContactNumber = "6281111111112",
+            Status = PublicationStatus.Published
+        });
+
+        // Act & Assert
+        (await _repository.GetByIdAsync(deletedKostId)).Should().BeNull();
+        (await _repository.GetByIdWithDetailsAsync(deletedKostId)).Should().BeNull();
+        (await _repository.HasRoomsAsync(deletedKostId)).Should().BeFalse();
+        (await _repository.UpdateAsync(
+            new KostProperty { Id = deletedKostId, Name = "Changed", ContactNumber = "6281111111111" },
+            recalculatedDistances: null)).Should().BeFalse();
+        (await _repository.UpdateStatusAsync(
+            deletedKostId,
+            PublicationStatus.Draft,
+            Guid.NewGuid(),
+            DateTime.UtcNow)).Should().BeFalse();
+
+        var catalog = await _repository.GetPagedAsync(new KostFilterQueryDto());
+        catalog.TotalCount.Should().Be(1);
+        catalog.Items.Should().ContainSingle().Which.Id.Should().Be(activeKostId);
+    }
 }

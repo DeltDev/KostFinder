@@ -252,6 +252,28 @@ public class KostRepository(AppDbContext context) : IKostRepository
         return true;
     }
 
+    public async Task<bool> DeleteAsync(
+        Guid id,
+        Guid updatedByUserId,
+        DateTime deletedAt,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await context.KostProperties
+            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        existing.DeletedAt = deletedAt;
+        existing.UpdatedAt = deletedAt;
+        existing.UpdatedByUserId = updatedByUserId;
+
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     private static IQueryable<KostProperty> ApplyFilters(
         IQueryable<KostProperty> query,
         KostFilterQueryDto filter)
