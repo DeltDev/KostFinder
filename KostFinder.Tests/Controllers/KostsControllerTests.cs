@@ -317,4 +317,148 @@ public class KostsControllerTests
         authorizeAttribute!.Roles.Should().Be(
             $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
     }
+
+    [Test]
+    public async Task Update_ValidRequest_ReturnsOkWithKostDetailResponseDto()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRequestDto { Name = "Kost Mawar Updated" };
+        var responseDto = new KostDetailResponseDto { Id = kostId, Name = "Kost Mawar Updated" };
+
+        _kostServiceMock
+            .Setup(s => s.UpdateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(responseDto, "Kost property updated successfully."));
+
+        // Act
+        var result = await _controller.Update(kostId, request, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(responseDto);
+    }
+
+    [Test]
+    public async Task Update_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRequestDto();
+        _kostServiceMock
+            .Setup(s => s.UpdateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                ["Kost name is required."],
+                "Validation failed.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Update(kostId, request, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task Update_UnauthorizedFailure_ReturnsUnauthorizedWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRequestDto();
+        _kostServiceMock
+            .Setup(s => s.UpdateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Authentication is required.",
+                ServiceErrorType.Unauthorized));
+
+        // Act
+        var result = await _controller.Update(kostId, request, CancellationToken.None);
+
+        // Assert
+        var unauthorized = result.Should().BeOfType<UnauthorizedObjectResult>().Subject;
+        unauthorized.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Authentication is required.");
+    }
+
+    [Test]
+    public async Task Update_ForbiddenFailure_Returns403WithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRequestDto();
+        _kostServiceMock
+            .Setup(s => s.UpdateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Forbidden.",
+                ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.Update(kostId, request, CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Forbidden.");
+    }
+
+    [Test]
+    public async Task Update_NotFoundFailure_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRequestDto();
+        _kostServiceMock
+            .Setup(s => s.UpdateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Kost not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Update(kostId, request, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost not found.");
+    }
+
+    [Test]
+    public async Task Update_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRequestDto();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        _kostServiceMock
+            .Setup(s => s.UpdateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(new KostDetailResponseDto { Id = kostId }));
+
+        // Act
+        await _controller.Update(kostId, request, cancellationTokenSource.Token);
+
+        // Assert
+        _kostServiceMock.Verify(
+            s => s.UpdateAsync(kostId, request, cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void Update_ActionAuthorizationAttribute_AllowsKostOwnerHumanResourcesAndAdmin()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.Update));
+
+        // Act
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
+    }
 }

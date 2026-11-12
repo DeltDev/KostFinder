@@ -16,6 +16,54 @@ public class UsersController(
 ) : ControllerBase
 {
     /// <summary>
+    ///     Get a paginated and filtered list of registered users (Administrator only).
+    /// </summary>
+    /// <param name="query">Filter parameters including search term, role, page number, and page size.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">Paginated list of users retrieved successfully.</response>
+    /// <response code="400">Failed to retrieve users.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can view users.</response>
+    [HttpGet]
+    [ProducesResponseType(typeof(PagedResult<UserResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetAll(
+        [FromQuery] UserFilterQueryDto query,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await userService.GetAllUsersAsync(query, cancellationToken);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Get summary counts of registered users grouped by role (Administrator only).
+    /// </summary>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">User summary retrieved successfully.</response>
+    /// <response code="400">Failed to retrieve user summary.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can view user summary.</response>
+    [HttpGet("summary")]
+    [ProducesResponseType(typeof(UserSummaryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetSummary(CancellationToken cancellationToken)
+    {
+        var result = await userService.GetUserSummaryAsync(cancellationToken);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Create a new user with an assigned role (Administrator only).
     /// </summary>
     /// <param name="request">User creation details including email, password, full name, and role.</param>

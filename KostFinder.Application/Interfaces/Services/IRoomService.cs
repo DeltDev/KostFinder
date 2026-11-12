@@ -9,4 +9,8 @@ public interface IRoomService
         Guid kostId,
         CreateRoomRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<RoomDetailResponseDto>> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

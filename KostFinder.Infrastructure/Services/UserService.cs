@@ -1,6 +1,9 @@
+using AutoMapper;
 using FluentValidation;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Users;
+using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Infrastructure.Models;
 using Microsoft.AspNetCore.Identity;
@@ -10,9 +13,45 @@ namespace KostFinder.Infrastructure.Services;
 public class UserService(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole<Guid>> roleManager,
-    IValidator<CreateUserRequestDto> validator
+    IValidator<CreateUserRequestDto> validator,
+    IUserRepository userRepository,
+    IMapper mapper
 ) : IUserService
 {
+    public async Task<ServiceResult<PagedResult<UserResponseDto>>> GetAllUsersAsync(
+        UserFilterQueryDto query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var pagedUsers = await userRepository.GetAllAsync(query, cancellationToken);
+        var mappedItems = mapper.Map<IReadOnlyList<UserResponseDto>>(pagedUsers.Items);
+
+        var response = new PagedResult<UserResponseDto>
+        {
+            Items = mappedItems,
+            PageNumber = pagedUsers.PageNumber,
+            PageSize = pagedUsers.PageSize,
+            TotalCount = pagedUsers.TotalCount
+        };
+
+        return ServiceResult<PagedResult<UserResponseDto>>.Success(
+            response,
+            "Users retrieved successfully."
+        );
+    }
+
+    public async Task<ServiceResult<UserSummaryDto>> GetUserSummaryAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var summary = await userRepository.GetSummaryAsync(cancellationToken);
+
+        return ServiceResult<UserSummaryDto>.Success(
+            summary,
+            "User summary retrieved successfully."
+        );
+    }
+
     public async Task<ServiceResult<UserResponseDto>> CreateUserAsync(
         CreateUserRequestDto request,
         CancellationToken cancellationToken = default

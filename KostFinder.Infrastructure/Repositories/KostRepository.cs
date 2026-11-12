@@ -120,6 +120,105 @@ public class KostRepository(AppDbContext context) : IKostRepository
         };
     }
 
+    public async Task<bool> UpdateAsync(
+        KostProperty kost,
+        IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await context.KostProperties
+            .Include(k => k.Images)
+            .Include(k => k.KostFacilities)
+            .Include(k => k.KostOfficeDistances)
+            .FirstOrDefaultAsync(k => k.Id == kost.Id, cancellationToken);
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        existing.OwnerId = kost.OwnerId;
+        existing.Name = kost.Name;
+        existing.Description = kost.Description;
+        existing.Type = kost.Type;
+        existing.Address = kost.Address;
+        existing.Latitude = kost.Latitude;
+        existing.Longitude = kost.Longitude;
+        existing.GmapsUrl = kost.GmapsUrl;
+        existing.ContactName = kost.ContactName;
+        existing.ContactNumber = kost.ContactNumber;
+        existing.UpdatedByUserId = kost.UpdatedByUserId;
+        existing.UpdatedAt = kost.UpdatedAt;
+
+        var existingImages = existing.Images.ToList();
+        if (existingImages.Count > 0)
+        {
+            context.KostImages.RemoveRange(existingImages);
+        }
+
+        if (kost.Images.Count > 0)
+        {
+            await context.KostImages.AddRangeAsync(kost.Images, cancellationToken);
+        }
+
+        var targetFacilityIds = kost.KostFacilities.Select(kf => kf.FacilityId).ToHashSet();
+        var facilitiesToRemove = existing.KostFacilities
+            .Where(kf => !targetFacilityIds.Contains(kf.FacilityId))
+            .ToList();
+        if (facilitiesToRemove.Count > 0)
+        {
+            context.KostFacilities.RemoveRange(facilitiesToRemove);
+        }
+
+        var existingFacilityIds = existing.KostFacilities.Select(kf => kf.FacilityId).ToHashSet();
+        var facilitiesToAdd = targetFacilityIds
+            .Where(facilityId => !existingFacilityIds.Contains(facilityId))
+            .Select(facilityId => new KostFacility
+            {
+                KostId = existing.Id,
+                FacilityId = facilityId
+            })
+            .ToList();
+        if (facilitiesToAdd.Count > 0)
+        {
+            await context.KostFacilities.AddRangeAsync(facilitiesToAdd, cancellationToken);
+        }
+
+        if (recalculatedDistances is not null)
+        {
+            var targetOfficeIds = recalculatedDistances.Select(d => d.OfficeId).ToHashSet();
+            var distancesToRemove = existing.KostOfficeDistances
+                .Where(d => !targetOfficeIds.Contains(d.OfficeId))
+                .ToList();
+            if (distancesToRemove.Count > 0)
+            {
+                context.KostOfficeDistances.RemoveRange(distancesToRemove);
+            }
+
+            var existingDistancesByOfficeId = existing.KostOfficeDistances.ToDictionary(d => d.OfficeId);
+            var distancesToAdd = new List<KostOfficeDistance>();
+            foreach (var distance in recalculatedDistances)
+            {
+                if (existingDistancesByOfficeId.TryGetValue(distance.OfficeId, out var existingDistance))
+                {
+                    existingDistance.DistanceMeters = distance.DistanceMeters;
+                    existingDistance.UpdatedAt = distance.UpdatedAt;
+                }
+                else
+                {
+                    distancesToAdd.Add(distance);
+                }
+            }
+
+            if (distancesToAdd.Count > 0)
+            {
+                await context.KostOfficeDistances.AddRangeAsync(distancesToAdd, cancellationToken);
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     private static IQueryable<KostProperty> ApplyFilters(
         IQueryable<KostProperty> query,
         KostFilterQueryDto filter)

@@ -1,5 +1,6 @@
 using AutoMapper;
 using FluentValidation;
+using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Rooms;
 using KostFinder.Application.Interfaces.Repositories;
@@ -87,6 +88,29 @@ public class RoomService(
         return ServiceResult<RoomDetailResponseDto>.Success(
             response,
             "Room created successfully.");
+    }
+
+    public async Task<ServiceResult<RoomDetailResponseDto>> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return ServiceResult<RoomDetailResponseDto>.Failure(
+                "Room ID is required.",
+                ServiceErrorType.Validation);
+        }
+
+        var room = await roomRepository.GetByIdWithDetailsAsync(id, cancellationToken);
+        if (room is null || room.Kost is null || !KostVisibilityHelper.CanView(room.Kost, currentUserService))
+        {
+            return ServiceResult<RoomDetailResponseDto>.Failure(
+                $"Room '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        var response = mapper.Map<RoomDetailResponseDto>(room);
+        return ServiceResult<RoomDetailResponseDto>.Success(response);
     }
 
     private async Task<ServiceResult<KostProperty>> ValidateParentKostAccessAsync(
