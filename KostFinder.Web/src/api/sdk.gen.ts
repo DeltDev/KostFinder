@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses } from './types.gen';
+import type { GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -190,6 +190,20 @@ export const getApiKostsById = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
+ * Update an existing kost property's details, facilities, and image gallery,
+ * recalculating distances to active Formulatrix offices when coordinates change.
+ */
+export const putApiKostsById = <ThrowOnError extends boolean = false>(options: Options<PutApiKostsByIdData, ThrowOnError>): RequestResult<PutApiKostsByIdResponses, PutApiKostsByIdErrors, ThrowOnError> => (options.client ?? client).put<PutApiKostsByIdResponses, PutApiKostsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Kosts/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Get detailed information for a room tier by ID, including images and room facilities.
  */
 export const getApiRoomsById = <ThrowOnError extends boolean = false>(options: Options<GetApiRoomsByIdData, ThrowOnError>): RequestResult<GetApiRoomsByIdResponses, GetApiRoomsByIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiRoomsByIdResponses, GetApiRoomsByIdErrors, ThrowOnError>({
@@ -240,4 +254,30 @@ export const getApiUsersSummary = <ThrowOnError extends boolean = false>(options
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Users/summary',
     ...options
+});
+
+/**
+ * Update an existing user's profile details (FullName and Email) (Administrator only).
+ */
+export const putApiUsersById = <ThrowOnError extends boolean = false>(options: Options<PutApiUsersByIdData, ThrowOnError>): RequestResult<PutApiUsersByIdResponses, PutApiUsersByIdErrors, ThrowOnError> => (options.client ?? client).put<PutApiUsersByIdResponses, PutApiUsersByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Users/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Update an existing user's role (Administrator only).
+ */
+export const patchApiUsersByIdRole = <ThrowOnError extends boolean = false>(options: Options<PatchApiUsersByIdRoleData, ThrowOnError>): RequestResult<PatchApiUsersByIdRoleResponses, PatchApiUsersByIdRoleErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiUsersByIdRoleResponses, PatchApiUsersByIdRoleErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Users/{id}/role',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

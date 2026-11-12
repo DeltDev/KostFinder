@@ -4,36 +4,23 @@ import {
 } from "@/api/@tanstack/react-query.gen";
 import type { UserRole } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
-import type { ManagedUser } from "@/components/users";
-import {
-  UserMetrics,
-  UserTable,
-  mapUserResponseDtoToManagedUser,
-} from "@/components/users";
+import { UserMetrics, UserTable } from "@/components/users";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
-import { useEffect, useState } from "react";
 import { z } from "zod";
 
-export const userSearchSchema = z.object({
+const userSearchSchema = z.object({
   search: z.string().optional().default("").catch(""),
   role: z
     .enum(["All", "Admin", "HumanResources", "KostOwner", "User"] as const)
     .optional()
     .default("All")
     .catch("All"),
-  status: z
-    .enum(["All", "Active", "Suspended"] as const)
-    .optional()
-    .default("All")
-    .catch("All"),
   page: z.number().int().positive().optional().default(1).catch(1),
   pageSize: z.number().int().positive().optional().default(10).catch(10),
 });
-
-export type UserSearch = z.infer<typeof userSearchSchema>;
 
 export const Route = createFileRoute("/_authenticated/_admin/admin/users/")({
   validateSearch: userSearchSchema,
@@ -65,19 +52,6 @@ function AdminUsersPage() {
     }),
   });
 
-  const [users, setUsers] = useState<ManagedUser[]>([]);
-
-  useEffect(() => {
-    if (pagedData?.items) {
-      setUsers(pagedData.items.map(mapUserResponseDtoToManagedUser));
-    } else if (
-      pagedData &&
-      (!pagedData.items || pagedData.items.length === 0)
-    ) {
-      setUsers([]);
-    }
-  }, [pagedData]);
-
   const handleRefresh = () => {
     refetch();
     queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
@@ -91,8 +65,7 @@ function AdminUsersPage() {
           Manajemen Pengguna
         </h1>
         <p className="text-xs text-muted-foreground">
-          Kelola akun terdaftar, otorisasi RBAC (Admin, HR, Kost Owner, User),
-          dan status akun pengguna.
+          Kelola akun terdaftar dan otorisasi RBAC (Admin, HR, Kost Owner, User).
         </p>
       </div>
 
@@ -122,8 +95,7 @@ function AdminUsersPage() {
 
       {/* Main Users Table */}
       <UserTable
-        users={users}
-        onUpdateUsers={setUsers}
+        users={pagedData?.items ?? []}
         isLoading={isLoading}
         totalCount={pagedData?.totalCount ?? 0}
         totalPages={pagedData?.totalPages ?? 1}

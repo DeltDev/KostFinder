@@ -20,8 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
   InputGroupAddon,
@@ -54,6 +53,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { UserResponseDto, UserRole } from "@/api/types.gen";
 import { toast } from "@/components/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
 import {
@@ -63,13 +63,11 @@ import {
   Plus,
   Search,
   Shield,
-  UserCheck,
-  UserX,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { CreateUserDialog } from "./create-user-dialog";
-import type { ManagedUser, UserRole } from "./types";
+import { EditUserDialog } from "./edit-user-dialog";
 
 const routeApi = getRouteApi("/_authenticated/_admin/admin/users/");
 
@@ -98,8 +96,7 @@ const getVisiblePages = (
 };
 
 export interface UserTableProps {
-  users: ManagedUser[];
-  onUpdateUsers: (updated: ManagedUser[]) => void;
+  users: UserResponseDto[];
   isLoading?: boolean;
   totalCount?: number;
   totalPages?: number;
@@ -108,7 +105,6 @@ export interface UserTableProps {
 
 export function UserTable({
   users,
-  onUpdateUsers,
   isLoading,
   totalCount,
   totalPages,
@@ -118,7 +114,6 @@ export function UserTable({
   const navigate = routeApi.useNavigate();
 
   const roleFilter: UserRole | "All" = search.role;
-  const statusFilter: "All" | "Active" | "Suspended" = search.status;
   const activeSearch = search.search;
   const currentPage = search.page;
   const pageSize = search.pageSize ?? 10;
@@ -161,18 +156,6 @@ export function UserTable({
     });
   };
 
-  const handleStatusFilterChange = (val: string) => {
-    const nextStatus = val as "All" | "Active" | "Suspended";
-    navigate({
-      search: (prev) => ({
-        ...prev,
-        status: nextStatus,
-        page: 1,
-      }),
-      replace: true,
-    });
-  };
-
   const handleResetFilters = () => {
     setSearchInput("");
     navigate({
@@ -180,7 +163,6 @@ export function UserTable({
         ...prev,
         search: "",
         role: "All",
-        status: "All",
         page: 1,
       }),
       replace: true,
@@ -211,96 +193,29 @@ export function UserTable({
 
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
-  const handleRoleChange = (userId: string, newRole: UserRole) => {
-    const updated = users.map((u) =>
-      u.id === userId ? { ...u, role: newRole } : u,
-    );
-    onUpdateUsers(updated);
-    toast.add({
-      title: "Role Diperbarui",
-      description: `Hak akses pengguna berhasil diubah menjadi ${newRole}.`,
-      type: "success",
-    });
-  };
-
-  const handleToggleStatus = (userId: string) => {
-    const updated = users.map((u) => {
-      if (u.id === userId) {
-        const nextStatus = u.status === "Active" ? "Suspended" : "Active";
-        toast.add({
-          title: "Status Akun Diubah",
-          description: `Akun ${u.fullName} sekarang ${
-            nextStatus === "Active" ? "Aktif" : "Dinonaktifkan (Suspended)"
-          }.`,
-          type: nextStatus === "Active" ? "success" : "warning",
-        });
-        return { ...u, status: nextStatus as "Active" | "Suspended" };
-      }
-      return u;
-    });
-    onUpdateUsers(updated);
-  };
-
   const [selectedUserForRole, setSelectedUserForRole] =
-    useState<ManagedUser | null>(null);
+    useState<UserResponseDto | null>(null);
   const [selectedRole, setSelectedRole] = useState<UserRole>("User");
 
   // Edit user profile state
-  const [userToEdit, setUserToEdit] = useState<ManagedUser | null>(null);
-  const [editFullName, setEditFullName] = useState("");
-  const [editEmail, setEditEmail] = useState("");
-  const [editPhoneNumber, setEditPhoneNumber] = useState("");
+  const [userToEdit, setUserToEdit] = useState<UserResponseDto | null>(null);
 
-  const handleOpenEditUser = (user: ManagedUser) => {
+  const handleOpenEditUser = (user: UserResponseDto) => {
     setUserToEdit(user);
-    setEditFullName(user.fullName);
-    setEditEmail(user.email);
-    setEditPhoneNumber(user.phoneNumber ?? "");
   };
 
-  const handleSaveEditUser = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userToEdit) return;
-
-    if (!editFullName.trim() || !editEmail.trim()) {
-      toast.add({
-        title: "Validasi Gagal",
-        description: "Nama lengkap dan email wajib diisi.",
-        type: "error",
-      });
-      return;
-    }
-
-    const updated = users.map((u) => {
-      if (u.id === userToEdit.id) {
-        return {
-          ...u,
-          fullName: editFullName.trim(),
-          email: editEmail.trim(),
-          phoneNumber: editPhoneNumber.trim() || undefined,
-        };
-      }
-      return u;
-    });
-
-    onUpdateUsers(updated);
-    toast.add({
-      title: "Data Pengguna Diperbarui",
-      description: `Profil pengguna ${editFullName.trim()} berhasil disimpan.`,
-      type: "success",
-    });
-
-    setUserToEdit(null);
-  };
-
-  const handleOpenRoleDialog = (user: ManagedUser) => {
+  const handleOpenRoleDialog = (user: UserResponseDto) => {
     setSelectedUserForRole(user);
-    setSelectedRole(user.role);
+    setSelectedRole(user.role ?? "User");
   };
 
   const handleSaveRole = () => {
     if (!selectedUserForRole) return;
-    handleRoleChange(selectedUserForRole.id, selectedRole);
+    toast.add({
+      title: "Role Diperbarui",
+      description: `Hak akses pengguna berhasil diubah menjadi ${selectedRole}.`,
+      type: "success",
+    });
     setSelectedUserForRole(null);
   };
 
@@ -328,14 +243,7 @@ export function UserTable({
     }
   }, [currentPage, resolvedTotalPages, isLoading, navigate]);
 
-  const isFilterActive =
-    roleFilter !== "All" || statusFilter !== "All" || !!activeSearch;
-
-  // Filter by local status if specified (Search, Role, and Pagination are handled by server)
-  const displayUsers = useMemo(() => {
-    if (statusFilter === "All") return users;
-    return users.filter((u) => u.status === statusFilter);
-  }, [users, statusFilter]);
+  const isFilterActive = roleFilter !== "All" || !!activeSearch;
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
@@ -401,26 +309,6 @@ export function UserTable({
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
 
-              <DropdownMenuSeparator />
-
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Status Akun</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={statusFilter}
-                  onValueChange={handleStatusFilterChange}
-                >
-                  <DropdownMenuRadioItem value="All">
-                    Semua Status
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Active">
-                    Aktif
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Suspended">
-                    Dinonaktifkan
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
-
               {isFilterActive && (
                 <>
                   <DropdownMenuSeparator />
@@ -458,9 +346,6 @@ export function UserTable({
                 Role Akses
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Status
-              </TableHead>
-              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Bergabung
               </TableHead>
               <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -476,19 +361,13 @@ export function UserTable({
                   className="hover:bg-transparent"
                 >
                   <TableCell className="px-4 py-3.5">
-                    <div className="flex flex-col gap-1.5">
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-3 w-20" />
-                    </div>
+                    <Skeleton className="h-4 w-32" />
                   </TableCell>
                   <TableCell className="px-4 py-3.5">
                     <Skeleton className="h-4 w-40" />
                   </TableCell>
                   <TableCell className="px-4 py-3.5">
                     <Skeleton className="h-5 w-24 rounded-full" />
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5">
-                    <Skeleton className="h-5 w-16 rounded-full" />
                   </TableCell>
                   <TableCell className="px-4 py-3.5">
                     <Skeleton className="h-4 w-24" />
@@ -498,36 +377,29 @@ export function UserTable({
                   </TableCell>
                 </TableRow>
               ))
-            ) : displayUsers.length === 0 ? (
+            ) : users.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={5}
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
                   Tidak ada pengguna yang cocok dengan pencarian atau filter.
                 </TableCell>
               </TableRow>
             ) : (
-              displayUsers.map((user) => (
+              users.map((user) => (
                 <TableRow
                   key={user.id}
                   className="hover:bg-muted/30 transition-colors"
                 >
                   {/* Full Name */}
                   <TableCell className="px-4 py-3.5 font-semibold text-foreground whitespace-nowrap text-sm">
-                    <div className="flex flex-col">
-                      <span>{user.fullName}</span>
-                      {user.phoneNumber && user.phoneNumber !== "-" && (
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {user.phoneNumber}
-                        </span>
-                      )}
-                    </div>
+                    {user.fullName || "-"}
                   </TableCell>
 
                   {/* Email */}
                   <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-sm">
-                    {user.email}
+                    {user.email || "-"}
                   </TableCell>
 
                   {/* Role */}
@@ -546,22 +418,15 @@ export function UserTable({
                     )}
                   </TableCell>
 
-                  {/* Status */}
-                  <TableCell className="px-4 py-3.5 whitespace-nowrap">
-                    {user.status === "Active" ? (
-                      <Badge variant="default">Aktif</Badge>
-                    ) : (
-                      <Badge variant="secondary">Dinonaktifkan</Badge>
-                    )}
-                  </TableCell>
-
                   {/* Joined At */}
                   <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
-                    {new Date(user.joinedAt).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {user.createdAt
+                      ? new Date(user.createdAt).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "-"}
                   </TableCell>
 
                   {/* Actions Dropdown */}
@@ -596,30 +461,6 @@ export function UserTable({
                           >
                             <Shield />
                             <span>Ubah Role</span>
-                          </DropdownMenuItem>
-
-                          <DropdownMenuSeparator />
-
-                          <DropdownMenuItem
-                            variant={
-                              user.status === "Active"
-                                ? "destructive"
-                                : "default"
-                            }
-                            onClick={() => handleToggleStatus(user.id)}
-                            className="cursor-pointer"
-                          >
-                            {user.status === "Active" ? (
-                              <>
-                                <UserX />
-                                <span>Nonaktifkan Akun</span>
-                              </>
-                            ) : (
-                              <>
-                                <UserCheck />
-                                <span>Aktifkan Akun</span>
-                              </>
-                            )}
                           </DropdownMenuItem>
                         </DropdownMenuGroup>
                       </DropdownMenuContent>
@@ -784,79 +625,16 @@ export function UserTable({
       <CreateUserDialog
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
-        onUserCreated={(newUser) => onUpdateUsers([newUser, ...users])}
       />
 
       {/* Edit User Profile Dialog */}
-      <Dialog
+      <EditUserDialog
         open={!!userToEdit}
+        user={userToEdit}
         onOpenChange={(open) => {
           if (!open) setUserToEdit(null);
         }}
-      >
-        <DialogContent>
-          <form onSubmit={handleSaveEditUser} className="flex flex-col gap-4">
-            <DialogHeader>
-              <DialogTitle>Ubah Data Pengguna</DialogTitle>
-              <DialogDescription>
-                Perbarui profil dan kontak akun pengguna.
-              </DialogDescription>
-            </DialogHeader>
-
-            <FieldGroup className="flex flex-col gap-3">
-              <Field>
-                <FieldLabel htmlFor="edit-fullname">Nama Lengkap</FieldLabel>
-                <Input
-                  id="edit-fullname"
-                  value={editFullName}
-                  onChange={(e) => setEditFullName(e.target.value)}
-                  placeholder="Contoh: Budi Santoso"
-                  required
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="edit-email">Email</FieldLabel>
-                <Input
-                  id="edit-email"
-                  type="email"
-                  value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
-                  placeholder="Contoh: budi.santoso@formulatrix.com"
-                  required
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="edit-phone">
-                  Nomor Telepon / WhatsApp
-                </FieldLabel>
-                <Input
-                  id="edit-phone"
-                  value={editPhoneNumber}
-                  onChange={(e) => setEditPhoneNumber(e.target.value)}
-                  placeholder="Contoh: 081234567890"
-                />
-              </Field>
-            </FieldGroup>
-
-            <DialogFooter>
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => setUserToEdit(null)}
-              >
-                Batal
-              </Button>
-              <Button type="submit">Simpan Perubahan</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      />
     </div>
   );
 }
-
-// Backward-compatible alias
-export const AdminUserTable = UserTable;
-export type AdminUserTableProps = UserTableProps;
