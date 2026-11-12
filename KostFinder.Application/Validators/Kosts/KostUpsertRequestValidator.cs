@@ -14,7 +14,7 @@ internal static partial class KostValidationPatterns
 public abstract class KostUpsertRequestValidator<T> : AbstractValidator<T>
     where T : KostUpsertRequestDto
 {
-    protected KostUpsertRequestValidator()
+    protected KostUpsertRequestValidator(bool allowPermanentImagePaths = false)
     {
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("Kost name is required.")
@@ -64,7 +64,7 @@ public abstract class KostUpsertRequestValidator<T> : AbstractValidator<T>
             .NotNull().WithMessage("Images cannot be null.");
 
         RuleForEach(x => x.Images)
-            .SetValidator(new CreateKostImageDtoValidator());
+            .SetValidator(new CreateKostImageDtoValidator(allowPermanentImagePaths));
     }
 
     private static bool BeValidHttpUrl(string? url)
