@@ -61,6 +61,80 @@ public class RoomsController(
         return Created($"/api/Kosts/{kostId}/Rooms/{result.Data!.Id}", result.Data);
     }
 
+    /// <summary>
+    ///     Quickly update the available rooms count for a room tier.
+    /// </summary>
+    [HttpPatch("/api/Rooms/{id:guid}/availability")]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(RoomDetailResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateAvailability(
+        Guid id,
+        [FromBody] UpdateRoomAvailabilityRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await roomService.UpdateAvailabilityAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Update an existing room tier's details, facilities, and image gallery,
+    ///     automatically syncing the parent kost property's base monthly price.
+    /// </summary>
+    [HttpPut("/api/Rooms/{id:guid}")]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(RoomDetailResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateRoomRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await roomService.UpdateAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Delete a room tier and automatically sync or reset the parent kost property's base monthly price
+    ///     (reverting a Published kost to Draft when its last room is deleted).
+    /// </summary>
+    [HttpDelete("/api/Rooms/{id:guid}")]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await roomService.DeleteAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return NoContent();
+    }
+
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
