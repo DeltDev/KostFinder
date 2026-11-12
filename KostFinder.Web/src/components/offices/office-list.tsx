@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   Edit2,
   ExternalLink,
@@ -39,7 +40,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -50,18 +51,75 @@ export interface OfficeListProps {
 }
 
 export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const search = useSearch({ from: "/_authenticated/_admin/admin/office/" });
+  const navigate = useNavigate({ from: "/admin/office/" });
 
-  const isFilterActive = statusFilter !== "all" || searchQuery.trim() !== "";
+  const statusFilter: StatusFilter = search.status ?? "all";
+  const activeSearch = search.search ?? "";
 
-  const handleResetFilters = () => {
-    setSearchQuery("");
-    setStatusFilter("all");
+  const [searchInput, setSearchInput] = useState(activeSearch);
+
+  // Synchronize local search input when URL search param changes
+  useEffect(() => {
+    setSearchInput(activeSearch);
+  }, [activeSearch]);
+
+  // Debounced search param updater
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      if (trimmed !== activeSearch) {
+        navigate({
+          search: (prev) => ({
+            ...prev,
+            search: trimmed || undefined,
+          }),
+          replace: true,
+        });
+      }
+    }, 350);
+
+    return () => clearTimeout(handler);
+  }, [searchInput, activeSearch, navigate]);
+
+  const handleStatusFilterChange = (val: string) => {
+    const nextStatus = val as StatusFilter;
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        status: nextStatus === "all" ? undefined : nextStatus,
+      }),
+      replace: true,
+    });
   };
 
+  const handleResetFilters = () => {
+    setSearchInput("");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        search: undefined,
+        status: undefined,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput("");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        search: undefined,
+      }),
+      replace: true,
+    });
+  };
+
+  const isFilterActive = statusFilter !== "all" || !!activeSearch;
+
   const filteredOffices = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = activeSearch.toLowerCase().trim();
 
     return offices.filter((office) => {
       const matchesStatus =
@@ -78,7 +136,7 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
 
       return name.includes(q) || city.includes(q) || address.includes(q);
     });
-  }, [offices, searchQuery, statusFilter]);
+  }, [offices, activeSearch, statusFilter]);
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
@@ -91,17 +149,14 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
               <Search />
             </InputGroupAddon>
             <InputGroupInput
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari nama, kota, atau alamat..."
               aria-label="Cari kantor"
             />
-            {searchQuery && (
+            {searchInput && (
               <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  size="icon-xs"
-                  onClick={() => setSearchQuery("")}
-                >
+                <InputGroupButton size="icon-xs" onClick={handleClearSearch}>
                   <X />
                   <span className="sr-only">Hapus pencarian</span>
                 </InputGroupButton>
@@ -128,9 +183,7 @@ export function OfficeList({ offices, isLoading, className }: OfficeListProps) {
                 <DropdownMenuLabel>Filter Status</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={statusFilter}
-                  onValueChange={(value) =>
-                    setStatusFilter(value as StatusFilter)
-                  }
+                  onValueChange={handleStatusFilterChange}
                 >
                   <DropdownMenuRadioItem value="all">
                     Semua Status

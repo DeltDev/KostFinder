@@ -5,8 +5,25 @@ import { getErrorMessage } from "@/lib/error";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
+import { z } from "zod";
+
+const officeSearchSchema = z.object({
+  search: z
+    .string()
+    .optional()
+    .transform((val) => {
+      const trimmed = val?.trim();
+      return trimmed ? trimmed : undefined;
+    })
+    .catch(undefined),
+  status: z
+    .enum(["active", "inactive"] as const)
+    .optional()
+    .catch(undefined),
+});
 
 export const Route = createFileRoute("/_authenticated/_admin/admin/office/")({
+  validateSearch: officeSearchSchema,
   component: AdminOfficePage,
 });
 
