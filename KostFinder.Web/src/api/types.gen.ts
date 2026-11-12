@@ -1084,6 +1084,52 @@ export type GetApiOfficesSummaryResponses = {
 
 export type GetApiOfficesSummaryResponse = GetApiOfficesSummaryResponses[keyof GetApiOfficesSummaryResponses];
 
+export type DeleteApiOfficesByIdData = {
+    body?: never;
+    path: {
+        /**
+         * The unique identifier of the office to delete.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Offices/{id}';
+};
+
+export type DeleteApiOfficesByIdErrors = {
+    /**
+     * Invalid office ID.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can delete offices.
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found - Active office with the specified ID was not found.
+     */
+    404: ErrorResponse;
+    /**
+     * An unexpected error occurred while deleting the office.
+     */
+    500: ErrorResponse;
+};
+
+export type DeleteApiOfficesByIdError = DeleteApiOfficesByIdErrors[keyof DeleteApiOfficesByIdErrors];
+
+export type DeleteApiOfficesByIdResponses = {
+    /**
+     * Office deleted successfully.
+     */
+    204: void;
+};
+
+export type DeleteApiOfficesByIdResponse = DeleteApiOfficesByIdResponses[keyof DeleteApiOfficesByIdResponses];
+
 export type PutApiOfficesByIdData = {
     /**
      * Updated office details including name, address, city, latitude, longitude, and active status.

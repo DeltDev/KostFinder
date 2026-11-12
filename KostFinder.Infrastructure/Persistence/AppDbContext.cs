@@ -309,7 +309,8 @@ public class AppDbContext(
 
             entity.HasQueryFilter(o => o.DeletedAt == null);
         });
-builder.Entity<KostOfficeDistance>(entity =>
+
+        builder.Entity<KostOfficeDistance>(entity =>
         {
             entity.ToTable("KostOfficeDistances");
 
@@ -327,6 +328,7 @@ builder.Entity<KostOfficeDistance>(entity =>
 
             entity.HasQueryFilter(kod => kod.Kost != null && kod.Kost.DeletedAt == null);
         });
+
         builder.Entity<RefreshToken>(entity =>
         {
             entity.ToTable("RefreshTokens");
