@@ -87,6 +87,7 @@ import type { AdminFacility } from "./types";
 
 export interface AdminFacilityTableProps {
   facilities: AdminFacility[];
+  isLoading?: boolean;
   onUpdateFacilities: (updated: AdminFacility[]) => void;
   className?: string;
 }
@@ -113,6 +114,7 @@ const FACILITY_CATEGORY_LABELS: Record<AdminFacility["category"], string> = {
 
 export function AdminFacilityTable({
   facilities,
+  isLoading = false,
   onUpdateFacilities,
   className,
 }: AdminFacilityTableProps) {
@@ -251,22 +253,33 @@ export function AdminFacilityTable({
 
   const getIcon = (name: string) => {
     switch (name) {
+      case "bath":
       case "Bath":
         return <Bath className="size-3.5" />;
+      case "air-vent":
       case "Wind":
         return <Wind className="size-3.5" />;
+      case "wifi":
       case "Wifi":
         return <Wifi className="size-3.5" />;
+      case "car":
       case "Car":
         return <Car className="size-3.5" />;
+      case "bike":
       case "Bike":
         return <Bike className="size-3.5" />;
+      case "cooking-pot":
+      case "utensils":
       case "Utensils":
         return <Utensils className="size-3.5" />;
+      case "clock":
       case "Clock":
         return <Clock className="size-3.5" />;
+      case "shield-check":
+      case "paw-print":
       case "ShieldAlert":
         return <ShieldAlert className="size-3.5" />;
+      case "cctv":
       case "Video":
         return <Video className="size-3.5" />;
       default:
@@ -382,7 +395,16 @@ export function AdminFacilityTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredFacilities.length === 0 ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="p-8 text-center text-xs text-muted-foreground"
+                >
+                  Memuat data fasilitas...
+                </TableCell>
+              </TableRow>
+            ) : filteredFacilities.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={4}
@@ -414,7 +436,9 @@ export function AdminFacilityTable({
 
                   {/* Used On */}
                   <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
-                    {fac.kostCount} properti kost
+                    {fac.kostCount !== undefined
+                      ? `${fac.kostCount} properti kost`
+                      : "—"}
                   </TableCell>
 
                   {/* Actions Dropdown */}

@@ -1,11 +1,13 @@
-import {
-  AdminFacilityTable,
-  MOCK_ADMIN_FACILITIES,
-} from "@/components/admin";
+import { getApiFacilitiesOptions } from "@/api/@tanstack/react-query.gen";
+import { AdminFacilityTable } from "@/components/admin";
 import type { AdminFacility } from "@/components/admin";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { getErrorMessage } from "@/lib/error";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 export const Route = createFileRoute(
   "/_authenticated/_admin/admin/facilities/"
@@ -14,9 +16,29 @@ export const Route = createFileRoute(
 });
 
 function AdminFacilitiesPage() {
-  const [facilities, setFacilities] = useState<AdminFacility[]>(
-    MOCK_ADMIN_FACILITIES
+  const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
+    ...getApiFacilitiesOptions(),
+  });
+
+  // GET /api/facilities returns the master data grouped by category; the table works on a flat list.
+  const apiFacilities = useMemo<AdminFacility[]>(
+    () =>
+      (data ?? []).flatMap((group) =>
+        (group.facilities ?? []).map((facility) => ({
+          id: facility.id ?? 0,
+          name: facility.name ?? "",
+          category: (group.category ?? "Room") as AdminFacility["category"],
+          iconName: facility.iconName ?? "sparkles",
+        })),
+      ),
+    [data],
   );
+
+  // The table still edits a local list; reset it to the server data whenever the GET completes.
+  const [facilities, setFacilities] = useState<AdminFacility[]>([]);
+  useEffect(() => {
+    if (data) setFacilities(apiFacilities);
+  }, [data, apiFacilities]);
 
   const roomCount = facilities.filter((f) => f.category === "Room").length;
   const sharedCount = facilities.filter((f) => f.category === "Shared").length;
@@ -36,6 +58,27 @@ function AdminFacilitiesPage() {
           Kelola master data fasilitas kamar, fasilitas bersama, keamanan sekitar, dan kebijakan kost.
         </p>
       </div>
+
+      {/* Error Banner */}
+      {isError && (
+        <div className="flex items-center justify-between p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="size-4 shrink-0" />
+            <span>
+              Gagal memuat data fasilitas:{" "}
+              {getErrorMessage(error, "Terjadi kesalahan saat memuat data.")}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            Coba Lagi
+          </Button>
+        </div>
+      )}
 
       {/* Category Summary KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -98,9 +141,9 @@ function AdminFacilitiesPage() {
       {/* Main Facilities Table */}
       <AdminFacilityTable
         facilities={facilities}
+        isLoading={isLoading}
         onUpdateFacilities={setFacilities}
       />
     </div>
   );
 }
-
