@@ -18,4 +18,10 @@ public interface IOfficeService
         CreateOfficeRequestDto request,
         CancellationToken cancellationToken = default
     );
+
+    Task<ServiceResult<OfficeResponseDto>> UpdateOfficeAsync(
+        Guid id,
+        UpdateOfficeRequestDto request,
+        CancellationToken cancellationToken = default
+    );
 }

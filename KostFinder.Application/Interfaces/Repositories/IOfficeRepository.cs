@@ -13,6 +13,13 @@ public interface IOfficeRepository
     );
 
     Task<OfficeSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default);
+    Task<Office?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> ExistsByNameAsync(string name, CancellationToken cancellationToken = default);
     Task AddAsync(Office office, CancellationToken cancellationToken = default);
+
+    Task<bool> UpdateAsync(
+        Office office,
+        IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
+        CancellationToken cancellationToken = default
+    );
 }

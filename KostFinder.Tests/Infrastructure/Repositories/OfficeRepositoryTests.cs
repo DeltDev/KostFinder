@@ -514,4 +514,153 @@ public class OfficeRepositoryTests
         savedOffice.KostOfficeDistances.Single().KostId.Should().Be(kostId);
         savedOffice.KostOfficeDistances.Single().DistanceMeters.Should().Be(298);
     }
+
+    [Test]
+    public async Task GetByIdAsync_OfficeExists_ReturnsOffice()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _context.Offices.Add(new Office
+        {
+            Id = officeId,
+            Name = "Salatiga Office",
+            Address = "Jl. Soekarno Hatta",
+            City = "Salatiga",
+            Latitude = -7.36m,
+            Longitude = 110.51m,
+            IsActive = true
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetByIdAsync(officeId);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(officeId);
+        result.Name.Should().Be("Salatiga Office");
+    }
+
+    [Test]
+    public async Task UpdateAsync_WithRecalculatedDistances_UpdatesOfficeAndUpsertsDistancesAtomically()
+    {
+        // Arrange
+        var kost1Id = Guid.NewGuid();
+        var kost2Id = Guid.NewGuid();
+        _context.KostProperties.AddRange(
+            new KostProperty
+            {
+                Id = kost1Id,
+                Name = "Kost 1",
+                Address = "Addr 1",
+                Latitude = -7.36m,
+                Longitude = 110.51m,
+                ContactNumber = "6281111111111"
+            },
+            new KostProperty
+            {
+                Id = kost2Id,
+                Name = "Kost 2",
+                Address = "Addr 2",
+                Latitude = -7.37m,
+                Longitude = 110.52m,
+                ContactNumber = "6282222222222"
+            });
+
+        var officeId = Guid.NewGuid();
+        var createdAt = new DateTime(2026, 11, 10, 8, 0, 0, DateTimeKind.Utc);
+        _context.Offices.Add(new Office
+        {
+            Id = officeId,
+            Name = "Old Name",
+            Address = "Old Addr",
+            City = "Salatiga",
+            Latitude = -7.36m,
+            Longitude = 110.51m,
+            IsActive = false,
+            CreatedAt = createdAt,
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance
+                {
+                    KostId = kost1Id,
+                    OfficeId = officeId,
+                    DistanceMeters = 100,
+                    UpdatedAt = createdAt
+                }
+            ]
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var updatedAt = new DateTime(2026, 11, 12, 10, 0, 0, DateTimeKind.Utc);
+        var updatedOffice = new Office
+        {
+            Id = officeId,
+            Name = "New Name",
+            Address = "New Addr",
+            City = "Semarang",
+            Latitude = -6.96m,
+            Longitude = 110.33m,
+            IsActive = true,
+            CreatedAt = createdAt,
+            UpdatedAt = updatedAt
+        };
+
+        var recalculatedDistances = new[]
+        {
+            new KostOfficeDistance
+            {
+                KostId = kost1Id,
+                OfficeId = officeId,
+                DistanceMeters = 450,
+                UpdatedAt = updatedAt
+            },
+            new KostOfficeDistance
+            {
+                KostId = kost2Id,
+                OfficeId = officeId,
+                DistanceMeters = 900,
+                UpdatedAt = updatedAt
+            }
+        };
+
+        // Act
+        var updated = await _repository.UpdateAsync(updatedOffice, recalculatedDistances);
+        _context.ChangeTracker.Clear();
+
+        // Assert
+        updated.Should().BeTrue();
+        var saved = await _context.Offices
+            .AsNoTracking()
+            .Include(o => o.KostOfficeDistances)
+            .FirstOrDefaultAsync(o => o.Id == officeId);
+
+        saved.Should().NotBeNull();
+        saved!.Name.Should().Be("New Name");
+        saved.Address.Should().Be("New Addr");
+        saved.City.Should().Be("Semarang");
+        saved.Latitude.Should().Be(-6.96m);
+        saved.Longitude.Should().Be(110.33m);
+        saved.IsActive.Should().BeTrue();
+        saved.UpdatedAt.Should().Be(updatedAt);
+        saved.KostOfficeDistances.Should().BeEquivalentTo(new[]
+        {
+            new { KostId = kost1Id, OfficeId = officeId, DistanceMeters = 450 },
+            new { KostId = kost2Id, OfficeId = officeId, DistanceMeters = 900 }
+        });
+    }
+
+    [Test]
+    public async Task UpdateAsync_NonExistentOffice_ReturnsFalse()
+    {
+        // Arrange
+        var office = new Office { Id = Guid.NewGuid(), Name = "Missing" };
+
+        // Act
+        var updated = await _repository.UpdateAsync(office, recalculatedDistances: null);
+
+        // Assert
+        updated.Should().BeFalse();
+    }
 }
