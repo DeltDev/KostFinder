@@ -23,4 +23,15 @@ public class OfficeService(
             "Offices retrieved successfully."
         );
     }
+
+    public async Task<ServiceResult<OfficeSummaryDto>> GetOfficeSummaryAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var summary = await officeRepository.GetSummaryAsync(cancellationToken);
+
+        return ServiceResult<OfficeSummaryDto>.Success(
+            summary,
+            "Office summary retrieved successfully."
+        );
+    }
 }

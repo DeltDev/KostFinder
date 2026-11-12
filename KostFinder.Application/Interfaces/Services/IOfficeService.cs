@@ -8,4 +8,7 @@ public interface IOfficeService
     Task<ServiceResult<IReadOnlyList<OfficeResponseDto>>> GetAllOfficesAsync(
         OfficeFilterQueryDto? query = null,
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<OfficeSummaryDto>> GetOfficeSummaryAsync(
+        CancellationToken cancellationToken = default);
 }

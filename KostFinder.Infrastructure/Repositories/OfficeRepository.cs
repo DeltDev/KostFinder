@@ -42,4 +42,29 @@ public class OfficeRepository(AppDbContext context) : IOfficeRepository
             .OrderBy(o => o.Name)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<OfficeSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        var totalOffices = await context.Offices
+            .AsNoTracking()
+            .CountAsync(cancellationToken);
+
+        var activeOffices = await context.Offices
+            .AsNoTracking()
+            .CountAsync(o => o.IsActive, cancellationToken);
+
+        var distinctCities = await context.Offices
+            .AsNoTracking()
+            .Select(o => o.City)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var totalCities = distinctCities
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+        return new OfficeSummaryDto(totalOffices, activeOffices, totalCities);
+    }
 }

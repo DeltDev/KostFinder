@@ -41,4 +41,28 @@ public class OfficesController(
 
         return Ok(result.Data);
     }
+
+    /// <summary>
+    ///     Get summary counts of registered Formulatrix offices (Administrator only).
+    /// </summary>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">Office summary retrieved successfully.</response>
+    /// <response code="400">Failed to retrieve office summary.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can view office summary.</response>
+    /// <response code="500">An unexpected error occurred while retrieving office summary.</response>
+    [HttpGet("summary")]
+    [ProducesResponseType(typeof(OfficeSummaryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetSummary(CancellationToken cancellationToken)
+    {
+        var result = await officeService.GetOfficeSummaryAsync(cancellationToken);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
 }

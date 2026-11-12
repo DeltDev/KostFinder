@@ -288,4 +288,98 @@ public class OfficeRepositoryTests
         // Assert
         result.Should().ContainSingle().Which.Name.Should().Be("Salatiga Main");
     }
+
+    [Test]
+    public async Task GetSummaryAsync_OfficesExist_ReturnsAccurateCountsWithCaseInsensitiveDistinctCities()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Salatiga Office 1",
+                Address = "Addr 1",
+                City = "Salatiga",
+                Latitude = -7.35m,
+                Longitude = 110.50m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Salatiga Office 2",
+                Address = "Addr 2",
+                City = " salatiga ",
+                Latitude = -7.36m,
+                Longitude = 110.51m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Bandung Lab",
+                Address = "Addr 3",
+                City = "Bandung",
+                Latitude = -6.89m,
+                Longitude = 107.58m,
+                IsActive = false
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetSummaryAsync();
+
+        // Assert
+        result.TotalOffices.Should().Be(3);
+        result.ActiveOffices.Should().Be(2);
+        result.TotalCities.Should().Be(2);
+    }
+
+    [Test]
+    public async Task GetSummaryAsync_NoOfficesExist_ReturnsZeroCounts()
+    {
+        // Act
+        var result = await _repository.GetSummaryAsync();
+
+        // Assert
+        result.TotalOffices.Should().Be(0);
+        result.ActiveOffices.Should().Be(0);
+        result.TotalCities.Should().Be(0);
+    }
+
+    [Test]
+    public async Task GetSummaryAsync_OfficesWithWhitespaceCity_ExcludesBlankCitiesFromTotalCities()
+    {
+        // Arrange
+        _context.Offices.AddRange(
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Office With Blank City",
+                Address = "Addr 1",
+                City = "   ",
+                Latitude = -7.35m,
+                Longitude = 110.50m,
+                IsActive = true
+            },
+            new Office
+            {
+                Id = Guid.NewGuid(),
+                Name = "Semarang Hub",
+                Address = "Addr 2",
+                City = "Semarang",
+                Latitude = -6.96m,
+                Longitude = 110.33m,
+                IsActive = true
+            });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetSummaryAsync();
+
+        // Assert
+        result.TotalOffices.Should().Be(2);
+        result.ActiveOffices.Should().Be(2);
+        result.TotalCities.Should().Be(1);
+    }
 }

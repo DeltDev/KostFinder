@@ -152,4 +152,22 @@ public class OfficeServiceTests
         result.Data.Should().ContainSingle().Which.City.Should().Be("Salatiga");
         _officeRepositoryMock.Verify(r => r.GetAllAsync(query, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Test]
+    public async Task GetOfficeSummaryAsync_SummaryRetrieved_ReturnsSuccessWithOfficeSummaryDto()
+    {
+        // Arrange
+        var summary = new OfficeSummaryDto(4, 3, 2);
+        _officeRepositoryMock
+            .Setup(r => r.GetSummaryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(summary);
+
+        // Act
+        var result = await _service.GetOfficeSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Message.Should().Be("Office summary retrieved successfully.");
+        result.Data.Should().Be(summary);
+    }
 }

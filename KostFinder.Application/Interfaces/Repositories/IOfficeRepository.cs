@@ -9,4 +9,6 @@ public interface IOfficeRepository
     Task<IReadOnlyList<Office>> GetAllAsync(
         OfficeFilterQueryDto? query = null,
         CancellationToken cancellationToken = default);
+
+    Task<OfficeSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default);
 }

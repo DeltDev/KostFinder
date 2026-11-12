@@ -126,4 +126,56 @@ public class OfficesControllerTests
         result.Should().BeOfType<OkObjectResult>();
         _officeServiceMock.Verify(s => s.GetAllOfficesAsync(query, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Test]
+    public async Task GetSummary_ServiceSucceeds_ReturnsOkWithOfficeSummaryDto()
+    {
+        // Arrange
+        var summary = new OfficeSummaryDto(4, 3, 2);
+        _officeServiceMock
+            .Setup(s => s.GetOfficeSummaryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeSummaryDto>.Success(summary, "Office summary retrieved successfully."));
+
+        // Act
+        var result = await _controller.GetSummary(CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().Be(summary);
+    }
+
+    [Test]
+    public async Task GetSummary_ServiceFails_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _officeServiceMock
+            .Setup(s => s.GetOfficeSummaryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeSummaryDto>.Failure("Failed to retrieve office summary."));
+
+        // Act
+        var result = await _controller.GetSummary(CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Failed to retrieve office summary.");
+    }
+
+    [Test]
+    public async Task GetSummary_CancellationTokenProvided_ForwardsTokenToService()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        _officeServiceMock
+            .Setup(s => s.GetOfficeSummaryAsync(cts.Token))
+            .ReturnsAsync(ServiceResult<OfficeSummaryDto>.Success(new OfficeSummaryDto()));
+
+        // Act
+        await _controller.GetSummary(cts.Token);
+
+        // Assert
+        _officeServiceMock.Verify(s => s.GetOfficeSummaryAsync(cts.Token), Times.Once);
+    }
 }
