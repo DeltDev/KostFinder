@@ -2,13 +2,21 @@ import {
   getApiUsersOptions,
   getApiUsersSummaryQueryKey,
 } from "@/api/@tanstack/react-query.gen";
-import type { UserRole } from "@/api/types.gen";
+import type { UserResponseDto, UserRole } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
-import { UserMetrics, UserTable } from "@/components/users";
+import {
+  CreateUserDialog,
+  DeleteUserDialog,
+  EditUserDialog,
+  EditUserRoleDialog,
+  UserMetrics,
+  UserTable,
+} from "@/components/users";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
+import { useState } from "react";
 import { z } from "zod";
 
 const userSearchSchema = z.object({
@@ -30,6 +38,14 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/users/")({
 function AdminUsersPage() {
   const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
+
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [selectedUserForRole, setSelectedUserForRole] =
+    useState<UserResponseDto | null>(null);
+  const [userToEdit, setUserToEdit] = useState<UserResponseDto | null>(null);
+  const [userToDelete, setUserToDelete] = useState<UserResponseDto | null>(
+    null,
+  );
 
   const {
     data: pagedData,
@@ -65,7 +81,8 @@ function AdminUsersPage() {
           Manajemen Pengguna
         </h1>
         <p className="text-xs text-muted-foreground">
-          Kelola akun terdaftar dan otorisasi RBAC (Admin, HR, Kost Owner, User).
+          Kelola akun terdaftar dan otorisasi RBAC (Admin, HR, Kost Owner,
+          User).
         </p>
       </div>
 
@@ -99,6 +116,43 @@ function AdminUsersPage() {
         isLoading={isLoading}
         totalCount={pagedData?.totalCount ?? 0}
         totalPages={pagedData?.totalPages ?? 1}
+        onClickCreateUser={() => setIsCreateDialogOpen(true)}
+        onClickEditUser={setUserToEdit}
+        onClickEditUserRole={setSelectedUserForRole}
+        onClickDeleteUser={setUserToDelete}
+      />
+
+      {/* Role Change Dialog */}
+      <EditUserRoleDialog
+        open={!!selectedUserForRole}
+        user={selectedUserForRole}
+        onOpenChange={(open) => {
+          if (!open) setSelectedUserForRole(null);
+        }}
+      />
+
+      {/* Create User Dialog */}
+      <CreateUserDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+      />
+
+      {/* Edit User Profile Dialog */}
+      <EditUserDialog
+        open={!!userToEdit}
+        user={userToEdit}
+        onOpenChange={(open) => {
+          if (!open) setUserToEdit(null);
+        }}
+      />
+
+      {/* Delete User Confirmation Dialog */}
+      <DeleteUserDialog
+        open={!!userToDelete}
+        user={userToDelete}
+        onOpenChange={(open) => {
+          if (!open) setUserToDelete(null);
+        }}
       />
     </div>
   );

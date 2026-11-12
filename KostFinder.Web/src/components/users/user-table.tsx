@@ -46,12 +46,10 @@ import {
   Plus,
   Search,
   Shield,
+  Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { CreateUserDialog } from "./create-user-dialog";
-import { EditUserDialog } from "./edit-user-dialog";
-import { EditUserRoleDialog } from "./edit-user-role-dialog";
 
 const routeApi = getRouteApi("/_authenticated/_admin/admin/users/");
 
@@ -77,6 +75,10 @@ export interface UserTableProps {
   totalCount?: number;
   totalPages?: number;
   className?: string;
+  onClickCreateUser: () => void;
+  onClickEditUser: (user: UserResponseDto) => void;
+  onClickEditUserRole: (user: UserResponseDto) => void;
+  onClickDeleteUser: (user: UserResponseDto) => void;
 }
 
 export function UserTable({
@@ -85,6 +87,10 @@ export function UserTable({
   totalCount,
   totalPages,
   className,
+  onClickCreateUser,
+  onClickEditUser,
+  onClickEditUserRole,
+  onClickDeleteUser,
 }: UserTableProps) {
   const search = routeApi.useSearch();
   const navigate = routeApi.useNavigate();
@@ -166,22 +172,6 @@ export function UserTable({
       }),
       replace: true,
     });
-  };
-
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-
-  const [selectedUserForRole, setSelectedUserForRole] =
-    useState<UserResponseDto | null>(null);
-
-  // Edit user profile state
-  const [userToEdit, setUserToEdit] = useState<UserResponseDto | null>(null);
-
-  const handleOpenEditUser = (user: UserResponseDto) => {
-    setUserToEdit(user);
-  };
-
-  const handleOpenRoleDialog = (user: UserResponseDto) => {
-    setSelectedUserForRole(user);
   };
 
   const resolvedTotalCount = totalCount ?? users.length;
@@ -290,7 +280,7 @@ export function UserTable({
         </div>
 
         {/* Create User Button */}
-        <Button onClick={() => setIsCreateDialogOpen(true)}>
+        <Button onClick={onClickCreateUser}>
           <Plus />
           <span>Tambah Pengguna</span>
         </Button>
@@ -413,7 +403,7 @@ export function UserTable({
                         <DropdownMenuGroup>
                           <DropdownMenuLabel>Aksi Pengguna</DropdownMenuLabel>
                           <DropdownMenuItem
-                            onClick={() => handleOpenEditUser(user)}
+                            onClick={() => onClickEditUser(user)}
                             className="cursor-pointer"
                           >
                             <Edit2 />
@@ -421,13 +411,24 @@ export function UserTable({
                           </DropdownMenuItem>
 
                           {user.id !== currentUser?.id && (
-                            <DropdownMenuItem
-                              onClick={() => handleOpenRoleDialog(user)}
-                              className="cursor-pointer"
-                            >
-                              <Shield />
-                              <span>Ubah Role</span>
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuItem
+                                onClick={() => onClickEditUserRole(user)}
+                                className="cursor-pointer"
+                              >
+                                <Shield />
+                                <span>Ubah Role</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => onClickDeleteUser(user)}
+                                className="cursor-pointer"
+                              >
+                                <Trash2 />
+                                <span>Hapus Pengguna</span>
+                              </DropdownMenuItem>
+                            </>
                           )}
                         </DropdownMenuGroup>
                       </DropdownMenuContent>
@@ -518,30 +519,6 @@ export function UserTable({
           </Pagination>
         )}
       </div>
-
-      {/* Role Change Dialog */}
-      <EditUserRoleDialog
-        open={!!selectedUserForRole}
-        user={selectedUserForRole}
-        onOpenChange={(open) => {
-          if (!open) setSelectedUserForRole(null);
-        }}
-      />
-
-      {/* Create User Dialog */}
-      <CreateUserDialog
-        open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
-      />
-
-      {/* Edit User Profile Dialog */}
-      <EditUserDialog
-        open={!!userToEdit}
-        user={userToEdit}
-        onOpenChange={(open) => {
-          if (!open) setUserToEdit(null);
-        }}
-      />
     </div>
   );
 }

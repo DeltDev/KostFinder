@@ -210,3 +210,11 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+/// <summary>
+///     Entry point of the API host. Declared as a partial class so integration tests can boot it
+///     through <c>WebApplicationFactory&lt;Program&gt;</c>.
+/// </summary>
+public partial class Program
+{
+}

@@ -38,6 +38,7 @@ public class UserServiceTests
         _updateRoleValidatorMock = new Mock<IValidator<UpdateUserRoleRequestDto>>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
         _userRepositoryMock = new Mock<IUserRepository>();
+        _refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
 
         var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<UserMappingProfile>());
         _mapper = mapperConfig.CreateMapper();
@@ -50,6 +51,7 @@ public class UserServiceTests
             _updateRoleValidatorMock.Object,
             _currentUserServiceMock.Object,
             _userRepositoryMock.Object,
+            _refreshTokenRepositoryMock.Object,
             _mapper
         );
     }
@@ -61,6 +63,7 @@ public class UserServiceTests
     private Mock<IValidator<UpdateUserRoleRequestDto>> _updateRoleValidatorMock = null!;
     private Mock<ICurrentUserService> _currentUserServiceMock = null!;
     private Mock<IUserRepository> _userRepositoryMock = null!;
+    private Mock<IRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private IMapper _mapper = null!;
     private UserService _userService = null!;
 
@@ -686,6 +689,47 @@ public class UserServiceTests
     }
 
     [Test]
+    public async Task UpdateUserAsync_EmailBelongsToSoftDeletedUser_ReturnsConflict()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateUserRequestDto
+        {
+            Email = "deleted@kostfinder.com",
+            FullName = "Updated Name"
+        };
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "active@kostfinder.com",
+            UserName = "active@kostfinder.com",
+            FullName = "Active User"
+        };
+
+        _updateValidatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+
+        _userManagerMock.Setup(m => m.FindByEmailAsync("deleted@kostfinder.com"))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        _userRepositoryMock.Setup(r => r.ExistsByEmailAsync("deleted@kostfinder.com", true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _userService.UpdateUserAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("A user with this email already exists.");
+        _userManagerMock.Verify(m => m.UpdateAsync(It.IsAny<ApplicationUser>()), Times.Never);
+    }
+
+    [Test]
     public async Task UpdateUserRoleAsync_ValidationFails_ReturnsFailureWithValidationErrors()
     {
         // Arrange
@@ -1015,5 +1059,202 @@ public class UserServiceTests
         result.Data.Role.Should().Be(UserRole.HumanResources);
         result.Data.UpdatedAt.Should().NotBeNull();
         user.UpdatedAt.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task CreateUserAsync_EmailBelongsToSoftDeletedUser_ReturnsConflict()
+    {
+        // Arrange
+        var request = new CreateUserRequestDto
+        {
+            Email = "deleted@kostfinder.com",
+            Password = "Password123",
+            FullName = "Deleted User",
+            Role = UserRole.User
+        };
+
+        _validatorMock.Setup(v => v.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _userManagerMock.Setup(m => m.FindByEmailAsync("deleted@kostfinder.com"))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        _userRepositoryMock.Setup(r => r.ExistsByEmailAsync("deleted@kostfinder.com", true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _userService.CreateUserAsync(request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("A user with this email already exists.");
+        _userManagerMock.Verify(m => m.CreateAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteUserAsync_EmptyId_ReturnsValidationFailure()
+    {
+        // Act
+        var result = await _userService.DeleteUserAsync(Guid.Empty);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Be("User ID is required.");
+    }
+
+    [Test]
+    public async Task DeleteUserAsync_UnauthenticatedUser_ReturnsUnauthorized()
+    {
+        // Arrange
+        _currentUserServiceMock.Setup(c => c.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.Setup(c => c.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _userService.DeleteUserAsync(Guid.NewGuid());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+    }
+
+    [Test]
+    public async Task DeleteUserAsync_SelfDeletion_ReturnsValidationFailure()
+    {
+        // Arrange
+        var adminId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(adminId);
+
+        // Act
+        var result = await _userService.DeleteUserAsync(adminId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Be("You cannot delete your own account.");
+        _userManagerMock.Verify(m => m.FindByIdAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteUserAsync_UserNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var adminId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(adminId);
+        _userManagerMock.Setup(m => m.FindByIdAsync(targetUserId.ToString()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        // Act
+        var result = await _userService.DeleteUserAsync(targetUserId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task DeleteUserAsync_UserAlreadySoftDeleted_ReturnsNotFound()
+    {
+        // Arrange
+        var adminId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(adminId);
+        _userManagerMock.Setup(m => m.FindByIdAsync(targetUserId.ToString()))
+            .ReturnsAsync(new ApplicationUser
+            {
+                Id = targetUserId,
+                Email = "deleted@kostfinder.com",
+                FullName = "Deleted User",
+                IsDeleted = true,
+                DeletedAt = DateTime.UtcNow.AddDays(-1)
+            });
+
+        // Act
+        var result = await _userService.DeleteUserAsync(targetUserId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        _userManagerMock.Verify(m => m.UpdateAsync(It.IsAny<ApplicationUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteUserAsync_IdentityUpdateFails_ReturnsValidationFailure()
+    {
+        // Arrange
+        var adminId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        var targetUser = new ApplicationUser
+        {
+            Id = targetUserId,
+            Email = "user@kostfinder.com",
+            FullName = "Target User"
+        };
+
+        _currentUserServiceMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(adminId);
+        _userManagerMock.Setup(m => m.FindByIdAsync(targetUserId.ToString()))
+            .ReturnsAsync(targetUser);
+        _userManagerMock.Setup(m => m.UpdateAsync(targetUser))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Concurrency failure." }));
+
+        // Act
+        var result = await _userService.DeleteUserAsync(targetUserId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("Concurrency failure.");
+        _refreshTokenRepositoryMock.Verify(
+            r => r.RevokeAllByUserIdAsync(It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task DeleteUserAsync_ValidUser_SoftDeletesUserAndRevokesRefreshTokens()
+    {
+        // Arrange
+        var adminId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        var originalStamp = "original-stamp";
+        var targetUser = new ApplicationUser
+        {
+            Id = targetUserId,
+            Email = "user@kostfinder.com",
+            FullName = "Target User",
+            SecurityStamp = originalStamp
+        };
+
+        _currentUserServiceMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserServiceMock.Setup(c => c.UserId).Returns(adminId);
+        _userManagerMock.Setup(m => m.FindByIdAsync(targetUserId.ToString()))
+            .ReturnsAsync(targetUser);
+        _userManagerMock.Setup(m => m.UpdateAsync(targetUser))
+            .ReturnsAsync(IdentityResult.Success);
+
+        using var cts = new CancellationTokenSource();
+
+        // Act
+        var result = await _userService.DeleteUserAsync(targetUserId, cts.Token);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeTrue();
+        targetUser.IsDeleted.Should().BeTrue();
+        targetUser.DeletedAt.Should().NotBeNull();
+        targetUser.UpdatedAt.Should().NotBeNull();
+        targetUser.SecurityStamp.Should().NotBe(originalStamp);
+
+        _userManagerMock.Verify(m => m.UpdateAsync(targetUser), Times.Once);
+        _refreshTokenRepositoryMock.Verify(
+            r => r.RevokeAllByUserIdAsync(targetUserId, It.IsAny<DateTime>(), cts.Token),
+            Times.Once
+        );
     }
 }

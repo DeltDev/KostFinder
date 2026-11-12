@@ -314,8 +314,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = $"/images/Rooms/{longSuffix}",
-                ThumbnailPath = $"/images/Rooms/{longSuffix}",
+                ImagePath = $"/images/temp/rooms/{longSuffix}",
+                ThumbnailPath = $"/images/temp/rooms/{longSuffix}",
                 Caption = string.Empty,
                 DisplayOrder = 0
             }
@@ -339,7 +339,7 @@ public class CreateRoomRequestDtoValidatorTests
             new CreateRoomImageDto
             {
                 ImagePath = "/images/Rooms\\sample.webp",
-                ThumbnailPath = "/images/Rooms/thumb.webp",
+                ThumbnailPath = "/images/temp/rooms/thumb.webp",
                 Caption = string.Empty,
                 DisplayOrder = 0
             }
@@ -361,8 +361,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Rooms/full.webp",
-                ThumbnailPath = "/images/Rooms/thumb.webp",
+                ImagePath = "/images/temp/rooms/full.webp",
+                ThumbnailPath = "/images/temp/rooms/thumb.webp",
                 Caption = null!,
                 DisplayOrder = 0
             }
@@ -412,7 +412,7 @@ public class CreateRoomRequestDtoValidatorTests
             new CreateRoomImageDto
             {
                 ImagePath = "/images/Kosts/sample.webp",
-                ThumbnailPath = "/images/Rooms/thumb.webp",
+                ThumbnailPath = "/images/temp/rooms/thumb.webp",
                 Caption = "Kamar",
                 DisplayOrder = 0
             }
@@ -434,8 +434,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Rooms/../Kosts/sample.webp",
-                ThumbnailPath = "/images/Rooms/thumb.webp",
+                ImagePath = "/images/temp/rooms/../Kosts/sample.webp",
+                ThumbnailPath = "/images/temp/rooms/thumb.webp",
                 Caption = "",
                 DisplayOrder = 0
             }
@@ -445,8 +445,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Rooms/",
-                ThumbnailPath = "/images/Rooms/thumb.webp",
+                ImagePath = "/images/temp/rooms/",
+                ThumbnailPath = "/images/temp/rooms/thumb.webp",
                 Caption = "",
                 DisplayOrder = 0
             }
@@ -471,7 +471,7 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Rooms/full.webp",
+                ImagePath = "/images/temp/rooms/full.webp",
                 ThumbnailPath = "/etc/passwd",
                 Caption = "",
                 DisplayOrder = 0
@@ -494,8 +494,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Rooms/full.webp",
-                ThumbnailPath = "/images/Rooms/thumb.webp",
+                ImagePath = "/images/temp/rooms/full.webp",
+                ThumbnailPath = "/images/temp/rooms/thumb.webp",
                 Caption = "",
                 DisplayOrder = -1
             }
@@ -517,8 +517,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Rooms/full.webp",
-                ThumbnailPath = "/images/Rooms/thumb.webp",
+                ImagePath = "/images/temp/rooms/full.webp",
+                ThumbnailPath = "/images/temp/rooms/thumb.webp",
                 Caption = new string('C', 256),
                 DisplayOrder = 0
             }
@@ -555,8 +555,8 @@ public class CreateRoomRequestDtoValidatorTests
             [
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/Rooms/sample.webp",
-                    ThumbnailPath = "/images/Rooms/sample-thumb.webp",
+                    ImagePath = "/images/temp/rooms/sample.webp",
+                    ThumbnailPath = "/images/temp/rooms/sample-thumb.webp",
                     Caption = "Interior kamar",
                     DisplayOrder = 0
                 }
