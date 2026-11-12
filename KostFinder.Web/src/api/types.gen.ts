@@ -850,6 +850,45 @@ export type PostApiKostsResponses = {
 
 export type PostApiKostsResponse = PostApiKostsResponses[keyof PostApiKostsResponses];
 
+export type DeleteApiKostsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}';
+};
+
+export type DeleteApiKostsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiKostsByIdError = DeleteApiKostsByIdErrors[keyof DeleteApiKostsByIdErrors];
+
+export type DeleteApiKostsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiKostsByIdResponse = DeleteApiKostsByIdResponses[keyof DeleteApiKostsByIdResponses];
+
 export type GetApiKostsByIdData = {
     body?: never;
     path: {
@@ -1182,6 +1221,56 @@ export type PutApiOfficesByIdResponses = {
 };
 
 export type PutApiOfficesByIdResponse = PutApiOfficesByIdResponses[keyof PutApiOfficesByIdResponses];
+
+export type PostApiOfficesByIdRestoreData = {
+    body?: never;
+    path: {
+        /**
+         * The unique identifier of the soft-deleted office to restore.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Offices/{id}/restore';
+};
+
+export type PostApiOfficesByIdRestoreErrors = {
+    /**
+     * Invalid office ID.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can restore offices.
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found - Office with the specified ID was not found.
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict - Office is not deleted or an active office with the same name already exists.
+     */
+    409: ErrorResponse;
+    /**
+     * An unexpected error occurred while restoring the office.
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiOfficesByIdRestoreError = PostApiOfficesByIdRestoreErrors[keyof PostApiOfficesByIdRestoreErrors];
+
+export type PostApiOfficesByIdRestoreResponses = {
+    /**
+     * Office restored successfully.
+     */
+    200: OfficeResponseDto;
+};
+
+export type PostApiOfficesByIdRestoreResponse = PostApiOfficesByIdRestoreResponses[keyof PostApiOfficesByIdRestoreResponses];
 
 export type DeleteApiRoomsByIdData = {
     body?: never;

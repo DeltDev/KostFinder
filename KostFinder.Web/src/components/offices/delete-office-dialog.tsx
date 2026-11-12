@@ -3,6 +3,7 @@ import {
   getApiKostsQueryKey,
   getApiOfficesQueryKey,
   getApiOfficesSummaryQueryKey,
+  postApiOfficesByIdRestoreMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { OfficeResponseDto } from "@/api/types.gen";
 import {
@@ -33,19 +34,59 @@ export function DeleteOfficeDialog({
 }: DeleteOfficeDialogProps) {
   const queryClient = useQueryClient();
 
-  const deleteOfficeMutation = useMutation({
-    ...deleteApiOfficesByIdMutation(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: getApiOfficesQueryKey() });
-      queryClient.invalidateQueries({
-        queryKey: getApiOfficesSummaryQueryKey(),
-      });
-      queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
+  const invalidateOfficeQueries = () => {
+    queryClient.invalidateQueries({ queryKey: getApiOfficesQueryKey() });
+    queryClient.invalidateQueries({
+      queryKey: getApiOfficesSummaryQueryKey(),
+    });
+    queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
+  };
+
+  const restoreOfficeMutation = useMutation({
+    ...postApiOfficesByIdRestoreMutation(),
+    onSuccess: (restoredOffice) => {
+      invalidateOfficeQueries();
 
       toast.add({
-        title: "Cabang Dihapus",
-        description: `Lokasi kantor ${office?.name || "cabang"} berhasil dihapus.`,
+        title: "Cabang Dipulihkan",
+        description: `Lokasi kantor ${restoredOffice?.name || "cabang"} berhasil dipulihkan.`,
         type: "success",
+      });
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Memulihkan Cabang",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat memulihkan lokasi kantor.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  const deleteOfficeMutation = useMutation({
+    ...deleteApiOfficesByIdMutation(),
+    onSuccess: (_data, variables) => {
+      const deletedId = variables.path.id;
+      const deletedName = office?.name || "cabang";
+
+      invalidateOfficeQueries();
+
+      const toastId = toast.add({
+        title: "Cabang Dihapus",
+        description: `Lokasi kantor ${deletedName} berhasil dihapus.`,
+        type: "success",
+        timeout: 8000,
+        actionProps: {
+          children: "Urungkan",
+          onClick: () => {
+            toast.close(toastId);
+            restoreOfficeMutation.mutate({
+              path: { id: deletedId },
+            });
+          },
+        },
       });
 
       onOpenChange(false);
