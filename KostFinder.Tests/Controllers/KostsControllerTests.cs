@@ -611,4 +611,142 @@ public class KostsControllerTests
         authorizeAttribute!.Roles.Should().Be(
             $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
     }
+
+    [Test]
+    public async Task Delete_ValidRequest_ReturnsNoContent()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostServiceMock
+            .Setup(s => s.DeleteAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "Kost property deleted successfully."));
+
+        // Act
+        var result = await _controller.Delete(kostId, CancellationToken.None);
+
+        // Assert
+        var noContent = result.Should().BeOfType<NoContentResult>().Subject;
+        noContent.StatusCode.Should().Be(StatusCodes.Status204NoContent);
+    }
+
+    [Test]
+    public async Task Delete_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _kostServiceMock
+            .Setup(s => s.DeleteAsync(Guid.Empty, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Delete(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost ID is required.");
+    }
+
+    [Test]
+    public async Task Delete_UnauthorizedFailure_ReturnsUnauthorizedWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostServiceMock
+            .Setup(s => s.DeleteAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                "Authentication is required.",
+                ServiceErrorType.Unauthorized));
+
+        // Act
+        var result = await _controller.Delete(kostId, CancellationToken.None);
+
+        // Assert
+        var unauthorized = result.Should().BeOfType<UnauthorizedObjectResult>().Subject;
+        unauthorized.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Authentication is required.");
+    }
+
+    [Test]
+    public async Task Delete_ForbiddenFailure_Returns403WithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostServiceMock
+            .Setup(s => s.DeleteAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                "Forbidden.",
+                ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.Delete(kostId, CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Forbidden.");
+    }
+
+    [Test]
+    public async Task Delete_NotFoundFailure_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostServiceMock
+            .Setup(s => s.DeleteAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                "Kost not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Delete(kostId, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost not found.");
+    }
+
+    [Test]
+    public async Task Delete_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        _kostServiceMock
+            .Setup(s => s.DeleteAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true));
+
+        // Act
+        await _controller.Delete(kostId, cancellationTokenSource.Token);
+
+        // Assert
+        _kostServiceMock.Verify(
+            s => s.DeleteAsync(kostId, cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void Delete_HttpDeleteAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.Delete));
+
+        // Act
+        var httpDeleteAttribute = method?.GetCustomAttributes(typeof(HttpDeleteAttribute), true)
+            .Cast<HttpDeleteAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpDeleteAttribute.Should().NotBeNull();
+        httpDeleteAttribute!.Template.Should().Be("{id:guid}");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
+    }
 }

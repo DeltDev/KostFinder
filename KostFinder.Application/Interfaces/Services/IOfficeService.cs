@@ -24,4 +24,14 @@ public interface IOfficeService
         UpdateOfficeRequestDto request,
         CancellationToken cancellationToken = default
     );
+
+    Task<ServiceResult<bool>> DeleteOfficeAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<ServiceResult<OfficeResponseDto>> RestoreOfficeAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    );
 }

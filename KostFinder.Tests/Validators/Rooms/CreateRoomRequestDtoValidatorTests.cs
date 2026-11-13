@@ -7,6 +7,10 @@ namespace KostFinder.Tests.Validators.Rooms;
 [TestFixture]
 public class CreateRoomRequestDtoValidatorTests
 {
+    private const string ValidHexId = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
+    private const string ValidTempImagePath = $"/images/temp/rooms/{ValidHexId}.webp";
+    private const string ValidTempThumbPath = $"/images/temp/rooms/{ValidHexId}_thumb.webp";
+
     private CreateRoomRequestDtoValidator _validator = null!;
 
     [SetUp]
@@ -61,6 +65,20 @@ public class CreateRoomRequestDtoValidatorTests
         // Assert
         emptyResult.IsValid.Should().BeTrue();
         whitespaceResult.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public void Validate_EmptyKostId_HasValidationError()
+    {
+        // Arrange
+        var dto = CreateValidDto(kostId: Guid.Empty);
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateRoomRequestDto.KostId));
     }
 
     [Test]
@@ -338,8 +356,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Rooms\\sample.webp",
-                ThumbnailPath = "/images/temp/rooms/thumb.webp",
+                ImagePath = $"/images/temp/rooms\\{ValidHexId}.webp",
+                ThumbnailPath = ValidTempThumbPath,
                 Caption = string.Empty,
                 DisplayOrder = 0
             }
@@ -361,8 +379,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/temp/rooms/full.webp",
-                ThumbnailPath = "/images/temp/rooms/thumb.webp",
+                ImagePath = ValidTempImagePath,
+                ThumbnailPath = ValidTempThumbPath,
                 Caption = null!,
                 DisplayOrder = 0
             }
@@ -411,8 +429,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/Kosts/sample.webp",
-                ThumbnailPath = "/images/temp/rooms/thumb.webp",
+                ImagePath = $"/images/Kosts/{ValidHexId}.webp",
+                ThumbnailPath = ValidTempThumbPath,
                 Caption = "Kamar",
                 DisplayOrder = 0
             }
@@ -427,6 +445,73 @@ public class CreateRoomRequestDtoValidatorTests
     }
 
     [Test]
+    public void Validate_PermanentRoomImagePathOnCreate_HasValidationError()
+    {
+        // Arrange
+        var dto = CreateValidDto(images:
+        [
+            new CreateRoomImageDto
+            {
+                ImagePath = $"/images/rooms/{ValidHexId}.webp",
+                ThumbnailPath = $"/images/rooms/{ValidHexId}_thumb.webp",
+                Caption = "Kamar",
+                DisplayOrder = 0
+            }
+        ]);
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName.EndsWith(nameof(CreateRoomImageDto.ImagePath)));
+        result.Errors.Should().Contain(e => e.PropertyName.EndsWith(nameof(CreateRoomImageDto.ThumbnailPath)));
+    }
+
+    [Test]
+    public void Validate_NonStrictRoomImageFileNames_HasValidationErrors()
+    {
+        // Arrange
+        var nonHexDto = CreateValidDto(images:
+        [
+            new CreateRoomImageDto
+            {
+                ImagePath = "/images/temp/rooms/sample.webp",
+                ThumbnailPath = "/images/temp/rooms/sample-thumb.webp",
+                Caption = string.Empty,
+                DisplayOrder = 0
+            }
+        ]);
+
+        var swappedThumbDto = CreateValidDto(images:
+        [
+            new CreateRoomImageDto
+            {
+                ImagePath = ValidTempThumbPath,
+                ThumbnailPath = ValidTempImagePath,
+                Caption = string.Empty,
+                DisplayOrder = 0
+            }
+        ]);
+
+        var nestedSubdirDto = CreateValidDto(images:
+        [
+            new CreateRoomImageDto
+            {
+                ImagePath = $"/images/temp/rooms/sub/{ValidHexId}.webp",
+                ThumbnailPath = ValidTempThumbPath,
+                Caption = string.Empty,
+                DisplayOrder = 0
+            }
+        ]);
+
+        // Act & Assert
+        _validator.Validate(nonHexDto).IsValid.Should().BeFalse();
+        _validator.Validate(swappedThumbDto).IsValid.Should().BeFalse();
+        _validator.Validate(nestedSubdirDto).IsValid.Should().BeFalse();
+    }
+
+    [Test]
     public void Validate_ImagePathWithTraversalOrEmptyFileName_HasValidationError()
     {
         // Arrange
@@ -434,8 +519,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/temp/rooms/../Kosts/sample.webp",
-                ThumbnailPath = "/images/temp/rooms/thumb.webp",
+                ImagePath = $"/images/temp/rooms/../Kosts/{ValidHexId}.webp",
+                ThumbnailPath = ValidTempThumbPath,
                 Caption = "",
                 DisplayOrder = 0
             }
@@ -446,7 +531,7 @@ public class CreateRoomRequestDtoValidatorTests
             new CreateRoomImageDto
             {
                 ImagePath = "/images/temp/rooms/",
-                ThumbnailPath = "/images/temp/rooms/thumb.webp",
+                ThumbnailPath = ValidTempThumbPath,
                 Caption = "",
                 DisplayOrder = 0
             }
@@ -471,7 +556,7 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/temp/rooms/full.webp",
+                ImagePath = ValidTempImagePath,
                 ThumbnailPath = "/etc/passwd",
                 Caption = "",
                 DisplayOrder = 0
@@ -494,8 +579,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/temp/rooms/full.webp",
-                ThumbnailPath = "/images/temp/rooms/thumb.webp",
+                ImagePath = ValidTempImagePath,
+                ThumbnailPath = ValidTempThumbPath,
                 Caption = "",
                 DisplayOrder = -1
             }
@@ -517,8 +602,8 @@ public class CreateRoomRequestDtoValidatorTests
         [
             new CreateRoomImageDto
             {
-                ImagePath = "/images/temp/rooms/full.webp",
-                ThumbnailPath = "/images/temp/rooms/thumb.webp",
+                ImagePath = ValidTempImagePath,
+                ThumbnailPath = ValidTempThumbPath,
                 Caption = new string('C', 256),
                 DisplayOrder = 0
             }
@@ -533,6 +618,7 @@ public class CreateRoomRequestDtoValidatorTests
     }
 
     private static CreateRoomRequestDto CreateValidDto(
+        Guid? kostId = null,
         string name = "Deluxe AC",
         int availableRooms = 3,
         decimal priceMonthly = 1500000m,
@@ -544,6 +630,7 @@ public class CreateRoomRequestDtoValidatorTests
     {
         return new CreateRoomRequestDto
         {
+            KostId = kostId ?? Guid.NewGuid(),
             Name = name,
             AvailableRooms = availableRooms,
             PriceMonthly = priceMonthly,
@@ -555,8 +642,8 @@ public class CreateRoomRequestDtoValidatorTests
             [
                 new CreateRoomImageDto
                 {
-                    ImagePath = "/images/temp/rooms/sample.webp",
-                    ThumbnailPath = "/images/temp/rooms/sample-thumb.webp",
+                    ImagePath = ValidTempImagePath,
+                    ThumbnailPath = ValidTempThumbPath,
                     Caption = "Interior kamar",
                     DisplayOrder = 0
                 }

@@ -8,6 +8,9 @@ namespace KostFinder.Tests.Validators.Kosts;
 [TestFixture]
 public class UpdateKostRequestDtoValidatorTests
 {
+    private const string ValidHexIdA = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
+    private const string ValidHexIdB = "1a2b3c4d5e6f708192a3b4c5d6e7f809";
+
     private UpdateKostRequestDtoValidator _validator = null!;
 
     [SetUp]
@@ -141,7 +144,7 @@ public class UpdateKostRequestDtoValidatorTests
             new CreateKostImageDto
             {
                 ImagePath = "../secret.webp",
-                ThumbnailPath = "/images/Kosts/thumb.webp",
+                ThumbnailPath = $"/images/kosts/{ValidHexIdA}_thumb.webp",
                 Caption = "Front",
                 DisplayOrder = 0
             }
@@ -153,6 +156,66 @@ public class UpdateKostRequestDtoValidatorTests
         // Assert
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName.EndsWith(nameof(CreateKostImageDto.ImagePath)));
+    }
+
+    [Test]
+    public void Validate_MixedTempAndPermanentKostImages_ValidationSucceeds()
+    {
+        // Arrange
+        var dto = CreateValidDto(images:
+        [
+            new CreateKostImageDto
+            {
+                ImagePath = $"/images/temp/kosts/{ValidHexIdA}.webp",
+                ThumbnailPath = $"/images/temp/kosts/{ValidHexIdA}_thumb.webp",
+                Caption = "New upload",
+                DisplayOrder = 0
+            },
+            new CreateKostImageDto
+            {
+                ImagePath = $"/images/kosts/{ValidHexIdB}.webp",
+                ThumbnailPath = $"/images/kosts/{ValidHexIdB}_thumb.webp",
+                Caption = "Existing permanent",
+                DisplayOrder = 1
+            }
+        ]);
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public void Validate_NonKostCategoryOrNonStrictFileName_HasValidationErrors()
+    {
+        // Arrange
+        var wrongCategoryDto = CreateValidDto(images:
+        [
+            new CreateKostImageDto
+            {
+                ImagePath = $"/images/rooms/{ValidHexIdA}.webp",
+                ThumbnailPath = $"/images/kosts/{ValidHexIdA}_thumb.webp",
+                Caption = "",
+                DisplayOrder = 0
+            }
+        ]);
+
+        var nonHexDto = CreateValidDto(images:
+        [
+            new CreateKostImageDto
+            {
+                ImagePath = "/images/kosts/sample.webp",
+                ThumbnailPath = "/images/kosts/sample-thumb.webp",
+                Caption = "",
+                DisplayOrder = 0
+            }
+        ]);
+
+        // Act & Assert
+        _validator.Validate(wrongCategoryDto).IsValid.Should().BeFalse();
+        _validator.Validate(nonHexDto).IsValid.Should().BeFalse();
     }
 
     private static UpdateKostRequestDto CreateValidDto(
@@ -184,8 +247,8 @@ public class UpdateKostRequestDtoValidatorTests
             [
                 new CreateKostImageDto
                 {
-                    ImagePath = "/images/Kosts/sample.webp",
-                    ThumbnailPath = "/images/Kosts/sample-thumb.webp",
+                    ImagePath = $"/images/kosts/{ValidHexIdA}.webp",
+                    ThumbnailPath = $"/images/kosts/{ValidHexIdA}_thumb.webp",
                     Caption = "Tampak depan",
                     DisplayOrder = 0
                 }

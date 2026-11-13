@@ -631,7 +631,7 @@ public class RoomRepositoryTests
     }
 
     [Test]
-    public async Task DeleteAsync_RoomWithImagesAndFacilities_CascadeDeletesRelations()
+    public async Task DeleteAsync_RoomWithImagesAndFacilities_SetsDeletedAtAndPreservesRowAndRelations()
     {
         // Arrange
         var (ownerId, kostId) = await SeedOwnerAndKostAsync(initialBasePrice: 0m);
@@ -663,13 +663,52 @@ public class RoomRepositoryTests
             RoomFacilities = [new RoomFacility { RoomId = roomId, FacilityId = ac.Id }]
         }, ownerId);
 
+        var deletedAt = DateTime.UtcNow;
+
         // Act
-        var deleted = await _repository.DeleteAsync(roomId, ownerId, DateTime.UtcNow);
+        var deleted = await _repository.DeleteAsync(roomId, ownerId, deletedAt);
 
         // Assert
         deleted.Should().BeTrue();
+        (await _context.Rooms.AnyAsync(r => r.Id == roomId)).Should().BeFalse();
         (await _context.RoomImages.AnyAsync(i => i.RoomId == roomId)).Should().BeFalse();
         (await _context.RoomFacilities.AnyAsync(rf => rf.RoomId == roomId)).Should().BeFalse();
+
+        var persisted = await _context.Rooms
+            .IgnoreQueryFilters()
+            .Include(r => r.Images)
+            .Include(r => r.RoomFacilities)
+            .AsNoTracking()
+            .SingleAsync(r => r.Id == roomId);
+
+        persisted.DeletedAt.Should().Be(deletedAt);
+        persisted.UpdatedAt.Should().Be(deletedAt);
+        persisted.Images.Should().ContainSingle();
+        persisted.RoomFacilities.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task QueriesAndMutations_SoftDeletedRoom_ExcludesRoomFromReadsUpdatesAndNameChecks()
+    {
+        // Arrange
+        var (ownerId, kostId) = await SeedOwnerAndKostAsync(initialBasePrice: 0m);
+        var room = CreateRoomEntity(kostId, "Deluxe", 1500000m, DateTime.UtcNow.AddHours(-1));
+        await _repository.AddAsync(room, ownerId);
+
+        var deleted = await _repository.DeleteAsync(room.Id, ownerId, DateTime.UtcNow);
+        deleted.Should().BeTrue();
+        _context.ChangeTracker.Clear();
+
+        var updatedRoom = CreateRoomEntity(kostId, "Deluxe", 1600000m, DateTime.UtcNow);
+        updatedRoom.Id = room.Id;
+
+        // Act & Assert
+        (await _repository.GetByIdWithKostAsync(room.Id)).Should().BeNull();
+        (await _repository.GetByIdWithDetailsAsync(room.Id)).Should().BeNull();
+        (await _repository.ExistsByNameAsync(kostId, "Deluxe")).Should().BeFalse();
+        (await _repository.UpdateAvailabilityAsync(room.Id, 0, DateTime.UtcNow)).Should().BeFalse();
+        (await _repository.UpdateAsync(updatedRoom, ownerId)).Should().BeFalse();
+        (await _repository.DeleteAsync(room.Id, ownerId, DateTime.UtcNow)).Should().BeFalse();
     }
 
     [Test]
@@ -680,6 +719,31 @@ public class RoomRepositoryTests
 
         // Assert
         deleted.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task QueriesAndMutations_SoftDeletedParentKost_ExcludesRoomFromReadsAndMutations()
+    {
+        // Arrange
+        var (ownerId, kostId) = await SeedOwnerAndKostAsync(initialBasePrice: 0m);
+        var room = CreateRoomEntity(kostId, "Deluxe", 1500000m, DateTime.UtcNow.AddHours(-1));
+        await _repository.AddAsync(room, ownerId);
+
+        var kost = await _context.KostProperties.SingleAsync(k => k.Id == kostId);
+        kost.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var updatedRoom = CreateRoomEntity(kostId, "Deluxe", 1600000m, DateTime.UtcNow);
+        updatedRoom.Id = room.Id;
+
+        // Act & Assert
+        (await _repository.GetByIdWithKostAsync(room.Id)).Should().BeNull();
+        (await _repository.GetByIdWithDetailsAsync(room.Id)).Should().BeNull();
+        (await _repository.ExistsByNameAsync(kostId, "Deluxe")).Should().BeFalse();
+        (await _repository.UpdateAvailabilityAsync(room.Id, 0, DateTime.UtcNow)).Should().BeFalse();
+        (await _repository.UpdateAsync(updatedRoom, ownerId)).Should().BeFalse();
+        (await _repository.DeleteAsync(room.Id, ownerId, DateTime.UtcNow)).Should().BeFalse();
     }
 
     private async Task<(Guid OwnerId, Guid KostId)> SeedOwnerAndKostAsync(

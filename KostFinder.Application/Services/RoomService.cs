@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.DTOs.Rooms;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -19,22 +20,16 @@ public class RoomService(
     IRoomRepository roomRepository,
     IFacilityRepository facilityRepository,
     ICurrentUserService currentUserService,
+    IFileStorageService fileStorageService,
     IMapper mapper
 ) : IRoomService
 {
+    private const string RoomImageStorageCategory = "rooms";
     public async Task<ServiceResult<RoomDetailResponseDto>> CreateAsync(
-        Guid kostId,
         CreateRoomRequestDto request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-
-        if (kostId == Guid.Empty)
-        {
-            return ServiceResult<RoomDetailResponseDto>.Failure(
-                "Kost ID is required.",
-                ServiceErrorType.Validation);
-        }
 
         var validationFailure = ValidateDto<RoomDetailResponseDto>(
             await createValidator.ValidateAsync(request, cancellationToken));
@@ -56,7 +51,7 @@ public class RoomService(
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
 
-        var accessValidation = await ValidateParentKostAccessAsync(kostId, currentUserId, isPrivileged, cancellationToken);
+        var accessValidation = await ValidateParentKostAccessAsync(request.KostId, currentUserId, isPrivileged, cancellationToken);
         if (!accessValidation.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
@@ -66,7 +61,7 @@ public class RoomService(
         }
 
         var normalizedName = request.Name.Trim();
-        var duplicateNameExists = await roomRepository.ExistsByNameAsync(kostId, normalizedName, cancellationToken);
+        var duplicateNameExists = await roomRepository.ExistsByNameAsync(request.KostId, normalizedName, cancellationToken);
         if (duplicateNameExists)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
@@ -84,8 +79,17 @@ public class RoomService(
                 facilityValidation.ErrorType);
         }
 
+        var imagePromotion = await PromoteRoomImagesAsync(request.Images, cancellationToken);
+        if (!imagePromotion.IsSuccess)
+        {
+            return ServiceResult<RoomDetailResponseDto>.Failure(
+                imagePromotion.Errors,
+                imagePromotion.Message,
+                imagePromotion.ErrorType);
+        }
+
         var now = DateTime.UtcNow;
-        var room = BuildRoomEntity(kostId, request, now, distinctFacilityIds);
+        var room = BuildRoomEntity(request, imagePromotion.Data!, now, distinctFacilityIds);
 
         await roomRepository.AddAsync(room, currentUserId, cancellationToken);
 
@@ -238,11 +242,20 @@ public class RoomService(
                 facilityValidation.ErrorType);
         }
 
+        var imagePromotion = await PromoteRoomImagesAsync(request.Images, cancellationToken);
+        if (!imagePromotion.IsSuccess)
+        {
+            return ServiceResult<RoomDetailResponseDto>.Failure(
+                imagePromotion.Errors,
+                imagePromotion.Message,
+                imagePromotion.ErrorType);
+        }
+
         var updatedRoom = mapper.Map<Room>(request);
         updatedRoom.Id = id;
         updatedRoom.KostId = existingRoom.KostId;
         updatedRoom.UpdatedAt = DateTime.UtcNow;
-        PopulateImagesAndFacilities(updatedRoom, request.Images, distinctFacilityIds);
+        PopulateImagesAndFacilities(updatedRoom, imagePromotion.Data!, distinctFacilityIds);
 
         var updated = await roomRepository.UpdateAsync(updatedRoom, currentUserId, cancellationToken);
         if (!updated)
@@ -431,18 +444,35 @@ public class RoomService(
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
     }
 
+    private Task<ServiceResult<IReadOnlyList<CreateRoomImageDto>>> PromoteRoomImagesAsync(
+        IReadOnlyList<CreateRoomImageDto> images,
+        CancellationToken cancellationToken) =>
+        ImagePromotionHelper.PromoteAsync(
+            fileStorageService,
+            RoomImageStorageCategory,
+            images,
+            i => new ImagePathPairDto(i.ImagePath.Trim(), i.ThumbnailPath.Trim()),
+            (dto, promoted) => new CreateRoomImageDto
+            {
+                ImagePath = promoted.ImagePath,
+                ThumbnailPath = promoted.ThumbnailPath,
+                Caption = dto.Caption,
+                DisplayOrder = dto.DisplayOrder
+            },
+            cancellationToken);
+
     private Room BuildRoomEntity(
-        Guid kostId,
         CreateRoomRequestDto request,
+        IReadOnlyList<CreateRoomImageDto> promotedImages,
         DateTime timestamp,
         IReadOnlyList<int> distinctFacilityIds)
     {
         var room = mapper.Map<Room>(request);
         room.Id = Guid.NewGuid();
-        room.KostId = kostId;
+        room.KostId = request.KostId;
         room.CreatedAt = timestamp;
         room.UpdatedAt = null;
-        PopulateImagesAndFacilities(room, request.Images, distinctFacilityIds);
+        PopulateImagesAndFacilities(room, promotedImages, distinctFacilityIds);
         return room;
     }
 

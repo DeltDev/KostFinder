@@ -3,6 +3,7 @@ using FluentAssertions;
 using FluentValidation;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -18,6 +19,9 @@ namespace KostFinder.Tests.Application.Kosts;
 [TestFixture]
 public class KostServiceTests
 {
+    private const string ValidHexIdA = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
+    private const string ValidHexIdB = "1a2b3c4d5e6f708192a3b4c5d6e7f809";
+
     private IValidator<CreateKostRequestDto> _validator = null!;
     private IValidator<UpdateKostRequestDto> _updateValidator = null!;
     private IValidator<UpdateKostStatusRequestDto> _updateStatusValidator = null!;
@@ -27,6 +31,7 @@ public class KostServiceTests
     private Mock<IOfficeRepository> _officeRepositoryMock = null!;
     private Mock<IUserLookupRepository> _userLookupRepositoryMock = null!;
     private Mock<ICurrentUserService> _currentUserServiceMock = null!;
+    private Mock<IFileStorageService> _fileStorageServiceMock = null!;
     private IMapper _mapper = null!;
     private KostService _service = null!;
 
@@ -42,6 +47,22 @@ public class KostServiceTests
         _officeRepositoryMock = new Mock<IOfficeRepository>();
         _userLookupRepositoryMock = new Mock<IUserLookupRepository>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
+        _fileStorageServiceMock = new Mock<IFileStorageService>();
+
+        _fileStorageServiceMock
+            .Setup(s => s.PromoteTempImagesAsync(
+                "kosts",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, IReadOnlyList<ImagePathPairDto> pairs, CancellationToken _) =>
+            {
+                var promoted = pairs
+                    .Select(p => new ImagePathPairDto(
+                        PromoteTestPath(p.ImagePath),
+                        PromoteTestPath(p.ThumbnailPath)))
+                    .ToList();
+                return ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(promoted);
+            });
 
         var mapperConfig = new MapperConfiguration(cfg =>
         {
@@ -61,6 +82,7 @@ public class KostServiceTests
             _officeRepositoryMock.Object,
             _userLookupRepositoryMock.Object,
             _currentUserServiceMock.Object,
+            _fileStorageServiceMock.Object,
             _mapper);
     }
 
@@ -129,8 +151,8 @@ public class KostServiceTests
         result.Data.OfficeDistances.Should().HaveCount(2);
         result.Data.OfficeDistances.Should().BeInAscendingOrder(d => d.DistanceMeters);
         result.Data.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
-        result.Data.Images[0].ImagePath.Should().Be("/images/Kosts/front.webp");
-        result.Data.Images[0].ThumbnailPath.Should().Be("/images/Kosts/front-thumb.webp");
+        result.Data.Images[0].ImagePath.Should().Be($"/images/kosts/{ValidHexIdB}.webp");
+        result.Data.Images[0].ThumbnailPath.Should().Be($"/images/kosts/{ValidHexIdB}_thumb.webp");
 
         persistedKost.Should().NotBeNull();
         persistedKost!.OwnerId.Should().Be(ownerId);
@@ -140,6 +162,12 @@ public class KostServiceTests
         persistedKost.KostOfficeDistances.Should().HaveCount(2);
         persistedKost.Images.Should().HaveCount(2);
 
+        _fileStorageServiceMock.Verify(
+            s => s.PromoteTempImagesAsync(
+                "kosts",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
         _kostRepositoryMock.Verify(
             r => r.AddAsync(It.IsAny<KostProperty>(), It.IsAny<CancellationToken>()),
             Times.Once);
@@ -348,6 +376,36 @@ public class KostServiceTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         persistedKost!.KostFacilities.Should().ContainSingle(kf => kf.FacilityId == 3);
+    }
+
+    [Test]
+    public async Task CreateAsync_TempImagePromotionFails_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }]);
+        _fileStorageServiceMock
+            .Setup(s => s.PromoteTempImagesAsync(
+                "kosts",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                "Temporary image was not found.",
+                ServiceErrorType.Validation));
+
+        var request = CreateValidRequest(facilityIds: [3]);
+
+        // Act
+        var result = await _service.CreateAsync(request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<KostProperty>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]
@@ -622,7 +680,8 @@ public class KostServiceTests
         {
             SearchTerm = "  Mawar  ",
             FacilityIds = " 1,2 ",
-            SortBy = "  PRICE_ASC ",
+            SortBy = "  PRICE ",
+            SortDirection = "  DESC ",
             PageNumber = 1,
             PageSize = 10
         };
@@ -649,7 +708,8 @@ public class KostServiceTests
         capturedFilter.Should().NotBeNull();
         capturedFilter!.SearchTerm.Should().Be("Mawar");
         capturedFilter.FacilityIds.Should().Be("1,2");
-        capturedFilter.SortBy.Should().Be("price_asc");
+        capturedFilter.SortBy.Should().Be("price");
+        capturedFilter.SortDirection.Should().Be("desc");
     }
 
     [Test]
@@ -660,7 +720,8 @@ public class KostServiceTests
         {
             SearchTerm = "   ",
             FacilityIds = "   ",
-            SortBy = null
+            SortBy = null,
+            SortDirection = null
         };
 
         KostFilterQueryDto? capturedFilter = null;
@@ -676,7 +737,58 @@ public class KostServiceTests
         result.IsSuccess.Should().BeTrue();
         capturedFilter!.SearchTerm.Should().BeNull();
         capturedFilter.FacilityIds.Should().BeNull();
-        capturedFilter.SortBy.Should().Be("distance_asc");
+        capturedFilter.SortBy.Should().Be("distance");
+        capturedFilter.SortDirection.Should().Be("asc");
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_NewestSortWithoutDirection_DefaultsSortDirectionToDesc()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SortBy = "newest",
+            SortDirection = null
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(new PagedResult<KostSummaryDto>());
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capturedFilter!.SortBy.Should().Be("newest");
+        capturedFilter.SortDirection.Should().Be("desc");
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_CreatedAtSortWithoutDirection_DefaultsSortDirectionToAsc()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SortBy = "createdAt",
+            SortDirection = null
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(new PagedResult<KostSummaryDto>());
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capturedFilter!.SortBy.Should().Be("createdat");
+        capturedFilter.SortDirection.Should().Be("asc");
     }
 
     [Test]
@@ -1118,6 +1230,104 @@ public class KostServiceTests
         result.Message.Should().Contain("AC");
     }
 
+    [Test]
+    public async Task UpdateAsync_MixedTempAndPermanentImages_PromotesTempAndKeepsPermanent()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        KostProperty? persistedKost = null;
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<KostProperty>(), It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(), It.IsAny<CancellationToken>()))
+            .Callback<KostProperty, IReadOnlyCollection<KostOfficeDistance>?, CancellationToken>((kost, _, _) => persistedKost = kost)
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Published));
+
+        var request = CreateValidUpdateRequest(
+            facilityIds: [],
+            images:
+            [
+                new CreateKostImageDto
+                {
+                    ImagePath = $"/images/temp/kosts/{ValidHexIdA}.webp",
+                    ThumbnailPath = $"/images/temp/kosts/{ValidHexIdA}_thumb.webp",
+                    Caption = "New upload",
+                    DisplayOrder = 0
+                },
+                new CreateKostImageDto
+                {
+                    ImagePath = $"/images/kosts/{ValidHexIdB}.webp",
+                    ThumbnailPath = $"/images/kosts/{ValidHexIdB}_thumb.webp",
+                    Caption = "Existing permanent",
+                    DisplayOrder = 1
+                }
+            ]);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        persistedKost.Should().NotBeNull();
+        persistedKost!.Images.Select(i => i.ImagePath).Should().ContainInOrder(
+            $"/images/kosts/{ValidHexIdA}.webp",
+            $"/images/kosts/{ValidHexIdB}.webp");
+        persistedKost.Images.Select(i => i.ThumbnailPath).Should().ContainInOrder(
+            $"/images/kosts/{ValidHexIdA}_thumb.webp",
+            $"/images/kosts/{ValidHexIdB}_thumb.webp");
+        _fileStorageServiceMock.Verify(
+            s => s.PromoteTempImagesAsync(
+                "kosts",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateAsync_TempImagePromotionFails_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _fileStorageServiceMock
+            .Setup(s => s.PromoteTempImagesAsync(
+                "kosts",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                "Temporary image was not found.",
+                ServiceErrorType.Validation));
+
+        var request = CreateValidUpdateRequest(facilityIds: []);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<KostProperty>(), It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     [TestCase(PublicationStatus.Draft, PublicationStatus.Published)]
     [TestCase(PublicationStatus.Published, PublicationStatus.Draft)]
     [TestCase(PublicationStatus.Draft, PublicationStatus.Archived)]
@@ -1446,6 +1656,195 @@ public class KostServiceTests
         result.ErrorType.Should().Be(ServiceErrorType.NotFound);
     }
 
+    [Test]
+    public async Task DeleteAsync_ValidRequestAsOwningKostOwner_SoftDeletesKostAndReturnsSuccess()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+        _kostRepositoryMock
+            .Setup(r => r.DeleteAsync(kostId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _service.DeleteAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeTrue();
+        _kostRepositoryMock.Verify(
+            r => r.DeleteAsync(kostId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [TestCase(UserRole.Admin)]
+    [TestCase(UserRole.HumanResources)]
+    public async Task DeleteAsync_PrivilegedCallerForOtherOrUnownedKost_SoftDeletesKostAndReturnsSuccess(
+        UserRole role)
+    {
+        // Arrange
+        var callerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(callerId, role.ToString());
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+        _kostRepositoryMock
+            .Setup(r => r.DeleteAsync(kostId, callerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _service.DeleteAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeTrue();
+        _kostRepositoryMock.Verify(
+            r => r.DeleteAsync(kostId, callerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteAsync_ArchivedKostAsOwningKostOwner_SoftDeletesKostAndReturnsSuccess()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Archived));
+        _kostRepositoryMock
+            .Setup(r => r.DeleteAsync(kostId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _service.DeleteAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        _kostRepositoryMock.Verify(
+            r => r.DeleteAsync(kostId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteAsync_EmptyKostId_ReturnsValidationFailureWithoutDeleting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+
+        // Act
+        var result = await _service.DeleteAsync(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.DeleteAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteAsync_UnauthenticatedUser_ReturnsUnauthorizedWithoutDeleting()
+    {
+        // Arrange
+        SetupGuestUser();
+
+        // Act
+        var result = await _service.DeleteAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+    }
+
+    [Test]
+    public async Task DeleteAsync_DisallowedRole_ReturnsForbiddenWithoutDeleting()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.User));
+
+        // Act
+        var result = await _service.DeleteAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _kostRepositoryMock.Verify(
+            r => r.DeleteAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteAsync_NonExistentKost_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((KostProperty?)null);
+
+        // Act
+        var result = await _service.DeleteAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task DeleteAsync_KostOwnerNotOwningKost_ReturnsForbiddenWithoutDeleting()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Published));
+
+        // Act
+        var result = await _service.DeleteAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.DeleteAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteAsync_RepositoryDeleteReturnsFalse_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+        _kostRepositoryMock
+            .Setup(r => r.DeleteAsync(kostId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.DeleteAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
     private void SetupGuestUser()
     {
         _currentUserServiceMock.SetupGet(s => s.IsAuthenticated).Returns(false);
@@ -1641,21 +2040,26 @@ public class KostServiceTests
             [
                 new CreateKostImageDto
                 {
-                    ImagePath = "/images/Kosts/updated-front.webp",
-                    ThumbnailPath = "/images/Kosts/updated-front-thumb.webp",
+                    ImagePath = $"/images/kosts/{ValidHexIdA}.webp",
+                    ThumbnailPath = $"/images/kosts/{ValidHexIdA}_thumb.webp",
                     Caption = "Depan",
                     DisplayOrder = 0
                 },
                 new CreateKostImageDto
                 {
-                    ImagePath = "/images/Kosts/updated-yard.webp",
-                    ThumbnailPath = "/images/Kosts/updated-yard-thumb.webp",
+                    ImagePath = $"/images/temp/kosts/{ValidHexIdB}.webp",
+                    ThumbnailPath = $"/images/temp/kosts/{ValidHexIdB}_thumb.webp",
                     Caption = "Parkiran",
                     DisplayOrder = 1
                 }
             ]
         };
     }
+
+    private static string PromoteTestPath(string path) =>
+        path.StartsWith("/images/temp/kosts/", StringComparison.Ordinal)
+            ? "/images/kosts/" + path["/images/temp/kosts/".Length..]
+            : path;
 
     private static CreateKostRequestDto CreateValidRequest(
         Guid? ownerId = null,
@@ -1681,15 +2085,15 @@ public class KostServiceTests
             [
                 new CreateKostImageDto
                 {
-                    ImagePath = "/images/Kosts/room.webp",
-                    ThumbnailPath = "/images/Kosts/room-thumb.webp",
+                    ImagePath = $"/images/temp/kosts/{ValidHexIdA}.webp",
+                    ThumbnailPath = $"/images/temp/kosts/{ValidHexIdA}_thumb.webp",
                     Caption = "Kamar",
                     DisplayOrder = 1
                 },
                 new CreateKostImageDto
                 {
-                    ImagePath = "/images/Kosts/front.webp",
-                    ThumbnailPath = "/images/Kosts/front-thumb.webp",
+                    ImagePath = $"/images/temp/kosts/{ValidHexIdB}.webp",
+                    ThumbnailPath = $"/images/temp/kosts/{ValidHexIdB}_thumb.webp",
                     Caption = "Depan",
                     DisplayOrder = 0
                 }

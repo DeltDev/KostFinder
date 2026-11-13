@@ -11,6 +11,7 @@ public class Office
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
+    public DateTime? DeletedAt { get; set; }
 
     public ICollection<KostOfficeDistance> KostOfficeDistances { get; set; } = new List<KostOfficeDistance>();
 }

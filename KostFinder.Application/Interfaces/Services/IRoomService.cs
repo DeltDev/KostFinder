@@ -6,7 +6,6 @@ namespace KostFinder.Application.Interfaces.Services;
 public interface IRoomService
 {
     Task<ServiceResult<RoomDetailResponseDto>> CreateAsync(
-        Guid kostId,
         CreateRoomRequestDto request,
         CancellationToken cancellationToken = default);
 
