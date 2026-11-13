@@ -1,3 +1,4 @@
+import { postApiImagesKostsMutation } from "@/api/@tanstack/react-query.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,8 +12,10 @@ import { FormDescription, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
+import { getImageUrl } from "@/lib/image";
+import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ImagePlus, Trash2, UploadCloud } from "lucide-react";
+import { ImagePlus, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import type { KostFormValues } from "../kost-form";
@@ -22,10 +25,15 @@ export function KostGalleryCard() {
   const form = useFormContext<KostFormValues>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const kostImages = form.watch("kostImages") || [];
 
-  const handleFiles = (files: FileList | File[]) => {
+  const uploadImageMutation = useMutation({
+    ...postApiImagesKostsMutation(),
+  });
+
+  const handleFiles = async (files: FileList | File[]) => {
     const fileArray = Array.from(files);
     const validImageFiles = fileArray.filter((file) => {
       if (!file.type.startsWith("image/")) {
@@ -50,50 +58,64 @@ export function KostGalleryCard() {
 
     if (validImageFiles.length === 0) return;
 
-    let loadedCount = 0;
+    setIsUploading(true);
+    let successCount = 0;
+    const currentList = [...(form.getValues("kostImages") || [])];
     const newItems: KostImageItem[] = [];
-    const currentList = form.getValues("kostImages") || [];
 
-    validImageFiles.forEach((file, index) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
+    for (let i = 0; i < validImageFiles.length; i++) {
+      const file = validImageFiles[i];
+      try {
+        const res = await uploadImageMutation.mutateAsync({
+          body: { file },
+        });
+
+        if (res && res.url) {
+          successCount++;
+          const newIndex = currentList.length + newItems.length;
           newItems.push({
-            id: `new-${Date.now()}-${index}`,
-            url: reader.result,
+            id: `server-${Date.now()}-${i}`,
+            url: res.url,
             caption:
-              currentList.length + newItems.length === 0
+              newIndex === 0
                 ? "Foto Utama / Fasad Depan"
-                : `Foto Fasilitas Kost #${currentList.length + newItems.length + 1}`,
-            displayOrder: currentList.length + newItems.length,
+                : `Foto Fasilitas Kost #${newIndex + 1}`,
+            displayOrder: newIndex,
           });
         }
-        loadedCount += 1;
-        if (loadedCount === validImageFiles.length) {
-          const updated = [...currentList, ...newItems].map((item, idx) => ({
-            ...item,
-            displayOrder: idx,
-          }));
-          form.setValue("kostImages", updated, {
-            shouldValidate: true,
-            shouldDirty: true,
-          });
-          form.setValue(
-            "images",
-            updated.map((i) => i.url),
-          );
-          if (!form.getValues("primaryImage") && updated[0]?.url) {
-            form.setValue("primaryImage", updated[0].url);
-          }
-          toast.add({
-            title: "Foto Berhasil Ditambahkan",
-            description: `${newItems.length} foto berhasil diunggah ke daftar.`,
-            type: "success",
-          });
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+      } catch {
+        toast.add({
+          title: "Gagal Mengunggah",
+          description: `Gagal mengunggah file "${file.name}" ke server.`,
+          type: "error",
+        });
+      }
+    }
+
+    setIsUploading(false);
+
+    if (newItems.length > 0) {
+      const updated = [...currentList, ...newItems].map((item, idx) => ({
+        ...item,
+        displayOrder: idx,
+      }));
+      form.setValue("kostImages", updated, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      form.setValue(
+        "images",
+        updated.map((i) => i.url),
+      );
+      if (!form.getValues("primaryImage") && updated[0]?.url) {
+        form.setValue("primaryImage", updated[0].url);
+      }
+      toast.add({
+        title: "Foto Berhasil Diunggah",
+        description: `${successCount} foto telah tersimpan di server.`,
+        type: "success",
+      });
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -194,6 +216,7 @@ export function KostGalleryCard() {
             type="file"
             accept="image/jpeg,image/png,image/webp,image/jpg"
             multiple
+            disabled={isUploading}
             onChange={handleFileChange}
             className="hidden"
           />
@@ -215,7 +238,7 @@ export function KostGalleryCard() {
                     <div className="flex flex-col sm:flex-row gap-3">
                       <div className="relative aspect-video sm:w-44 sm:h-28 rounded-lg overflow-hidden border shrink-0 bg-muted">
                         <img
-                          src={img.url}
+                          src={getImageUrl(img.url)}
                           alt={img.caption || `Foto kost ${idx + 1}`}
                           className="w-full h-full object-cover"
                         />
@@ -269,42 +292,65 @@ export function KostGalleryCard() {
           )}
 
           <div
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => !isUploading && fileInputRef.current?.click()}
             onDragOver={(e) => {
               e.preventDefault();
-              setIsDragging(true);
+              if (!isUploading) setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
+            onDrop={(e) => {
+              if (isUploading) return;
+              handleDrop(e);
+            }}
             className={cn(
-              "flex flex-col items-center justify-center gap-2.5 p-6 rounded-xl border-2 border-dashed cursor-pointer transition-colors",
+              "flex flex-col items-center justify-center gap-2.5 p-6 rounded-xl border-2 border-dashed transition-colors",
+              isUploading
+                ? "cursor-wait opacity-60 border-muted-foreground/30 bg-muted/20"
+                : "cursor-pointer",
               isDragging
                 ? "border-primary bg-primary/10"
                 : "border-border hover:border-primary/50 hover:bg-muted/40",
             )}
           >
             <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <ImagePlus className="size-5" />
+              {isUploading ? (
+                <Loader2 className="size-5 animate-spin" />
+              ) : (
+                <ImagePlus className="size-5" />
+              )}
             </div>
             <div className="flex flex-col items-center text-center gap-0.5">
               <span className="text-sm font-semibold text-foreground">
-                {kostImages.length > 0
-                  ? "Tambah Foto Kost Lainnya"
-                  : "Pilih atau Seret Foto-Foto Kost ke Sini"}
+                {isUploading
+                  ? "Sedang Mengunggah Foto ke Server..."
+                  : kostImages.length > 0
+                    ? "Tambah Foto Kost Lainnya"
+                    : "Pilih atau Seret Foto-Foto Kost ke Sini"}
               </span>
               <span className="text-xs text-muted-foreground">
-                Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks
-                5MB per file)
+                {isUploading
+                  ? "Mohon tunggu hingga proses unggah selesai"
+                  : "Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks 5MB per file)"}
               </span>
             </div>
             <Button
               type="button"
               variant="outline"
               size="sm"
+              disabled={isUploading}
               className="pointer-events-none mt-1"
             >
-              <UploadCloud data-icon="inline-start" />
-              Pilih File dari Komputer
+              {isUploading ? (
+                <>
+                  <Loader2 className="animate-spin" data-icon="inline-start" />
+                  Mengunggah...
+                </>
+              ) : (
+                <>
+                  <UploadCloud data-icon="inline-start" />
+                  Pilih File dari Komputer
+                </>
+              )}
             </Button>
           </div>
         </div>
