@@ -1,4 +1,3 @@
-import { OFFICE_COORDINATES } from "@/components/kosts";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,39 +20,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { extractCoordsFromGmapsUrl } from "@/lib/gmaps";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  Check,
-  Compass,
-  ImagePlus,
-  Save,
-  Trash2,
-  UploadCloud,
-} from "lucide-react";
+import { Check, ImagePlus, Save, Trash2, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import type { KostFormData, KostImageItem } from "./types";
-
-function calculateDistanceMeters(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-): number {
-  const R = 6371e3; // Earth radius in meters
-  const phi1 = (lat1 * Math.PI) / 180;
-  const phi2 = (lat2 * Math.PI) / 180;
-  const deltaPhi = ((lat2 - lat1) * Math.PI) / 180;
-  const deltaLambda = ((lon2 - lon1) * Math.PI) / 180;
-
-  const a =
-    Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
-    Math.cos(phi1) *
-      Math.cos(phi2) *
-      Math.sin(deltaLambda / 2) *
-      Math.sin(deltaLambda / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return Math.round(R * c);
-}
 
 const KOST_TYPE_OPTIONS: Record<KostFormData["type"], string> = {
   Male: "Putra (Khusus Pria)",
@@ -87,7 +56,8 @@ const FACILITY_GROUPS = {
   },
   policy: {
     title: "Kebijakan & Tagihan (Termasuk Biaya)",
-    subtitle: "Ketentuan sewa serta utilitas yang sudah tercakup dalam harga bulanan",
+    subtitle:
+      "Ketentuan sewa serta utilitas yang sudah tercakup dalam harga bulanan",
     items: ["Akses 24 Jam"],
   },
   environment: {
@@ -145,15 +115,15 @@ export function KostForm({
       (initialData?.kostImages && initialData.kostImages.length > 0
         ? initialData.kostImages[0].url
         : initialData?.images && initialData.images.length > 0
-        ? initialData.images[0]
-        : ""),
+          ? initialData.images[0]
+          : ""),
     images:
       initialData?.images ??
       (initialData?.kostImages
         ? initialData.kostImages.map((i) => i.url)
         : initialData?.primaryImage
-        ? [initialData.primaryImage]
-        : []),
+          ? [initialData.primaryImage]
+          : []),
     kostImages:
       initialData?.kostImages ??
       (initialData?.images && initialData.images.length > 0
@@ -167,25 +137,18 @@ export function KostForm({
             displayOrder: idx,
           }))
         : initialData?.primaryImage
-        ? [
-            {
-              id: "img-0",
-              url: initialData.primaryImage,
-              caption: "Foto Utama / Fasad Depan",
-              displayOrder: 0,
-            },
-          ]
-        : []),
+          ? [
+              {
+                id: "img-0",
+                url: initialData.primaryImage,
+                caption: "Foto Utama / Fasad Depan",
+                displayOrder: 0,
+              },
+            ]
+          : []),
     isOfficialPartner: initialData?.isOfficialPartner ?? false,
     status: initialData?.status ?? "Published",
   });
-
-  const distanceToOffice = calculateDistanceMeters(
-    formData.latitude,
-    formData.longitude,
-    OFFICE_COORDINATES.latitude,
-    OFFICE_COORDINATES.longitude
-  );
 
   const handleFacilityToggle = (facility: string) => {
     const exists = formData.facilities.includes(facility);
@@ -240,10 +203,7 @@ export function KostForm({
         loadedCount++;
         if (loadedCount === validImageFiles.length) {
           setFormData((prev) => {
-            const updatedKostImages = [
-              ...(prev.kostImages ?? []),
-              ...newItems,
-            ];
+            const updatedKostImages = [...(prev.kostImages ?? []), ...newItems];
             return {
               ...prev,
               kostImages: updatedKostImages,
@@ -307,7 +267,7 @@ export function KostForm({
   const handleRemoveImage = (index: number) => {
     setFormData((prev) => {
       const currentList = (prev.kostImages ?? []).filter(
-        (_, idx) => idx !== index
+        (_, idx) => idx !== index,
       );
       const reordered = currentList.map((item, idx) => ({
         ...item,
@@ -342,7 +302,10 @@ export function KostForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.primaryImage && (!formData.kostImages || formData.kostImages.length === 0)) {
+    if (
+      !formData.primaryImage &&
+      (!formData.kostImages || formData.kostImages.length === 0)
+    ) {
       toast.add({
         title: "Foto Diperlukan",
         description: "Harap unggah minimal 1 foto untuk properti kost Anda.",
@@ -382,7 +345,9 @@ export function KostForm({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-foreground">Nama Kost</Label>
+            <Label className="text-xs font-semibold text-foreground">
+              Nama Kost
+            </Label>
             <Input
               value={formData.name}
               onChange={(e) =>
@@ -430,7 +395,9 @@ export function KostForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-foreground">Deskripsi Kost & Lingkungan</Label>
+            <Label className="text-xs font-semibold text-foreground">
+              Deskripsi Kost & Lingkungan
+            </Label>
             <Textarea
               value={formData.description}
               onChange={(e) =>
@@ -451,7 +418,8 @@ export function KostForm({
             2. Lokasi & Alamat Properti
           </CardTitle>
           <CardDescription className="text-xs">
-            Alamat fisik lengkap, tautan Google Maps, serta koordinat GPS untuk menghitung jarak ke kantor Formulatrix
+            Alamat fisik lengkap, tautan Google Maps, serta koordinat GPS untuk
+            menghitung jarak ke kantor Formulatrix
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -471,7 +439,8 @@ export function KostForm({
               required
             />
             <span className="text-[11px] text-muted-foreground">
-              Tuliskan nama jalan, nomor rumah, RT/RW, dan patokan sekitar agar mudah dijangkau.
+              Tuliskan nama jalan, nomor rumah, RT/RW, dan patokan sekitar agar
+              mudah dijangkau.
             </span>
           </div>
 
@@ -506,7 +475,8 @@ export function KostForm({
               className="text-xs h-9"
             />
             <span className="text-[11px] text-muted-foreground">
-              Tempel tautan Google Maps kost Anda. Koordinat latitude & longitude akan diekstrak otomatis jika tersedia.
+              Tempel tautan Google Maps kost Anda. Koordinat latitude &
+              longitude akan diekstrak otomatis jika tersedia.
             </span>
           </div>
 
@@ -551,147 +521,18 @@ export function KostForm({
               required
             />
           </div>
-
-          {/* Action to detect current GPS */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (!navigator.geolocation) {
-                toast.add({
-                  title: "GPS Tidak Didukung",
-                  description:
-                    "Perangkat atau peramban Anda tidak mendukung sensor geolokasi.",
-                  type: "error",
-                });
-                return;
-              }
-              navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                  const lat = parseFloat(pos.coords.latitude.toFixed(6));
-                  const lng = parseFloat(pos.coords.longitude.toFixed(6));
-                  setFormData((prev) => ({
-                    ...prev,
-                    latitude: lat,
-                    longitude: lng,
-                    gmapsUrl:
-                      prev.gmapsUrl ||
-                      `https://www.google.com/maps?q=${lat},${lng}`,
-                  }));
-                  toast.add({
-                    title: "Titik GPS Ditemukan",
-                    description: `Koordinat berhasil diatur ke (${lat}, ${lng}).`,
-                    type: "success",
-                  });
-                },
-                (err) => {
-                  toast.add({
-                    title: "Gagal Mengakses GPS",
-                    description: err.message,
-                    type: "error",
-                  });
-                }
-              );
-            }}
-            className="text-xs h-8 self-start gap-1.5"
-          >
-            <Compass className="size-3.5" />
-            <span>Gunakan Titik GPS Perangkat Saat Ini</span>
-          </Button>
-
-          {/* KostOfficeDistances Calculation Card */}
-          <div className="rounded-lg bg-muted/40 p-3.5 border flex flex-col gap-1.5 text-xs mt-1">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-foreground">
-                Jarak ke Kantor Formulatrix (KostOfficeDistances)
-              </span>
-              <span className="font-bold text-primary text-sm">
-                {distanceToOffice >= 1000
-                  ? `${(distanceToOffice / 1000).toFixed(1)} km`
-                  : `${distanceToOffice} m`}
-              </span>
-            </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Dihitung otomatis via rumus Haversine berdasarkan koordinat properti kost ke {OFFICE_COORDINATES.name} ({OFFICE_COORDINATES.address.split(",")[0]}).
-            </p>
-          </div>
         </CardContent>
       </Card>
 
-      {/* Section 3: Tarif & Kapasitas Kamar */}
+      {/* Section 3: Fasilitas & Kebijakan (Grouped by Category) */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base font-semibold">
-            3. Tarif Sewa & Ketersediaan Kamar
+            3. Fasilitas & Kebijakan Kost
           </CardTitle>
           <CardDescription className="text-xs">
-            Rincian harga per bulan serta status ketersediaan unit kamar
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-foreground">Tarif Bulanan (IDR)</Label>
-            <Input
-              type="number"
-              step="50000"
-              value={formData.basePriceMonthly}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  basePriceMonthly: parseInt(e.target.value, 10) || 0,
-                })
-              }
-              className="text-xs h-9 font-medium"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-foreground">Total Kamar</Label>
-            <Input
-              type="number"
-              min="1"
-              value={formData.totalRooms}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  totalRooms: parseInt(e.target.value, 10) || 1,
-                })
-              }
-              className="text-xs h-9"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-foreground">Kamar Kosong Saat Ini</Label>
-            <Input
-              type="number"
-              min="0"
-              max={formData.totalRooms}
-              value={formData.availableRooms}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  availableRooms: parseInt(e.target.value, 10) || 0,
-                })
-              }
-              className="text-xs h-9 font-bold text-primary"
-              required
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Section 4: Fasilitas & Kebijakan (Grouped by Category) */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">
-            4. Fasilitas & Kebijakan Kost
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Pilih fasilitas dan ketentuan sewa yang disediakan, dikelompokkan berdasarkan kategori
+            Pilih fasilitas dan ketentuan sewa yang disediakan, dikelompokkan
+            berdasarkan kategori
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
@@ -811,9 +652,12 @@ export function KostForm({
                   {formData.electricityIncluded && <Check className="size-3" />}
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-medium text-foreground">Sudah Termasuk Listrik</span>
+                  <span className="font-medium text-foreground">
+                    Sudah Termasuk Listrik
+                  </span>
                   <span className="text-[11px] text-muted-foreground">
-                    Bukan token listrik mandiri; tagihan listrik sudah mencakup dalam tarif bulanan
+                    Bukan token listrik mandiri; tagihan listrik sudah mencakup
+                    dalam tarif bulanan
                   </span>
                 </div>
               </button>
@@ -843,9 +687,12 @@ export function KostForm({
                   {formData.waterIncluded && <Check className="size-3" />}
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-medium text-foreground">Sudah Termasuk Iuran Air Bersih</span>
+                  <span className="font-medium text-foreground">
+                    Sudah Termasuk Iuran Air Bersih
+                  </span>
                   <span className="text-[11px] text-muted-foreground">
-                    Iuran air PAM / sumur bersih gratis tanpa pungutan biaya tambahan
+                    Iuran air PAM / sumur bersih gratis tanpa pungutan biaya
+                    tambahan
                   </span>
                 </div>
               </button>
@@ -922,14 +769,15 @@ export function KostForm({
         </CardContent>
       </Card>
 
-      {/* Section 5: Kontak & Foto Galeri (Sesuai ERD: contact_name, contact_number, KostImages) */}
+      {/* Section 4: Kontak & Foto Galeri (Sesuai ERD: contact_name, contact_number, KostImages) */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base font-semibold">
-            5. Kontak Pengelola & Galeri Foto Kost
+            4. Kontak Pengelola & Galeri Foto Kost
           </CardTitle>
           <CardDescription className="text-xs">
-            Narahubung pengelola serta galeri foto kamar dan fasilitas kost sesuai entitas KostImages
+            Narahubung pengelola serta galeri foto kamar dan fasilitas kost
+            sesuai entitas KostImages
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -948,7 +796,8 @@ export function KostForm({
               required
             />
             <span className="text-[11px] text-muted-foreground">
-              Nama pemilik atau penjaga kost yang bertindak sebagai narahubung calon penyewa.
+              Nama pemilik atau penjaga kost yang bertindak sebagai narahubung
+              calon penyewa.
             </span>
           </div>
 
@@ -973,7 +822,8 @@ export function KostForm({
               required
             />
             <span className="text-[11px] text-muted-foreground">
-              Nomor WhatsApp aktif untuk menerima pesan obrolan langsung dari tombol WhatsApp di kartu kost.
+              Nomor WhatsApp aktif untuk menerima pesan obrolan langsung dari
+              tombol WhatsApp di kartu kost.
             </span>
           </div>
 
@@ -981,10 +831,12 @@ export function KostForm({
           <div className="flex flex-col gap-2.5 pt-2 border-t">
             <div className="flex flex-col">
               <Label className="text-xs font-semibold text-foreground">
-                Galeri Foto Properti Kost (KostImages) <span className="text-destructive">*</span>
+                Galeri Foto Properti Kost (KostImages){" "}
+                <span className="text-destructive">*</span>
               </Label>
               <span className="text-[11px] text-muted-foreground">
-                Unggah beberapa foto kamar tidur, kamar mandi, fasad depan, dan fasilitas bersama. Foto pertama otomatis menjadi Cover utama.
+                Unggah beberapa foto kamar tidur, kamar mandi, fasad depan, dan
+                fasilitas bersama. Foto pertama otomatis menjadi Cover utama.
               </span>
             </div>
 
@@ -1099,7 +951,8 @@ export function KostForm({
                     : "Pilih atau Seret Foto-Foto Kost ke Sini"}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks 5MB per file)
+                  Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP,
+                  maks 5MB per file)
                 </span>
               </div>
               <Button

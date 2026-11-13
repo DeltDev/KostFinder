@@ -35,11 +35,11 @@ export interface KostFormData {
   longitude: number;
   gmapsUrl?: string;
   description: string;
-  basePriceMonthly: number;
+  basePriceMonthly?: number;
   electricityIncluded: boolean;
   waterIncluded: boolean;
-  totalRooms: number;
-  availableRooms: number;
+  totalRooms?: number;
+  availableRooms?: number;
   contactName: string;
   contactNumber: string;
   contactWhatsApp?: string;
