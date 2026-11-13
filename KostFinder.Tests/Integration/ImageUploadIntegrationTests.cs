@@ -1,10 +1,11 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using FluentAssertions;
 using KostFinder.Application.DTOs.Files;
+using KostFinder.Application.DTOs.Reviews;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -28,6 +29,7 @@ public class ImageUploadIntegrationTests
     private const string TestUserId = "3f1a1e42-0000-4000-8000-000000000001";
     private const string KostUploadRoute = "/api/images/kosts";
     private const string RoomUploadRoute = "/api/images/rooms";
+    private const string ReviewUploadRoute = "/api/images/reviews";
 
     private string _workingDirectory = null!;
     private WebApplicationFactory<Program> _factory = null!;
@@ -205,6 +207,49 @@ public class ImageUploadIntegrationTests
     }
 
     [Test]
+    public async Task UploadReviewImageAsync_ValidJpegWithoutReviewId_StoresUnderTemporaryReviewsFolder()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        using var content = CreateMultipartContent(CreateJpeg(), "bathroom.jpg", "image/jpeg");
+
+        // Act
+        var response = await client.PostAsync(ReviewUploadRoute, content);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var payload = (await response.Content.ReadFromJsonAsync<ReviewImageUploadDto>())!;
+        payload.File.Url.Should().MatchRegex("^/images/temp/reviews/[0-9a-f]{32}\\.webp$");
+        payload.File.ThumbnailUrl.Should().MatchRegex("^/images/temp/reviews/[0-9a-f]{32}_thumb\\.webp$");
+        payload.ReviewImage.Should().BeNull();
+
+        var storedDirectory = ReviewStorageDirectory();
+        File.Exists(Path.Combine(storedDirectory, payload.File.FileName)).Should().BeTrue();
+        File.Exists(Path.Combine(storedDirectory, payload.File.ThumbnailFileName)).Should().BeTrue();
+        Directory.GetFiles(storedDirectory).Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task UploadReviewImageAsync_UnknownReviewId_ReturnsNotFoundAndStoresNothingPermanently()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        using var content = new MultipartFormDataContent();
+        using var fileContent = new ByteArrayContent(CreateJpeg());
+        fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("image/jpeg");
+        content.Add(fileContent, "file", "bathroom.jpg");
+        content.Add(new StringContent(Guid.NewGuid().ToString()), "reviewId");
+
+        // Act
+        var response = await client.PostAsync(ReviewUploadRoute, content);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Directory.Exists(PromotedReviewStorageDirectory()).Should().BeFalse();
+    }
+
+    [Test]
     public async Task UploadKostImageAsync_NoFile_ReturnsBadRequest()
     {
         // Arrange
@@ -279,6 +324,9 @@ public class ImageUploadIntegrationTests
         var document = await response.Content.ReadAsStringAsync();
         document.Should().Contain("\"/api/images/kosts\"");
         document.Should().Contain("\"/api/images/rooms\"");
+        document.Should().Contain("\"/api/images/reviews\"");
+        document.Should().Contain("\"reviewId\"");
+        document.Should().Contain("\"reviewImage\"");
         document.Should().Contain("multipart/form-data");
         document.Should().Contain("\"413\"");
         document.Should().Contain("\"401\"");
@@ -286,6 +334,12 @@ public class ImageUploadIntegrationTests
 
     private string KostStorageDirectory() =>
         Path.Combine(_workingDirectory, "Storage", "Images", "temp", "kosts");
+
+    private string ReviewStorageDirectory() =>
+        Path.Combine(_workingDirectory, "Storage", "Images", "temp", "reviews");
+
+    private string PromotedReviewStorageDirectory() =>
+        Path.Combine(_workingDirectory, "Storage", "Images", "reviews");
 
     private static MultipartFormDataContent CreateMultipartContent(
         byte[] bytes,
@@ -396,7 +450,9 @@ public class ImageUploadIntegrationTests
             var identity = new ClaimsIdentity(
                 [
                     new Claim(ClaimTypes.NameIdentifier, TestUserId),
-                    new Claim(ClaimTypes.Email, "integration@kostfinder.test")
+                    new Claim(ClaimTypes.Email, "integration@kostfinder.test"),
+                    new Claim(ClaimTypes.Role, "KostOwner"),
+                    new Claim(ClaimTypes.Role, "User")
                 ],
                 TestScheme);
 

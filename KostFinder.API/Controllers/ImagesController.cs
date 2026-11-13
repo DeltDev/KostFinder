@@ -1,4 +1,4 @@
-using KostFinder.API.Filters;
+﻿using KostFinder.API.Filters;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
@@ -12,12 +12,14 @@ namespace KostFinder.API.Controllers;
 
 /// <summary>
 ///     Uploads and serves property images. Uploads are split per kind of property photo:
-///     kosts and rooms each have their own route and their own storage folder.
+///     kosts, rooms and kost reviews each have their own route and their own storage folder.
 /// </summary>
 [ApiController]
 [Route("api/images")]
 [Authorize]
-public class ImagesController(IFileStorageService fileStorageService) : ControllerBase
+public class ImagesController(
+    IFileStorageService fileStorageService,
+    IReviewImageService reviewImageService) : ControllerBase
 {
     /// <summary>
     ///     Storage category of kost photos, also the route segment that uploads them.
@@ -54,6 +56,8 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     (`{guid}_thumb.webp`, longest edge 320 px) is generated from the same upload and maps to the
     ///     `thumbnailPath` column of the kost image table. The response carries the public, relative URLs;
     ///     the matching image route serves the stored WebP when it is requested.
+    ///
+    ///     Allowed roles: KostOwner, HumanResources, Admin. Other authenticated roles receive 403.
     ///
     ///     Sample request (multipart/form-data):
     ///
@@ -101,6 +105,8 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     public URLs start with `/images/temp/rooms/`, to match the `thumbnailPath` column of the room image
     ///     table.
     ///
+    ///     Allowed roles: KostOwner, HumanResources, Admin. Other authenticated roles receive 403.
+    ///
     ///     Sample response:
     ///
     ///         {
@@ -133,20 +139,102 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
         CancellationToken cancellationToken) =>
         StoreImageAsync(RoomsCategory, file, cancellationToken);
     
+    /// <summary>
+    ///     Upload a photo of a kost review (JPG, PNG or WebP, max 5 MB) and, when a review id is supplied,
+    ///     attach it to that review.
+    /// </summary>
+    /// <remarks>
+    ///     The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and
+    ///     stored on disk as `Storage/Images/temp/reviews/{guid}.webp` with a 320 px WebP thumbnail beside it,
+    ///     mirroring the kost and room uploads.
+    ///
+    ///     Without `reviewId` the upload only returns the temporary URLs, so the photo can be attached later by
+    ///     the request that creates the review. With `reviewId` the temporary pair is promoted to
+    ///     `Storage/Images/reviews/` and a row is written to `ReviewImages` holding `imagePath`,
+    ///     `thumbnailPath` and `caption`; the response then also carries that persisted row.
+    ///
+    ///     Allowed roles: User, HumanResources, Admin — the roles that write reviews. Other authenticated roles
+    ///     receive 403. Attaching to a review written by someone else is only allowed for HumanResources and
+    ///     Admin; the author may attach photos to their own review.
+    ///
+    ///     Sample request (multipart/form-data):
+    ///
+    ///         file:     bathroom.jpg
+    ///         reviewId: 3f1a2b3c4d5e46a7b8c9d0e1f2a3b4c5   (optional)
+    ///         caption:  Kamar mandi bersih               (optional, max 255 characters)
+    ///
+    ///     Sample response with an attached review image:
+    ///
+    ///         {
+    ///           "file": {
+    ///             "url": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///             "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///             "sizeBytes": 184320,
+    ///             "thumbnailUrl": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///             "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///             "thumbnailSizeBytes": 9216
+    ///           },
+    ///           "reviewImage": {
+    ///             "id": "5b6c7d8e9f00112233445566778899aa",
+    ///             "reviewId": "3f1a2b3c4d5e46a7b8c9d0e1f2a3b4c5",
+    ///             "imagePath": "/images/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///             "thumbnailPath": "/images/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///             "caption": "Kamar mandi bersih"
+    ///           }
+    ///         }
+    /// </remarks>
+    /// <param name="file">The image to store. Required, must be non-empty.</param>
+    /// <param name="reviewId">Review to attach the photo to; when omitted, `reviewImage` in the response is null.</param>
+    /// <param name="caption">Optional caption for the photo, trimmed and capped at 255 characters.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="201">The image and its thumbnail were stored; the body also holds the ReviewImages row when a review id was supplied.</response>
+    /// <response code="400">The file is missing, empty, unsupported, oversized, or the caption exceeds 255 characters.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller role may not upload review photos, or may not attach photos to that review.</response>
+    /// <response code="404">No review exists for the supplied id.</response>
+    /// <response code="413">The request body exceeds the maximum accepted request size.</response>
     [HttpPost(ReviewCategory)]
     [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxUploadRequestBytes)]
     [RequestBodyLimit(MaxUploadRequestBytes)]
-    [ProducesResponseType(typeof(StoredFileDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ReviewImageUploadDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public Task<IActionResult> UploadReviewImageAsync(
+    public async Task<IActionResult> UploadReviewImageAsync(
         IFormFile? file,
-        CancellationToken cancellationToken) =>
-        StoreImageAsync(ReviewCategory, file, cancellationToken);
+        [FromForm] Guid? reviewId,
+        [FromForm] string? caption,
+        CancellationToken cancellationToken)
+    {
+        var saveResult = await SaveImageAsync(ReviewCategory, file, cancellationToken);
+        if (!saveResult.IsSuccess)
+        {
+            return BadRequest(saveResult.ToErrorResponse());
+        }
+
+        var storedFile = saveResult.Data!;
+        if (reviewId is null)
+        {
+            return Created(storedFile.Url, new ReviewImageUploadDto(storedFile, null));
+        }
+
+        var attachResult = await reviewImageService.AttachAsync(
+            reviewId.Value,
+            new ImagePathPairDto(storedFile.Url, storedFile.ThumbnailUrl),
+            caption,
+            cancellationToken);
+        if (!attachResult.IsSuccess)
+        {
+            return MapErrorResult(attachResult);
+        }
+
+        return Created(storedFile.Url, new ReviewImageUploadDto(storedFile, attachResult.Data));
+    }
 
     /// <summary>
     ///     Store an uploaded image under <paramref name="category"/> and answer 201 Created.
@@ -156,23 +244,45 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
         IFormFile? file,
         CancellationToken cancellationToken)
     {
-        if (file is null || file.Length == 0)
-        {
-            return BadRequest(new ErrorResponse("A non-empty image file is required."));
-        }
-
-        await using var stream = file.OpenReadStream();
-
-        var result = await fileStorageService.SaveFileAsync(
-            new FileUploadRequest(stream, file.FileName, file.ContentType, category),
-            cancellationToken);
-
+        var result = await SaveImageAsync(category, file, cancellationToken);
         if (!result.IsSuccess)
         {
             return BadRequest(result.ToErrorResponse());
         }
 
         return Created(result.Data!.Url, result.Data);
+    }
+
+    /// <summary>
+    ///     Validate and persist an upload under <paramref name="category"/>.
+    /// </summary>
+    private async Task<ServiceResult<StoredFileDto>> SaveImageAsync(
+        string category,
+        IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return ServiceResult<StoredFileDto>.Failure("A non-empty image file is required.");
+        }
+
+        await using var stream = file.OpenReadStream();
+
+        return await fileStorageService.SaveFileAsync(
+            new FileUploadRequest(stream, file.FileName, file.ContentType, category),
+            cancellationToken);
+    }
+
+    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    {
+        return result.ErrorType switch
+        {
+            ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
+            ServiceErrorType.Forbidden => StatusCode(StatusCodes.Status403Forbidden, result.ToErrorResponse()),
+            ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+            ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
+        };
     }
 
     /// <summary>

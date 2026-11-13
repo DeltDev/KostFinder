@@ -60,6 +60,7 @@ builder.Services.AddScoped<IValidator<UpdateOfficeRequestDto>, UpdateOfficeReque
 builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IOfficeService, OfficeService>();
+builder.Services.AddScoped<IReviewImageService, ReviewImageService>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
