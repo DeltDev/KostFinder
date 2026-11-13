@@ -1,0 +1,22 @@
+using KostFinder.Domain.Enums;
+
+namespace KostFinder.Application.DTOs.Kosts;
+
+public record ManagedKostItemDto(
+    Guid Id,
+    string Name,
+    KostType Type,
+    string Address,
+    decimal BasePriceMonthly,
+    string PrimaryThumbnailUrl,
+    int AvailableRooms,
+    int RoomTypeCount,
+    PublicationStatus Status,
+    Guid? OwnerId,
+    string? OwnerName,
+    Guid? OfficeId,
+    string OfficeName,
+    int? DistanceToOfficeMeters,
+    DateTime CreatedAt,
+    DateTime? UpdatedAt
+);

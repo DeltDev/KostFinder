@@ -1,10 +1,18 @@
-import { KostForm, MOCK_MANAGED_KOSTS } from "@/components/manage";
-import type { KostFormData } from "@/components/manage";
+import { getApiKostsByIdOptions } from "@/api/@tanstack/react-query.gen";
+import type { KostType } from "@/components/kosts";
+import {
+  KostForm,
+  type KostFormData,
+  type ManageListingStatus,
+} from "@/components/manage/kosts";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute(
-  "/_authenticated/_manage/manage/kosts/$kostId/edit/"
+  "/_authenticated/_manage/manage/kosts/$kostId/edit/",
 )({
   component: EditKostPage,
 });
@@ -13,9 +21,11 @@ function EditKostPage() {
   const { kostId } = Route.useParams();
   const navigate = useNavigate();
 
-  // Find existing kost or use fallback
-  const existing =
-    MOCK_MANAGED_KOSTS.find((k) => k.id === kostId) || MOCK_MANAGED_KOSTS[0];
+  const {
+    data: existing,
+    isLoading,
+    isError,
+  } = useQuery(getApiKostsByIdOptions({ path: { id: kostId } }));
 
   const handleUpdate = (data: KostFormData) => {
     toast.add({
@@ -26,44 +36,75 @@ function EditKostPage() {
     navigate({ to: "/manage/kosts" });
   };
 
+  if (isLoading) {
+    return (
+      <div className="container mx-auto p-4 py-8 md:p-8 space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-96 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (isError || !existing) {
+    return (
+      <div className="container mx-auto p-4 py-8 md:p-8 text-center space-y-4">
+        <h2 className="text-xl font-bold text-foreground">
+          Properti Tidak Ditemukan
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Properti kost dengan ID tersebut tidak dapat ditemukan atau telah
+          dihapus.
+        </p>
+        <Button render={<Link to="/manage/kosts" />}>
+          Kembali ke Kelola Kost
+        </Button>
+      </div>
+    );
+  }
+
+  const primaryImg = existing.images?.[0]?.imagePath ?? "";
+  const allImages =
+    existing.images?.map((img) => img.imagePath ?? "").filter(Boolean) ?? [];
+
   return (
     <div className="container mx-auto p-4 py-8 md:p-8">
       <KostForm
         isEditing
         initialData={{
-          name: existing.name,
-          type: existing.type,
-          address: existing.address,
-          area: existing.area,
+          name: existing.name ?? "",
+          type: (existing.type as KostType) ?? "Mixed",
+          address: existing.address ?? "",
           latitude: existing.latitude ?? -7.3482,
           longitude: existing.longitude ?? 110.5186,
           gmapsUrl:
             existing.gmapsUrl ??
             `https://www.google.com/maps?q=${existing.latitude ?? -7.3482},${existing.longitude ?? 110.5186}`,
-          basePriceMonthly: existing.basePriceMonthly,
-          electricityIncluded: existing.electricityIncluded,
-          waterIncluded: existing.waterIncluded,
-          totalRooms: existing.totalRooms,
-          availableRooms: existing.availableRooms,
-          contactName: existing.contactName ?? existing.ownerName ?? "Budi Santoso",
-          contactNumber: existing.contactNumber ?? existing.contactWhatsApp ?? "081234567890",
-          contactWhatsApp: existing.contactWhatsApp,
-          facilities: existing.facilities,
-          primaryImage: existing.primaryImage,
-          images: existing.images ?? (existing.primaryImage ? [existing.primaryImage] : []),
+          description: existing.description ?? "",
+          basePriceMonthly: existing.basePriceMonthly ?? 0,
+          electricityIncluded: false,
+          waterIncluded: true,
+          totalRooms: existing.rooms?.length ?? 0,
+          availableRooms:
+            existing.rooms?.reduce(
+              (acc, r) => acc + (r.availableRooms ?? 0),
+              0,
+            ) ?? 0,
+          contactName: existing.contactName ?? "",
+          contactNumber: existing.contactNumber ?? "",
+          facilities:
+            existing.facilities?.map((f) => f.name ?? "").filter(Boolean) ?? [],
+          primaryImage: primaryImg,
+          images: allImages,
           kostImages:
-            existing.kostImages ??
-            (existing.images ?? [existing.primaryImage]).filter(Boolean).map((img, idx) => ({
-              url: img,
-              caption: idx === 0 ? "Foto Utama / Fasad Depan" : `Foto Area Kost ${idx + 1}`,
-              displayOrder: idx,
-            })),
-          isOfficialPartner: existing.isOfficialPartner,
-          status: existing.status,
+            existing.images?.map((img, idx) => ({
+              url: img.imagePath ?? "",
+              caption: img.caption ?? "",
+              displayOrder: img.displayOrder ?? idx,
+            })) ?? [],
+          status: (existing.status as ManageListingStatus) ?? "Draft",
         }}
         onSubmit={handleUpdate}
       />
     </div>
   );
 }
-

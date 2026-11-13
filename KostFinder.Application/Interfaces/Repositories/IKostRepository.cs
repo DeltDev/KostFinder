@@ -14,6 +14,14 @@ public interface IKostRepository
         CancellationToken cancellationToken = default);
     Task<bool> HasRoomsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<PagedResult<KostSummaryDto>> GetPagedAsync(KostFilterQueryDto filter, CancellationToken cancellationToken = default);
+    Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
+        ManageKostFilterQueryDto filter,
+        CancellationToken cancellationToken = default
+    );
+    Task<ManageKostSummaryDto> GetManageSummaryAsync(
+        Guid? ownerId = null,
+        CancellationToken cancellationToken = default
+    );
     Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,

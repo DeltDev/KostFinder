@@ -47,6 +47,7 @@ builder.Services.AddScoped<IValidator<CreateKostRequestDto>, CreateKostRequestDt
 builder.Services.AddScoped<IValidator<UpdateKostRequestDto>, UpdateKostRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateKostStatusRequestDto>, UpdateKostStatusRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<KostFilterQueryDto>, KostFilterQueryDtoValidator>();
+builder.Services.AddScoped<IValidator<ManageKostFilterQueryDto>, ManageKostFilterQueryDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateRoomRequestDto>, CreateRoomRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateRoomRequestDto>, UpdateRoomRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateRoomAvailabilityRequestDto>, UpdateRoomAvailabilityRequestDtoValidator>();
@@ -83,6 +84,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IdentityDataSeeder>();
 builder.Services.AddScoped<FacilityDataSeeder>();
 builder.Services.AddScoped<OfficeDataSeeder>();
+builder.Services.AddScoped<KostDataSeeder>();
 builder.Services.AddScoped<ReviewDataSeeder>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IKostRepository, KostRepository>();
@@ -182,6 +184,9 @@ using (var scope = app.Services.CreateScope())
 
     var officeSeeder = scope.ServiceProvider.GetRequiredService<OfficeDataSeeder>();
     await officeSeeder.SeedAsync();
+
+    var kostSeeder = scope.ServiceProvider.GetRequiredService<KostDataSeeder>();
+    await kostSeeder.SeedAsync();
 
     var reviewSeeder = scope.ServiceProvider.GetRequiredService<ReviewDataSeeder>();
     await reviewSeeder.SeedAsync();

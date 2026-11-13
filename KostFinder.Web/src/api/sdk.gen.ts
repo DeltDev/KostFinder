@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesResponses, GetApiOfficesSummaryData, GetApiOfficesSummaryErrors, GetApiOfficesSummaryResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByKostIdRoomsData, PostApiKostsByKostIdRoomsErrors, PostApiKostsByKostIdRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesResponses, GetApiOfficesSummaryData, GetApiOfficesSummaryErrors, GetApiOfficesSummaryResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -265,7 +265,8 @@ export const getImagesTempByCategoryByFileName = <ThrowOnError extends boolean =
  * Get a paginated, filtered, and sorted public catalog of published kost properties.
  *
  * Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
- * optional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).
+ * optional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and
+ * `sortDirection` (`ASC`, `DESC`).
  */
 export const getApiKosts = <ThrowOnError extends boolean = false>(options?: Options<GetApiKostsData, ThrowOnError>): RequestResult<GetApiKostsResponses, GetApiKostsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiKostsResponses, GetApiKostsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -285,6 +286,26 @@ export const postApiKosts = <ThrowOnError extends boolean = false>(options?: Opt
         'Content-Type': 'application/json',
         ...options?.headers
     }
+});
+
+/**
+ * Get a paginated, filtered, and sorted list of all kost properties for management
+ * (Admin and HumanResources only), including Draft, Published, and Archived listings.
+ */
+export const getApiKostsManage = <ThrowOnError extends boolean = false>(options?: Options<GetApiKostsManageData, ThrowOnError>): RequestResult<GetApiKostsManageResponses, GetApiKostsManageErrors, ThrowOnError> => (options?.client ?? client).get<GetApiKostsManageResponses, GetApiKostsManageErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Kosts/manage',
+    ...options
+});
+
+/**
+ * Get summary metrics for manage kosts dashboard (total, published, draft, archived, unassigned, and rooms).
+ * Accessible by Admin, HumanResources, and KostOwner.
+ */
+export const getApiKostsManageSummary = <ThrowOnError extends boolean = false>(options?: Options<GetApiKostsManageSummaryData, ThrowOnError>): RequestResult<GetApiKostsManageSummaryResponses, GetApiKostsManageSummaryErrors, ThrowOnError> => (options?.client ?? client).get<GetApiKostsManageSummaryResponses, GetApiKostsManageSummaryErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Kosts/manage/summary',
+    ...options
 });
 
 /**
@@ -431,13 +452,13 @@ export const putApiRoomsById = <ThrowOnError extends boolean = false>(options: O
 /**
  * Create a new room tier under a kost property with room facilities, images, and automatic base price sync.
  */
-export const postApiKostsByKostIdRooms = <ThrowOnError extends boolean = false>(options: Options<PostApiKostsByKostIdRoomsData, ThrowOnError>): RequestResult<PostApiKostsByKostIdRoomsResponses, PostApiKostsByKostIdRoomsErrors, ThrowOnError> => (options.client ?? client).post<PostApiKostsByKostIdRoomsResponses, PostApiKostsByKostIdRoomsErrors, ThrowOnError>({
+export const postApiRooms = <ThrowOnError extends boolean = false>(options?: Options<PostApiRoomsData, ThrowOnError>): RequestResult<PostApiRoomsResponses, PostApiRoomsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiRoomsResponses, PostApiRoomsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/Kosts/{kostId}/Rooms',
+    url: '/api/Rooms',
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options.headers
+        ...options?.headers
     }
 });
 

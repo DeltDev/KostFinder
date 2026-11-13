@@ -1455,4 +1455,260 @@ public class KostRepositoryTests
 
         (await _repository.HasRoomsAsync(kostId)).Should().BeFalse();
     }
+
+    [Test]
+    public async Task GetManagedPagedAsync_MixedStatusesAndOwners_ReturnsAllNonDeletedWithOwnerNames()
+    {
+        // Arrange
+        var owner = new ApplicationUser { Id = Guid.NewGuid(), Email = "budi@test.com", FullName = "Budi Santoso" };
+        _context.Users.Add(owner);
+
+        var office = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Formulatrix Salatiga",
+            Address = "Jl. Soekarno Hatta",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m,
+            IsActive = true
+        };
+        _context.Offices.Add(office);
+
+        var draftUnassigned = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = null,
+            Name = "Kost Draft Alpha",
+            Type = KostType.Male,
+            Address = "Jl. Alpha 1",
+            BasePriceMonthly = 800000m,
+            Status = PublicationStatus.Draft,
+            CreatedAt = DateTime.UtcNow.AddDays(-2)
+        };
+        var publishedAssigned = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = owner.Id,
+            Name = "Kost Published Beta",
+            Type = KostType.Female,
+            Address = "Jl. Beta 2",
+            BasePriceMonthly = 1200000m,
+            Status = PublicationStatus.Published,
+            CreatedAt = DateTime.UtcNow.AddDays(-1),
+            Rooms =
+            [
+                new Room { Id = Guid.NewGuid(), Name = "Standard", AvailableRooms = 3, PriceMonthly = 1200000m }
+            ],
+            KostOfficeDistances =
+            [
+                new KostOfficeDistance { OfficeId = office.Id, DistanceMeters = 450, UpdatedAt = DateTime.UtcNow }
+            ]
+        };
+        var archivedAssigned = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = owner.Id,
+            Name = "Kost Archived Gamma",
+            Type = KostType.Mixed,
+            Address = "Jl. Gamma 3",
+            BasePriceMonthly = 1500000m,
+            Status = PublicationStatus.Archived,
+            CreatedAt = DateTime.UtcNow
+        };
+        var deletedKost = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = owner.Id,
+            Name = "Kost Deleted",
+            Type = KostType.Mixed,
+            Address = "Jl. Deleted 4",
+            BasePriceMonthly = 900000m,
+            Status = PublicationStatus.Published,
+            DeletedAt = DateTime.UtcNow
+        };
+
+        _context.KostProperties.AddRange(draftUnassigned, publishedAssigned, archivedAssigned, deletedKost);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var allResult = await _repository.GetManagedPagedAsync(new ManageKostFilterQueryDto());
+        var searchByOwner = await _repository.GetManagedPagedAsync(new ManageKostFilterQueryDto(SearchTerm: "Budi"));
+        var unassignedOnly = await _repository.GetManagedPagedAsync(new ManageKostFilterQueryDto(IsAssigned: false));
+        var draftOnly = await _repository.GetManagedPagedAsync(new ManageKostFilterQueryDto(Status: PublicationStatus.Draft));
+
+        // Assert
+        allResult.TotalCount.Should().Be(3);
+        allResult.Items.Select(i => i.Name).Should().ContainInOrder(
+            "Kost Archived Gamma",
+            "Kost Published Beta",
+            "Kost Draft Alpha"
+        );
+
+        var betaItem = allResult.Items.Single(i => i.Id == publishedAssigned.Id);
+        betaItem.OwnerName.Should().Be("Budi Santoso");
+        betaItem.AvailableRooms.Should().Be(3);
+        betaItem.RoomTypeCount.Should().Be(1);
+        betaItem.OfficeName.Should().Be("Formulatrix Salatiga");
+        betaItem.DistanceToOfficeMeters.Should().Be(450);
+
+        searchByOwner.TotalCount.Should().Be(2);
+        unassignedOnly.TotalCount.Should().Be(1);
+        unassignedOnly.Items[0].Id.Should().Be(draftUnassigned.Id);
+        unassignedOnly.Items[0].OwnerName.Should().BeNull();
+
+        draftOnly.TotalCount.Should().Be(1);
+        draftOnly.Items[0].Id.Should().Be(draftUnassigned.Id);
+    }
+
+    [Test]
+    public async Task GetManageSummaryAsync_WithoutOwnerFilter_ReturnsSystemWideSummary()
+    {
+        // Arrange
+        var owner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "summary-owner@test.com",
+            FullName = "Owner Satu"
+        };
+        _context.Users.Add(owner);
+
+        var draftUnassigned = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            Name = "Kost Alpha",
+            Type = KostType.Mixed,
+            Address = "Jl. Alpha",
+            BasePriceMonthly = 1000000m,
+            Status = PublicationStatus.Draft,
+            OwnerId = null,
+            Rooms = new List<Room>
+            {
+                new() { Id = Guid.NewGuid(), Name = "Room 1", AvailableRooms = 2, PriceMonthly = 1000000m }
+            }
+        };
+
+        var publishedAssigned = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = owner.Id,
+            Name = "Kost Beta",
+            Type = KostType.Male,
+            Address = "Jl. Beta",
+            BasePriceMonthly = 1200000m,
+            Status = PublicationStatus.Published,
+            Rooms = new List<Room>
+            {
+                new() { Id = Guid.NewGuid(), Name = "Room 2", AvailableRooms = 3, PriceMonthly = 1200000m }
+            }
+        };
+
+        var archivedAssigned = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = owner.Id,
+            Name = "Kost Gamma",
+            Type = KostType.Female,
+            Address = "Jl. Gamma",
+            BasePriceMonthly = 800000m,
+            Status = PublicationStatus.Archived
+        };
+
+        var deletedKost = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = owner.Id,
+            Name = "Kost Deleted",
+            Type = KostType.Mixed,
+            Address = "Jl. Deleted",
+            BasePriceMonthly = 900000m,
+            Status = PublicationStatus.Published,
+            DeletedAt = DateTime.UtcNow
+        };
+
+        _context.KostProperties.AddRange(draftUnassigned, publishedAssigned, archivedAssigned, deletedKost);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetManageSummaryAsync();
+
+        // Assert
+        result.TotalKosts.Should().Be(3);
+        result.PublishedCount.Should().Be(1);
+        result.DraftCount.Should().Be(1);
+        result.ArchivedCount.Should().Be(1);
+        result.UnassignedCount.Should().Be(1);
+        result.TotalRooms.Should().Be(2);
+        result.AvailableRooms.Should().Be(5);
+    }
+
+    [Test]
+    public async Task GetManageSummaryAsync_WithOwnerFilter_ReturnsOwnerSpecificSummaryOnly()
+    {
+        // Arrange
+        var owner1 = new ApplicationUser { Id = Guid.NewGuid(), Email = "owner1@test.com", FullName = "Owner 1" };
+        var owner2 = new ApplicationUser { Id = Guid.NewGuid(), Email = "owner2@test.com", FullName = "Owner 2" };
+        _context.Users.AddRange(owner1, owner2);
+
+        var kost1 = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = owner1.Id,
+            Name = "Kost Owner 1",
+            Type = KostType.Mixed,
+            Address = "Jl. One",
+            BasePriceMonthly = 1000000m,
+            Status = PublicationStatus.Published,
+            Rooms = new List<Room>
+            {
+                new() { Id = Guid.NewGuid(), Name = "Room 1", AvailableRooms = 4, PriceMonthly = 1000000m }
+            }
+        };
+
+        var kost2 = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = owner2.Id,
+            Name = "Kost Owner 2",
+            Type = KostType.Mixed,
+            Address = "Jl. Two",
+            BasePriceMonthly = 1000000m,
+            Status = PublicationStatus.Draft,
+            Rooms = new List<Room>
+            {
+                new() { Id = Guid.NewGuid(), Name = "Room 2", AvailableRooms = 1, PriceMonthly = 1000000m }
+            }
+        };
+
+        _context.KostProperties.AddRange(kost1, kost2);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetManageSummaryAsync(ownerId: owner1.Id);
+
+        // Assert
+        result.TotalKosts.Should().Be(1);
+        result.PublishedCount.Should().Be(1);
+        result.DraftCount.Should().Be(0);
+        result.ArchivedCount.Should().Be(0);
+        result.UnassignedCount.Should().Be(0);
+        result.TotalRooms.Should().Be(1);
+        result.AvailableRooms.Should().Be(4);
+    }
+
+    [Test]
+    public async Task GetManageSummaryAsync_EmptyDatabase_ReturnsAllZeros()
+    {
+        // Act
+        var result = await _repository.GetManageSummaryAsync();
+
+        // Assert
+        result.TotalKosts.Should().Be(0);
+        result.PublishedCount.Should().Be(0);
+        result.DraftCount.Should().Be(0);
+        result.ArchivedCount.Should().Be(0);
+        result.UnassignedCount.Should().Be(0);
+        result.TotalRooms.Should().Be(0);
+        result.AvailableRooms.Should().Be(0);
+    }
 }
