@@ -26,7 +26,7 @@ public class KostsControllerTests
     }
 
     [Test]
-    public async Task GetCatalog_ValidQuery_ReturnsOkWithPagedResult()
+    public async Task GetAll_ValidQuery_ReturnsOkWithPagedResult()
     {
         // Arrange
         var query = new KostFilterQueryDto { SearchTerm = "Mawar", PageNumber = 1, PageSize = 10 };
@@ -39,11 +39,11 @@ public class KostsControllerTests
         };
 
         _kostServiceMock
-            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(pagedResult));
 
         // Act
-        var result = await _controller.GetCatalog(query, CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
@@ -52,19 +52,19 @@ public class KostsControllerTests
     }
 
     [Test]
-    public async Task GetCatalog_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    public async Task GetAll_ValidationFailure_ReturnsBadRequestWithErrorResponse()
     {
         // Arrange
         var query = new KostFilterQueryDto { PageNumber = 0 };
         _kostServiceMock
-            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Failure(
                 ["Page number must be at least 1."],
                 "Validation failed.",
                 ServiceErrorType.Validation));
 
         // Act
-        var result = await _controller.GetCatalog(query, CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
@@ -73,29 +73,29 @@ public class KostsControllerTests
     }
 
     [Test]
-    public async Task GetCatalog_CancellationTokenProvided_PassesTokenToService()
+    public async Task GetAll_CancellationTokenProvided_PassesTokenToService()
     {
         // Arrange
         var query = new KostFilterQueryDto();
         using var cancellationTokenSource = new CancellationTokenSource();
         _kostServiceMock
-            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(new PagedResult<KostSummaryDto>()));
 
         // Act
-        await _controller.GetCatalog(query, cancellationTokenSource.Token);
+        await _controller.GetAll(query, cancellationTokenSource.Token);
 
         // Assert
         _kostServiceMock.Verify(
-            s => s.GetCatalogAsync(query, cancellationTokenSource.Token),
+            s => s.GetAllAsync(query, cancellationTokenSource.Token),
             Times.Once);
     }
 
     [Test]
-    public void GetCatalog_ActionIsDecorated_AllowsAnonymousAccess()
+    public void GetAll_ActionIsDecorated_AllowsAnonymousAccess()
     {
         // Arrange
-        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetCatalog));
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetAll));
 
         // Act
         var allowAnonymousAttribute = method?.GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
@@ -748,5 +748,189 @@ public class KostsControllerTests
         authorizeAttribute.Should().NotBeNull();
         authorizeAttribute!.Roles.Should().Be(
             $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
+    }
+
+    [Test]
+    public async Task GetManaged_ValidQuery_ReturnsOkWithPagedResult()
+    {
+        // Arrange
+        var query = new ManageKostFilterQueryDto(SearchTerm: "Mawar", PageNumber: 1, PageSize: 10);
+        var pagedResult = new PagedResult<ManagedKostItemDto>
+        {
+            Items =
+            [
+                new ManagedKostItemDto(
+                    Guid.NewGuid(),
+                    "Kost Mawar",
+                    KostType.Female,
+                    "Jl. Mawar",
+                    1000000m,
+                    "/images/kosts/thumb.webp",
+                    4,
+                    2,
+                    PublicationStatus.Draft,
+                    null,
+                    null,
+                    null,
+                    string.Empty,
+                    null,
+                    DateTime.UtcNow,
+                    null
+                )
+            ],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 1
+        };
+
+        _kostServiceMock
+            .Setup(s => s.GetManagedAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<ManagedKostItemDto>>.Success(pagedResult));
+
+        // Act
+        var result = await _controller.GetManaged(query, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(pagedResult);
+    }
+
+    [Test]
+    public async Task GetManaged_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var query = new ManageKostFilterQueryDto(PageNumber: 0);
+        _kostServiceMock
+            .Setup(s => s.GetManagedAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
+                ["Page number must be at least 1."],
+                "Validation failed.",
+                ServiceErrorType.Validation
+            ));
+
+        // Act
+        var result = await _controller.GetManaged(query, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task GetManaged_ForbiddenFailure_Returns403WithErrorResponse()
+    {
+        // Arrange
+        var query = new ManageKostFilterQueryDto();
+        _kostServiceMock
+            .Setup(s => s.GetManagedAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
+                "You do not have permission to view managed kost properties.",
+                ServiceErrorType.Forbidden
+            ));
+
+        // Act
+        var result = await _controller.GetManaged(query, CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("You do not have permission to view managed kost properties.");
+    }
+
+    [Test]
+    public void GetManaged_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetManaged));
+
+        // Act
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("manage");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+        );
+    }
+
+    [Test]
+    public async Task GetManageSummary_ServiceSuccess_ReturnsOkWithSummaryDto()
+    {
+        // Arrange
+        var expectedSummary = new ManageKostSummaryDto(
+            TotalKosts: 5,
+            PublishedCount: 3,
+            DraftCount: 1,
+            ArchivedCount: 1,
+            UnassignedCount: 2,
+            TotalRooms: 10,
+            AvailableRooms: 4
+        );
+
+        _kostServiceMock
+            .Setup(s => s.GetManageSummaryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ManageKostSummaryDto>.Success(expectedSummary));
+
+        // Act
+        var result = await _controller.GetManageSummary(CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(expectedSummary);
+    }
+
+    [Test]
+    public async Task GetManageSummary_ServiceFailure_ReturnsMappedErrorResult()
+    {
+        // Arrange
+        _kostServiceMock
+            .Setup(s => s.GetManageSummaryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ManageKostSummaryDto>.Failure(
+                "You do not have permission to view manage summary.",
+                ServiceErrorType.Forbidden
+            ));
+
+        // Act
+        var result = await _controller.GetManageSummary(CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("You do not have permission to view manage summary.");
+    }
+
+    [Test]
+    public void GetManageSummary_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetManageSummary));
+
+        // Act
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("manage/summary");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)},{nameof(UserRole.KostOwner)}"
+        );
     }
 }

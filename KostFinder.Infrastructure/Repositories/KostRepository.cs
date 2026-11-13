@@ -136,6 +136,119 @@ public class KostRepository(AppDbContext context) : IKostRepository
         };
     }
 
+    public async Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
+        ManageKostFilterQueryDto filter,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var filteredQuery = ApplyManagedFilters(
+            context.KostProperties.AsNoTracking(),
+            filter
+        );
+        var totalCount = await filteredQuery.CountAsync(cancellationToken);
+        var orderedQuery = ApplyManagedSorting(filteredQuery, filter);
+
+        var pageNumber = filter.PageNumber;
+        var pageSize = filter.PageSize;
+        var targetOfficeId = filter.OfficeId;
+
+        var items = await orderedQuery
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(k => new ManagedKostItemDto(
+                k.Id,
+                k.Name,
+                k.Type,
+                k.Address,
+                k.BasePriceMonthly,
+                k.Images
+                    .OrderBy(i => i.DisplayOrder)
+                    .Select(i => !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath)
+                    .FirstOrDefault() ?? string.Empty,
+                k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                k.Rooms.Count,
+                k.Status,
+                k.OwnerId,
+                k.OwnerId.HasValue
+                    ? context.Users
+                        .Where(u => u.Id == k.OwnerId.Value)
+                        .Select(u => u.FullName)
+                        .FirstOrDefault()
+                    : null,
+                targetOfficeId.HasValue
+                    ? k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                        .Select(d => (Guid?)d.OfficeId)
+                        .FirstOrDefault()
+                    : k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive)
+                        .OrderBy(d => d.DistanceMeters)
+                        .Select(d => (Guid?)d.OfficeId)
+                        .FirstOrDefault(),
+                (targetOfficeId.HasValue
+                    ? k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                        .Select(d => d.Office!.Name)
+                        .FirstOrDefault()
+                    : k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive)
+                        .OrderBy(d => d.DistanceMeters)
+                        .Select(d => d.Office!.Name)
+                        .FirstOrDefault()) ?? string.Empty,
+                targetOfficeId.HasValue
+                    ? k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                        .Select(d => (int?)d.DistanceMeters)
+                        .FirstOrDefault()
+                    : k.KostOfficeDistances
+                        .Where(d => d.Office != null && d.Office.IsActive)
+                        .OrderBy(d => d.DistanceMeters)
+                        .Select(d => (int?)d.DistanceMeters)
+                        .FirstOrDefault(),
+                k.CreatedAt,
+                k.UpdatedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<ManagedKostItemDto>
+        {
+            Items = items,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        };
+    }
+
+    public async Task<ManageKostSummaryDto> GetManageSummaryAsync(
+        Guid? ownerId = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var query = context.KostProperties.AsNoTracking();
+        if (ownerId.HasValue)
+        {
+            query = query.Where(k => k.OwnerId == ownerId.Value);
+        }
+
+        var totalKosts = await query.CountAsync(cancellationToken);
+        var publishedCount = await query.CountAsync(k => k.Status == PublicationStatus.Published, cancellationToken);
+        var draftCount = await query.CountAsync(k => k.Status == PublicationStatus.Draft, cancellationToken);
+        var archivedCount = await query.CountAsync(k => k.Status == PublicationStatus.Archived, cancellationToken);
+        var unassignedCount = await query.CountAsync(k => k.OwnerId == null, cancellationToken);
+        var totalRooms = await query.SelectMany(k => k.Rooms).CountAsync(cancellationToken);
+        var availableRooms = await query.SelectMany(k => k.Rooms).SumAsync(r => (int?)r.AvailableRooms, cancellationToken) ?? 0;
+
+        return new ManageKostSummaryDto(
+            TotalKosts: totalKosts,
+            PublishedCount: publishedCount,
+            DraftCount: draftCount,
+            ArchivedCount: archivedCount,
+            UnassignedCount: unassignedCount,
+            TotalRooms: totalRooms,
+            AvailableRooms: availableRooms
+        );
+    }
+
     public async Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
@@ -423,6 +536,82 @@ public class KostRepository(AppDbContext context) : IKostRepository
                         .Min() ?? int.MaxValue)
                     .ThenBy(k => k.Name)
                     .ThenBy(k => k.Id)
+        };
+    }
+
+    private IQueryable<KostProperty> ApplyManagedFilters(
+        IQueryable<KostProperty> query,
+        ManageKostFilterQueryDto filter
+    )
+    {
+        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+        {
+            var normalizedSearch = filter.SearchTerm.Trim().ToLowerInvariant();
+            query = query.Where(k =>
+                k.Name.ToLower().Contains(normalizedSearch)
+                || k.Address.ToLower().Contains(normalizedSearch)
+                || (k.OwnerId.HasValue && context.Users.Any(u =>
+                    u.Id == k.OwnerId.Value && u.FullName.ToLower().Contains(normalizedSearch)))
+            );
+        }
+
+        if (filter.Status.HasValue)
+        {
+            var status = filter.Status.Value;
+            query = query.Where(k => k.Status == status);
+        }
+
+        if (filter.Type.HasValue)
+        {
+            var type = filter.Type.Value;
+            query = query.Where(k => k.Type == type);
+        }
+
+        if (filter.IsAssigned.HasValue)
+        {
+            query = filter.IsAssigned.Value
+                ? query.Where(k => k.OwnerId != null)
+                : query.Where(k => k.OwnerId == null);
+        }
+
+        return query;
+    }
+
+    private static IQueryable<KostProperty> ApplyManagedSorting(
+        IQueryable<KostProperty> query,
+        ManageKostFilterQueryDto filter
+    )
+    {
+        var sortBy = filter.SortBy?.Trim().ToLowerInvariant();
+
+        return sortBy switch
+        {
+            "oldest" => query
+                .OrderBy(k => k.CreatedAt)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+            "name_asc" => query
+                .OrderBy(k => k.Name)
+                .ThenBy(k => k.Id),
+            "name_desc" => query
+                .OrderByDescending(k => k.Name)
+                .ThenBy(k => k.Id),
+            "price_asc" => query
+                .OrderBy(k => (double)k.BasePriceMonthly)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+            "price_desc" => query
+                .OrderByDescending(k => (double)k.BasePriceMonthly)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+            "available_rooms_desc" => query
+                .OrderByDescending(k => k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id),
+            _ => query
+                .OrderByDescending(k => k.CreatedAt)
+                .ThenBy(k => k.Name)
+                .ThenBy(k => k.Id)
         };
     }
 }

@@ -1,4 +1,4 @@
-using KostFinder.Application.Configurations;
+﻿using KostFinder.Application.Configurations;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Infrastructure.Repositories;

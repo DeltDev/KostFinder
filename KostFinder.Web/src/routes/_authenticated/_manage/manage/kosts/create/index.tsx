@@ -1,5 +1,7 @@
-import { KostForm } from "@/components/manage";
-import type { KostFormData } from "@/components/manage";
+import {
+  KostForm,
+  type KostFormData,
+} from "@/components/manage/kosts";
 import { toast } from "@/components/ui/toast";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 

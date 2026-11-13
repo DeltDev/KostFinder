@@ -788,7 +788,7 @@
           "Images"
         ],
         "summary": "Upload a kost photo (JPG, PNG or WebP, max 5 MB).",
-        "description": "The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and\r\nstored on disk as `Storage/Images/temp/kosts/{guid}.webp`. A second, smaller WebP thumbnail\r\n(`{guid}_thumb.webp`, longest edge 320 px) is generated from the same upload and maps to the\r\n`thumbnailPath` column of the kost image table. The response carries the public, relative URLs;\r\nthe matching image route serves the stored WebP when it is requested.\r\n            \r\nSample request (multipart/form-data):\r\n            \r\n    file:     photo.jpg\r\n            \r\nSample response:\r\n            \r\n    {\r\n      \"url\": \"/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"fileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"sizeBytes\": 184320,\r\n      \"thumbnailUrl\": \"/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailFileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailSizeBytes\": 9216\r\n    }",
+        "description": "The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and\r\nstored on disk as `Storage/Images/temp/kosts/{guid}.webp`. A second, smaller WebP thumbnail\r\n(`{guid}_thumb.webp`, longest edge 320 px) is generated from the same upload and maps to the\r\n`thumbnailPath` column of the kost image table. The response carries the public, relative URLs;\r\nthe matching image route serves the stored WebP when it is requested.\r\n            \r\nAllowed roles: KostOwner, HumanResources, Admin. Other authenticated roles receive 403.\r\n            \r\nSample request (multipart/form-data):\r\n            \r\n    file:     photo.jpg\r\n            \r\nSample response:\r\n            \r\n    {\r\n      \"url\": \"/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"fileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"sizeBytes\": 184320,\r\n      \"thumbnailUrl\": \"/images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailFileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailSizeBytes\": 9216\r\n    }",
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -919,7 +919,7 @@
           "Images"
         ],
         "summary": "Upload a room photo (JPG, PNG or WebP, max 5 MB).",
-        "description": "Identical to the kost upload, except the files land in `Storage/Images/temp/rooms/` and the\r\npublic URLs start with `/images/temp/rooms/`, to match the `thumbnailPath` column of the room image\r\ntable.\r\n            \r\nSample response:\r\n            \r\n    {\r\n      \"url\": \"/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"fileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"sizeBytes\": 184320,\r\n      \"thumbnailUrl\": \"/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailFileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailSizeBytes\": 9216\r\n    }",
+        "description": "Identical to the kost upload, except the files land in `Storage/Images/temp/rooms/` and the\r\npublic URLs start with `/images/temp/rooms/`, to match the `thumbnailPath` column of the room image\r\ntable.\r\n            \r\nAllowed roles: KostOwner, HumanResources, Admin. Other authenticated roles receive 403.\r\n            \r\nSample response:\r\n            \r\n    {\r\n      \"url\": \"/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"fileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"sizeBytes\": 184320,\r\n      \"thumbnailUrl\": \"/images/temp/rooms/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailFileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailSizeBytes\": 9216\r\n    }",
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -1044,6 +1044,157 @@
         }
       }
     },
+    "/api/images/reviews": {
+      "post": {
+        "tags": [
+          "Images"
+        ],
+        "summary": "Upload a photo of a kost review (JPG, PNG or WebP, max 5 MB).",
+        "description": "The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and\r\nstored on disk as `Storage/Images/temp/reviews/{guid}.webp` with a 320 px WebP thumbnail beside it,\r\nmirroring the kost and room uploads.\r\n            \r\nThis route only uploads the file and writes nothing to the database. The response carries the\r\npublic, relative URLs; the review request that creates or updates the review persists them later\r\n(promote to `Storage/Images/reviews/` and insert the `ReviewImages` row).\r\n            \r\nAllowed roles: User, HumanResources, Admin — the roles that write reviews. Other authenticated roles\r\nreceive 403.\r\n            \r\nSample request (multipart/form-data):\r\n            \r\n    file: bathroom.jpg\r\n            \r\nSample response:\r\n            \r\n    {\r\n      \"url\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"fileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n      \"sizeBytes\": 184320,\r\n      \"thumbnailUrl\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailFileName\": \"9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n      \"thumbnailSizeBytes\": 9216\r\n    }",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The image and its thumbnail were stored under the temporary reviews folder.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredFileDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredFileDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredFileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The file is missing, empty, unsupported, or oversized.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller role may not upload review photos.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds the maximum accepted request size.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/images/temp/{category}/{fileName}": {
       "get": {
         "tags": [
@@ -1055,7 +1206,7 @@
           {
             "name": "category",
             "in": "path",
-            "description": "Storage folder: `kosts` or `rooms`.",
+            "description": "Storage folder: `kosts`, `rooms` or `reviews`.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1102,7 +1253,7 @@
           "Kosts"
         ],
         "summary": "Get a paginated, filtered, and sorted public catalog of published kost properties.",
-        "description": "Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,\r\noptional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and `sortDirection` (`ASC`, `DESC`).",
+        "description": "Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,\r\noptional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and\r\n`sortDirection` (`ASC`, `DESC`).",
         "parameters": [
           {
             "name": "SearchTerm",
@@ -1365,6 +1516,267 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Kosts/manage": {
+      "get": {
+        "tags": [
+          "Kosts"
+        ],
+        "summary": "Get a paginated, filtered, and sorted list of all kost properties for management\r\n(Admin and HumanResources only), including Draft, Published, and Archived listings.",
+        "parameters": [
+          {
+            "name": "SearchTerm",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PublicationStatus"
+            }
+          },
+          {
+            "name": "Type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/KostType"
+            }
+          },
+          {
+            "name": "IsAssigned",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "OfficeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SortBy",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedKostItemDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedKostItemDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedKostItemDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Kosts/manage/summary": {
+      "get": {
+        "tags": [
+          "Kosts"
+        ],
+        "summary": "Get summary metrics for manage kosts dashboard (total, published, draft, archived, unassigned, and rooms).\r\nAccessible by Admin, HumanResources, and KostOwner.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageKostSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageKostSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageKostSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4773,6 +5185,150 @@
         },
         "additionalProperties": false
       },
+      "ManageKostSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalKosts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "draftCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "archivedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unassignedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ManagedKostItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/KostType"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "basePriceMonthly": {
+            "type": "number",
+            "format": "double"
+          },
+          "primaryThumbnailUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "roomTypeCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PublicationStatus"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "officeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "officeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "distanceToOfficeMeters": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ManagedKostItemDtoPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagedKostItemDto"
+            },
+            "nullable": true
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
       "OfficeResponseDto": {
         "type": "object",
         "properties": {
@@ -5423,7 +5979,7 @@
   "tags": [
     {
       "name": "Images",
-      "description": "Uploads and serves property images. Uploads are split per kind of property photo:\r\nkosts and rooms each have their own route and their own storage folder."
+      "description": "Uploads and serves property images. Uploads are split per kind of property photo:\r\nkosts, rooms and kost reviews each have their own route and their own storage folder."
     }
   ]
 }

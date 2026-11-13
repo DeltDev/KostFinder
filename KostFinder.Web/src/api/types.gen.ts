@@ -185,6 +185,45 @@ export type LoginResponseDto = {
     user?: AuthUserDto;
 };
 
+export type ManageKostSummaryDto = {
+    totalKosts?: number;
+    publishedCount?: number;
+    draftCount?: number;
+    archivedCount?: number;
+    unassignedCount?: number;
+    totalRooms?: number;
+    availableRooms?: number;
+};
+
+export type ManagedKostItemDto = {
+    id?: string;
+    name?: string | null;
+    type?: KostType;
+    address?: string | null;
+    basePriceMonthly?: number;
+    primaryThumbnailUrl?: string | null;
+    availableRooms?: number;
+    roomTypeCount?: number;
+    status?: PublicationStatus;
+    ownerId?: string | null;
+    ownerName?: string | null;
+    officeId?: string | null;
+    officeName?: string | null;
+    distanceToOfficeMeters?: number | null;
+    createdAt?: string;
+    updatedAt?: string | null;
+};
+
+export type ManagedKostItemDtoPagedResult = {
+    items?: Array<ManagedKostItemDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    readonly totalPages?: number;
+    readonly hasPreviousPage?: boolean;
+    readonly hasNextPage?: boolean;
+};
+
 export type OfficeResponseDto = {
     id?: string;
     name?: string | null;
@@ -375,6 +414,13 @@ export type ValidationProblemDetails = {
 
 export type KostSummaryDtoPagedResultWritable = {
     items?: Array<KostSummaryDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+};
+
+export type ManagedKostItemDtoPagedResultWritable = {
+    items?: Array<ManagedKostItemDto> | null;
     pageNumber?: number;
     pageSize?: number;
     totalCount?: number;
@@ -739,11 +785,54 @@ export type PostApiImagesRoomsResponses = {
 
 export type PostApiImagesRoomsResponse = PostApiImagesRoomsResponses[keyof PostApiImagesRoomsResponses];
 
+export type PostApiImagesReviewsData = {
+    body?: {
+        file?: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/images/reviews';
+};
+
+export type PostApiImagesReviewsErrors = {
+    /**
+     * The file is missing, empty, unsupported, or oversized.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ProblemDetails;
+    /**
+     * The caller role may not upload review photos.
+     */
+    403: ErrorResponse;
+    /**
+     * The request body exceeds the maximum accepted request size.
+     */
+    413: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiImagesReviewsError = PostApiImagesReviewsErrors[keyof PostApiImagesReviewsErrors];
+
+export type PostApiImagesReviewsResponses = {
+    /**
+     * The image and its thumbnail were stored under the temporary reviews folder.
+     */
+    201: StoredFileDto;
+};
+
+export type PostApiImagesReviewsResponse = PostApiImagesReviewsResponses[keyof PostApiImagesReviewsResponses];
+
 export type GetImagesTempByCategoryByFileNameData = {
     body?: never;
     path: {
         /**
-         * Storage folder: `kosts` or `rooms`.
+         * Storage folder: `kosts`, `rooms` or `reviews`.
          */
         category: string;
         /**
@@ -851,6 +940,85 @@ export type PostApiKostsResponses = {
 };
 
 export type PostApiKostsResponse = PostApiKostsResponses[keyof PostApiKostsResponses];
+
+export type GetApiKostsManageData = {
+    body?: never;
+    path?: never;
+    query?: {
+        SearchTerm?: string;
+        Status?: PublicationStatus;
+        Type?: KostType;
+        IsAssigned?: boolean;
+        OfficeId?: string;
+        SortBy?: string;
+        PageNumber?: number;
+        PageSize?: number;
+    };
+    url: '/api/Kosts/manage';
+};
+
+export type GetApiKostsManageErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiKostsManageError = GetApiKostsManageErrors[keyof GetApiKostsManageErrors];
+
+export type GetApiKostsManageResponses = {
+    /**
+     * OK
+     */
+    200: ManagedKostItemDtoPagedResult;
+};
+
+export type GetApiKostsManageResponse = GetApiKostsManageResponses[keyof GetApiKostsManageResponses];
+
+export type GetApiKostsManageSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Kosts/manage/summary';
+};
+
+export type GetApiKostsManageSummaryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiKostsManageSummaryError = GetApiKostsManageSummaryErrors[keyof GetApiKostsManageSummaryErrors];
+
+export type GetApiKostsManageSummaryResponses = {
+    /**
+     * OK
+     */
+    200: ManageKostSummaryDto;
+};
+
+export type GetApiKostsManageSummaryResponse = GetApiKostsManageSummaryResponses[keyof GetApiKostsManageSummaryResponses];
 
 export type DeleteApiKostsByIdData = {
     body?: never;

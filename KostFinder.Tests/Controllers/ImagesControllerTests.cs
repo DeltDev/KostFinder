@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -218,10 +218,12 @@ public class ImagesControllerTests
         // Act
         var kostLimit = RequestSizeLimitOf(nameof(ImagesController.UploadKostImageAsync));
         var roomLimit = RequestSizeLimitOf(nameof(ImagesController.UploadRoomImageAsync));
+        var reviewLimit = RequestSizeLimitOf(nameof(ImagesController.UploadReviewImageAsync));
 
         // Assert
         kostLimit.Should().NotBeNull();
         roomLimit.Should().NotBeNull();
+        reviewLimit.Should().NotBeNull();
     }
 
     [Test]
@@ -284,6 +286,116 @@ public class ImagesControllerTests
         allowAnonymousAttribute.Should().NotBeEmpty();
     }
 
+    [Test]
+    public async Task UploadReviewImageAsync_ValidFile_ReturnsCreatedWithStoredWebpFile()
+    {
+        // Arrange
+        var storedFile = StoredFile("reviews", "review");
+
+        _fileStorageServiceMock
+            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(storedFile));
+
+        // Act
+        var result = await _controller.UploadReviewImageAsync(CreateFormFile(), CancellationToken.None);
+
+        // Assert
+        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
+        createdResult.Location.Should().Be(storedFile.Url);
+        createdResult.Value.Should().BeOfType<StoredFileDto>().Which.Should().Be(storedFile);
+    }
+
+    [Test]
+    public async Task UploadReviewImageAsync_ValidFile_StoresUnderReviewsCategory()
+    {
+        // Arrange
+        FileUploadRequest? capturedRequest = null;
+
+        _fileStorageServiceMock
+            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<FileUploadRequest, CancellationToken>((request, _) => capturedRequest = request)
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(StoredFile("reviews", "review")));
+
+        // Act
+        await _controller.UploadReviewImageAsync(CreateFormFile(), CancellationToken.None);
+
+        // Assert
+        capturedRequest!.Category.Should().Be(ImagesController.ReviewCategory);
+    }
+
+    [Test]
+    public async Task UploadReviewImageAsync_NoFile_ReturnsBadRequestWithoutCallingStorage()
+    {
+        // Act
+        var result = await _controller.UploadReviewImageAsync(null, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>()
+            .Which.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("A non-empty image file is required.");
+
+        _fileStorageServiceMock.Verify(
+            s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UploadReviewImageAsync_StorageFailure_ReturnsBadRequest()
+    {
+        // Arrange
+        _fileStorageServiceMock
+            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Failure("The file content is not a valid image."));
+
+        // Act
+        var result = await _controller.UploadReviewImageAsync(CreateFormFile(), CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>()
+            .Which.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("The file content is not a valid image.");
+    }
+
+    [Test]
+    public void UploadReviewImageAsync_ActionIsMapped_PostsToReviewsRoute()
+    {
+        // Act
+        var template = HttpPostTemplateOf(nameof(ImagesController.UploadReviewImageAsync));
+
+        // Assert
+        template.Should().Be("reviews");
+    }
+
+    [Test]
+    public void UploadReviewImageAsync_IsDecorated_RestrictsRolesToReviewAuthors()
+    {
+        // Act
+        var roles = RolesOf(nameof(ImagesController.UploadReviewImageAsync));
+
+        // Assert
+        roles.Should().BeEquivalentTo("User", "HumanResources", "Admin");
+    }
+
+    [Test]
+    public void UploadKostImageAsync_IsDecorated_RestrictsRolesToKostManagers()
+    {
+        // Act
+        var roles = RolesOf(nameof(ImagesController.UploadKostImageAsync));
+
+        // Assert
+        roles.Should().BeEquivalentTo("KostOwner", "HumanResources", "Admin");
+    }
+
+    [Test]
+    public void UploadRoomImageAsync_IsDecorated_RestrictsRolesToKostManagers()
+    {
+        // Act
+        var roles = RolesOf(nameof(ImagesController.UploadRoomImageAsync));
+
+        // Assert
+        roles.Should().BeEquivalentTo("KostOwner", "HumanResources", "Admin");
+    }
+
     private static string? HttpPostTemplateOf(string actionName)
     {
         var action = typeof(ImagesController).GetMethod(actionName);
@@ -302,6 +414,19 @@ public class ImagesControllerTests
             .GetCustomAttributes(typeof(RequestSizeLimitAttribute), true)
             .Cast<RequestSizeLimitAttribute>()
             .SingleOrDefault();
+
+    private static string[] RolesOf(string actionName)
+    {
+        var action = typeof(ImagesController).GetMethod(actionName);
+
+        action.Should().NotBeNull();
+        return action!
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .Single()
+            .Roles!
+            .Split(',', StringSplitOptions.RemoveEmptyEntries);
+    }
 
     private static StoredFileDto StoredFile(string category, string baseName) =>
         new(

@@ -19,22 +19,63 @@ public class KostsController(
     /// </summary>
     /// <remarks>
     ///     Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
-    ///     optional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and `sortDirection` (`ASC`, `DESC`).
+    ///     optional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and
+    ///     `sortDirection` (`ASC`, `DESC`).
     /// </remarks>
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<KostSummaryDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetCatalog(
+    public async Task<IActionResult> GetAll(
         [FromQuery] KostFilterQueryDto query,
         CancellationToken cancellationToken)
     {
-        var result = await kostService.GetCatalogAsync(query, cancellationToken);
+        var result = await kostService.GetAllAsync(query, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Get a paginated, filtered, and sorted list of all kost properties for management
+    ///     (Admin and HumanResources only), including Draft, Published, and Archived listings.
+    /// </summary>
+    [HttpGet("manage")]
+    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(PagedResult<ManagedKostItemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManaged(
+        [FromQuery] ManageKostFilterQueryDto query,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await kostService.GetManagedAsync(query, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Get summary metrics for manage kosts dashboard (total, published, draft, archived, unassigned, and rooms).
+    ///     Accessible by Admin, HumanResources, and KostOwner.
+    /// </summary>
+    [HttpGet("manage/summary")]
+    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)},{nameof(UserRole.KostOwner)}")]
+    [ProducesResponseType(typeof(ManageKostSummaryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManageSummary(CancellationToken cancellationToken)
+    {
+        var result = await kostService.GetManageSummaryAsync(cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
 
         return Ok(result.Data);
     }
@@ -55,9 +96,7 @@ public class KostsController(
     {
         var result = await kostService.GetByIdAsync(id, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Ok(result.Data);
     }
@@ -79,9 +118,7 @@ public class KostsController(
     {
         var result = await kostService.CreateAsync(request, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Created($"/api/kosts/{result.Data!.Id}", result.Data);
     }
@@ -104,9 +141,7 @@ public class KostsController(
     {
         var result = await kostService.UpdateAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Ok(result.Data);
     }
@@ -128,9 +163,7 @@ public class KostsController(
     {
         var result = await kostService.UpdateStatusAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Ok(result.Data);
     }
@@ -151,9 +184,7 @@ public class KostsController(
     {
         var result = await kostService.DeleteAsync(id, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return NoContent();
     }

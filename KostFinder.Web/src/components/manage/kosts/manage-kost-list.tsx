@@ -1,0 +1,475 @@
+import type { KostType } from "@/api/types.gen";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { getRouteApi } from "@tanstack/react-router";
+import { Filter, LayoutGrid, LayoutList, Search, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ManageKostGridView } from "./manage-kost-grid-view";
+import { ManageKostTableView } from "./manage-kost-table-view";
+import type { ManagedKost, ManageListingStatus } from "./types";
+
+const routeApi = getRouteApi("/_authenticated/_manage/manage/kosts/");
+
+const getVisiblePages = (
+  current: number,
+  total: number,
+): (number | "ellipsis")[] => {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, "ellipsis", total];
+  }
+  if (current >= total - 3) {
+    return [1, "ellipsis", total - 4, total - 3, total - 2, total - 1, total];
+  }
+  return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
+};
+
+export interface ManageKostListProps {
+  kosts: ManagedKost[];
+  totalCount?: number;
+  totalPages?: number;
+  canAssignOwner?: boolean;
+  onAssignOwner?: (kost: ManagedKost) => void;
+  onToggleStatus?: (id: string, currentStatus: ManageListingStatus) => void;
+  isLoading?: boolean;
+  className?: string;
+}
+
+export function ManageKostList({
+  kosts,
+  totalCount,
+  totalPages,
+  canAssignOwner = false,
+  onAssignOwner,
+  onToggleStatus,
+  isLoading = false,
+  className,
+}: ManageKostListProps) {
+  const search = routeApi.useSearch();
+  const navigate = routeApi.useNavigate();
+
+  const activeSearch = search.search ?? "";
+  const statusFilter = search.status ?? "All";
+  const typeFilter = search.type ?? "All";
+  const assignmentFilter = search.assigned ?? "All";
+  const currentPage = search.page ?? 1;
+  const pageSize = search.pageSize ?? 6;
+
+  const [searchInput, setSearchInput] = useState(activeSearch);
+  const viewMode: "table" | "grid" = search.view ?? "table";
+
+  const handleViewModeChange = (mode: "table" | "grid") => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        view: mode === "table" ? undefined : mode,
+      }),
+      replace: true,
+    });
+  };
+
+  // Synchronize local search input when URL search param changes
+  useEffect(() => {
+    setSearchInput(activeSearch);
+  }, [activeSearch]);
+
+  // Debounced search param updater
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      if (trimmed !== activeSearch) {
+        navigate({
+          search: (prev) => ({
+            ...prev,
+            search: trimmed || undefined,
+            page: undefined,
+          }),
+          replace: true,
+        });
+      }
+    }, 350);
+
+    return () => clearTimeout(handler);
+  }, [searchInput, activeSearch, navigate]);
+
+  const handleClearSearch = () => {
+    setSearchInput("");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        search: undefined,
+        page: undefined,
+      }),
+      replace: true,
+    });
+  };
+
+  const isFilterActive =
+    activeSearch !== "" ||
+    statusFilter !== "All" ||
+    typeFilter !== "All" ||
+    (canAssignOwner && assignmentFilter !== "All");
+
+  const handleResetFilter = () => {
+    setSearchInput("");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        search: undefined,
+        status: undefined,
+        type: undefined,
+        assigned: undefined,
+        page: undefined,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleStatusFilterChange = (val: string) => {
+    const nextStatus = val as ManageListingStatus | "All";
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        status: nextStatus === "All" ? undefined : nextStatus,
+        page: undefined,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleTypeFilterChange = (val: string) => {
+    const nextType = val as KostType | "All";
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        type: nextType === "All" ? undefined : nextType,
+        page: undefined,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleAssignmentFilterChange = (val: string) => {
+    const nextAssignment = val as "All" | "Assigned" | "Unassigned";
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        assigned: nextAssignment === "All" ? undefined : nextAssignment,
+        page: undefined,
+      }),
+      replace: true,
+    });
+  };
+
+  const handlePageChange = (newPage: number) => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        page: newPage === 1 ? undefined : newPage,
+      }),
+    });
+  };
+
+  const resolvedTotalCount = totalCount ?? kosts.length;
+  const resolvedTotalPages = Math.max(
+    1,
+    totalPages ?? Math.ceil(resolvedTotalCount / pageSize),
+  );
+  const safeCurrentPage = Math.min(
+    Math.max(1, currentPage),
+    resolvedTotalPages,
+  );
+
+  return (
+    <div className={`flex flex-col gap-4 ${className ?? ""}`}>
+      {/* Search, Filter & View Mode Toolbar (Outside Card) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Search Input */}
+          <InputGroup className="w-full sm:w-80">
+            <InputGroupAddon align="inline-start">
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari properti berdasarkan nama, alamat, atau pemilik..."
+            />
+            {searchInput && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  onClick={handleClearSearch}
+                >
+                  <X />
+                  <span className="sr-only">Hapus pencarian</span>
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+
+          {/* Grouped Filter Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant={isFilterActive ? "default" : "outline"}
+                  size="icon"
+                  className="shrink-0 relative"
+                  title="Filter Properti"
+                />
+              }
+            >
+              <Filter />
+              {isFilterActive && (
+                <span className="absolute -top-1 -right-1 size-2 rounded-full bg-primary ring-2 ring-background" />
+              )}
+              <span className="sr-only">Filter</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-52">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Status Listing</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={statusFilter}
+                  onValueChange={handleStatusFilterChange}
+                >
+                  <DropdownMenuRadioItem value="All">
+                    Semua Status
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Published">
+                    Tayang
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Draft">
+                    Draft
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Tipe Kost</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={typeFilter}
+                  onValueChange={handleTypeFilterChange}
+                >
+                  <DropdownMenuRadioItem value="All">
+                    Semua Tipe
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Male">
+                    Putra
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Female">
+                    Putri
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Mixed">
+                    Campur
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+
+              {canAssignOwner && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>Delegasi Pemilik</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup
+                      value={assignmentFilter}
+                      onValueChange={handleAssignmentFilterChange}
+                    >
+                      <DropdownMenuRadioItem value="All">
+                        Semua Properti
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="Assigned">
+                        Sudah Ditautkan
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="Unassigned">
+                        Belum Di-assign
+                      </DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuGroup>
+                </>
+              )}
+
+              {isFilterActive && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleResetFilter}
+                    className="cursor-pointer justify-center text-xs text-muted-foreground"
+                  >
+                    Reset Filter
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Reset Filter Button */}
+          {isFilterActive && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleResetFilter}
+              className="text-xs text-muted-foreground h-9 px-2.5 gap-1 hover:text-foreground"
+            >
+              <X className="size-3.5" />
+              <span>Reset</span>
+            </Button>
+          )}
+        </div>
+
+        {/* View Mode Switcher (Table vs Grid) */}
+        <div className="flex items-center gap-1.5 self-end sm:self-auto">
+          <div className="flex items-center rounded-lg border bg-muted/40 p-0.5">
+            <Button
+              variant={viewMode === "table" ? "secondary" : "ghost"}
+              size="icon"
+              className="size-7 rounded-md"
+              onClick={() => handleViewModeChange("table")}
+              title="Tampilan Tabel"
+            >
+              <LayoutList className="size-3.5" />
+              <span className="sr-only">Tampilan Tabel</span>
+            </Button>
+            <Button
+              variant={viewMode === "grid" ? "secondary" : "ghost"}
+              size="icon"
+              className="size-7 rounded-md"
+              onClick={() => handleViewModeChange("grid")}
+              title="Tampilan Grid Kartu"
+            >
+              <LayoutGrid className="size-3.5" />
+              <span className="sr-only">Tampilan Grid Kartu</span>
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content: Table or Grid */}
+      {viewMode === "table" ? (
+        <ManageKostTableView
+          kosts={kosts}
+          isLoading={isLoading}
+          canAssignOwner={canAssignOwner}
+          onAssignOwner={onAssignOwner}
+          onToggleStatus={onToggleStatus}
+        />
+      ) : (
+        <ManageKostGridView
+          kosts={kosts}
+          isLoading={isLoading}
+          canAssignOwner={canAssignOwner}
+          onAssignOwner={onAssignOwner}
+          onToggleStatus={onToggleStatus}
+        />
+      )}
+
+      {/* Pagination (Below Card / Grid) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
+        <div>
+          Menampilkan{" "}
+          <span className="font-medium text-foreground">
+            {resolvedTotalCount === 0
+              ? 0
+              : (safeCurrentPage - 1) * pageSize + 1}
+          </span>
+          {" - "}
+          <span className="font-medium text-foreground">
+            {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
+          </span>
+          {" dari "}
+          <span className="font-medium text-foreground">
+            {resolvedTotalCount}
+          </span>{" "}
+          properti kost
+        </div>
+
+        {resolvedTotalPages > 1 && (
+          <Pagination className="mx-0 w-auto justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (safeCurrentPage > 1)
+                      handlePageChange(safeCurrentPage - 1);
+                  }}
+                  className={
+                    safeCurrentPage === 1
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+
+              {getVisiblePages(safeCurrentPage, resolvedTotalPages).map(
+                (p, idx) =>
+                  p === "ellipsis" ? (
+                    <PaginationItem key={`ellipsis-${idx}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  ) : (
+                    <PaginationItem key={p}>
+                      <PaginationLink
+                        isActive={safeCurrentPage === p}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handlePageChange(p);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        {p}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ),
+              )}
+
+              <PaginationItem>
+                <PaginationNext
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (safeCurrentPage < resolvedTotalPages)
+                      handlePageChange(safeCurrentPage + 1);
+                  }}
+                  className={
+                    safeCurrentPage === resolvedTotalPages
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
+      </div>
+    </div>
+  );
+}

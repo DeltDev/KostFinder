@@ -26,6 +26,7 @@ public class KostServiceTests
     private IValidator<UpdateKostRequestDto> _updateValidator = null!;
     private IValidator<UpdateKostStatusRequestDto> _updateStatusValidator = null!;
     private IValidator<KostFilterQueryDto> _filterValidator = null!;
+    private IValidator<ManageKostFilterQueryDto> _manageFilterValidator = null!;
     private Mock<IKostRepository> _kostRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
     private Mock<IOfficeRepository> _officeRepositoryMock = null!;
@@ -42,6 +43,7 @@ public class KostServiceTests
         _updateValidator = new UpdateKostRequestDtoValidator();
         _updateStatusValidator = new UpdateKostStatusRequestDtoValidator();
         _filterValidator = new KostFilterQueryDtoValidator();
+        _manageFilterValidator = new ManageKostFilterQueryDtoValidator();
         _kostRepositoryMock = new Mock<IKostRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
         _officeRepositoryMock = new Mock<IOfficeRepository>();
@@ -77,6 +79,7 @@ public class KostServiceTests
             _updateValidator,
             _updateStatusValidator,
             _filterValidator,
+            _manageFilterValidator,
             _kostRepositoryMock.Object,
             _facilityRepositoryMock.Object,
             _officeRepositoryMock.Object,
@@ -673,7 +676,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_ValidQuery_NormalizesFilterAndReturnsPagedResult()
+    public async Task GetAllAsync_ValidQuery_NormalizesFilterAndReturnsPagedResult()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -700,7 +703,7 @@ public class KostServiceTests
             .ReturnsAsync(expected);
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -713,7 +716,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_WhitespaceSearchAndSort_DefaultsSortByToDistanceAsc()
+    public async Task GetAllAsync_WhitespaceSearchAndSort_DefaultsSortByToDistanceAsc()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -731,7 +734,7 @@ public class KostServiceTests
             .ReturnsAsync(new PagedResult<KostSummaryDto>());
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -742,7 +745,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_NewestSortWithoutDirection_DefaultsSortDirectionToDesc()
+    public async Task GetAllAsync_NewestSortWithoutDirection_DefaultsSortDirectionToDesc()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -758,7 +761,7 @@ public class KostServiceTests
             .ReturnsAsync(new PagedResult<KostSummaryDto>());
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -767,7 +770,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_CreatedAtSortWithoutDirection_DefaultsSortDirectionToAsc()
+    public async Task GetAllAsync_CreatedAtSortWithoutDirection_DefaultsSortDirectionToAsc()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -783,7 +786,7 @@ public class KostServiceTests
             .ReturnsAsync(new PagedResult<KostSummaryDto>());
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -792,7 +795,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_InvalidQuery_ReturnsValidationFailureWithoutQueryingRepository()
+    public async Task GetAllAsync_InvalidQuery_ReturnsValidationFailureWithoutQueryingRepository()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -803,7 +806,7 @@ public class KostServiceTests
         };
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -815,10 +818,10 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_NullQuery_ThrowsArgumentNullException()
+    public async Task GetAllAsync_NullQuery_ThrowsArgumentNullException()
     {
         // Act
-        var act = async () => await _service.GetCatalogAsync(null!, CancellationToken.None);
+        var act = async () => await _service.GetAllAsync(null!, CancellationToken.None);
 
         // Assert
         await act.Should().ThrowAsync<ArgumentNullException>();
@@ -2099,5 +2102,200 @@ public class KostServiceTests
                 }
             ]
         };
+    }
+
+    [Test]
+    public async Task GetManagedAsync_UnauthenticatedCaller_ReturnsUnauthorizedFailure()
+    {
+        // Arrange
+        _currentUserServiceMock.Setup(s => s.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.Setup(s => s.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _service.GetManagedAsync(new ManageKostFilterQueryDto());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+        _kostRepositoryMock.Verify(
+            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [TestCase(nameof(UserRole.KostOwner))]
+    [TestCase(nameof(UserRole.User))]
+    public async Task GetManagedAsync_NonPrivilegedRole_ReturnsForbiddenFailure(string role)
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), role);
+
+        // Act
+        var result = await _service.GetManagedAsync(new ManageKostFilterQueryDto());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GetManagedAsync_InvalidQuery_ReturnsValidationFailure()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        var query = new ManageKostFilterQueryDto(PageNumber: 0);
+
+        // Act
+        var result = await _service.GetManagedAsync(query);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [TestCase(nameof(UserRole.Admin))]
+    [TestCase(nameof(UserRole.HumanResources))]
+    public async Task GetManagedAsync_PrivilegedRoleWithValidQuery_NormalizesAndReturnsPagedResult(string role)
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), role);
+        var query = new ManageKostFilterQueryDto(SearchTerm: "  Mawar  ", SortBy: "  NAME_ASC  ");
+        var expected = new PagedResult<ManagedKostItemDto>
+        {
+            Items =
+            [
+                new ManagedKostItemDto(
+                    Guid.NewGuid(),
+                    "Kost Mawar",
+                    KostType.Female,
+                    "Jl. Mawar",
+                    1000000m,
+                    "/images/kosts/thumb.webp",
+                    3,
+                    1,
+                    PublicationStatus.Draft,
+                    null,
+                    null,
+                    null,
+                    string.Empty,
+                    null,
+                    DateTime.UtcNow,
+                    null
+                )
+            ],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 1
+        };
+
+        ManageKostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<ManageKostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(expected);
+
+        // Act
+        var result = await _service.GetManagedAsync(query);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(expected);
+        capturedFilter.Should().NotBeNull();
+        capturedFilter!.SearchTerm.Should().Be("Mawar");
+        capturedFilter.SortBy.Should().Be("name_asc");
+    }
+
+    [Test]
+    public async Task GetManageSummaryAsync_UnauthenticatedUser_ReturnsUnauthorized()
+    {
+        // Arrange
+        _currentUserServiceMock.SetupGet(s => s.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.SetupGet(s => s.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _service.GetManageSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+        _kostRepositoryMock.Verify(
+            r => r.GetManageSummaryAsync(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GetManageSummaryAsync_UnauthorizedRole_ReturnsForbidden()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.User));
+
+        // Act
+        var result = await _service.GetManageSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.GetManageSummaryAsync(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [TestCase(nameof(UserRole.Admin))]
+    [TestCase(nameof(UserRole.HumanResources))]
+    public async Task GetManageSummaryAsync_PrivilegedCaller_CallsRepositoryWithNullOwnerId(string role)
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        SetupCurrentUser(userId, role);
+        var expectedSummary = new ManageKostSummaryDto(TotalKosts: 10, PublishedCount: 6);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetManageSummaryAsync(null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expectedSummary);
+
+        // Act
+        var result = await _service.GetManageSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().Be(expectedSummary);
+        _kostRepositoryMock.Verify(
+            r => r.GetManageSummaryAsync(null, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GetManageSummaryAsync_KostOwnerCaller_CallsRepositoryWithOwnerId()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        var expectedSummary = new ManageKostSummaryDto(TotalKosts: 3, PublishedCount: 2);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetManageSummaryAsync(ownerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expectedSummary);
+
+        // Act
+        var result = await _service.GetManageSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().Be(expectedSummary);
+        _kostRepositoryMock.Verify(
+            r => r.GetManageSummaryAsync(ownerId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 }
