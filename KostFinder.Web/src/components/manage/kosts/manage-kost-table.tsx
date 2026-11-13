@@ -63,7 +63,6 @@ import {
   LayoutGrid,
   LayoutList,
   MapPin,
-  Minus,
   MoreVertical,
   Plus,
   Power,
@@ -128,25 +127,6 @@ export function ManageKostTable({
     setTypeFilter("All");
     setAssignmentFilter("All");
     setSearchQuery("");
-  };
-
-  const handleUpdateRooms = (id: string, delta: number) => {
-    const updated = kosts.map((k) => {
-      if (k.id === id) {
-        const nextAvailable = Math.max(
-          0,
-          Math.min(k.totalRooms, k.availableRooms + delta)
-        );
-        toast.add({
-          title: "Ketersediaan Diperbarui",
-          description: `${k.name}: sekarang ${nextAvailable} dari ${k.totalRooms} kamar tersedia.`,
-          type: "success",
-        });
-        return { ...k, availableRooms: nextAvailable };
-      }
-      return k;
-    });
-    onUpdateKosts(updated);
   };
 
   const handleToggleStatus = (id: string) => {
@@ -445,9 +425,6 @@ export function ManageKostTable({
                   Harga Sewa
                 </TableHead>
                 <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Kamar Kosong
-                </TableHead>
-                <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Status
                 </TableHead>
                 <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -459,7 +436,7 @@ export function ManageKostTable({
               {isLoading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={7} className="px-4 py-4">
+                    <TableCell colSpan={6} className="px-4 py-4">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-14 rounded-md bg-muted animate-pulse" />
                         <div className="space-y-1.5 flex-1">
@@ -473,7 +450,7 @@ export function ManageKostTable({
               ) : filteredKosts.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={7}
+                    colSpan={6}
                     className="p-8 text-center text-xs text-muted-foreground"
                   >
                     Tidak ada properti kost yang cocok dengan kriteria pencarian.
@@ -544,38 +521,6 @@ export function ManageKostTable({
                         {formatPrice(kost.basePriceMonthly ?? 0)}
                       </span>
                       <span className="text-xs text-muted-foreground"> / bln</span>
-                    </TableCell>
-
-                    {/* Vacancy Stepper Controls */}
-                    <TableCell className="px-4 py-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          className="size-6"
-                          disabled={(kost.availableRooms ?? 0) <= 0}
-                          onClick={() => kost.id && handleUpdateRooms(kost.id, -1)}
-                          title="Kurangi kamar kosong"
-                        >
-                          <Minus className="size-3" />
-                        </Button>
-                        <span className="font-mono text-xs font-bold w-12 text-center text-foreground">
-                          {kost.availableRooms ?? 0} / {kost.totalRooms ?? kost.availableRooms ?? 0}
-                        </span>
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          className="size-6"
-                          disabled={(kost.availableRooms ?? 0) >= (kost.totalRooms ?? kost.availableRooms ?? 0)}
-                          onClick={() => kost.id && handleUpdateRooms(kost.id, 1)}
-                          title="Tambah kamar kosong"
-                        >
-                          <Plus className="size-3" />
-                        </Button>
-                      </div>
-                      <span className="text-[10px] text-muted-foreground block mt-0.5">
-                        kamar siap huni
-                      </span>
                     </TableCell>
 
                     {/* Status Badge */}
@@ -678,7 +623,6 @@ export function ManageKostTable({
                 <ManageKostCard
                   key={kost.id}
                   kost={kost}
-                  onUpdateRooms={handleUpdateRooms}
                   onToggleStatus={handleToggleStatus}
                   canAssignOwner={canAssignOwner}
                   onAssignOwner={handleOpenAssign}

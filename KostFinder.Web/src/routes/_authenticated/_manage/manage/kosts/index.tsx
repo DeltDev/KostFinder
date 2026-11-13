@@ -1,10 +1,10 @@
 import { getApiKostsManageOptions } from "@/api/@tanstack/react-query.gen";
 import {
+  ManageKostMetrics,
   ManageKostTable,
   type ManagedKost,
 } from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -50,18 +50,9 @@ function ManageKostsPage() {
       return kosts;
     }
     return kosts.filter(
-      (k) => k.ownerName === user?.fullName || k.ownerId === user?.id
+      (k) => k.ownerName === user?.fullName || k.ownerId === user?.id,
     );
   }, [kosts, canAssignOwner, user]);
-
-  const totalAvailableRooms = scopedKosts.reduce(
-    (acc, k) => acc + (k.availableRooms ?? 0),
-    0
-  );
-  const publishedCount = scopedKosts.filter((k) => k.status === "Published").length;
-  const draftCount = scopedKosts.filter((k) => k.status === "Draft").length;
-  const unassignedCount = scopedKosts.filter((k) => !k.ownerId).length;
-  const partnerCount = scopedKosts.filter((k) => k.isOfficialPartner).length;
 
   return (
     <div className="container mx-auto flex flex-col gap-6 p-4 py-6 md:p-8">
@@ -69,7 +60,9 @@ function ManageKostsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {canAssignOwner ? "Manajemen Properti Kost" : "Kelola Properti Kost"}
+            {canAssignOwner
+              ? "Manajemen Properti Kost"
+              : "Kelola Properti Kost"}
           </h1>
           <p className="text-xs text-muted-foreground">
             {canAssignOwner
@@ -89,62 +82,11 @@ function ManageKostsPage() {
       </div>
 
       {/* Quick Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Total Properti
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {isLoading ? "..." : scopedKosts.length}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Kamar Siap Huni
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {isLoading ? "..." : totalAvailableRooms}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Listing Tayang
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {isLoading ? "..." : publishedCount}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Draft Listing
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {isLoading ? "..." : draftCount}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4 col-span-2 sm:col-span-1">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              {canAssignOwner ? "Belum Di-assign" : "Rekanan FMLX"}
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {isLoading ? "..." : (canAssignOwner ? unassignedCount : partnerCount)}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <ManageKostMetrics
+        kosts={scopedKosts}
+        canAssignOwner={canAssignOwner}
+        isLoading={isLoading}
+      />
 
       {/* Main Kosts Table / Grid */}
       <ManageKostTable

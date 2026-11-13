@@ -1,4 +1,3 @@
-import { MOCK_MANAGED_KOSTS } from "@/components/manage/kosts";
 import {
   MOCK_KOST_REVIEWS,
   ManageReviewTable,
@@ -32,12 +31,7 @@ function ManageReviewsPage() {
       return reviews;
     }
     return reviews.filter(
-      (r) =>
-        r.kostOwnerId === user?.id ||
-        (user?.fullName &&
-          MOCK_MANAGED_KOSTS.some(
-            (k) => k.id === r.kostId && k.ownerName === user.fullName,
-          )),
+      (r) => r.kostOwnerId === user?.id,
     );
   }, [reviews, canModerate, user]);
 

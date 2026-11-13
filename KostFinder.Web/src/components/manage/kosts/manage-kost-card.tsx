@@ -11,8 +11,6 @@ import {
   Compass,
   Edit,
   MapPin,
-  Minus,
-  Plus,
   Power,
   Sparkles,
   UserCheck,
@@ -21,7 +19,6 @@ import type { ManagedKost } from "./types";
 
 export interface ManageKostCardProps {
   kost: ManagedKost;
-  onUpdateRooms: (id: string, delta: number) => void;
   onToggleStatus: (id: string) => void;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
@@ -129,8 +126,8 @@ export function ManageKostCard({
             </span>
           </div>
 
-          {/* Instant Availability Quick Controls */}
-          <div className="rounded-xl border bg-muted/30 p-3 space-y-2">
+          {/* Availability Info */}
+          <div className="rounded-xl border bg-muted/30 p-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-foreground">
                 Ketersediaan Kamar
@@ -138,37 +135,6 @@ export function ManageKostCard({
               <span className="text-xs font-bold text-primary">
                 {availableRooms} {totalRooms > 0 ? `dari ${totalRooms} ` : ""}kamar kosong
               </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">
-                Ubah ketersediaan instan:
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="icon"
-                  variant="outline"
-                  className="size-7"
-                  disabled={availableRooms <= 0}
-                  onClick={() => kost.id && onUpdateRooms(kost.id, -1)}
-                  title="Kurangi kamar kosong"
-                >
-                  <Minus className="size-3" />
-                </Button>
-                <span className="font-mono text-xs w-6 text-center font-bold">
-                  {availableRooms}
-                </span>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  className="size-7"
-                  disabled={availableRooms >= totalRooms}
-                  onClick={() => kost.id && onUpdateRooms(kost.id, 1)}
-                  title="Tambah kamar kosong"
-                >
-                  <Plus className="size-3" />
-                </Button>
-              </div>
             </div>
           </div>
 
