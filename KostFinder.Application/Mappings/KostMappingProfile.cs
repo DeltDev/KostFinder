@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Domain.Models;
@@ -33,6 +33,7 @@ public class KostMappingProfile : Profile
             .ForMember(dest => dest.Images, opt => opt.Ignore())
             .ForMember(dest => dest.KostFacilities, opt => opt.Ignore())
             .ForMember(dest => dest.KostOfficeDistances, opt => opt.Ignore())
+            .ForMember(dest => dest.Reviews, opt => opt.Ignore())
             .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name.Trim()))
             .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description.Trim()))
             .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Address.Trim()))
