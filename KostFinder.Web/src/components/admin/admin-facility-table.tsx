@@ -62,7 +62,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "@/components/ui/toast";
 import {
   Bath,
   Bike,
@@ -92,7 +91,7 @@ export interface AdminFacilityTableProps {
   isLoading?: boolean;
   onCreate: (input: CreateFacilityDto) => Promise<void>;
   onUpdate: (id: number, input: UpdateFacilityDto) => Promise<void>;
-  onUpdateFacilities: (updated: AdminFacility[]) => void;
+  onDelete: (id: number) => Promise<void>;
   className?: string;
 }
 
@@ -121,7 +120,7 @@ export function AdminFacilityTable({
   isLoading = false,
   onCreate,
   onUpdate,
-  onUpdateFacilities,
+  onDelete,
   className,
 }: AdminFacilityTableProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -140,6 +139,7 @@ export function AdminFacilityTable({
   const [facilityToDelete, setFacilityToDelete] =
     useState<AdminFacility | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const filteredFacilities = useMemo(() => {
     return facilities.filter((f) => {
@@ -232,15 +232,18 @@ export function AdminFacilityTable({
     }
   };
 
-  const confirmDeleteFacility = () => {
-    if (!facilityToDelete) return;
-    onUpdateFacilities(facilities.filter((f) => f.id !== facilityToDelete.id));
-    toast.add({
-      title: "Fasilitas Dihapus",
-      description: `Fasilitas "${facilityToDelete.name}" telah dihapus dari master data.`,
-      type: "success",
-    });
-    setFacilityToDelete(null);
+  const confirmDeleteFacility = async () => {
+    if (!facilityToDelete || isDeleting) return;
+
+    try {
+      setIsDeleting(true);
+      await onDelete(facilityToDelete.id);
+      setFacilityToDelete(null);
+    } catch {
+      // Failure is reported by the page-level mutation toast; keep the dialog open.
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const getCategoryBadge = (cat: AdminFacility["category"]) => {
@@ -700,7 +703,13 @@ export function AdminFacilityTable({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteFacility}>
+            <AlertDialogAction
+              onClick={confirmDeleteFacility}
+              disabled={isDeleting}
+            >
+              {isDeleting && (
+                <Loader2 className="animate-spin" data-icon="inline-start" />
+              )}
               Hapus
             </AlertDialogAction>
           </AlertDialogFooter>
