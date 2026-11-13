@@ -15,11 +15,11 @@ import {
   Sparkles,
   UserCheck,
 } from "lucide-react";
-import type { ManagedKost } from "./types";
+import type { ManagedKost, ManageListingStatus } from "./types";
 
 export interface ManageKostCardProps {
   kost: ManagedKost;
-  onToggleStatus: (id: string) => void;
+  onToggleStatus: (id: string, currentStatus: ManageListingStatus) => void;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
   className?: string;
@@ -27,7 +27,6 @@ export interface ManageKostCardProps {
 
 export function ManageKostCard({
   kost,
-  onUpdateRooms,
   onToggleStatus,
   canAssignOwner,
   onAssignOwner,
@@ -51,30 +50,12 @@ export function ManageKostCard({
 
   const getStatusBadge = () => {
     if (kost.status === "Published") {
-      return (
-        <Badge
-          variant="outline"
-          className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs"
-        >
-          Tayang di Katalog
-        </Badge>
-      );
+      return <Badge variant="default">Tayang di Katalog</Badge>;
     }
     if (kost.status === "Draft") {
-      return (
-        <Badge
-          variant="outline"
-          className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs"
-        >
-          Draft (Belum Tayang)
-        </Badge>
-      );
+      return <Badge variant="secondary">Draft (Belum Tayang)</Badge>;
     }
-    return (
-      <Badge variant="outline" className="text-muted-foreground text-xs">
-        Diarsipkan
-      </Badge>
-    );
+    return <Badge variant="outline">Diarsipkan</Badge>;
   };
 
   return (
@@ -166,7 +147,13 @@ export function ManageKostCard({
         <Button
           size="sm"
           variant="outline"
-          onClick={() => kost.id && onToggleStatus(kost.id)}
+          onClick={() =>
+            kost.id &&
+            onToggleStatus(
+              kost.id,
+              (kost.status as ManageListingStatus) ?? "Draft",
+            )
+          }
           className="text-xs gap-1 h-8"
         >
           <Power className="size-3 text-muted-foreground" />

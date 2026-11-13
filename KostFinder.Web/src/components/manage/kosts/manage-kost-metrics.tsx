@@ -3,6 +3,7 @@ import type { ManagedKost } from "./types";
 
 export interface ManageKostMetricsProps {
   kosts: ManagedKost[];
+  totalCount?: number;
   canAssignOwner?: boolean;
   isLoading?: boolean;
   className?: string;
@@ -10,11 +11,12 @@ export interface ManageKostMetricsProps {
 
 export function ManageKostMetrics({
   kosts,
+  totalCount,
   canAssignOwner = false,
   isLoading = false,
   className,
 }: ManageKostMetricsProps) {
-  const totalCount = kosts.length;
+  const displayTotal = totalCount ?? kosts.length;
   const publishedCount = kosts.filter((k) => k.status === "Published").length;
   const draftCount = kosts.filter((k) => k.status === "Draft").length;
   const unassignedCount = kosts.filter((k) => !k.ownerId).length;
@@ -28,7 +30,7 @@ export function ManageKostMetrics({
             Total Properti
           </span>
           <div className="text-2xl font-bold tracking-tight text-foreground">
-            {isLoading ? "..." : totalCount}
+            {isLoading ? "..." : displayTotal}
           </div>
         </CardContent>
       </Card>

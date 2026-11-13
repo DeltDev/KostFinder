@@ -1,3 +1,4 @@
+import type { KostType } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,6 +22,7 @@ import {
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
@@ -34,8 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "@/components/ui/toast";
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import {
   Building2,
   Compass,
@@ -46,105 +47,179 @@ import {
   LayoutList,
   MapPin,
   MoreVertical,
-  Plus,
   Power,
   Search,
   Sparkles,
   UserCheck,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ManageKostCard } from "./manage-kost-card";
 import type { ManagedKost, ManageListingStatus } from "./types";
-import type { KostType } from "@/components/kosts";
+
+const routeApi = getRouteApi("/_authenticated/_manage/manage/kosts/");
+
+const getVisiblePages = (
+  current: number,
+  total: number,
+): (number | "ellipsis")[] => {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, "ellipsis", total];
+  }
+  if (current >= total - 3) {
+    return [1, "ellipsis", total - 4, total - 3, total - 2, total - 1, total];
+  }
+  return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
+};
 
 export interface ManageKostTableProps {
   kosts: ManagedKost[];
-  onUpdateKosts: (updated: ManagedKost[]) => void;
+  totalCount?: number;
+  totalPages?: number;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
+  onToggleStatus?: (id: string, currentStatus: ManageListingStatus) => void;
   isLoading?: boolean;
   className?: string;
 }
 
 export function ManageKostTable({
   kosts,
-  onUpdateKosts,
+  totalCount,
+  totalPages,
   canAssignOwner = false,
   onAssignOwner,
+  onToggleStatus,
   isLoading = false,
   className,
 }: ManageKostTableProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<ManageListingStatus | "All">("All");
-  const [typeFilter, setTypeFilter] = useState<KostType | "All">("All");
-  const [assignmentFilter, setAssignmentFilter] = useState<
-    "All" | "Assigned" | "Unassigned"
-  >("All");
+  const search = routeApi.useSearch();
+  const navigate = routeApi.useNavigate();
+
+  const activeSearch = search.search ?? "";
+  const statusFilter = search.status ?? "All";
+  const typeFilter = search.type ?? "All";
+  const assignmentFilter = search.assigned ?? "All";
+  const currentPage = search.page ?? 1;
+  const pageSize = search.pageSize ?? 6;
+
+  const [searchInput, setSearchInput] = useState(activeSearch);
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = viewMode === "table" ? 6 : 6;
+  // Synchronize local search input when URL search param changes
+  useEffect(() => {
+    setSearchInput(activeSearch);
+  }, [activeSearch]);
+
+  // Debounced search param updater
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      if (trimmed !== activeSearch) {
+        navigate({
+          search: (prev) => ({
+            ...prev,
+            search: trimmed || undefined,
+            page: undefined,
+          }),
+          replace: true,
+        });
+      }
+    }, 350);
+
+    return () => clearTimeout(handler);
+  }, [searchInput, activeSearch, navigate]);
+
+  const handleClearSearch = () => {
+    setSearchInput("");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        search: undefined,
+        page: undefined,
+      }),
+      replace: true,
+    });
+  };
 
   const isFilterActive =
+    activeSearch !== "" ||
     statusFilter !== "All" ||
     typeFilter !== "All" ||
     (canAssignOwner && assignmentFilter !== "All");
 
   const handleResetFilter = () => {
-    setStatusFilter("All");
-    setTypeFilter("All");
-    setAssignmentFilter("All");
-    setSearchQuery("");
+    setSearchInput("");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        search: undefined,
+        status: undefined,
+        type: undefined,
+        assigned: undefined,
+        page: undefined,
+      }),
+      replace: true,
+    });
   };
 
-  const handleToggleStatus = (id: string) => {
-    const updated = kosts.map((k) => {
-      if (k.id === id) {
-        const nextStatus: ManageListingStatus =
-          k.status === "Published" ? "Draft" : "Published";
-        toast.add({
-          title: "Status Listing Diubah",
-          description: `${k.name} sekarang berstatus ${nextStatus}.`,
-          type: "success",
-        });
-        return { ...k, status: nextStatus };
-      }
-      return k;
+  const handleStatusFilterChange = (val: string) => {
+    const nextStatus = val as ManageListingStatus | "All";
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        status: nextStatus === "All" ? undefined : nextStatus,
+        page: undefined,
+      }),
+      replace: true,
     });
-    onUpdateKosts(updated);
   };
 
-  const filteredKosts = useMemo(() => {
-    return kosts.filter((k) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchSearch =
-        q === "" ||
-        k.name.toLowerCase().includes(q) ||
-        k.address.toLowerCase().includes(q) ||
-        (k.ownerName && k.ownerName.toLowerCase().includes(q));
-
-      const matchStatus = statusFilter === "All" || k.status === statusFilter;
-      const matchType = typeFilter === "All" || k.type === typeFilter;
-      const matchAssignment =
-        assignmentFilter === "All" ||
-        (assignmentFilter === "Assigned" && Boolean(k.ownerId)) ||
-        (assignmentFilter === "Unassigned" && !k.ownerId);
-
-      return matchSearch && matchStatus && matchType && matchAssignment;
+  const handleTypeFilterChange = (val: string) => {
+    const nextType = val as KostType | "All";
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        type: nextType === "All" ? undefined : nextType,
+        page: undefined,
+      }),
+      replace: true,
     });
-  }, [kosts, searchQuery, statusFilter, typeFilter, assignmentFilter]);
+  };
 
-  const totalPages = Math.max(1, Math.ceil(filteredKosts.length / itemsPerPage));
+  const handleAssignmentFilterChange = (val: string) => {
+    const nextAssignment = val as "All" | "Assigned" | "Unassigned";
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        assigned: nextAssignment === "All" ? undefined : nextAssignment,
+        page: undefined,
+      }),
+      replace: true,
+    });
+  };
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, statusFilter, typeFilter, assignmentFilter, viewMode]);
+  const handlePageChange = (newPage: number) => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        page: newPage === 1 ? undefined : newPage,
+      }),
+    });
+  };
 
-  const paginatedKosts = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredKosts.slice(start, start + itemsPerPage);
-  }, [filteredKosts, currentPage, itemsPerPage]);
+  const resolvedTotalCount = totalCount ?? kosts.length;
+  const resolvedTotalPages = Math.max(
+    1,
+    totalPages ?? Math.ceil(resolvedTotalCount / pageSize),
+  );
+  const safeCurrentPage = Math.min(
+    Math.max(1, currentPage),
+    resolvedTotalPages,
+  );
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -164,6 +239,13 @@ export function ManageKostTable({
     return <Badge variant="outline">Diarsipkan</Badge>;
   };
 
+  const formatKostType = (type?: KostType) => {
+    if (type === "Male") return "Putra";
+    if (type === "Female") return "Putri";
+    if (type === "Mixed") return "Campur";
+    return type ?? "-";
+  };
+
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
       {/* Search, Filter & View Mode Toolbar (Outside Card) */}
@@ -175,15 +257,15 @@ export function ManageKostTable({
               <Search />
             </InputGroupAddon>
             <InputGroupInput
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari properti berdasarkan nama, alamat, atau pemilik..."
             />
-            {searchQuery && (
+            {searchInput && (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   size="icon-xs"
-                  onClick={() => setSearchQuery("")}
+                  onClick={handleClearSearch}
                 >
                   <X />
                   <span className="sr-only">Hapus pencarian</span>
@@ -215,13 +297,17 @@ export function ManageKostTable({
                 <DropdownMenuLabel>Status Listing</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={statusFilter}
-                  onValueChange={(val) =>
-                    setStatusFilter(val as ManageListingStatus | "All")
-                  }
+                  onValueChange={handleStatusFilterChange}
                 >
-                  <DropdownMenuRadioItem value="All">Semua Status</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Published">Tayang</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Draft">Draft</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="All">
+                    Semua Status
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Published">
+                    Tayang
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Draft">
+                    Draft
+                  </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
 
@@ -231,12 +317,20 @@ export function ManageKostTable({
                 <DropdownMenuLabel>Tipe Kost</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={typeFilter}
-                  onValueChange={(val) => setTypeFilter(val as KostType | "All")}
+                  onValueChange={handleTypeFilterChange}
                 >
-                  <DropdownMenuRadioItem value="All">Semua Tipe</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Putra">Putra</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Putri">Putri</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Campur">Campur</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="All">
+                    Semua Tipe
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Male">
+                    Putra
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Female">
+                    Putri
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Mixed">
+                    Campur
+                  </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
 
@@ -247,13 +341,17 @@ export function ManageKostTable({
                     <DropdownMenuLabel>Delegasi Pemilik</DropdownMenuLabel>
                     <DropdownMenuRadioGroup
                       value={assignmentFilter}
-                      onValueChange={(val) =>
-                        setAssignmentFilter(val as "All" | "Assigned" | "Unassigned")
-                      }
+                      onValueChange={handleAssignmentFilterChange}
                     >
-                      <DropdownMenuRadioItem value="All">Semua Properti</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="Assigned">Sudah Ditautkan</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="Unassigned">Belum Di-assign</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="All">
+                        Semua Properti
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="Assigned">
+                        Sudah Ditautkan
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="Unassigned">
+                        Belum Di-assign
+                      </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                   </DropdownMenuGroup>
                 </>
@@ -355,17 +453,18 @@ export function ManageKostTable({
                     </TableCell>
                   </TableRow>
                 ))
-              ) : filteredKosts.length === 0 ? (
+              ) : kosts.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={6}
                     className="p-8 text-center text-xs text-muted-foreground"
                   >
-                    Tidak ada properti kost yang cocok dengan kriteria pencarian.
+                    Tidak ada properti kost yang cocok dengan kriteria
+                    pencarian.
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedKosts.map((kost) => (
+                kosts.map((kost) => (
                   <TableRow
                     key={kost.id}
                     className="hover:bg-muted/30 transition-colors"
@@ -374,7 +473,11 @@ export function ManageKostTable({
                     <TableCell className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <img
-                          src={kost.primaryThumbnailUrl || kost.primaryImage || "/images/placeholder.webp"}
+                          src={
+                            kost.primaryThumbnailUrl ||
+                            kost.primaryImage ||
+                            "/images/placeholder.webp"
+                          }
                           alt={kost.name ?? "Kost"}
                           className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                         />
@@ -388,7 +491,9 @@ export function ManageKostTable({
                               {kost.name}
                             </Link>
                           ) : (
-                            <span className="font-semibold text-sm text-foreground truncate">{kost.name}</span>
+                            <span className="font-semibold text-sm text-foreground truncate">
+                              {kost.name}
+                            </span>
                           )}
                           <span className="flex items-center gap-1 text-xs text-muted-foreground truncate">
                             <MapPin className="size-3 shrink-0" />
@@ -396,7 +501,10 @@ export function ManageKostTable({
                           </span>
                           <span className="flex items-center gap-1 text-[11px] text-primary font-medium">
                             <Compass className="size-3 shrink-0" />
-                            {kost.distanceToOfficeMeters ?? kost.distanceMeters ?? 0} m dari {kost.officeName || "kantor"}
+                            {kost.distanceToOfficeMeters ??
+                              kost.distanceMeters ??
+                              0}{" "}
+                            m dari {kost.officeName || "kantor"}
                           </span>
                         </div>
                       </div>
@@ -406,7 +514,7 @@ export function ManageKostTable({
                     <TableCell className="px-4 py-3 whitespace-nowrap">
                       <div className="flex flex-col gap-1 items-start">
                         <Badge variant="secondary">
-                          {kost.type}
+                          {formatKostType(kost.type)}
                         </Badge>
                         {kost.isOfficialPartner && (
                           <Badge variant="default">
@@ -428,7 +536,10 @@ export function ManageKostTable({
                       <span className="text-sm font-semibold text-foreground">
                         {formatPrice(kost.basePriceMonthly ?? 0)}
                       </span>
-                      <span className="text-xs text-muted-foreground"> / bln</span>
+                      <span className="text-xs text-muted-foreground">
+                        {" "}
+                        / bln
+                      </span>
                     </TableCell>
 
                     {/* Status Badge */}
@@ -477,7 +588,14 @@ export function ManageKostTable({
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              onClick={() => kost.id && handleToggleStatus(kost.id)}
+                              onClick={() =>
+                                kost.id &&
+                                onToggleStatus?.(
+                                  kost.id,
+                                  (kost.status as ManageListingStatus) ??
+                                    "Draft",
+                                )
+                              }
                               className="cursor-pointer"
                             >
                               <Power />
@@ -493,7 +611,11 @@ export function ManageKostTable({
                                 className="cursor-pointer"
                               >
                                 <UserCheck />
-                                <span>{kost.ownerId ? "Ganti Pemilik" : "Tautkan Pemilik"}</span>
+                                <span>
+                                  {kost.ownerId
+                                    ? "Ganti Pemilik"
+                                    : "Tautkan Pemilik"}
+                                </span>
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuGroup>
@@ -512,26 +634,32 @@ export function ManageKostTable({
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-64 rounded-xl border bg-muted/20 animate-pulse" />
+                <div
+                  key={i}
+                  className="h-64 rounded-xl border bg-muted/20 animate-pulse"
+                />
               ))}
             </div>
-          ) : filteredKosts.length === 0 ? (
+          ) : kosts.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed p-12 text-center bg-card">
               <Building2 className="size-8 text-muted-foreground mb-3" />
               <h3 className="text-base font-semibold text-foreground">
                 Belum ada kost ditemukan
               </h3>
               <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                Tidak ada properti kost yang cocok dengan filter atau pencarian Anda.
+                Tidak ada properti kost yang cocok dengan filter atau pencarian
+                Anda.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paginatedKosts.map((kost) => (
+              {kosts.map((kost) => (
                 <ManageKostCard
                   key={kost.id}
                   kost={kost}
-                  onToggleStatus={handleToggleStatus}
+                  onToggleStatus={(id, currentStatus) =>
+                    onToggleStatus?.(id, currentStatus)
+                  }
                   canAssignOwner={canAssignOwner}
                   onAssignOwner={onAssignOwner}
                 />
@@ -546,61 +674,70 @@ export function ManageKostTable({
         <div>
           Menampilkan{" "}
           <span className="font-medium text-foreground">
-            {filteredKosts.length === 0
+            {resolvedTotalCount === 0
               ? 0
-              : (currentPage - 1) * itemsPerPage + 1}
+              : (safeCurrentPage - 1) * pageSize + 1}
           </span>
           {" - "}
           <span className="font-medium text-foreground">
-            {Math.min(currentPage * itemsPerPage, filteredKosts.length)}
+            {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
           </span>
           {" dari "}
           <span className="font-medium text-foreground">
-            {filteredKosts.length}
+            {resolvedTotalCount}
           </span>{" "}
           properti kost
         </div>
 
-        {totalPages > 1 && (
+        {resolvedTotalPages > 1 && (
           <Pagination className="mx-0 w-auto justify-end">
             <PaginationContent>
               <PaginationItem>
                 <PaginationPrevious
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage > 1) setCurrentPage((p) => p - 1);
+                    if (safeCurrentPage > 1)
+                      handlePageChange(safeCurrentPage - 1);
                   }}
                   className={
-                    currentPage === 1
+                    safeCurrentPage === 1
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }
                 />
               </PaginationItem>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    isActive={currentPage === page}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setCurrentPage(page);
-                    }}
-                    className="cursor-pointer"
-                  >
-                    {page}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
+              {getVisiblePages(safeCurrentPage, resolvedTotalPages).map(
+                (p, idx) =>
+                  p === "ellipsis" ? (
+                    <PaginationItem key={`ellipsis-${idx}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  ) : (
+                    <PaginationItem key={p}>
+                      <PaginationLink
+                        isActive={safeCurrentPage === p}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handlePageChange(p);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        {p}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ),
+              )}
 
               <PaginationItem>
                 <PaginationNext
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage < totalPages) setCurrentPage((p) => p + 1);
+                    if (safeCurrentPage < resolvedTotalPages)
+                      handlePageChange(safeCurrentPage + 1);
                   }}
                   className={
-                    currentPage === totalPages
+                    safeCurrentPage === resolvedTotalPages
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }
