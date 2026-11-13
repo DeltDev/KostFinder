@@ -131,6 +131,66 @@ public class OfficesController(
         return Ok(result.Data);
     }
 
+    /// <summary>
+    ///     Soft-delete an existing Formulatrix office by ID (Administrator only).
+    /// </summary>
+    /// <param name="id">The unique identifier of the office to delete.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="204">Office deleted successfully.</response>
+    /// <response code="400">Invalid office ID.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can delete offices.</response>
+    /// <response code="404">Not Found - Active office with the specified ID was not found.</response>
+    /// <response code="500">An unexpected error occurred while deleting the office.</response>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Delete(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await officeService.DeleteOfficeAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return NoContent();
+    }
+
+    /// <summary>
+    ///     Restore a soft-deleted Formulatrix office by ID (Administrator only).
+    /// </summary>
+    /// <param name="id">The unique identifier of the soft-deleted office to restore.</param>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">Office restored successfully.</response>
+    /// <response code="400">Invalid office ID.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Administrator can restore offices.</response>
+    /// <response code="404">Not Found - Office with the specified ID was not found.</response>
+    /// <response code="409">Conflict - Office is not deleted or an active office with the same name already exists.</response>
+    /// <response code="500">An unexpected error occurred while restoring the office.</response>
+    [HttpPost("{id:guid}/restore")]
+    [ProducesResponseType(typeof(OfficeResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Restore(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await officeService.RestoreOfficeAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch

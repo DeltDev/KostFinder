@@ -49,6 +49,7 @@ export interface OfficeListProps {
   isLoading?: boolean;
   onClickCreateOffice?: () => void;
   onClickEditOffice?: (office: OfficeResponseDto) => void;
+  onClickDeleteOffice?: (office: OfficeResponseDto) => void;
   className?: string;
 }
 
@@ -57,6 +58,7 @@ export function OfficeList({
   isLoading,
   onClickCreateOffice,
   onClickEditOffice,
+  onClickDeleteOffice,
   className,
 }: OfficeListProps) {
   const search = useSearch({ from: "/_authenticated/_admin/admin/office/" });
@@ -330,7 +332,10 @@ export function OfficeList({
                           <span>Ubah Data</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" disabled>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => onClickDeleteOffice?.(office)}
+                        >
                           <Trash2 />
                           <span>Hapus Cabang</span>
                         </DropdownMenuItem>

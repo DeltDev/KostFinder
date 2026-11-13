@@ -5,6 +5,7 @@ import {
 import type { OfficeResponseDto } from "@/api/types.gen";
 import {
   CreateOfficeDialog,
+  DeleteOfficeDialog,
   EditOfficeDialog,
   OfficeList,
   OfficeMetrics,
@@ -44,6 +45,8 @@ function AdminOfficePage() {
   const [officeToEdit, setOfficeToEdit] = useState<OfficeResponseDto | null>(
     null,
   );
+  const [officeToDelete, setOfficeToDelete] =
+    useState<OfficeResponseDto | null>(null);
   const hasActiveFilter = Boolean(searchParams.search || searchParams.status);
 
   const {
@@ -119,6 +122,7 @@ function AdminOfficePage() {
         isLoading={isLoading}
         onClickCreateOffice={() => setIsCreateDialogOpen(true)}
         onClickEditOffice={setOfficeToEdit}
+        onClickDeleteOffice={setOfficeToDelete}
       />
 
       {/* Create Office Dialog */}
@@ -133,6 +137,15 @@ function AdminOfficePage() {
         office={officeToEdit}
         onOpenChange={(open) => {
           if (!open) setOfficeToEdit(null);
+        }}
+      />
+
+      {/* Delete Office Dialog */}
+      <DeleteOfficeDialog
+        open={!!officeToDelete}
+        office={officeToDelete}
+        onOpenChange={(open) => {
+          if (!open) setOfficeToDelete(null);
         }}
       />
     </div>

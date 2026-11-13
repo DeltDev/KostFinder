@@ -462,4 +462,153 @@ public class OfficesControllerTests
         // Assert
         _officeServiceMock.Verify(s => s.UpdateOfficeAsync(officeId, request, cts.Token), Times.Once);
     }
+
+    [Test]
+    public async Task Delete_ServiceSucceeds_ReturnsNoContent()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeServiceMock
+            .Setup(s => s.DeleteOfficeAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "Office deleted successfully."));
+
+        // Act
+        var result = await _controller.Delete(officeId, CancellationToken.None);
+
+        // Assert
+        var noContentResult = result.Should().BeOfType<NoContentResult>().Subject;
+        noContentResult.StatusCode.Should().Be(StatusCodes.Status204NoContent);
+    }
+
+    [Test]
+    public async Task Delete_OfficeNotFound_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeServiceMock
+            .Setup(s => s.DeleteOfficeAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                $"Office '{officeId}' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Delete(officeId, CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be($"Office '{officeId}' was not found.");
+    }
+
+    [Test]
+    public async Task Delete_ValidationFails_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _officeServiceMock
+            .Setup(s => s.DeleteOfficeAsync(Guid.Empty, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Failure(
+                "Office ID is required.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Delete(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Office ID is required.");
+    }
+
+    [Test]
+    public async Task Restore_ServiceSucceeds_ReturnsOkWithOffice()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var officeDto = new OfficeResponseDto(
+            officeId,
+            "Formulatrix Salatiga",
+            "Jl. Soekarno Hatta",
+            "Salatiga",
+            -7.36m,
+            110.51m,
+            true,
+            DateTime.UtcNow.AddDays(-5),
+            DateTime.UtcNow);
+
+        _officeServiceMock
+            .Setup(s => s.RestoreOfficeAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Success(officeDto, "Office restored successfully."));
+
+        // Act
+        var result = await _controller.Restore(officeId, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(officeDto);
+    }
+
+    [Test]
+    public async Task Restore_OfficeNotFound_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeServiceMock
+            .Setup(s => s.RestoreOfficeAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                $"Office '{officeId}' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Restore(officeId, CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be($"Office '{officeId}' was not found.");
+    }
+
+    [Test]
+    public async Task Restore_Conflict_ReturnsConflictWithErrorResponse()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeServiceMock
+            .Setup(s => s.RestoreOfficeAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                $"Office '{officeId}' is not deleted.",
+                ServiceErrorType.Conflict));
+
+        // Act
+        var result = await _controller.Restore(officeId, CancellationToken.None);
+
+        // Assert
+        var conflictResult = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflictResult.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        conflictResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be($"Office '{officeId}' is not deleted.");
+    }
+
+    [Test]
+    public async Task Restore_ValidationFails_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _officeServiceMock
+            .Setup(s => s.RestoreOfficeAsync(Guid.Empty, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
+                "Office ID is required.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.Restore(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Office ID is required.");
+    }
 }
