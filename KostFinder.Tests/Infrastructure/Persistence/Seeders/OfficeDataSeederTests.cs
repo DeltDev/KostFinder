@@ -68,4 +68,25 @@ public class OfficeDataSeederTests
         var count = await _context.Offices.CountAsync();
         count.Should().Be(4);
     }
+
+    [Test]
+    public async Task SeedAsync_SoftDeletedDefaultOfficeExists_DoesNotReseedDeletedOffice()
+    {
+        // Arrange
+        await _seeder.SeedAsync();
+        var officeToDelete = await _context.Offices
+            .FirstAsync(o => o.Name == "Formulatrix Bandung Innovation Lab");
+        officeToDelete.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // Act
+        await _seeder.SeedAsync();
+
+        // Assert
+        var activeCount = await _context.Offices.CountAsync();
+        var totalCount = await _context.Offices.IgnoreQueryFilters().CountAsync();
+        activeCount.Should().Be(3);
+        totalCount.Should().Be(4);
+    }
 }
