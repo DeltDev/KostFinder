@@ -84,6 +84,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IdentityDataSeeder>();
 builder.Services.AddScoped<FacilityDataSeeder>();
 builder.Services.AddScoped<OfficeDataSeeder>();
+builder.Services.AddScoped<KostDataSeeder>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IKostRepository, KostRepository>();
 builder.Services.AddScoped<IRoomRepository, RoomRepository>();
@@ -182,6 +183,9 @@ using (var scope = app.Services.CreateScope())
 
     var officeSeeder = scope.ServiceProvider.GetRequiredService<OfficeDataSeeder>();
     await officeSeeder.SeedAsync();
+
+    var kostSeeder = scope.ServiceProvider.GetRequiredService<KostDataSeeder>();
+    await kostSeeder.SeedAsync();
 }
 
 // 7. Configure HTTP pipeline
