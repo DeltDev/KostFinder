@@ -1,0 +1,314 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { FormDescription, FormLabel } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/toast";
+import { cn } from "cn";
+import { ImagePlus, Trash2, UploadCloud } from "lucide-react";
+import { useRef, useState } from "react";
+import { useFormContext } from "react-hook-form";
+import type { KostFormValues } from "../kost-form";
+import type { KostImageItem } from "../types";
+
+export function KostGalleryCard() {
+  const form = useFormContext<KostFormValues>();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const kostImages = form.watch("kostImages") || [];
+
+  const handleFiles = (files: FileList | File[]) => {
+    const fileArray = Array.from(files);
+    const validImageFiles = fileArray.filter((file) => {
+      if (!file.type.startsWith("image/")) {
+        toast.add({
+          title: "Format Tidak Didukung",
+          description: `File "${file.name}" dilewati karena bukan gambar (JPG, PNG, atau WEBP).`,
+          type: "error",
+        });
+        return false;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        toast.add({
+          title: "Ukuran Terlalu Besar",
+          description: `File "${file.name}" melebihi batas 5MB.`,
+          type: "error",
+        });
+        return false;
+      }
+      return true;
+    });
+
+    if (validImageFiles.length === 0) return;
+
+    let loadedCount = 0;
+    const newItems: KostImageItem[] = [];
+    const currentList = form.getValues("kostImages") || [];
+
+    validImageFiles.forEach((file, index) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          newItems.push({
+            id: `new-${Date.now()}-${index}`,
+            url: reader.result,
+            caption:
+              currentList.length + newItems.length === 0
+                ? "Foto Utama / Fasad Depan"
+                : `Foto Fasilitas Kost #${currentList.length + newItems.length + 1}`,
+            displayOrder: currentList.length + newItems.length,
+          });
+        }
+        loadedCount += 1;
+        if (loadedCount === validImageFiles.length) {
+          const updated = [...currentList, ...newItems].map((item, idx) => ({
+            ...item,
+            displayOrder: idx,
+          }));
+          form.setValue("kostImages", updated, {
+            shouldValidate: true,
+            shouldDirty: true,
+          });
+          form.setValue(
+            "images",
+            updated.map((i) => i.url),
+          );
+          if (!form.getValues("primaryImage") && updated[0]?.url) {
+            form.setValue("primaryImage", updated[0].url);
+          }
+          toast.add({
+            title: "Foto Berhasil Ditambahkan",
+            description: `${newItems.length} foto berhasil diunggah ke daftar.`,
+            type: "success",
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      handleFiles(files);
+      e.target.value = "";
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      handleFiles(files);
+    }
+  };
+
+  const handleSetPrimaryImage = (index: number) => {
+    const currentList = [...(form.getValues("kostImages") || [])];
+    if (index <= 0 || index >= currentList.length) return;
+    const [selected] = currentList.splice(index, 1);
+    const reordered = [selected, ...currentList].map((item, idx) => ({
+      ...item,
+      displayOrder: idx,
+    }));
+    form.setValue("kostImages", reordered, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    form.setValue(
+      "images",
+      reordered.map((i) => i.url),
+    );
+    form.setValue("primaryImage", reordered[0].url);
+    toast.add({
+      title: "Foto Utama Diperbarui",
+      description: "Foto terpilih kini dijadikan foto utama (cover listing).",
+      type: "success",
+    });
+  };
+
+  const handleRemoveImage = (index: number) => {
+    const currentList = (form.getValues("kostImages") || []).filter(
+      (_, idx) => idx !== index,
+    );
+    const reordered = currentList.map((item, idx) => ({
+      ...item,
+      displayOrder: idx,
+    }));
+    form.setValue("kostImages", reordered, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    form.setValue(
+      "images",
+      reordered.map((i) => i.url),
+    );
+    form.setValue("primaryImage", reordered[0]?.url ?? "");
+    toast.add({
+      title: "Foto Dihapus",
+      description: "Foto telah dikeluarkan dari galeri listing kost.",
+      type: "success",
+    });
+  };
+
+  const handleCaptionChange = (index: number, caption: string) => {
+    const currentList = [...(form.getValues("kostImages") || [])];
+    if (currentList[index]) {
+      currentList[index] = { ...currentList[index], caption };
+      form.setValue("kostImages", currentList, { shouldDirty: true });
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>5. Galeri Foto Properti Kost</CardTitle>
+        <CardDescription>
+          Unggah foto tampak depan, lingkungan, serta fasilitas umum kost
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-0.5">
+            <FormLabel>
+              Foto Properti Kost <span className="text-destructive">*</span>
+            </FormLabel>
+            <FormDescription>
+              Unggah beberapa foto kamar tidur, kamar mandi, fasad depan, dan
+              fasilitas bersama. Foto pertama otomatis menjadi Cover utama.
+            </FormDescription>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/jpg"
+            multiple
+            onChange={handleFileChange}
+            className="hidden"
+          />
+
+          {kostImages.length > 0 && (
+            <div className="flex flex-col gap-3">
+              {kostImages.map((img, idx) => {
+                const isPrimary = idx === 0;
+                return (
+                  <div
+                    key={img.id ?? idx}
+                    className={cn(
+                      "flex flex-col gap-3 rounded-xl border p-3 transition-colors",
+                      isPrimary
+                        ? "border-primary/50 bg-primary/5"
+                        : "border-border bg-card",
+                    )}
+                  >
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <div className="relative aspect-video sm:w-44 sm:h-28 rounded-lg overflow-hidden border shrink-0 bg-muted">
+                        <img
+                          src={img.url}
+                          alt={img.caption || `Foto kost ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        {isPrimary && (
+                          <Badge className="absolute top-1.5 left-1.5 text-[10px]">
+                            Foto Utama (Cover)
+                          </Badge>
+                        )}
+                      </div>
+
+                      <div className="flex flex-col justify-between gap-2.5 flex-1">
+                        <div className="flex flex-col gap-1.5">
+                          <Label>Keterangan / Caption Foto #{idx + 1}</Label>
+                          <Input
+                            value={img.caption ?? ""}
+                            onChange={(e) =>
+                              handleCaptionChange(idx, e.target.value)
+                            }
+                            placeholder="Contoh: Tampak Luar Fasad Depan, Kamar Tidur, Kamar Mandi..."
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2 self-start">
+                          {!isPrimary && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleSetPrimaryImage(idx)}
+                            >
+                              Jadikan Foto Utama
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleRemoveImage(idx)}
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 data-icon="inline-start" />
+                            Hapus
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={cn(
+              "flex flex-col items-center justify-center gap-2.5 p-6 rounded-xl border-2 border-dashed cursor-pointer transition-colors",
+              isDragging
+                ? "border-primary bg-primary/10"
+                : "border-border hover:border-primary/50 hover:bg-muted/40",
+            )}
+          >
+            <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <ImagePlus className="size-5" />
+            </div>
+            <div className="flex flex-col items-center text-center gap-0.5">
+              <span className="text-sm font-semibold text-foreground">
+                {kostImages.length > 0
+                  ? "Tambah Foto Kost Lainnya"
+                  : "Pilih atau Seret Foto-Foto Kost ke Sini"}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks
+                5MB per file)
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="pointer-events-none mt-1"
+            >
+              <UploadCloud data-icon="inline-start" />
+              Pilih File dari Komputer
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
