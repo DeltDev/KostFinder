@@ -1,6 +1,7 @@
 import {
   getApiKostsManageOptions,
   getApiKostsManageQueryKey,
+  getApiKostsManageSummaryQueryKey,
   patchApiKostsByIdStatusMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { KostType, PublicationStatus } from "@/api/types.gen";
@@ -110,6 +111,9 @@ function ManageKostsPage() {
     ...patchApiKostsByIdStatusMutation(),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsManageSummaryQueryKey(),
+      });
       toast.add({
         title: "Status Listing Diubah",
         description: `Status listing berhasil diubah menjadi ${variables.body?.status ?? "baru"}.`,
@@ -143,6 +147,9 @@ function ManageKostsPage() {
     targetOwner?: { id: string; fullName: string },
   ) => {
     queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+    queryClient.invalidateQueries({
+      queryKey: getApiKostsManageSummaryQueryKey(),
+    });
     toast.add({
       title: "Kepemilikan Ditautkan",
       description: targetOwner
@@ -192,12 +199,7 @@ function ManageKostsPage() {
       </div>
 
       {/* Quick Metrics */}
-      <ManageKostMetrics
-        kosts={scopedKosts}
-        totalCount={pagedData?.totalCount}
-        canAssignOwner={canAssignOwner}
-        isLoading={isLoading}
-      />
+      <ManageKostMetrics canAssignOwner={canAssignOwner} />
 
       {/* Main Kosts Table / Grid */}
       <ManageKostList

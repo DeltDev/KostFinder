@@ -185,6 +185,16 @@ export type LoginResponseDto = {
     user?: AuthUserDto;
 };
 
+export type ManageKostSummaryDto = {
+    totalKosts?: number;
+    publishedCount?: number;
+    draftCount?: number;
+    archivedCount?: number;
+    unassignedCount?: number;
+    totalRooms?: number;
+    availableRooms?: number;
+};
+
 export type ManagedKostItemDto = {
     id?: string;
     name?: string | null;
@@ -933,6 +943,39 @@ export type GetApiKostsManageResponses = {
 };
 
 export type GetApiKostsManageResponse = GetApiKostsManageResponses[keyof GetApiKostsManageResponses];
+
+export type GetApiKostsManageSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Kosts/manage/summary';
+};
+
+export type GetApiKostsManageSummaryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiKostsManageSummaryError = GetApiKostsManageSummaryErrors[keyof GetApiKostsManageSummaryErrors];
+
+export type GetApiKostsManageSummaryResponses = {
+    /**
+     * OK
+     */
+    200: ManageKostSummaryDto;
+};
+
+export type GetApiKostsManageSummaryResponse = GetApiKostsManageSummaryResponses[keyof GetApiKostsManageSummaryResponses];
 
 export type DeleteApiKostsByIdData = {
     body?: never;
