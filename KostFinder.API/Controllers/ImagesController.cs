@@ -4,6 +4,7 @@ using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,6 +28,11 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     Storage category of room photos, also the route segment that uploads them.
     /// </summary>
     public const string RoomsCategory = "rooms";
+
+    /// <summary>
+    ///     Storage category of photos for kost reviews, also the route segment that uploads them.
+    /// </summary>
+    public const string ReviewCategory = "reviews";
 
     /// <summary>
     ///     Room for multipart headers and boundaries on top of the payload itself.
@@ -71,6 +77,7 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="413">The request body exceeds the maximum accepted request size.</response>
     [HttpPost(KostsCategory)]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxUploadRequestBytes)]
     [RequestBodyLimit(MaxUploadRequestBytes)]
@@ -112,6 +119,7 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="413">The request body exceeds the maximum accepted request size.</response>
     [HttpPost(RoomsCategory)]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxUploadRequestBytes)]
     [RequestBodyLimit(MaxUploadRequestBytes)]
@@ -124,6 +132,21 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
         IFormFile? file,
         CancellationToken cancellationToken) =>
         StoreImageAsync(RoomsCategory, file, cancellationToken);
+    
+    [HttpPost(ReviewCategory)]
+    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxUploadRequestBytes)]
+    [RequestBodyLimit(MaxUploadRequestBytes)]
+    [ProducesResponseType(typeof(StoredFileDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public Task<IActionResult> UploadReviewImageAsync(
+        IFormFile? file,
+        CancellationToken cancellationToken) =>
+        StoreImageAsync(ReviewCategory, file, cancellationToken);
 
     /// <summary>
     ///     Store an uploaded image under <paramref name="category"/> and answer 201 Created.
