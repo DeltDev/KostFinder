@@ -1,4 +1,3 @@
-import type { KostType } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -165,7 +164,7 @@ export function ManageKostList({
   };
 
   const handleTypeFilterChange = (val: string) => {
-    const nextType = val as KostType | "All";
+    const nextType = val as "Male" | "Female" | "Mixed" | "All";
     navigate({
       search: (prev) => ({
         ...prev,

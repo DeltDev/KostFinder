@@ -25,6 +25,7 @@ export type ManagedKost = ManagedKostItemDto & {
   kostImages?: KostImageItem[];
   facilities?: string[];
   isOfficialPartner?: boolean;
+  distanceMeters?: number;
 };
 
 export interface KostFormData {
