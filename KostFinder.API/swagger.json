@@ -1102,7 +1102,7 @@
           "Kosts"
         ],
         "summary": "Get a paginated, filtered, and sorted public catalog of published kost properties.",
-        "description": "Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,\r\noptional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).",
+        "description": "Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,\r\noptional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and `sortDirection` (`ASC`, `DESC`).",
         "parameters": [
           {
             "name": "SearchTerm",
@@ -1166,6 +1166,13 @@
           },
           {
             "name": "SortBy",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "SortDirection",
             "in": "query",
             "schema": {
               "type": "string"
@@ -3081,23 +3088,12 @@
         }
       }
     },
-    "/api/Kosts/{kostId}/Rooms": {
+    "/api/Rooms": {
       "post": {
         "tags": [
           "Rooms"
         ],
         "summary": "Create a new room tier under a kost property with room facilities, images, and automatic base price sync.",
-        "parameters": [
-          {
-            "name": "kostId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4369,6 +4365,10 @@
               "$ref": "#/components/schemas/CreateRoomImageDto"
             },
             "nullable": true
+          },
+          "kostId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false

@@ -4,7 +4,7 @@ import {
   getApiKostsQueryKey,
   getApiRoomsByIdQueryKey,
   postApiImagesRoomsMutation,
-  postApiKostsByKostIdRoomsMutation,
+  postApiRoomsMutation,
   putApiRoomsByIdMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type {
@@ -213,7 +213,7 @@ export function RoomForm({
 
   // Mutation: Create new room tier
   const createRoomMutation = useMutation({
-    ...postApiKostsByKostIdRoomsMutation(),
+    ...postApiRoomsMutation(),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({
         queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
@@ -440,8 +440,8 @@ export function RoomForm({
       });
     } else {
       createRoomMutation.mutate({
-        path: { kostId },
         body: {
+          kostId,
           name: values.name.trim(),
           availableRooms: Number(values.availableRooms),
           priceMonthly: Number(values.priceMonthly),
@@ -459,7 +459,7 @@ export function RoomForm({
     <form
       onSubmit={handleSubmit(onFormSubmit)}
       noValidate
-      className="mx-auto flex flex-col gap-6 max-w-4xl"
+      className="flex flex-col gap-6 max-w-2xl mx-auto w-full"
     >
       {/* Header Info */}
       <div className="flex flex-col gap-1">

@@ -64,7 +64,7 @@ function EditKostRoomPage() {
 
   if (isRoomLoading || isKostLoading) {
     return (
-      <div className="container mx-auto p-4 py-8 md:p-8 flex flex-col gap-6 max-w-4xl">
+      <div className="container mx-auto p-4 py-8 md:p-8 flex flex-col gap-6 max-w-2xl">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-4 w-96" />

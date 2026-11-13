@@ -70,6 +70,7 @@ export type CreateRoomRequestDto = {
     description?: string | null;
     facilityIds?: Array<number> | null;
     images?: Array<CreateRoomImageDto> | null;
+    kostId?: string;
 };
 
 export type CreateUserRequestDto = {
@@ -785,6 +786,7 @@ export type GetApiKostsData = {
         FacilityIds?: string;
         AvailableOnly?: boolean;
         SortBy?: string;
+        SortDirection?: string;
         PageNumber?: number;
         PageSize?: number;
     };
@@ -1389,16 +1391,14 @@ export type PutApiRoomsByIdResponses = {
 
 export type PutApiRoomsByIdResponse = PutApiRoomsByIdResponses[keyof PutApiRoomsByIdResponses];
 
-export type PostApiKostsByKostIdRoomsData = {
+export type PostApiRoomsData = {
     body?: CreateRoomRequestDto;
-    path: {
-        kostId: string;
-    };
+    path?: never;
     query?: never;
-    url: '/api/Kosts/{kostId}/Rooms';
+    url: '/api/Rooms';
 };
 
-export type PostApiKostsByKostIdRoomsErrors = {
+export type PostApiRoomsErrors = {
     /**
      * Bad Request
      */
@@ -1421,16 +1421,16 @@ export type PostApiKostsByKostIdRoomsErrors = {
     409: ErrorResponse;
 };
 
-export type PostApiKostsByKostIdRoomsError = PostApiKostsByKostIdRoomsErrors[keyof PostApiKostsByKostIdRoomsErrors];
+export type PostApiRoomsError = PostApiRoomsErrors[keyof PostApiRoomsErrors];
 
-export type PostApiKostsByKostIdRoomsResponses = {
+export type PostApiRoomsResponses = {
     /**
      * Created
      */
     201: RoomDetailResponseDto;
 };
 
-export type PostApiKostsByKostIdRoomsResponse = PostApiKostsByKostIdRoomsResponses[keyof PostApiKostsByKostIdRoomsResponses];
+export type PostApiRoomsResponse = PostApiRoomsResponses[keyof PostApiRoomsResponses];
 
 export type PatchApiRoomsByIdAvailabilityData = {
     body?: UpdateRoomAvailabilityRequestDto;
