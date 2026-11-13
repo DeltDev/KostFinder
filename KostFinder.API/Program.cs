@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using KostFinder.API.Middlewares;
@@ -85,6 +85,7 @@ builder.Services.AddScoped<IdentityDataSeeder>();
 builder.Services.AddScoped<FacilityDataSeeder>();
 builder.Services.AddScoped<OfficeDataSeeder>();
 builder.Services.AddScoped<KostDataSeeder>();
+builder.Services.AddScoped<ReviewDataSeeder>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IKostRepository, KostRepository>();
 builder.Services.AddScoped<IRoomRepository, RoomRepository>();
@@ -186,6 +187,9 @@ using (var scope = app.Services.CreateScope())
 
     var kostSeeder = scope.ServiceProvider.GetRequiredService<KostDataSeeder>();
     await kostSeeder.SeedAsync();
+
+    var reviewSeeder = scope.ServiceProvider.GetRequiredService<ReviewDataSeeder>();
+    await reviewSeeder.SeedAsync();
 }
 
 // 7. Configure HTTP pipeline
