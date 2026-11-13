@@ -1,4 +1,4 @@
-using KostFinder.Domain.Enums;
+﻿using KostFinder.Domain.Enums;
 
 namespace KostFinder.Domain.Models;
 
@@ -27,4 +27,5 @@ public class KostProperty
     public ICollection<KostImage> Images { get; set; } = new List<KostImage>();
     public ICollection<KostFacility> KostFacilities { get; set; } = new List<KostFacility>();
     public ICollection<KostOfficeDistance> KostOfficeDistances { get; set; } = new List<KostOfficeDistance>();
+    public ICollection<Review> Reviews { get; set; } = new List<Review>();
 }

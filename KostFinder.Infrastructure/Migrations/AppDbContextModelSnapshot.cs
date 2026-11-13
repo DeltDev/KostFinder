@@ -302,6 +302,84 @@ namespace KostFinder.Infrastructure.Migrations
                     b.ToTable("RefreshTokens", (string)null);
                 });
 
+            modelBuilder.Entity("KostFinder.Domain.Models.Review", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CleanlinessRating")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("KostId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SafetyRating")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KostId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Reviews_CleanlinessRating", "\"CleanlinessRating\" IS NULL OR \"CleanlinessRating\" BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_Reviews_SafetyRating", "\"SafetyRating\" IS NULL OR \"SafetyRating\" BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.ReviewImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ThumbnailPath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewId");
+
+                    b.ToTable("ReviewImages", (string)null);
+                });
+
             modelBuilder.Entity("KostFinder.Domain.Models.Room", b =>
                 {
                     b.Property<Guid>("Id")
@@ -697,6 +775,34 @@ namespace KostFinder.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KostFinder.Domain.Models.Review", b =>
+                {
+                    b.HasOne("KostFinder.Domain.Models.KostProperty", "Kost")
+                        .WithMany("Reviews")
+                        .HasForeignKey("KostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KostFinder.Infrastructure.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kost");
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.ReviewImage", b =>
+                {
+                    b.HasOne("KostFinder.Domain.Models.Review", "Review")
+                        .WithMany("Images")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Review");
+                });
+
             modelBuilder.Entity("KostFinder.Domain.Models.Room", b =>
                 {
                     b.HasOne("KostFinder.Domain.Models.KostProperty", "Kost")
@@ -804,12 +910,19 @@ namespace KostFinder.Infrastructure.Migrations
 
                     b.Navigation("KostOfficeDistances");
 
+                    b.Navigation("Reviews");
+
                     b.Navigation("Rooms");
                 });
 
             modelBuilder.Entity("KostFinder.Domain.Models.Office", b =>
                 {
                     b.Navigation("KostOfficeDistances");
+                });
+
+            modelBuilder.Entity("KostFinder.Domain.Models.Review", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("KostFinder.Domain.Models.Room", b =>
