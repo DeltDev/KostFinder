@@ -23,6 +23,14 @@ import {
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Field,
   FieldError,
   FieldGroup,
@@ -37,13 +45,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  History,
   ImagePlus,
   Loader2,
   Save,
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -96,11 +105,101 @@ const roomFormSchema = z.object({
   description: z
     .string()
     .trim()
-    .max(1000, "Deskripsi maksimal 1000 karakter.")
-    .optional(),
+    .max(1000, "Deskripsi maksimal 1000 karakter."),
 });
 
 type RoomFormValues = z.infer<typeof roomFormSchema>;
+
+interface RoomDraft {
+  values: RoomFormValues;
+  facilityIds: number[];
+  images: CreateRoomImageDto[];
+  savedAt: number;
+}
+
+const ROOM_DRAFT_PREFIX = "kostfinder:room-draft";
+
+function getRoomDraftKey(kostId: string, roomId?: string) {
+  return `${ROOM_DRAFT_PREFIX}:${kostId}:${roomId ?? "new"}`;
+}
+
+function readRoomDraft(key: string): RoomDraft | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<RoomDraft> | null;
+    if (!parsed?.values || typeof parsed.values !== "object") return null;
+
+    return {
+      values: parsed.values,
+      facilityIds: Array.isArray(parsed.facilityIds) ? parsed.facilityIds : [],
+      images: Array.isArray(parsed.images) ? parsed.images : [],
+      savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeRoomDraft(key: string, draft: RoomDraft) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify(draft));
+  } catch {
+    // Storage can be unavailable (private mode/quota); the form still works without a draft.
+  }
+}
+
+function clearRoomDraft(key: string) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+function formatDraftTime(timestamp?: number) {
+  if (!timestamp) return "-";
+
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(timestamp));
+}
+
+function toRoomFormValues(data?: RoomDetailResponseDto | null) {
+  return {
+    name: data?.name ?? "",
+    priceMonthly: data?.priceMonthly != null ? String(data.priceMonthly) : "",
+    availableRooms: data?.availableRooms != null ? String(data.availableRooms) : "1",
+    length: data?.length != null ? String(data.length) : "",
+    width: data?.width != null ? String(data.width) : "",
+    description: data?.description ?? "",
+  };
+}
+
+function toRoomImages(data?: RoomDetailResponseDto | null): CreateRoomImageDto[] {
+  return (data?.images ?? []).map((img, idx) => ({
+    imagePath: img.imagePath,
+    thumbnailPath:
+      img.thumbnailPath ||
+      (img.imagePath ? img.imagePath.replace(/\.webp$/i, "_thumb.webp") : ""),
+    caption: img.caption ?? "",
+    displayOrder: img.displayOrder ?? idx,
+  }));
+}
+
+function toRoomFacilityIds(data?: RoomDetailResponseDto | null) {
+  return (data?.facilities ?? [])
+    .map((f) => f.id)
+    .filter((id): id is number => id != null);
+}
 
 export interface RoomFormProps {
   kostId: string;
@@ -125,6 +224,13 @@ export function RoomForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
+
+  const draftKey = useMemo(() => getRoomDraftKey(kostId, roomId), [kostId, roomId]);
+  const [pendingDraft, setPendingDraft] = useState<RoomDraft | null>(null);
+  const [isDraftPromptOpen, setIsDraftPromptOpen] = useState(false);
+  // Drafts are only written once the restore prompt is resolved, so the form
+  // never overwrites a stored draft with untouched default values.
+  const canPersistDraftRef = useRef(false);
 
   // Fetch facilities if not provided by parent
   const facilitiesQuery = useQuery({
@@ -165,6 +271,8 @@ export function RoomForm({
     register,
     handleSubmit,
     reset,
+    getValues,
+    watch,
     formState: { errors },
   } = useForm<RoomFormValues>({
     resolver: zodResolver(roomFormSchema),
@@ -178,33 +286,79 @@ export function RoomForm({
     },
   });
 
+  // Apply server data once per room, so a background refetch cannot wipe the
+  // user's in-progress edits (or a restored draft).
+  const initialDataAppliedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (initialData) {
-      reset({
-        name: initialData.name ?? "",
-        priceMonthly: initialData.priceMonthly != null ? String(initialData.priceMonthly) : "",
-        availableRooms: initialData.availableRooms != null ? String(initialData.availableRooms) : "1",
-        length: initialData.length != null ? String(initialData.length) : "",
-        width: initialData.width != null ? String(initialData.width) : "",
-        description: initialData.description ?? "",
-      });
-      setFacilityIds(
-        (initialData.facilities ?? [])
-          .map((f) => f.id)
-          .filter((id): id is number => id != null)
-      );
-      setImages(
-        (initialData.images ?? []).map((img, idx) => ({
-          imagePath: img.imagePath,
-          thumbnailPath:
-            img.thumbnailPath ||
-            (img.imagePath ? img.imagePath.replace(/\.webp$/i, "_thumb.webp") : ""),
-          caption: img.caption ?? "",
-          displayOrder: img.displayOrder ?? idx,
-        }))
-      );
+    if (!initialData) return;
+
+    const appliedKey = initialData.id ?? roomId ?? "new";
+    if (initialDataAppliedRef.current === appliedKey) return;
+
+    initialDataAppliedRef.current = appliedKey;
+    reset(toRoomFormValues(initialData));
+    setFacilityIds(toRoomFacilityIds(initialData));
+    setImages(toRoomImages(initialData));
+  }, [initialData, reset, roomId]);
+
+  // Detect an unsaved draft left behind by a refresh/navigation and offer to resume it.
+  useEffect(() => {
+    const draft = readRoomDraft(draftKey);
+    if (draft) {
+      setPendingDraft(draft);
+      setIsDraftPromptOpen(true);
+      return;
     }
-  }, [initialData, reset]);
+
+    canPersistDraftRef.current = true;
+  }, [draftKey]);
+
+  const handleContinueDraft = () => {
+    if (pendingDraft) {
+      reset(pendingDraft.values);
+      setFacilityIds(pendingDraft.facilityIds);
+      setImages(pendingDraft.images);
+    }
+
+    canPersistDraftRef.current = true;
+    setPendingDraft(null);
+    setIsDraftPromptOpen(false);
+  };
+
+  const handleDiscardDraft = () => {
+    clearRoomDraft(draftKey);
+    canPersistDraftRef.current = true;
+    setPendingDraft(null);
+    setIsDraftPromptOpen(false);
+  };
+
+  const persistDraft = useCallback(() => {
+    if (!canPersistDraftRef.current) return;
+
+    writeRoomDraft(draftKey, {
+      values: getValues(),
+      facilityIds,
+      images,
+      savedAt: Date.now(),
+    });
+  }, [draftKey, getValues, facilityIds, images]);
+
+  // Persist on every field change.
+  useEffect(() => {
+    const subscription = watch(() => persistDraft());
+    return () => subscription.unsubscribe();
+  }, [watch, persistDraft]);
+
+  // Persist on image/facility changes (they live outside react-hook-form).
+  const isDraftEffectMountedRef = useRef(false);
+  useEffect(() => {
+    if (!isDraftEffectMountedRef.current) {
+      isDraftEffectMountedRef.current = true;
+      return;
+    }
+
+    persistDraft();
+  }, [facilityIds, images, persistDraft]);
 
   // Mutation: Upload room image to /api/images/rooms
   const uploadImageMutation = useMutation({
@@ -215,6 +369,9 @@ export function RoomForm({
   const createRoomMutation = useMutation({
     ...postApiRoomsMutation(),
     onSuccess: (data, variables) => {
+      clearRoomDraft(draftKey);
+      canPersistDraftRef.current = false;
+
       queryClient.invalidateQueries({
         queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
       });
@@ -249,6 +406,9 @@ export function RoomForm({
   const updateRoomMutation = useMutation({
     ...putApiRoomsByIdMutation(),
     onSuccess: (data, variables) => {
+      clearRoomDraft(draftKey);
+      canPersistDraftRef.current = false;
+
       if (roomId) {
         queryClient.invalidateQueries({
           queryKey: getApiRoomsByIdQueryKey({ path: { id: roomId } }),
@@ -285,6 +445,13 @@ export function RoomForm({
   });
 
   const isPending = isEditing ? updateRoomMutation.isPending : createRoomMutation.isPending;
+
+  const handleCancelClick = () => {
+    // Explicit cancel discards the draft instead of prompting for it later.
+    clearRoomDraft(draftKey);
+    canPersistDraftRef.current = false;
+    onCancel?.();
+  };
 
   const handleToggleFacility = (id: number) => {
     setFacilityIds((prev) =>
@@ -327,7 +494,7 @@ export function RoomForm({
         return {
           imagePath: res.url ?? "",
           thumbnailPath: res.thumbnailUrl ?? res.url ?? "",
-          caption: file.name.replace(/\.[^/.]+$/, ""),
+          caption: "",
           displayOrder: images.length + idx,
         };
       });
@@ -433,7 +600,7 @@ export function RoomForm({
           priceMonthly: Number(values.priceMonthly),
           length: values.length ? parseFloat(values.length) : null,
           width: values.width ? parseFloat(values.width) : null,
-          description: values.description?.trim() || null,
+          description: values.description.trim(),
           facilityIds,
           images: sanitizedImages,
         },
@@ -447,7 +614,7 @@ export function RoomForm({
           priceMonthly: Number(values.priceMonthly),
           length: values.length ? parseFloat(values.length) : null,
           width: values.width ? parseFloat(values.width) : null,
-          description: values.description?.trim() || null,
+          description: values.description.trim(),
           facilityIds,
           images: sanitizedImages,
         },
@@ -802,7 +969,7 @@ export function RoomForm({
           <Button
             type="button"
             variant="outline"
-            onClick={onCancel}
+            onClick={handleCancelClick}
             disabled={isPending || isUploadingImages}
           >
             Batal
@@ -827,6 +994,64 @@ export function RoomForm({
           )}
         </Button>
       </div>
+
+      {/* Unsaved draft recovery prompt (shown after a refresh/navigation) */}
+      <Dialog open={isDraftPromptOpen} onOpenChange={() => {}}>
+        <DialogContent className="max-w-md" showCloseButton={false}>
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary shrink-0">
+                <History className="size-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-semibold">
+                  Lanjutkan Draf Kamar?
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                  Ada perubahan tipe kamar yang belum tersimpan
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-2 py-2 text-xs">
+            <p className="text-foreground leading-relaxed">
+              Kami menemukan draf isian tipe kamar yang belum tersimpan. Draf
+              terakhir diperbarui{" "}
+              <span className="font-semibold text-foreground">
+                {formatDraftTime(pendingDraft?.savedAt)}
+              </span>
+              .
+            </p>
+            <p className="text-muted-foreground leading-relaxed">
+              Pilih <strong className="text-foreground">Lanjutkan Draf</strong>{" "}
+              untuk melanjutkan isian sebelumnya, atau{" "}
+              <strong className="text-foreground">Mulai Baru</strong> untuk
+              mengabaikannya.
+            </p>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDiscardDraft}
+            >
+              Mulai Baru
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="gap-2"
+              onClick={handleContinueDraft}
+            >
+              <History className="size-3.5" />
+              <span>Lanjutkan Draf</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }
