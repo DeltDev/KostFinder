@@ -5,7 +5,6 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using FluentAssertions;
 using KostFinder.Application.DTOs.Files;
-using KostFinder.Application.DTOs.Reviews;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -207,7 +206,7 @@ public class ImageUploadIntegrationTests
     }
 
     [Test]
-    public async Task UploadReviewImageAsync_ValidJpegWithoutReviewId_StoresUnderTemporaryReviewsFolder()
+    public async Task UploadReviewImageAsync_ValidJpeg_StoresUnderTemporaryReviewsFolder()
     {
         // Arrange
         using var client = _factory.CreateClient();
@@ -219,34 +218,45 @@ public class ImageUploadIntegrationTests
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var payload = (await response.Content.ReadFromJsonAsync<ReviewImageUploadDto>())!;
-        payload.File.Url.Should().MatchRegex("^/images/temp/reviews/[0-9a-f]{32}\\.webp$");
-        payload.File.ThumbnailUrl.Should().MatchRegex("^/images/temp/reviews/[0-9a-f]{32}_thumb\\.webp$");
-        payload.ReviewImage.Should().BeNull();
+        var storedFile = (await response.Content.ReadFromJsonAsync<StoredFileDto>())!;
+        storedFile.Url.Should().MatchRegex("^/images/temp/reviews/[0-9a-f]{32}\\.webp$");
+        storedFile.ThumbnailUrl.Should().MatchRegex("^/images/temp/reviews/[0-9a-f]{32}_thumb\\.webp$");
+        response.Headers.Location!.ToString().Should().Be(storedFile.Url);
 
         var storedDirectory = ReviewStorageDirectory();
-        File.Exists(Path.Combine(storedDirectory, payload.File.FileName)).Should().BeTrue();
-        File.Exists(Path.Combine(storedDirectory, payload.File.ThumbnailFileName)).Should().BeTrue();
+        File.Exists(Path.Combine(storedDirectory, storedFile.FileName)).Should().BeTrue();
+        File.Exists(Path.Combine(storedDirectory, storedFile.ThumbnailFileName)).Should().BeTrue();
         Directory.GetFiles(storedDirectory).Should().HaveCount(2);
     }
 
     [Test]
-    public async Task UploadReviewImageAsync_UnknownReviewId_ReturnsNotFoundAndStoresNothingPermanently()
+    public async Task UploadReviewImageAsync_NoFile_ReturnsBadRequest()
     {
         // Arrange
         using var client = _factory.CreateClient();
         using var content = new MultipartFormDataContent();
-        using var fileContent = new ByteArrayContent(CreateJpeg());
-        fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("image/jpeg");
-        content.Add(fileContent, "file", "bathroom.jpg");
-        content.Add(new StringContent(Guid.NewGuid().ToString()), "reviewId");
 
         // Act
         var response = await client.PostAsync(ReviewUploadRoute, content);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        Directory.Exists(PromotedReviewStorageDirectory()).Should().BeFalse();
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task UploadReviewImageAsync_NotAuthenticated_ReturnsUnauthorized()
+    {
+        // Arrange
+        using var anonymousFactory = new KostFinderApiFactory(_workingDirectory, authenticateRequests: false);
+        using var client = anonymousFactory.CreateClient();
+        using var content = CreateMultipartContent(CreateJpeg(), "bathroom.jpg", "image/jpeg");
+
+        // Act
+        var response = await client.PostAsync(ReviewUploadRoute, content);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        Directory.Exists(ReviewStorageDirectory()).Should().BeFalse();
     }
 
     [Test]
@@ -325,8 +335,6 @@ public class ImageUploadIntegrationTests
         document.Should().Contain("\"/api/images/kosts\"");
         document.Should().Contain("\"/api/images/rooms\"");
         document.Should().Contain("\"/api/images/reviews\"");
-        document.Should().Contain("\"reviewId\"");
-        document.Should().Contain("\"reviewImage\"");
         document.Should().Contain("multipart/form-data");
         document.Should().Contain("\"413\"");
         document.Should().Contain("\"401\"");
@@ -338,8 +346,6 @@ public class ImageUploadIntegrationTests
     private string ReviewStorageDirectory() =>
         Path.Combine(_workingDirectory, "Storage", "Images", "temp", "reviews");
 
-    private string PromotedReviewStorageDirectory() =>
-        Path.Combine(_workingDirectory, "Storage", "Images", "reviews");
 
     private static MultipartFormDataContent CreateMultipartContent(
         byte[] bytes,

@@ -23,7 +23,6 @@ public static class DependencyInjection
         services.AddScoped<IFacilityService, FacilityService>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserService, UserService>();
-        services.AddScoped<IReviewImageRepository, ReviewImageRepository>();
 
         return services;
     }

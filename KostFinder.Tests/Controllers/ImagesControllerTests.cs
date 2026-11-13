@@ -3,7 +3,6 @@ using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Files;
-using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -16,15 +15,13 @@ namespace KostFinder.Tests.Controllers;
 public class ImagesControllerTests
 {
     private Mock<IFileStorageService> _fileStorageServiceMock = null!;
-    private Mock<IReviewImageService> _reviewImageServiceMock = null!;
     private ImagesController _controller = null!;
 
     [SetUp]
     public void SetUp()
     {
         _fileStorageServiceMock = new Mock<IFileStorageService>();
-        _reviewImageServiceMock = new Mock<IReviewImageService>();
-        _controller = new ImagesController(_fileStorageServiceMock.Object, _reviewImageServiceMock.Object);
+        _controller = new ImagesController(_fileStorageServiceMock.Object);
     }
 
     [Test]
@@ -290,10 +287,28 @@ public class ImagesControllerTests
     }
 
     [Test]
-    public async Task UploadReviewImageAsync_ValidFileWithoutReviewId_StoresReviewsCategoryAndSkipsAttach()
+    public async Task UploadReviewImageAsync_ValidFile_ReturnsCreatedWithStoredWebpFile()
     {
         // Arrange
-        var file = CreateFormFile();
+        var storedFile = StoredFile("reviews", "review");
+
+        _fileStorageServiceMock
+            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(storedFile));
+
+        // Act
+        var result = await _controller.UploadReviewImageAsync(CreateFormFile(), CancellationToken.None);
+
+        // Assert
+        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
+        createdResult.Location.Should().Be(storedFile.Url);
+        createdResult.Value.Should().BeOfType<StoredFileDto>().Which.Should().Be(storedFile);
+    }
+
+    [Test]
+    public async Task UploadReviewImageAsync_ValidFile_StoresUnderReviewsCategory()
+    {
+        // Arrange
         FileUploadRequest? capturedRequest = null;
 
         _fileStorageServiceMock
@@ -302,145 +317,17 @@ public class ImagesControllerTests
             .ReturnsAsync(ServiceResult<StoredFileDto>.Success(StoredFile("reviews", "review")));
 
         // Act
-        var result = await _controller.UploadReviewImageAsync(file, null, null, CancellationToken.None);
+        await _controller.UploadReviewImageAsync(CreateFormFile(), CancellationToken.None);
 
         // Assert
-        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
-        var payload = createdResult.Value.Should().BeOfType<ReviewImageUploadDto>().Subject;
-        payload.ReviewImage.Should().BeNull();
-        payload.File.Url.Should().Be("/images/temp/reviews/review.webp");
         capturedRequest!.Category.Should().Be(ImagesController.ReviewCategory);
-
-        _reviewImageServiceMock.Verify(
-            s => s.AttachAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ImagePathPairDto>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
     }
 
     [Test]
-    public async Task UploadReviewImageAsync_WithReviewId_AttachesUploadedPathsAndReturnsPersistedImage()
-    {
-        // Arrange
-        var reviewId = Guid.NewGuid();
-        var storedFile = StoredFile("reviews", "review");
-        var persisted = new ReviewImageDto(
-            Guid.NewGuid(),
-            reviewId,
-            "/images/reviews/review.webp",
-            "/images/reviews/review_thumb.webp",
-            "Kamar mandi bersih");
-
-        Guid capturedReviewId = Guid.Empty;
-        ImagePathPairDto? capturedPaths = null;
-        string? capturedCaption = null;
-
-        _fileStorageServiceMock
-            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(storedFile));
-
-        _reviewImageServiceMock
-            .Setup(s => s.AttachAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ImagePathPairDto>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
-            .Callback<Guid, ImagePathPairDto, string?, CancellationToken>((id, paths, caption, _) =>
-            {
-                capturedReviewId = id;
-                capturedPaths = paths;
-                capturedCaption = caption;
-            })
-            .ReturnsAsync(ServiceResult<ReviewImageDto>.Success(persisted));
-
-        // Act
-        var result = await _controller.UploadReviewImageAsync(
-            CreateFormFile(),
-            reviewId,
-            "Kamar mandi bersih",
-            CancellationToken.None);
-
-        // Assert
-        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
-        createdResult.Location.Should().Be(storedFile.Url);
-        var payload = createdResult.Value.Should().BeOfType<ReviewImageUploadDto>().Subject;
-        payload.File.Should().Be(storedFile);
-        payload.ReviewImage.Should().Be(persisted);
-
-        capturedReviewId.Should().Be(reviewId);
-        capturedPaths!.ImagePath.Should().Be(storedFile.Url);
-        capturedPaths.ThumbnailPath.Should().Be(storedFile.ThumbnailUrl);
-        capturedCaption.Should().Be("Kamar mandi bersih");
-    }
-
-    [Test]
-    public async Task UploadReviewImageAsync_AttachForbidden_ReturnsForbiddenWithErrorResponse()
-    {
-        // Arrange
-        const string message = "You do not have permission to attach an image to this review.";
-
-        _fileStorageServiceMock
-            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(StoredFile("reviews", "review")));
-
-        _reviewImageServiceMock
-            .Setup(s => s.AttachAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ImagePathPairDto>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<ReviewImageDto>.Failure(message, ServiceErrorType.Forbidden));
-
-        // Act
-        var result = await _controller.UploadReviewImageAsync(
-            CreateFormFile(),
-            Guid.NewGuid(),
-            null,
-            CancellationToken.None);
-
-        // Assert
-        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
-        objectResult.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        objectResult.Value.Should().BeOfType<ErrorResponse>()
-            .Which.Message.Should().Be(message);
-    }
-
-    [Test]
-    public async Task UploadReviewImageAsync_UnknownReview_ReturnsNotFound()
-    {
-        // Arrange
-        _fileStorageServiceMock
-            .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(StoredFile("reviews", "review")));
-
-        _reviewImageServiceMock
-            .Setup(s => s.AttachAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ImagePathPairDto>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<ReviewImageDto>.Failure(
-                "Review '3f1a2b3c' was not found.",
-                ServiceErrorType.NotFound));
-
-        // Act
-        var result = await _controller.UploadReviewImageAsync(
-            CreateFormFile(),
-            Guid.NewGuid(),
-            null,
-            CancellationToken.None);
-
-        // Assert
-        result.Should().BeOfType<NotFoundObjectResult>();
-    }
-
-    [Test]
-    public async Task UploadReviewImageAsync_NoFile_ReturnsBadRequestWithoutCallingStorageOrAttach()
+    public async Task UploadReviewImageAsync_NoFile_ReturnsBadRequestWithoutCallingStorage()
     {
         // Act
-        var result = await _controller.UploadReviewImageAsync(null, Guid.NewGuid(), null, CancellationToken.None);
+        var result = await _controller.UploadReviewImageAsync(null, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<BadRequestObjectResult>()
@@ -450,17 +337,10 @@ public class ImagesControllerTests
         _fileStorageServiceMock.Verify(
             s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()),
             Times.Never);
-        _reviewImageServiceMock.Verify(
-            s => s.AttachAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ImagePathPairDto>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
     }
 
     [Test]
-    public async Task UploadReviewImageAsync_StorageFailure_ReturnsBadRequestWithoutAttaching()
+    public async Task UploadReviewImageAsync_StorageFailure_ReturnsBadRequest()
     {
         // Arrange
         _fileStorageServiceMock
@@ -468,24 +348,12 @@ public class ImagesControllerTests
             .ReturnsAsync(ServiceResult<StoredFileDto>.Failure("The file content is not a valid image."));
 
         // Act
-        var result = await _controller.UploadReviewImageAsync(
-            CreateFormFile(),
-            Guid.NewGuid(),
-            null,
-            CancellationToken.None);
+        var result = await _controller.UploadReviewImageAsync(CreateFormFile(), CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<BadRequestObjectResult>()
             .Which.Value.Should().BeOfType<ErrorResponse>()
             .Which.Message.Should().Be("The file content is not a valid image.");
-
-        _reviewImageServiceMock.Verify(
-            s => s.AttachAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ImagePathPairDto>(),
-                It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
     }
 
     [Test]
