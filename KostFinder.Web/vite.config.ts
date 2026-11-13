@@ -16,6 +16,11 @@ const config = defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      '/images': {
+        target: 'http://localhost:5144',
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
   plugins: [
