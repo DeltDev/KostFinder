@@ -1,9 +1,10 @@
-using KostFinder.API.Filters;
+﻿using KostFinder.API.Filters;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,7 +12,7 @@ namespace KostFinder.API.Controllers;
 
 /// <summary>
 ///     Uploads and serves property images. Uploads are split per kind of property photo:
-///     kosts and rooms each have their own route and their own storage folder.
+///     kosts, rooms and kost reviews each have their own route and their own storage folder.
 /// </summary>
 [ApiController]
 [Route("api/images")]
@@ -27,6 +28,11 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     Storage category of room photos, also the route segment that uploads them.
     /// </summary>
     public const string RoomsCategory = "rooms";
+
+    /// <summary>
+    ///     Storage category of photos for kost reviews, also the route segment that uploads them.
+    /// </summary>
+    public const string ReviewCategory = "reviews";
 
     /// <summary>
     ///     Room for multipart headers and boundaries on top of the payload itself.
@@ -48,6 +54,8 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     (`{guid}_thumb.webp`, longest edge 320 px) is generated from the same upload and maps to the
     ///     `thumbnailPath` column of the kost image table. The response carries the public, relative URLs;
     ///     the matching image route serves the stored WebP when it is requested.
+    ///
+    ///     Allowed roles: KostOwner, HumanResources, Admin. Other authenticated roles receive 403.
     ///
     ///     Sample request (multipart/form-data):
     ///
@@ -71,6 +79,7 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="413">The request body exceeds the maximum accepted request size.</response>
     [HttpPost(KostsCategory)]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxUploadRequestBytes)]
     [RequestBodyLimit(MaxUploadRequestBytes)]
@@ -94,6 +103,8 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     public URLs start with `/images/temp/rooms/`, to match the `thumbnailPath` column of the room image
     ///     table.
     ///
+    ///     Allowed roles: KostOwner, HumanResources, Admin. Other authenticated roles receive 403.
+    ///
     ///     Sample response:
     ///
     ///         {
@@ -112,6 +123,7 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="413">The request body exceeds the maximum accepted request size.</response>
     [HttpPost(RoomsCategory)]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxUploadRequestBytes)]
     [RequestBodyLimit(MaxUploadRequestBytes)]
@@ -124,6 +136,59 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
         IFormFile? file,
         CancellationToken cancellationToken) =>
         StoreImageAsync(RoomsCategory, file, cancellationToken);
+    
+    /// <summary>
+    ///     Upload a photo of a kost review (JPG, PNG or WebP, max 5 MB).
+    /// </summary>
+    /// <remarks>
+    ///     The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and
+    ///     stored on disk as `Storage/Images/temp/reviews/{guid}.webp` with a 320 px WebP thumbnail beside it,
+    ///     mirroring the kost and room uploads.
+    ///
+    ///     This route only uploads the file and writes nothing to the database. The response carries the
+    ///     public, relative URLs; the review request that creates or updates the review persists them later
+    ///     (promote to `Storage/Images/reviews/` and insert the `ReviewImages` row).
+    ///
+    ///     Allowed roles: User, HumanResources, Admin — the roles that write reviews. Other authenticated roles
+    ///     receive 403.
+    ///
+    ///     Sample request (multipart/form-data):
+    ///
+    ///         file: bathroom.jpg
+    ///
+    ///     Sample response:
+    ///
+    ///         {
+    ///           "url": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///           "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///           "sizeBytes": 184320,
+    ///           "thumbnailUrl": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///           "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///           "thumbnailSizeBytes": 9216
+    ///         }
+    /// </remarks>
+    /// <param name="file">The image to store. Required, must be non-empty.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="201">The image and its thumbnail were stored under the temporary reviews folder.</response>
+    /// <response code="400">The file is missing, empty, unsupported, or oversized.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller role may not upload review photos.</response>
+    /// <response code="413">The request body exceeds the maximum accepted request size.</response>
+    [HttpPost(ReviewCategory)]
+    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxUploadRequestBytes)]
+    [RequestBodyLimit(MaxUploadRequestBytes)]
+    [ProducesResponseType(typeof(StoredFileDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public Task<IActionResult> UploadReviewImageAsync(
+        IFormFile? file,
+        CancellationToken cancellationToken) =>
+        StoreImageAsync(ReviewCategory, file, cancellationToken);
 
     /// <summary>
     ///     Store an uploaded image under <paramref name="category"/> and answer 201 Created.
@@ -161,7 +226,7 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///
     ///     Sample: GET /images/temp/kosts/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp
     /// </remarks>
-    /// <param name="category">Storage folder: `kosts` or `rooms`.</param>
+    /// <param name="category">Storage folder: `kosts`, `rooms` or `reviews`.</param>
     /// <param name="fileName">Image name: `{guid}.webp`, or `{guid}_thumb.webp` for its thumbnail.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <response code="200">The WebP bytes of the stored image.</response>

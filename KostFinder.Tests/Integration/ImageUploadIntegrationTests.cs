@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
@@ -28,6 +28,7 @@ public class ImageUploadIntegrationTests
     private const string TestUserId = "3f1a1e42-0000-4000-8000-000000000001";
     private const string KostUploadRoute = "/api/images/kosts";
     private const string RoomUploadRoute = "/api/images/rooms";
+    private const string ReviewUploadRoute = "/api/images/reviews";
 
     private string _workingDirectory = null!;
     private WebApplicationFactory<Program> _factory = null!;
@@ -205,6 +206,60 @@ public class ImageUploadIntegrationTests
     }
 
     [Test]
+    public async Task UploadReviewImageAsync_ValidJpeg_StoresUnderTemporaryReviewsFolder()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        using var content = CreateMultipartContent(CreateJpeg(), "bathroom.jpg", "image/jpeg");
+
+        // Act
+        var response = await client.PostAsync(ReviewUploadRoute, content);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var storedFile = (await response.Content.ReadFromJsonAsync<StoredFileDto>())!;
+        storedFile.Url.Should().MatchRegex("^/images/temp/reviews/[0-9a-f]{32}\\.webp$");
+        storedFile.ThumbnailUrl.Should().MatchRegex("^/images/temp/reviews/[0-9a-f]{32}_thumb\\.webp$");
+        response.Headers.Location!.ToString().Should().Be(storedFile.Url);
+
+        var storedDirectory = ReviewStorageDirectory();
+        File.Exists(Path.Combine(storedDirectory, storedFile.FileName)).Should().BeTrue();
+        File.Exists(Path.Combine(storedDirectory, storedFile.ThumbnailFileName)).Should().BeTrue();
+        Directory.GetFiles(storedDirectory).Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task UploadReviewImageAsync_NoFile_ReturnsBadRequest()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        using var content = new MultipartFormDataContent();
+
+        // Act
+        var response = await client.PostAsync(ReviewUploadRoute, content);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task UploadReviewImageAsync_NotAuthenticated_ReturnsUnauthorized()
+    {
+        // Arrange
+        using var anonymousFactory = new KostFinderApiFactory(_workingDirectory, authenticateRequests: false);
+        using var client = anonymousFactory.CreateClient();
+        using var content = CreateMultipartContent(CreateJpeg(), "bathroom.jpg", "image/jpeg");
+
+        // Act
+        var response = await client.PostAsync(ReviewUploadRoute, content);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        Directory.Exists(ReviewStorageDirectory()).Should().BeFalse();
+    }
+
+    [Test]
     public async Task UploadKostImageAsync_NoFile_ReturnsBadRequest()
     {
         // Arrange
@@ -279,6 +334,7 @@ public class ImageUploadIntegrationTests
         var document = await response.Content.ReadAsStringAsync();
         document.Should().Contain("\"/api/images/kosts\"");
         document.Should().Contain("\"/api/images/rooms\"");
+        document.Should().Contain("\"/api/images/reviews\"");
         document.Should().Contain("multipart/form-data");
         document.Should().Contain("\"413\"");
         document.Should().Contain("\"401\"");
@@ -286,6 +342,10 @@ public class ImageUploadIntegrationTests
 
     private string KostStorageDirectory() =>
         Path.Combine(_workingDirectory, "Storage", "Images", "temp", "kosts");
+
+    private string ReviewStorageDirectory() =>
+        Path.Combine(_workingDirectory, "Storage", "Images", "temp", "reviews");
+
 
     private static MultipartFormDataContent CreateMultipartContent(
         byte[] bytes,
@@ -396,7 +456,9 @@ public class ImageUploadIntegrationTests
             var identity = new ClaimsIdentity(
                 [
                     new Claim(ClaimTypes.NameIdentifier, TestUserId),
-                    new Claim(ClaimTypes.Email, "integration@kostfinder.test")
+                    new Claim(ClaimTypes.Email, "integration@kostfinder.test"),
+                    new Claim(ClaimTypes.Role, "KostOwner"),
+                    new Claim(ClaimTypes.Role, "User")
                 ],
                 TestScheme);
 
