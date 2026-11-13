@@ -68,20 +68,15 @@ export function RoomTable({
   const [availabilityFilter, setAvailabilityFilter] = useState<
     "All" | "Available" | "Full"
   >("All");
-  const [priceFilter, setPriceFilter] = useState<
-    "All" | "Under15" | "15To20" | "Above20"
-  >("All");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
 
   const isFilterActive =
     availabilityFilter !== "All" ||
-    priceFilter !== "All" ||
     searchQuery.trim() !== "";
 
   const handleResetFilter = () => {
     setSearchQuery("");
     setAvailabilityFilter("All");
-    setPriceFilter("All");
   };
 
   const filteredRooms = useMemo(() => {
@@ -105,23 +100,9 @@ export function RoomTable({
         return false;
       }
 
-      const price = room.priceMonthly ?? 0;
-      if (priceFilter === "Under15" && price >= 1500000) {
-        return false;
-      }
-      if (
-        priceFilter === "15To20" &&
-        (price < 1500000 || price > 2000000)
-      ) {
-        return false;
-      }
-      if (priceFilter === "Above20" && price <= 2000000) {
-        return false;
-      }
-
       return true;
     });
-  }, [rooms, searchQuery, availabilityFilter, priceFilter]);
+  }, [rooms, searchQuery, availabilityFilter]);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -194,33 +175,6 @@ export function RoomTable({
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Full">
                     Kamar Penuh
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Kisaran Tarif Sewa</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={priceFilter}
-                  onValueChange={(val) =>
-                    setPriceFilter(
-                      val as "All" | "Under15" | "15To20" | "Above20"
-                    )
-                  }
-                >
-                  <DropdownMenuRadioItem value="All">
-                    Semua Tarif
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Under15">
-                    &lt; Rp 1.500.000 / bln
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="15To20">
-                    Rp 1.5 - 2.0 Jt / bln
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Above20">
-                    &gt; Rp 2.000.000 / bln
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
