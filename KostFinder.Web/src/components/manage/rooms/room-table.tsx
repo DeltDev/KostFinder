@@ -368,17 +368,12 @@ export function RoomTable({
 
                     {/* Availability Stepper */}
                     <TableCell>
-                      <div className="flex flex-col items-center gap-1">
+                      <div className="flex items-center justify-center">
                         <RoomAvailabilityStepper
                           value={room.availableRooms ?? 0}
                           onChange={(newVal) => onUpdateAvailability(room.id ?? "", newVal)}
                           disabled={isUpdatingAvailability}
                         />
-                        <span className="text-[10px] text-muted-foreground">
-                          {(room.availableRooms ?? 0) > 0
-                            ? `${room.availableRooms} unit kosong`
-                            : "Unit penuh"}
-                        </span>
                       </div>
                     </TableCell>
 
