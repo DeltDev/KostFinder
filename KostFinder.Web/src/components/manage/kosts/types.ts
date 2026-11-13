@@ -1,5 +1,8 @@
-import type { ManagedKostItemDto, PublicationStatus } from "@/api/types.gen";
-import type { KostType } from "@/components/kosts";
+import type {
+  KostType,
+  ManagedKostItemDto,
+  PublicationStatus,
+} from "@/api/types.gen";
 
 export type ManageListingStatus = PublicationStatus | "Draft" | "Published" | "Archived";
 
@@ -44,7 +47,8 @@ export interface KostFormData {
   contactName: string;
   contactNumber: string;
   contactWhatsApp?: string;
-  facilities: string[];
+  facilities?: string[];
+  facilityIds?: number[];
   primaryImage: string;
   images?: string[];
   kostImages?: KostImageItem[];

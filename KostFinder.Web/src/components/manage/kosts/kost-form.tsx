@@ -1,5 +1,7 @@
-import { Button } from "@/components/ui/button";
+import { getApiFacilitiesOptions } from "@/api/@tanstack/react-query.gen";
+import type { KostType } from "@/api";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -28,10 +30,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { extractCoordsFromGmapsUrl } from "@/lib/gmaps";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ImagePlus, Save, Trash2, UploadCloud } from "lucide-react";
@@ -40,48 +44,10 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import type { KostFormData, KostImageItem, ManageListingStatus } from "./types";
 
-const KOST_TYPE_OPTIONS: Record<KostFormData["type"], string> = {
-  Male: "Putra (Khusus Pria)",
-  Female: "Putri (Khusus Wanita)",
-  Mixed: "Campur (Pria & Wanita)",
-};
-
-const FACILITY_GROUPS = {
-  room: {
-    title: "Fasilitas Kamar (Pribadi)",
-    subtitle: "Fasilitas yang disediakan di dalam setiap unit kamar",
-    items: [
-      "Kamar Mandi Dalam",
-      "AC",
-      "Kasur & Bantal",
-      "Lemari Pakaian",
-      "Meja Belajar",
-      "Water Heater",
-    ],
-  },
-  shared: {
-    title: "Fasilitas Bersama",
-    subtitle: "Sarana yang dapat dipakai bersama oleh seluruh penghuni kost",
-    items: [
-      "Wi-Fi Cepat",
-      "Parkir Mobil",
-      "Parkir Motor Luas",
-      "Dapur Bersama",
-      "Kulkas Bersama",
-    ],
-  },
-  policy: {
-    title: "Kebijakan & Tagihan (Termasuk Biaya)",
-    subtitle:
-      "Ketentuan sewa serta utilitas yang sudah tercakup dalam harga bulanan",
-    items: ["Akses 24 Jam"],
-  },
-  environment: {
-    title: "Keamanan & Sekitar",
-    subtitle: "Proteksi keamanan lingkungan bagi kenyamanan penghuni",
-    items: ["CCTV"],
-  },
-};
+import {
+  FACILITY_CATEGORY_META,
+  KOST_TYPE_OPTIONS,
+} from "@/constants";
 
 const kostImageItemSchema = z.object({
   id: z.string().optional(),
@@ -92,15 +58,16 @@ const kostImageItemSchema = z.object({
 
 export const kostFormSchema = z.object({
   name: z.string().min(1, "Nama kost wajib diisi"),
-  type: z.enum(["Male", "Female", "Mixed"] as const, {
+  type: z.enum(["Male", "Female", "Mixed", "Unknown"] as const, {
     message: "Pilih tipe penghuni kost",
   }),
   description: z.string(),
   address: z.string().min(1, "Alamat lengkap wajib diisi"),
   gmapsUrl: z.string().optional(),
-  latitude: z.number(),
-  longitude: z.number(),
-  facilities: z.array(z.string()),
+  latitude: z.number({ message: "Latitude wajib diisi" }),
+  longitude: z.number({ message: "Longitude wajib diisi" }),
+  facilityIds: z.array(z.number()),
+  facilities: z.array(z.string()).optional(),
   electricityIncluded: z.boolean(),
   waterIncluded: z.boolean(),
   contactName: z.string().min(1, "Nama kontak pengelola wajib diisi"),
@@ -136,36 +103,43 @@ export function KostForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
+  const { data: rawFacilityGroups, isLoading: isLoadingFacilities } = useQuery(
+    getApiFacilitiesOptions(),
+  );
+
+  // Fasilitas dengan kategori "Room" dikhususkan untuk level kamar (upsert room),
+  // sehingga diexclude dari form properti kost ini.
+  const facilityGroups = rawFacilityGroups?.filter(
+    (group) => group.category !== "Room",
+  );
+
   const form = useForm<KostFormValues>({
     resolver: zodResolver(kostFormSchema),
     defaultValues: {
       name: initialData?.name ?? "",
-      type: (initialData?.type as "Male" | "Female" | "Mixed") ?? "Mixed",
+      type: initialData?.type ?? undefined,
       address: initialData?.address ?? "",
-      area: initialData?.area ?? "Argomulyo",
+      area: initialData?.area ?? "",
       gmapsUrl: initialData?.gmapsUrl ?? "",
       description: initialData?.description ?? "",
-      latitude: initialData?.latitude ?? -7.3475,
-      longitude: initialData?.longitude ?? 110.5192,
-      basePriceMonthly: initialData?.basePriceMonthly ?? 1000000,
+      latitude: initialData?.latitude,
+      longitude: initialData?.longitude,
+      basePriceMonthly: initialData?.basePriceMonthly,
       electricityIncluded: initialData?.electricityIncluded ?? false,
-      waterIncluded: initialData?.waterIncluded ?? true,
-      totalRooms: initialData?.totalRooms ?? 10,
-      availableRooms: initialData?.availableRooms ?? 2,
-      contactName: initialData?.contactName ?? "Bpk. Budi Santoso",
+      waterIncluded: initialData?.waterIncluded ?? false,
+      totalRooms: initialData?.totalRooms,
+      availableRooms: initialData?.availableRooms,
+      contactName: initialData?.contactName ?? "",
       contactNumber:
         initialData?.contactNumber ??
         initialData?.contactWhatsApp ??
-        "081234567890",
+        "",
       contactWhatsApp:
         initialData?.contactWhatsApp ??
         initialData?.contactNumber ??
-        "081234567890",
-      facilities: initialData?.facilities ?? [
-        "Kamar Mandi Dalam",
-        "Wi-Fi Cepat",
-        "Kasur & Bantal",
-      ],
+        "",
+      facilityIds: initialData?.facilityIds ?? [],
+      facilities: initialData?.facilities ?? [],
       primaryImage:
         initialData?.primaryImage ??
         (initialData?.kostImages && initialData.kostImages.length > 0
@@ -203,40 +177,50 @@ export function KostForm({
               ]
             : []),
       isOfficialPartner: initialData?.isOfficialPartner ?? false,
-      status: initialData?.status ?? "Published",
+      status: initialData?.status ?? "Draft",
     },
   });
 
   useEffect(() => {
     if (initialData) {
+      let resolvedFacilityIds = initialData.facilityIds ?? [];
+      if (
+        resolvedFacilityIds.length === 0 &&
+        initialData.facilities &&
+        initialData.facilities.length > 0 &&
+        facilityGroups
+      ) {
+        const allFacilities = facilityGroups.flatMap((g) => g.facilities ?? []);
+        resolvedFacilityIds = initialData.facilities
+          .map((name) => allFacilities.find((f) => f.name === name)?.id)
+          .filter((id): id is number => typeof id === "number");
+      }
+
       form.reset({
         name: initialData.name ?? "",
-        type: (initialData.type as "Male" | "Female" | "Mixed") ?? "Mixed",
+        type: initialData.type ?? undefined,
         address: initialData.address ?? "",
-        area: initialData.area ?? "Argomulyo",
+        area: initialData.area ?? "",
         gmapsUrl: initialData.gmapsUrl ?? "",
         description: initialData.description ?? "",
-        latitude: initialData.latitude ?? -7.3475,
-        longitude: initialData.longitude ?? 110.5192,
-        basePriceMonthly: initialData.basePriceMonthly ?? 1000000,
+        latitude: initialData.latitude,
+        longitude: initialData.longitude,
+        basePriceMonthly: initialData.basePriceMonthly,
         electricityIncluded: initialData.electricityIncluded ?? false,
-        waterIncluded: initialData.waterIncluded ?? true,
-        totalRooms: initialData.totalRooms ?? 10,
-        availableRooms: initialData.availableRooms ?? 2,
-        contactName: initialData.contactName ?? "Bpk. Budi Santoso",
+        waterIncluded: initialData.waterIncluded ?? false,
+        totalRooms: initialData.totalRooms,
+        availableRooms: initialData.availableRooms,
+        contactName: initialData.contactName ?? "",
         contactNumber:
           initialData.contactNumber ??
           initialData.contactWhatsApp ??
-          "081234567890",
+          "",
         contactWhatsApp:
           initialData.contactWhatsApp ??
           initialData.contactNumber ??
-          "081234567890",
-        facilities: initialData.facilities ?? [
-          "Kamar Mandi Dalam",
-          "Wi-Fi Cepat",
-          "Kasur & Bantal",
-        ],
+          "",
+        facilityIds: resolvedFacilityIds,
+        facilities: initialData.facilities ?? [],
         primaryImage:
           initialData.primaryImage ??
           (initialData.kostImages && initialData.kostImages.length > 0
@@ -274,10 +258,10 @@ export function KostForm({
                 ]
               : []),
         isOfficialPartner: initialData.isOfficialPartner ?? false,
-        status: initialData.status ?? "Published",
+        status: initialData.status ?? "Draft",
       });
     }
-  }, [initialData, form]);
+  }, [initialData, facilityGroups, form]);
 
   const kostImages = form.watch("kostImages") || [];
 
@@ -433,10 +417,18 @@ export function KostForm({
       return;
     }
 
+    const allFacilities =
+      facilityGroups?.flatMap((g) => g.facilities ?? []) ?? [];
+    const facilityNames = (values.facilityIds ?? [])
+      .map((id) => allFacilities.find((f) => f.id === id)?.name)
+      .filter((name): name is string => !!name);
+
     onSubmit({
       ...values,
       primaryImage,
       images,
+      facilityIds: values.facilityIds,
+      facilities: facilityNames,
     });
   };
 
@@ -454,7 +446,7 @@ export function KostForm({
           <p className="text-sm text-muted-foreground">
             {isEditing
               ? "Perbarui rincian tipe, fasilitas, kontak pemilik, dan galeri foto kost."
-              : "Lengkapi rincian properti kost Anda agar dapat langsung ditemukan oleh calon karyawan Formulatrix."}
+              : "Lengkapi rincian properti kost. Kost yang baru dibuat akan disimpan sebagai draf terlebih dahulu."}
           </p>
         </div>
 
@@ -503,10 +495,8 @@ export function KostForm({
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Pilih tipe penghuni...">
                           {(value: string | null) =>
-                            value
-                              ? (KOST_TYPE_OPTIONS[
-                                  value as KostFormData["type"]
-                                ] ?? value)
+                            value && value in KOST_TYPE_OPTIONS
+                              ? (KOST_TYPE_OPTIONS[value as KostType] ?? value)
                               : "Pilih tipe penghuni..."
                           }
                         </SelectValue>
@@ -514,13 +504,13 @@ export function KostForm({
                     </FormControl>
                     <SelectContent>
                       <SelectGroup>
-                        <SelectItem value="Male">Putra (Khusus Pria)</SelectItem>
-                        <SelectItem value="Female">
-                          Putri (Khusus Wanita)
-                        </SelectItem>
-                        <SelectItem value="Mixed">
-                          Campur (Pria & Wanita)
-                        </SelectItem>
+                        {Object.entries(KOST_TYPE_OPTIONS).map(
+                          ([val, label]) => (
+                            <SelectItem key={val} value={val}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -635,9 +625,13 @@ export function KostForm({
                         type="number"
                         step="any"
                         placeholder="-7.3475"
-                        value={field.value}
+                        value={field.value ?? ""}
                         onChange={(e) =>
-                          field.onChange(parseFloat(e.target.value) || 0)
+                          field.onChange(
+                            e.target.value === ""
+                              ? undefined
+                              : parseFloat(e.target.value),
+                          )
                         }
                       />
                     </FormControl>
@@ -657,9 +651,13 @@ export function KostForm({
                         type="number"
                         step="any"
                         placeholder="110.5192"
-                        value={field.value}
+                        value={field.value ?? ""}
                         onChange={(e) =>
-                          field.onChange(parseFloat(e.target.value) || 0)
+                          field.onChange(
+                            e.target.value === ""
+                              ? undefined
+                              : parseFloat(e.target.value),
+                          )
                         }
                       />
                     </FormControl>
@@ -677,245 +675,101 @@ export function KostForm({
             <CardTitle>3. Fasilitas & Kebijakan Kost</CardTitle>
             <CardDescription>
               Pilih fasilitas dan ketentuan sewa yang disediakan, dikelompokkan
-              berdasarkan kategori
+              berdasarkan kategori master data
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
             <FormField
               control={form.control}
-              name="facilities"
+              name="facilityIds"
               render={({ field }) => (
                 <div className="flex flex-col gap-6">
-                  {/* Sub-Group 1: Fasilitas Kamar */}
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-0.5">
-                      <Label className="text-sm font-semibold">
-                        {FACILITY_GROUPS.room.title}
-                      </Label>
-                      <span className="text-sm text-muted-foreground">
-                        {FACILITY_GROUPS.room.subtitle}
-                      </span>
+                  {isLoadingFacilities ? (
+                    <div className="flex flex-col gap-4">
+                      <Skeleton className="h-5 w-40" />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                      </div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {FACILITY_GROUPS.room.items.map((facility) => {
-                        const isChecked = field.value?.includes(facility);
-                        return (
-                          <div
-                            key={facility}
-                            className="flex items-center gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
-                            onClick={() => {
-                              const current = field.value ?? [];
-                              const next = isChecked
-                                ? current.filter((f) => f !== facility)
-                                : [...current, facility];
-                              field.onChange(next);
-                            }}
-                          >
-                            <Checkbox
-                              checked={isChecked}
-                              onCheckedChange={(checked) => {
-                                const current = field.value ?? [];
-                                const next = checked
-                                  ? [...current, facility]
-                                  : current.filter((f) => f !== facility);
-                                field.onChange(next);
-                              }}
-                            />
-                            <span className="text-sm font-medium">
-                              {facility}
+                  ) : !facilityGroups || facilityGroups.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      Tidak ada data fasilitas yang tersedia dari server.
+                    </p>
+                  ) : (
+                    facilityGroups.map((group, groupIdx) => {
+                      const categoryKey = group.category ?? "";
+                      const meta = FACILITY_CATEGORY_META[categoryKey] ?? {
+                        title: `Fasilitas ${categoryKey}`,
+                        subtitle: `Daftar fasilitas untuk kategori ${categoryKey}`,
+                      };
+                      const facilities = group.facilities ?? [];
+                      if (facilities.length === 0) return null;
+
+                      return (
+                        <div
+                          key={categoryKey || groupIdx}
+                          className="flex flex-col gap-3"
+                        >
+                          {groupIdx > 0 && <Separator className="mb-3" />}
+                          <div className="flex flex-col gap-0.5">
+                            <Label className="text-sm font-semibold">
+                              {meta.title}
+                            </Label>
+                            <span className="text-sm text-muted-foreground">
+                              {meta.subtitle}
                             </span>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
 
-                  <Separator />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {facilities.map((facility) => {
+                              if (typeof facility.id !== "number") return null;
+                              const facilityId = facility.id;
+                              const isChecked = field.value?.includes(facilityId);
 
-                  {/* Sub-Group 2: Fasilitas Bersama */}
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-0.5">
-                      <Label className="text-sm font-semibold">
-                        {FACILITY_GROUPS.shared.title}
-                      </Label>
-                      <span className="text-sm text-muted-foreground">
-                        {FACILITY_GROUPS.shared.subtitle}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {FACILITY_GROUPS.shared.items.map((facility) => {
-                        const isChecked = field.value?.includes(facility);
-                        return (
-                          <div
-                            key={facility}
-                            className="flex items-center gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
-                            onClick={() => {
-                              const current = field.value ?? [];
-                              const next = isChecked
-                                ? current.filter((f) => f !== facility)
-                                : [...current, facility];
-                              field.onChange(next);
-                            }}
-                          >
-                            <Checkbox
-                              checked={isChecked}
-                              onCheckedChange={(checked) => {
-                                const current = field.value ?? [];
-                                const next = checked
-                                  ? [...current, facility]
-                                  : current.filter((f) => f !== facility);
-                                field.onChange(next);
-                              }}
-                            />
-                            <span className="text-sm font-medium">
-                              {facility}
-                            </span>
+                              return (
+                                <div
+                                  key={facilityId}
+                                  className={cn(
+                                    "flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors",
+                                    isChecked
+                                      ? "border-primary bg-primary/5 font-medium"
+                                      : "hover:bg-muted/50",
+                                  )}
+                                  onClick={() => {
+                                    const current = field.value ?? [];
+                                    const next = isChecked
+                                      ? current.filter((id) => id !== facilityId)
+                                      : [...current, facilityId];
+                                    field.onChange(next);
+                                  }}
+                                >
+                                  <Checkbox
+                                    checked={isChecked}
+                                    onCheckedChange={(checked) => {
+                                      const current = field.value ?? [];
+                                      const next = checked
+                                        ? [...current, facilityId]
+                                        : current.filter(
+                                            (id) => id !== facilityId,
+                                          );
+                                      field.onChange(next);
+                                    }}
+                                  />
+                                  <span className="text-sm">
+                                    {facility.name}
+                                  </span>
+                                </div>
+                              );
+                            })}
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <Separator />
-
-                  {/* Sub-Group 3: Kebijakan & Tagihan (Termasuk Biaya) */}
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-0.5">
-                      <Label className="text-sm font-semibold">
-                        {FACILITY_GROUPS.policy.title}
-                      </Label>
-                      <span className="text-sm text-muted-foreground">
-                        {FACILITY_GROUPS.policy.subtitle}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-col gap-3">
-                      <FormField
-                        control={form.control}
-                        name="electricityIncluded"
-                        render={({ field: elField }) => (
-                          <FormItem className="flex flex-row items-center gap-3 rounded-lg border p-3">
-                            <FormControl>
-                              <Checkbox
-                                checked={elField.value}
-                                onCheckedChange={elField.onChange}
-                              />
-                            </FormControl>
-                            <div className="flex flex-col gap-0.5">
-                              <FormLabel className="font-medium cursor-pointer">
-                                Sudah Termasuk Listrik
-                              </FormLabel>
-                              <FormDescription>
-                                Bukan token listrik mandiri; tagihan listrik
-                                sudah mencakup dalam tarif bulanan
-                              </FormDescription>
-                            </div>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="waterIncluded"
-                        render={({ field: waterField }) => (
-                          <FormItem className="flex flex-row items-center gap-3 rounded-lg border p-3">
-                            <FormControl>
-                              <Checkbox
-                                checked={waterField.value}
-                                onCheckedChange={waterField.onChange}
-                              />
-                            </FormControl>
-                            <div className="flex flex-col gap-0.5">
-                              <FormLabel className="font-medium cursor-pointer">
-                                Sudah Termasuk Iuran Air Bersih
-                              </FormLabel>
-                              <FormDescription>
-                                Iuran air PAM / sumur bersih gratis tanpa
-                                pungutan biaya tambahan
-                              </FormDescription>
-                            </div>
-                          </FormItem>
-                        )}
-                      />
-
-                      {FACILITY_GROUPS.policy.items.map((facility) => {
-                        const isChecked = field.value?.includes(facility);
-                        return (
-                          <div
-                            key={facility}
-                            className="flex items-center gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
-                            onClick={() => {
-                              const current = field.value ?? [];
-                              const next = isChecked
-                                ? current.filter((f) => f !== facility)
-                                : [...current, facility];
-                              field.onChange(next);
-                            }}
-                          >
-                            <Checkbox
-                              checked={isChecked}
-                              onCheckedChange={(checked) => {
-                                const current = field.value ?? [];
-                                const next = checked
-                                  ? [...current, facility]
-                                  : current.filter((f) => f !== facility);
-                                field.onChange(next);
-                              }}
-                            />
-                            <span className="text-sm font-medium">
-                              {facility}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <Separator />
-
-                  {/* Sub-Group 4: Keamanan & Lingkungan */}
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-0.5">
-                      <Label className="text-sm font-semibold">
-                        {FACILITY_GROUPS.environment.title}
-                      </Label>
-                      <span className="text-sm text-muted-foreground">
-                        {FACILITY_GROUPS.environment.subtitle}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {FACILITY_GROUPS.environment.items.map((facility) => {
-                        const isChecked = field.value?.includes(facility);
-                        return (
-                          <div
-                            key={facility}
-                            className="flex items-center gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
-                            onClick={() => {
-                              const current = field.value ?? [];
-                              const next = isChecked
-                                ? current.filter((f) => f !== facility)
-                                : [...current, facility];
-                              field.onChange(next);
-                            }}
-                          >
-                            <Checkbox
-                              checked={isChecked}
-                              onCheckedChange={(checked) => {
-                                const current = field.value ?? [];
-                                const next = checked
-                                  ? [...current, facility]
-                                  : current.filter((f) => f !== facility);
-                                field.onChange(next);
-                              }}
-                            />
-                            <span className="text-sm font-medium">
-                              {facility}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                        </div>
+                      );
+                    })
+                  )}
+                  <FormMessage />
                 </div>
               )}
             />
@@ -1133,7 +987,7 @@ export function KostForm({
           </Button>
           <Button type="submit">
             <Save data-icon="inline-start" />
-            {isEditing ? "Simpan Perubahan Kost" : "Terbitkan Kost Sekarang"}
+            {isEditing ? "Simpan Perubahan Kost" : "Simpan Sebagai Draf"}
           </Button>
         </div>
       </form>

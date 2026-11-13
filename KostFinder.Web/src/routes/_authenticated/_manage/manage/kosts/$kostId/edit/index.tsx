@@ -1,5 +1,5 @@
 import { getApiKostsByIdOptions } from "@/api/@tanstack/react-query.gen";
-import type { KostType } from "@/components/kosts";
+import type { KostType } from "@/api";
 import {
   KostForm,
   type KostFormData,
@@ -91,6 +91,10 @@ function EditKostPage() {
             ) ?? 0,
           contactName: existing.contactName ?? "",
           contactNumber: existing.contactNumber ?? "",
+          facilityIds:
+            existing.facilities
+              ?.map((f) => f.id)
+              .filter((id): id is number => typeof id === "number") ?? [],
           facilities:
             existing.facilities?.map((f) => f.name ?? "").filter(Boolean) ?? [],
           primaryImage: primaryImg,
