@@ -2212,4 +2212,90 @@ public class KostServiceTests
         capturedFilter!.SearchTerm.Should().Be("Mawar");
         capturedFilter.SortBy.Should().Be("name_asc");
     }
+
+    [Test]
+    public async Task GetManageSummaryAsync_UnauthenticatedUser_ReturnsUnauthorized()
+    {
+        // Arrange
+        _currentUserServiceMock.SetupGet(s => s.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.SetupGet(s => s.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _service.GetManageSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+        _kostRepositoryMock.Verify(
+            r => r.GetManageSummaryAsync(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GetManageSummaryAsync_UnauthorizedRole_ReturnsForbidden()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.User));
+
+        // Act
+        var result = await _service.GetManageSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.GetManageSummaryAsync(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [TestCase(nameof(UserRole.Admin))]
+    [TestCase(nameof(UserRole.HumanResources))]
+    public async Task GetManageSummaryAsync_PrivilegedCaller_CallsRepositoryWithNullOwnerId(string role)
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        SetupCurrentUser(userId, role);
+        var expectedSummary = new ManageKostSummaryDto(TotalKosts: 10, PublishedCount: 6);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetManageSummaryAsync(null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expectedSummary);
+
+        // Act
+        var result = await _service.GetManageSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().Be(expectedSummary);
+        _kostRepositoryMock.Verify(
+            r => r.GetManageSummaryAsync(null, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GetManageSummaryAsync_KostOwnerCaller_CallsRepositoryWithOwnerId()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        var expectedSummary = new ManageKostSummaryDto(TotalKosts: 3, PublishedCount: 2);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetManageSummaryAsync(ownerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expectedSummary);
+
+        // Act
+        var result = await _service.GetManageSummaryAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().Be(expectedSummary);
+        _kostRepositoryMock.Verify(
+            r => r.GetManageSummaryAsync(ownerId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
 }

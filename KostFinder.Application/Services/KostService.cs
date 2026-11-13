@@ -409,6 +409,28 @@ public class KostService(
         return ServiceResult<PagedResult<ManagedKostItemDto>>.Success(result);
     }
 
+    public async Task<ServiceResult<ManageKostSummaryDto>> GetManageSummaryAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var callerAccess = ValidateCaller(
+            "Authentication is required to view manage summary.",
+            "You do not have permission to view manage summary."
+        );
+        if (!callerAccess.IsSuccess)
+            return ServiceResult<ManageKostSummaryDto>.Failure(
+                callerAccess.Errors,
+                callerAccess.Message,
+                callerAccess.ErrorType
+            );
+
+        var (currentUserId, isPrivileged) = callerAccess.Data;
+        var ownerId = isPrivileged ? null : (Guid?)currentUserId;
+
+        var summary = await kostRepository.GetManageSummaryAsync(ownerId, cancellationToken);
+        return ServiceResult<ManageKostSummaryDto>.Success(summary);
+    }
+
     private ServiceResult<(Guid UserId, bool IsPrivileged)> ValidateCaller(
         string unauthenticatedMessage,
         string forbiddenRoleMessage)

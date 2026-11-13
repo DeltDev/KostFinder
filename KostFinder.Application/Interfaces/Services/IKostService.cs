@@ -24,6 +24,10 @@ public interface IKostService
         CancellationToken cancellationToken = default
     );
 
+    Task<ServiceResult<ManageKostSummaryDto>> GetManageSummaryAsync(
+        CancellationToken cancellationToken = default
+    );
+
     Task<ServiceResult<KostDetailResponseDto>> UpdateAsync(
         Guid id,
         UpdateKostRequestDto request,

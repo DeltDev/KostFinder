@@ -18,6 +18,10 @@ public interface IKostRepository
         ManageKostFilterQueryDto filter,
         CancellationToken cancellationToken = default
     );
+    Task<ManageKostSummaryDto> GetManageSummaryAsync(
+        Guid? ownerId = null,
+        CancellationToken cancellationToken = default
+    );
     Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,

@@ -219,6 +219,36 @@ public class KostRepository(AppDbContext context) : IKostRepository
         };
     }
 
+    public async Task<ManageKostSummaryDto> GetManageSummaryAsync(
+        Guid? ownerId = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var query = context.KostProperties.AsNoTracking();
+        if (ownerId.HasValue)
+        {
+            query = query.Where(k => k.OwnerId == ownerId.Value);
+        }
+
+        var totalKosts = await query.CountAsync(cancellationToken);
+        var publishedCount = await query.CountAsync(k => k.Status == PublicationStatus.Published, cancellationToken);
+        var draftCount = await query.CountAsync(k => k.Status == PublicationStatus.Draft, cancellationToken);
+        var archivedCount = await query.CountAsync(k => k.Status == PublicationStatus.Archived, cancellationToken);
+        var unassignedCount = await query.CountAsync(k => k.OwnerId == null, cancellationToken);
+        var totalRooms = await query.SelectMany(k => k.Rooms).CountAsync(cancellationToken);
+        var availableRooms = await query.SelectMany(k => k.Rooms).SumAsync(r => (int?)r.AvailableRooms, cancellationToken) ?? 0;
+
+        return new ManageKostSummaryDto(
+            TotalKosts: totalKosts,
+            PublishedCount: publishedCount,
+            DraftCount: draftCount,
+            ArchivedCount: archivedCount,
+            UnassignedCount: unassignedCount,
+            TotalRooms: totalRooms,
+            AvailableRooms: availableRooms
+        );
+    }
+
     public async Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,

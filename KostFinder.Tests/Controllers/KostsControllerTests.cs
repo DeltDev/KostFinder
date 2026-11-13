@@ -862,4 +862,75 @@ public class KostsControllerTests
             $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
         );
     }
+
+    [Test]
+    public async Task GetManageSummary_ServiceSuccess_ReturnsOkWithSummaryDto()
+    {
+        // Arrange
+        var expectedSummary = new ManageKostSummaryDto(
+            TotalKosts: 5,
+            PublishedCount: 3,
+            DraftCount: 1,
+            ArchivedCount: 1,
+            UnassignedCount: 2,
+            TotalRooms: 10,
+            AvailableRooms: 4
+        );
+
+        _kostServiceMock
+            .Setup(s => s.GetManageSummaryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ManageKostSummaryDto>.Success(expectedSummary));
+
+        // Act
+        var result = await _controller.GetManageSummary(CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(expectedSummary);
+    }
+
+    [Test]
+    public async Task GetManageSummary_ServiceFailure_ReturnsMappedErrorResult()
+    {
+        // Arrange
+        _kostServiceMock
+            .Setup(s => s.GetManageSummaryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ManageKostSummaryDto>.Failure(
+                "You do not have permission to view manage summary.",
+                ServiceErrorType.Forbidden
+            ));
+
+        // Act
+        var result = await _controller.GetManageSummary(CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("You do not have permission to view manage summary.");
+    }
+
+    [Test]
+    public void GetManageSummary_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetManageSummary));
+
+        // Act
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("manage/summary");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)},{nameof(UserRole.KostOwner)}"
+        );
+    }
 }

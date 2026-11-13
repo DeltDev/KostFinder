@@ -62,6 +62,25 @@ public class KostsController(
     }
 
     /// <summary>
+    ///     Get summary metrics for manage kosts dashboard (total, published, draft, archived, unassigned, and rooms).
+    ///     Accessible by Admin, HumanResources, and KostOwner.
+    /// </summary>
+    [HttpGet("manage/summary")]
+    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)},{nameof(UserRole.KostOwner)}")]
+    [ProducesResponseType(typeof(ManageKostSummaryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManageSummary(CancellationToken cancellationToken)
+    {
+        var result = await kostService.GetManageSummaryAsync(cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Get detailed information for a kost property by ID, including images, facilities,
     ///     computed office distances, and room tiers.
     /// </summary>
