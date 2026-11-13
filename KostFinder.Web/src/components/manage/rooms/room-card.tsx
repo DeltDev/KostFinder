@@ -1,3 +1,4 @@
+import type { RoomDetailResponseDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,12 +10,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Edit2, Image as ImageIcon, Layers, MoreVertical, Trash2 } from "lucide-react";
 import { RoomAvailabilityStepper } from "./room-availability-stepper";
-import type { RoomTier } from "./types";
 
 export interface RoomCardProps {
-  room: RoomTier;
-  onEdit: (room: RoomTier) => void;
-  onDelete: (room: RoomTier) => void;
+  room: RoomDetailResponseDto;
+  onEdit: (room: RoomDetailResponseDto) => void;
+  onDelete: (room: RoomDetailResponseDto) => void;
   onUpdateAvailability: (roomId: string, count: number) => void;
   isUpdatingAvailability?: boolean;
 }
@@ -44,7 +44,7 @@ export function RoomCard({
           {primaryImage ? (
             <img
               src={primaryImage}
-              alt={room.name}
+              alt={room.name ?? "Foto kamar"}
               className="size-full object-cover"
             />
           ) : (
@@ -57,7 +57,7 @@ export function RoomCard({
           {/* Price badge */}
           <div className="absolute bottom-2 left-2">
             <span className="rounded-md bg-background/90 backdrop-blur-xs px-2 py-1 text-xs font-bold text-foreground shadow-xs">
-              {formatPrice(room.priceMonthly)}
+              {formatPrice(room.priceMonthly ?? 0)}
               <span className="text-[10px] font-normal text-muted-foreground"> /bln</span>
             </span>
           </div>
@@ -117,7 +117,7 @@ export function RoomCard({
               )}
             </div>
 
-            {room.availableRooms > 0 ? (
+            {(room.availableRooms ?? 0) > 0 ? (
               <Badge
                 variant="outline"
                 className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] shrink-0 font-medium"
@@ -141,7 +141,7 @@ export function RoomCard({
           )}
 
           {/* Facility Badges */}
-          {room.facilities?.length > 0 && (
+          {room.facilities && room.facilities.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">
               {room.facilities.slice(0, 4).map((facility) => (
                 <Badge
@@ -171,8 +171,8 @@ export function RoomCard({
           Kamar Kosong:
         </span>
         <RoomAvailabilityStepper
-          value={room.availableRooms}
-          onChange={(newVal) => onUpdateAvailability(room.id, newVal)}
+          value={room.availableRooms ?? 0}
+          onChange={(newVal) => onUpdateAvailability(room.id ?? "", newVal)}
           disabled={isUpdatingAvailability}
         />
       </div>

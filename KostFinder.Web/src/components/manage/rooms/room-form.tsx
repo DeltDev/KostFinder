@@ -1,3 +1,17 @@
+import {
+  getApiFacilitiesOptions,
+  getApiKostsByIdQueryKey,
+  getApiKostsQueryKey,
+  getApiRoomsByIdQueryKey,
+  postApiImagesRoomsMutation,
+  postApiKostsByKostIdRoomsMutation,
+  putApiRoomsByIdMutation,
+} from "@/api/@tanstack/react-query.gen";
+import type {
+  CreateRoomImageDto,
+  FacilityDto,
+  RoomDetailResponseDto,
+} from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,18 +32,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import {
   ImagePlus,
+  Loader2,
   Save,
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { MASTER_ROOM_FACILITIES } from "./mock-rooms";
-import type { RoomFacility, RoomFormData, RoomImageItem, RoomTier } from "./types";
 
 const roomFormSchema = z.object({
   name: z
@@ -87,32 +103,62 @@ const roomFormSchema = z.object({
 type RoomFormValues = z.infer<typeof roomFormSchema>;
 
 export interface RoomFormProps {
-  isEditing?: boolean;
-  initialData?: RoomTier | null;
+  kostId: string;
+  roomId?: string;
+  initialData?: RoomDetailResponseDto | null;
   kostName?: string;
-  availableFacilities?: RoomFacility[];
-  isSubmitting?: boolean;
-  onSubmit: (data: RoomFormData) => void;
+  availableFacilities?: FacilityDto[];
   onCancel?: () => void;
 }
 
 export function RoomForm({
-  isEditing = false,
+  roomId,
+  kostId,
   initialData,
   kostName,
-  availableFacilities = MASTER_ROOM_FACILITIES,
-  isSubmitting = false,
-  onSubmit,
+  availableFacilities,
   onCancel,
 }: RoomFormProps) {
+  const isEditing = Boolean(roomId);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
+
+  // Fetch facilities if not provided by parent
+  const facilitiesQuery = useQuery({
+    ...getApiFacilitiesOptions(),
+    enabled: !availableFacilities || availableFacilities.length === 0,
+  });
+
+  const facilities = useMemo(() => {
+    if (availableFacilities && availableFacilities.length > 0) {
+      return availableFacilities;
+    }
+    const group = facilitiesQuery.data?.find(
+      (g) => g.category?.toLowerCase() === "room"
+    );
+    if (group?.facilities && group.facilities.length > 0) {
+      return group.facilities;
+    }
+    return [];
+  }, [availableFacilities, facilitiesQuery.data]);
 
   const [facilityIds, setFacilityIds] = useState<number[]>(
-    initialData?.facilities ? initialData.facilities.map((f) => f.id) : [1, 10]
+    initialData?.facilities && initialData.facilities.length > 0
+      ? (initialData.facilities.map((f) => f.id).filter((id): id is number => id != null))
+      : [1, 2]
   );
-  const [images, setImages] = useState<RoomImageItem[]>(
-    initialData?.images ?? []
+  const [images, setImages] = useState<CreateRoomImageDto[]>(
+    (initialData?.images ?? []).map((img, idx) => ({
+      imagePath: img.imagePath,
+      thumbnailPath:
+        img.thumbnailPath ||
+        (img.imagePath ? img.imagePath.replace(/\.webp$/i, "_thumb.webp") : ""),
+      caption: img.caption ?? "",
+      displayOrder: img.displayOrder ?? idx,
+    }))
   );
 
   const {
@@ -135,17 +181,110 @@ export function RoomForm({
   useEffect(() => {
     if (initialData) {
       reset({
-        name: initialData.name,
-        priceMonthly: String(initialData.priceMonthly),
-        availableRooms: String(initialData.availableRooms),
-        length: initialData.length ? String(initialData.length) : "",
-        width: initialData.width ? String(initialData.width) : "",
+        name: initialData.name ?? "",
+        priceMonthly: initialData.priceMonthly != null ? String(initialData.priceMonthly) : "",
+        availableRooms: initialData.availableRooms != null ? String(initialData.availableRooms) : "1",
+        length: initialData.length != null ? String(initialData.length) : "",
+        width: initialData.width != null ? String(initialData.width) : "",
         description: initialData.description ?? "",
       });
-      setFacilityIds(initialData.facilities.map((f) => f.id));
-      setImages(initialData.images ?? []);
+      setFacilityIds(
+        (initialData.facilities ?? [])
+          .map((f) => f.id)
+          .filter((id): id is number => id != null)
+      );
+      setImages(
+        (initialData.images ?? []).map((img, idx) => ({
+          imagePath: img.imagePath,
+          thumbnailPath:
+            img.thumbnailPath ||
+            (img.imagePath ? img.imagePath.replace(/\.webp$/i, "_thumb.webp") : ""),
+          caption: img.caption ?? "",
+          displayOrder: img.displayOrder ?? idx,
+        }))
+      );
     }
   }, [initialData, reset]);
+
+  // Mutation: Upload room image to /api/images/rooms
+  const uploadImageMutation = useMutation({
+    ...postApiImagesRoomsMutation(),
+  });
+
+  // Mutation: Create new room tier
+  const createRoomMutation = useMutation({
+    ...postApiKostsByKostIdRoomsMutation(),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsQueryKey(),
+      });
+
+      toast.add({
+        title: "Tipe Kamar Ditambahkan",
+        description: `Tipe kamar "${data.name ?? variables.body?.name ?? ""}" berhasil didaftarkan.`,
+        type: "success",
+      });
+
+      navigate({
+        to: "/manage/kosts/$kostId/rooms",
+        params: { kostId },
+      });
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Menambahkan Tipe Kamar",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat menambahkan tipe kamar baru."
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  // Mutation: Update room tier details
+  const updateRoomMutation = useMutation({
+    ...putApiRoomsByIdMutation(),
+    onSuccess: (data, variables) => {
+      if (roomId) {
+        queryClient.invalidateQueries({
+          queryKey: getApiRoomsByIdQueryKey({ path: { id: roomId } }),
+        });
+      }
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsQueryKey(),
+      });
+
+      toast.add({
+        title: "Perubahan Disimpan",
+        description: `Data tipe kamar "${data.name ?? variables.body?.name ?? ""}" berhasil diperbarui.`,
+        type: "success",
+      });
+
+      navigate({
+        to: "/manage/kosts/$kostId/rooms",
+        params: { kostId },
+      });
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Menyimpan Perubahan",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat menyimpan perubahan tipe kamar."
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  const isPending = isEditing ? updateRoomMutation.isPending : createRoomMutation.isPending;
 
   const handleToggleFacility = (id: number) => {
     setFacilityIds((prev) =>
@@ -153,8 +292,7 @@ export function RoomForm({
     );
   };
 
-  // Image upload handling (mimicking Kost edit)
-  const handleFiles = (fileList: FileList) => {
+  const handleFiles = async (fileList: FileList) => {
     const validFiles = Array.from(fileList).filter((file) =>
       ["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(file.type)
     );
@@ -168,22 +306,33 @@ export function RoomForm({
       return;
     }
 
-    const readPromises = validFiles.map((file) => {
-      return new Promise<RoomImageItem>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          resolve({
-            imagePath: reader.result as string,
-            thumbnailPath: reader.result as string,
-            caption: file.name.replace(/\.[^/.]+$/, ""),
-            displayOrder: images.length,
-          });
-        };
-        reader.readAsDataURL(file);
+    const oversizedFiles = validFiles.filter(
+      (file) => file.size > 5 * 1024 * 1024
+    );
+    if (oversizedFiles.length > 0) {
+      toast.add({
+        title: "Ukuran File Terlalu Besar",
+        description: "Setiap file foto kamar maksimal berukuran 5MB.",
+        type: "error",
       });
-    });
+      return;
+    }
 
-    Promise.all(readPromises).then((newItems) => {
+    setIsUploadingImages(true);
+    try {
+      const uploadPromises = validFiles.map(async (file, idx) => {
+        const res = await uploadImageMutation.mutateAsync({
+          body: { file },
+        });
+        return {
+          imagePath: res.url ?? "",
+          thumbnailPath: res.thumbnailUrl ?? res.url ?? "",
+          caption: file.name.replace(/\.[^/.]+$/, ""),
+          displayOrder: images.length + idx,
+        };
+      });
+
+      const newItems = await Promise.all(uploadPromises);
       setImages((prev) => {
         const updated = [...prev, ...newItems].map((item, idx) => ({
           ...item,
@@ -191,12 +340,24 @@ export function RoomForm({
         }));
         return updated;
       });
+
       toast.add({
         title: "Foto Berhasil Ditambahkan",
-        description: `${newItems.length} foto berhasil ditambahkan ke galeri kamar.`,
+        description: `${newItems.length} foto berhasil diunggah ke server.`,
         type: "success",
       });
-    });
+    } catch (err) {
+      toast.add({
+        title: "Gagal Mengunggah Foto",
+        description: getErrorMessage(
+          err,
+          "Terjadi kesalahan saat mengunggah foto ke server."
+        ),
+        type: "error",
+      });
+    } finally {
+      setIsUploadingImages(false);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -248,62 +409,98 @@ export function RoomForm({
   };
 
   const onFormSubmit = (values: RoomFormValues) => {
-    const payload: RoomFormData = {
-      name: values.name,
-      priceMonthly: Number(values.priceMonthly),
-      availableRooms: Number(values.availableRooms),
-      length: values.length ? parseFloat(values.length) : null,
-      width: values.width ? parseFloat(values.width) : null,
-      description: values.description ?? "",
-      facilityIds,
-      images,
-    };
+    const sanitizedImages: CreateRoomImageDto[] = images
+      .filter((img) => Boolean(img.imagePath && img.imagePath.trim()))
+      .map((img, idx) => {
+        const cleanImagePath = (img.imagePath ?? "").trim();
+        const cleanThumbnailPath = (
+          img.thumbnailPath || cleanImagePath.replace(/\.webp$/i, "_thumb.webp")
+        ).trim();
+        return {
+          imagePath: cleanImagePath,
+          thumbnailPath: cleanThumbnailPath,
+          caption: (img.caption ?? "").trim(),
+          displayOrder: idx,
+        };
+      });
 
-    onSubmit(payload);
+    if (isEditing && roomId) {
+      updateRoomMutation.mutate({
+        path: { id: roomId },
+        body: {
+          name: values.name.trim(),
+          availableRooms: Number(values.availableRooms),
+          priceMonthly: Number(values.priceMonthly),
+          length: values.length ? parseFloat(values.length) : null,
+          width: values.width ? parseFloat(values.width) : null,
+          description: values.description?.trim() || null,
+          facilityIds,
+          images: sanitizedImages,
+        },
+      });
+    } else {
+      createRoomMutation.mutate({
+        path: { kostId },
+        body: {
+          name: values.name.trim(),
+          availableRooms: Number(values.availableRooms),
+          priceMonthly: Number(values.priceMonthly),
+          length: values.length ? parseFloat(values.length) : null,
+          width: values.width ? parseFloat(values.width) : null,
+          description: values.description?.trim() || null,
+          facilityIds,
+          images: sanitizedImages,
+        },
+      });
+    }
   };
 
   return (
     <form
       onSubmit={handleSubmit(onFormSubmit)}
       noValidate
-      className="flex flex-col gap-6 max-w-2xl mx-auto w-full"
+      className="mx-auto flex flex-col gap-6 max-w-4xl"
     >
-      {/* Page Title Header (Clean, Title & Subtitle Only) */}
+      {/* Header Info */}
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {isEditing ? "Ubah Tipe Kamar" : "Tambah Tipe Kamar Baru"}
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {isEditing ? "Ubah Tipe Kamar" : "Tambah Tipe Kamar Baru"}
+          </h1>
+          {kostName && (
+            <Badge variant="outline" className="text-xs">
+              {kostName}
+            </Badge>
+          )}
+        </div>
         <p className="text-xs text-muted-foreground">
           {isEditing
-            ? `Perbarui rincian tarif sewa, spesifikasi unit, fasilitas, dan foto untuk properti ${
-                kostName ? `"${kostName}"` : "kost ini"
-              }.`
-            : "Lengkapi rincian tipe kamar baru yang siap dihuni oleh penyewa."}
+            ? "Perbarui spesifikasi, tarif bulanan, ketersediaan unit, fasilitas dalam kamar, dan galeri foto."
+            : "Lengkapi rincian nama tipe, tarif bulanan, ketersediaan unit, fasilitas dalam kamar, dan galeri foto."}
         </p>
       </div>
 
-      {/* Section 1: Informasi Dasar & Dimensi (1 Line per Field) */}
+      {/* Section 1: Informasi Dasar */}
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="text-base font-semibold">
-            1. Informasi Dasar & Dimensi Kamar
+            1. Informasi Dasar &amp; Tarif
           </CardTitle>
           <CardDescription className="text-xs">
-            Nama tipe unit, tarif sewa per bulan, kapasitas ketersediaan, serta ukuran fisik kamar
+            Atur nama varian kamar, ketersediaan kamar kosong, dimensi kamar, dan harga sewa bulanan
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <FieldGroup className="gap-4 text-xs">
-            {/* Line 1: Nama Tipe Kamar */}
+          <FieldGroup className="gap-5">
+            {/* Field 1: Nama Tipe Kamar */}
             <Field data-invalid={!!errors.name}>
-              <FieldLabel htmlFor="room-name">
-                Nama Tipe Kamar <span className="text-destructive">*</span>
-              </FieldLabel>
+              <FieldLabel htmlFor="room-name">Nama Tipe Kamar</FieldLabel>
               <Input
                 id="room-name"
-                placeholder="Contoh: Deluxe AC, Standard Queen, VIP Executive"
-                disabled={isSubmitting}
+                placeholder="Contoh: Standard Room, Deluxe AC, VIP King Size..."
+                disabled={isPending}
                 aria-invalid={!!errors.name}
+                autoFocus
                 {...register("name")}
               />
               {errors.name?.message && (
@@ -311,18 +508,16 @@ export function RoomForm({
               )}
             </Field>
 
-            {/* Line 2: Tarif Sewa Bulanan */}
+            {/* Field 2: Tarif Sewa Per Bulan */}
             <Field data-invalid={!!errors.priceMonthly}>
-              <FieldLabel htmlFor="room-price">
-                Tarif Sewa Bulanan (IDR) <span className="text-destructive">*</span>
+              <FieldLabel htmlFor="room-price-monthly">
+                Tarif Sewa Per Bulan (Rp)
               </FieldLabel>
               <Input
-                id="room-price"
+                id="room-price-monthly"
                 type="number"
-                min="0"
-                step="50000"
-                placeholder="Contoh: 1500000"
-                disabled={isSubmitting}
+                placeholder="Contoh: 1250000"
+                disabled={isPending}
                 aria-invalid={!!errors.priceMonthly}
                 {...register("priceMonthly")}
               />
@@ -331,17 +526,16 @@ export function RoomForm({
               )}
             </Field>
 
-            {/* Line 3: Jumlah Kamar Kosong */}
+            {/* Field 3: Jumlah Kamar Tersedia */}
             <Field data-invalid={!!errors.availableRooms}>
-              <FieldLabel htmlFor="room-available">
-                Jumlah Kamar Kosong (Siap Huni)
+              <FieldLabel htmlFor="room-available-rooms">
+                Jumlah Kamar Tersedia (Siap Huni)
               </FieldLabel>
               <Input
-                id="room-available"
+                id="room-available-rooms"
                 type="number"
-                min="0"
-                placeholder="Contoh: 2"
-                disabled={isSubmitting}
+                placeholder="Contoh: 3"
+                disabled={isPending}
                 aria-invalid={!!errors.availableRooms}
                 {...register("availableRooms")}
               />
@@ -350,18 +544,14 @@ export function RoomForm({
               )}
             </Field>
 
-            {/* Line 4: Panjang Kamar */}
+            {/* Field 4: Panjang Kamar */}
             <Field data-invalid={!!errors.length}>
-              <FieldLabel htmlFor="room-length">
-                Panjang Kamar (meter)
-              </FieldLabel>
+              <FieldLabel htmlFor="room-length">Panjang Kamar (meter)</FieldLabel>
               <Input
                 id="room-length"
-                type="number"
                 step="0.1"
-                min="1"
                 placeholder="Contoh: 3.5"
-                disabled={isSubmitting}
+                disabled={isPending}
                 aria-invalid={!!errors.length}
                 {...register("length")}
               />
@@ -370,18 +560,14 @@ export function RoomForm({
               )}
             </Field>
 
-            {/* Line 5: Lebar Kamar */}
+            {/* Field 5: Lebar Kamar */}
             <Field data-invalid={!!errors.width}>
-              <FieldLabel htmlFor="room-width">
-                Lebar Kamar (meter)
-              </FieldLabel>
+              <FieldLabel htmlFor="room-width">Lebar Kamar (meter)</FieldLabel>
               <Input
                 id="room-width"
-                type="number"
                 step="0.1"
-                min="1"
                 placeholder="Contoh: 3.0"
-                disabled={isSubmitting}
+                disabled={isPending}
                 aria-invalid={!!errors.width}
                 {...register("width")}
               />
@@ -390,16 +576,16 @@ export function RoomForm({
               )}
             </Field>
 
-            {/* Line 6: Deskripsi Singkat */}
+            {/* Field 6: Deskripsi Tipe Kamar */}
             <Field data-invalid={!!errors.description}>
               <FieldLabel htmlFor="room-description">
-                Deskripsi Singkat Tipe Kamar
+                Deskripsi &amp; Keunggulan Kamar (Opsional)
               </FieldLabel>
               <Textarea
                 id="room-description"
                 rows={3}
                 placeholder="Jelaskan keunggulan tipe kamar ini, tata letak, pencahayaan alami, atau fasilitas unik lainnya..."
-                disabled={isSubmitting}
+                disabled={isPending}
                 aria-invalid={!!errors.description}
                 {...register("description")}
               />
@@ -428,7 +614,8 @@ export function RoomForm({
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {availableFacilities.map((facility) => {
+            {facilities.map((facility) => {
+              if (facility.id == null) return null;
               const isChecked = facilityIds.includes(facility.id);
               return (
                 <label
@@ -437,7 +624,7 @@ export function RoomForm({
                 >
                   <Checkbox
                     checked={isChecked}
-                    onCheckedChange={() => handleToggleFacility(facility.id)}
+                    onCheckedChange={() => handleToggleFacility(facility.id!)}
                   />
                   <span className="text-xs font-medium text-foreground">
                     {facility.name}
@@ -449,7 +636,7 @@ export function RoomForm({
         </CardContent>
       </Card>
 
-      {/* Section 3: Galeri Foto Kamar (Style Like Kost Edit) */}
+      {/* Section 3: Galeri Foto Kamar */}
       <Card>
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
@@ -465,7 +652,6 @@ export function RoomForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {/* Hidden native multiple file input */}
           <input
             ref={fileInputRef}
             type="file"
@@ -475,14 +661,13 @@ export function RoomForm({
             className="hidden"
           />
 
-          {/* List of uploaded photos (Kost Edit style) */}
           {images && images.length > 0 && (
             <div className="flex flex-col gap-3">
               {images.map((img, idx) => {
                 const isPrimary = idx === 0;
                 return (
                   <div
-                    key={img.id ?? idx}
+                    key={idx}
                     className={`flex flex-col gap-3 rounded-xl border p-3 transition-all ${
                       isPrimary
                         ? "border-primary/50 bg-primary/5"
@@ -490,10 +675,9 @@ export function RoomForm({
                     }`}
                   >
                     <div className="flex flex-col sm:flex-row gap-3">
-                      {/* Thumbnail image */}
                       <div className="relative aspect-video sm:w-44 sm:h-28 rounded-lg overflow-hidden border shrink-0 bg-muted">
                         <img
-                          src={img.imagePath}
+                          src={img.imagePath ?? ""}
                           alt={img.caption || `Foto kamar ${idx + 1}`}
                           className="w-full h-full object-cover"
                         />
@@ -504,7 +688,6 @@ export function RoomForm({
                         )}
                       </div>
 
-                      {/* Details & Actions */}
                       <div className="flex flex-col justify-between gap-2.5 flex-1">
                         <div className="flex flex-col gap-1.5">
                           <Label className="text-xs font-semibold text-foreground">
@@ -551,43 +734,64 @@ export function RoomForm({
             </div>
           )}
 
-          {/* Dropzone to add photos */}
           <div
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => {
+              if (!isUploadingImages) {
+                fileInputRef.current?.click();
+              }
+            }}
             onDragOver={(e) => {
               e.preventDefault();
-              setIsDragging(true);
+              if (!isUploadingImages) setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            className={`flex flex-col items-center justify-center gap-2.5 p-6 rounded-xl border-2 border-dashed cursor-pointer transition-all ${
-              isDragging
-                ? "border-primary bg-primary/10 scale-[0.99]"
-                : "border-border hover:border-primary/50 hover:bg-muted/40"
+            onDrop={(e) => {
+              if (!isUploadingImages) handleDrop(e);
+            }}
+            className={`flex flex-col items-center justify-center gap-2.5 p-6 rounded-xl border-2 border-dashed transition-all ${
+              isUploadingImages
+                ? "border-muted bg-muted/20 cursor-wait opacity-80"
+                : isDragging
+                ? "border-primary bg-primary/10 scale-[0.99] cursor-pointer"
+                : "border-border hover:border-primary/50 hover:bg-muted/40 cursor-pointer"
             }`}
           >
-            <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <ImagePlus className="size-5" />
-            </div>
-            <div className="flex flex-col items-center text-center gap-0.5">
-              <span className="text-xs font-semibold text-foreground">
-                {images && images.length > 0
-                  ? "Tambah Foto Kamar Lainnya"
-                  : "Pilih atau Seret Foto-Foto Kamar ke Sini"}
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks 5MB per file)
-              </span>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5 pointer-events-none mt-1 text-xs h-8"
-            >
-              <UploadCloud className="size-3.5" />
-              <span>Pilih File dari Komputer</span>
-            </Button>
+            {isUploadingImages ? (
+              <div className="flex flex-col items-center justify-center gap-2 py-2">
+                <Loader2 className="size-8 animate-spin text-primary" />
+                <span className="text-xs font-semibold text-foreground">
+                  Sedang mengunggah foto ke server...
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  Mohon tunggu beberapa saat
+                </span>
+              </div>
+            ) : (
+              <>
+                <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <ImagePlus className="size-5" />
+                </div>
+                <div className="flex flex-col items-center text-center gap-0.5">
+                  <span className="text-xs font-semibold text-foreground">
+                    {images && images.length > 0
+                      ? "Tambah Foto Kamar Lainnya"
+                      : "Pilih atau Seret Foto-Foto Kamar ke Sini"}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks 5MB per file)
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 pointer-events-none mt-1 text-xs h-8"
+                >
+                  <UploadCloud className="size-3.5" />
+                  <span>Pilih File dari Komputer</span>
+                </Button>
+              </>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -599,7 +803,7 @@ export function RoomForm({
             type="button"
             variant="outline"
             onClick={onCancel}
-            disabled={isSubmitting}
+            disabled={isPending || isUploadingImages}
           >
             Batal
           </Button>
@@ -607,17 +811,20 @@ export function RoomForm({
         <Button
           type="submit"
           size="default"
-          disabled={isSubmitting}
+          disabled={isPending || isUploadingImages}
           className="gap-2"
         >
-          <Save className="size-4" />
-          <span>
-            {isSubmitting
-              ? "Menyimpan..."
-              : isEditing
-              ? "Simpan Perubahan Kamar"
-              : "Buat Tipe Kamar"}
-          </span>
+          {isPending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              <span>Menyimpan...</span>
+            </>
+          ) : (
+            <>
+              <Save className="size-4" />
+              <span>{isEditing ? "Simpan Perubahan Kamar" : "Daftarkan Tipe Kamar"}</span>
+            </>
+          )}
         </Button>
       </div>
     </form>

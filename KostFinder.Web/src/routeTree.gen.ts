@@ -28,6 +28,7 @@ import { Route as AuthenticatedManageManageReviewsIndexRouteImport } from './rou
 import { Route as AuthenticatedManageManageKostsCreateIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/create/index'
 import { Route as AuthenticatedManageManageKostsKostIdEditIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/$kostId/edit/index'
 import { Route as AuthenticatedManageManageKostsKostIdRoomsIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/$kostId/rooms/index'
+import { Route as AuthenticatedManageManageKostsKostIdRoomsCreateIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/$kostId/rooms/create/index'
 import { Route as AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/$kostId/rooms/$roomId/edit/index'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
@@ -131,6 +132,12 @@ const AuthenticatedManageManageKostsKostIdRoomsIndexRoute =
     path: '/manage/kosts/$kostId/rooms/',
     getParentRoute: () => AuthenticatedManageRoute,
   } as any)
+const AuthenticatedManageManageKostsKostIdRoomsCreateIndexRoute =
+  AuthenticatedManageManageKostsKostIdRoomsCreateIndexRouteImport.update({
+    id: '/manage/kosts/$kostId/rooms/create/',
+    path: '/manage/kosts/$kostId/rooms/create/',
+    getParentRoute: () => AuthenticatedManageRoute,
+  } as any)
 const AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute =
   AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRouteImport.update({
     id: '/manage/kosts/$kostId/rooms/$roomId/edit/',
@@ -153,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/manage/kosts/create/': typeof AuthenticatedManageManageKostsCreateIndexRoute
   '/manage/kosts/$kostId/edit/': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
   '/manage/kosts/$kostId/rooms/': typeof AuthenticatedManageManageKostsKostIdRoomsIndexRoute
+  '/manage/kosts/$kostId/rooms/create/': typeof AuthenticatedManageManageKostsKostIdRoomsCreateIndexRoute
   '/manage/kosts/$kostId/rooms/$roomId/edit/': typeof AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute
 }
 export interface FileRoutesByTo {
@@ -170,6 +178,7 @@ export interface FileRoutesByTo {
   '/manage/kosts/create': typeof AuthenticatedManageManageKostsCreateIndexRoute
   '/manage/kosts/$kostId/edit': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
   '/manage/kosts/$kostId/rooms': typeof AuthenticatedManageManageKostsKostIdRoomsIndexRoute
+  '/manage/kosts/$kostId/rooms/create': typeof AuthenticatedManageManageKostsKostIdRoomsCreateIndexRoute
   '/manage/kosts/$kostId/rooms/$roomId/edit': typeof AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute
 }
 export interface FileRoutesById {
@@ -193,6 +202,7 @@ export interface FileRoutesById {
   '/_authenticated/_manage/manage/kosts/create/': typeof AuthenticatedManageManageKostsCreateIndexRoute
   '/_authenticated/_manage/manage/kosts/$kostId/edit/': typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
   '/_authenticated/_manage/manage/kosts/$kostId/rooms/': typeof AuthenticatedManageManageKostsKostIdRoomsIndexRoute
+  '/_authenticated/_manage/manage/kosts/$kostId/rooms/create/': typeof AuthenticatedManageManageKostsKostIdRoomsCreateIndexRoute
   '/_authenticated/_manage/manage/kosts/$kostId/rooms/$roomId/edit/': typeof AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute
 }
 export interface FileRouteTypes {
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
     | '/manage/kosts/create/'
     | '/manage/kosts/$kostId/edit/'
     | '/manage/kosts/$kostId/rooms/'
+    | '/manage/kosts/$kostId/rooms/create/'
     | '/manage/kosts/$kostId/rooms/$roomId/edit/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/manage/kosts/create'
     | '/manage/kosts/$kostId/edit'
     | '/manage/kosts/$kostId/rooms'
+    | '/manage/kosts/$kostId/rooms/create'
     | '/manage/kosts/$kostId/rooms/$roomId/edit'
   id:
     | '__root__'
@@ -251,6 +263,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_manage/manage/kosts/create/'
     | '/_authenticated/_manage/manage/kosts/$kostId/edit/'
     | '/_authenticated/_manage/manage/kosts/$kostId/rooms/'
+    | '/_authenticated/_manage/manage/kosts/$kostId/rooms/create/'
     | '/_authenticated/_manage/manage/kosts/$kostId/rooms/$roomId/edit/'
   fileRoutesById: FileRoutesById
 }
@@ -395,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedManageManageKostsKostIdRoomsIndexRouteImport
       parentRoute: typeof AuthenticatedManageRoute
     }
+    '/_authenticated/_manage/manage/kosts/$kostId/rooms/create/': {
+      id: '/_authenticated/_manage/manage/kosts/$kostId/rooms/create/'
+      path: '/manage/kosts/$kostId/rooms/create'
+      fullPath: '/manage/kosts/$kostId/rooms/create/'
+      preLoaderRoute: typeof AuthenticatedManageManageKostsKostIdRoomsCreateIndexRouteImport
+      parentRoute: typeof AuthenticatedManageRoute
+    }
     '/_authenticated/_manage/manage/kosts/$kostId/rooms/$roomId/edit/': {
       id: '/_authenticated/_manage/manage/kosts/$kostId/rooms/$roomId/edit/'
       path: '/manage/kosts/$kostId/rooms/$roomId/edit'
@@ -446,6 +466,7 @@ interface AuthenticatedManageRouteChildren {
   AuthenticatedManageManageKostsCreateIndexRoute: typeof AuthenticatedManageManageKostsCreateIndexRoute
   AuthenticatedManageManageKostsKostIdEditIndexRoute: typeof AuthenticatedManageManageKostsKostIdEditIndexRoute
   AuthenticatedManageManageKostsKostIdRoomsIndexRoute: typeof AuthenticatedManageManageKostsKostIdRoomsIndexRoute
+  AuthenticatedManageManageKostsKostIdRoomsCreateIndexRoute: typeof AuthenticatedManageManageKostsKostIdRoomsCreateIndexRoute
   AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute: typeof AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute
 }
 
@@ -460,6 +481,8 @@ const AuthenticatedManageRouteChildren: AuthenticatedManageRouteChildren = {
     AuthenticatedManageManageKostsKostIdEditIndexRoute,
   AuthenticatedManageManageKostsKostIdRoomsIndexRoute:
     AuthenticatedManageManageKostsKostIdRoomsIndexRoute,
+  AuthenticatedManageManageKostsKostIdRoomsCreateIndexRoute:
+    AuthenticatedManageManageKostsKostIdRoomsCreateIndexRoute,
   AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute:
     AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute,
 }

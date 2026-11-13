@@ -1,3 +1,9 @@
+import {
+  deleteApiRoomsByIdMutation,
+  getApiKostsByIdQueryKey,
+  getApiKostsQueryKey,
+} from "@/api/@tanstack/react-query.gen";
+import type { RoomDetailResponseDto } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -7,27 +13,64 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { AlertTriangle } from "lucide-react";
-import type { RoomTier } from "./types";
+import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "@/lib/error";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Loader2 } from "lucide-react";
 
 export interface DeleteRoomDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  room: RoomTier | null;
+  room: RoomDetailResponseDto | null;
+  kostId: string;
   isLastRoom?: boolean;
-  isDeleting?: boolean;
-  onConfirm: () => void;
 }
 
 export function DeleteRoomDialog({
   open,
   onOpenChange,
   room,
+  kostId,
   isLastRoom = false,
-  isDeleting = false,
-  onConfirm,
 }: DeleteRoomDialogProps) {
+  const queryClient = useQueryClient();
+
+  const deleteRoomMutation = useMutation({
+    ...deleteApiRoomsByIdMutation(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsQueryKey(),
+      });
+      toast.add({
+        title: "Tipe Kamar Dihapus",
+        description: `Tipe kamar "${room?.name ?? ""}" berhasil dihapus.`,
+        type: "success",
+      });
+      onOpenChange(false);
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Menghapus Tipe Kamar",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat menghapus tipe kamar."
+        ),
+        type: "error",
+      });
+    },
+  });
+
   if (!room) return null;
+
+  const handleDelete = () => {
+    if (!room.id) return;
+    deleteRoomMutation.mutate({
+      path: { id: room.id },
+    });
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -76,7 +119,7 @@ export function DeleteRoomDialog({
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            disabled={isDeleting}
+            disabled={deleteRoomMutation.isPending}
           >
             Batal
           </Button>
@@ -84,14 +127,21 @@ export function DeleteRoomDialog({
             type="button"
             variant="destructive"
             size="sm"
-            onClick={onConfirm}
-            disabled={isDeleting}
+            onClick={handleDelete}
+            disabled={deleteRoomMutation.isPending}
+            className="gap-2"
           >
-            {isDeleting ? "Menghapus..." : "Ya, Hapus Kamar"}
+            {deleteRoomMutation.isPending ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>Menghapus...</span>
+              </>
+            ) : (
+              "Ya, Hapus Kamar"
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-

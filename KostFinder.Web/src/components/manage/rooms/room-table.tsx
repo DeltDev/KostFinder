@@ -42,14 +42,14 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { RoomAvailabilityStepper } from "./room-availability-stepper";
+import type { RoomDetailResponseDto } from "@/api/types.gen";
 import { RoomCard } from "./room-card";
-import type { RoomTier } from "./types";
 
 export interface RoomTableProps {
-  rooms: RoomTier[];
+  rooms: RoomDetailResponseDto[];
   onAddRoom: () => void;
-  onEditRoom: (room: RoomTier) => void;
-  onDeleteRoom: (room: RoomTier) => void;
+  onEditRoom: (room: RoomDetailResponseDto) => void;
+  onDeleteRoom: (room: RoomDetailResponseDto) => void;
   onUpdateAvailability: (roomId: string, count: number) => void;
   isUpdatingAvailability?: boolean;
   className?: string;
@@ -89,31 +89,33 @@ export function RoomTable({
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !q ||
-        room.name.toLowerCase().includes(q) ||
-        room.facilities.some((f) =>
-          f.name.toLowerCase().includes(q)
+        (room.name ?? "").toLowerCase().includes(q) ||
+        (room.facilities ?? []).some((f) =>
+          (f.name ?? "").toLowerCase().includes(q)
         ) ||
         (room.description && room.description.toLowerCase().includes(q));
 
       if (!matchesSearch) return false;
 
-      if (availabilityFilter === "Available" && room.availableRooms === 0) {
+      const avail = room.availableRooms ?? 0;
+      if (availabilityFilter === "Available" && avail === 0) {
         return false;
       }
-      if (availabilityFilter === "Full" && room.availableRooms > 0) {
+      if (availabilityFilter === "Full" && avail > 0) {
         return false;
       }
 
-      if (priceFilter === "Under15" && room.priceMonthly >= 1500000) {
+      const price = room.priceMonthly ?? 0;
+      if (priceFilter === "Under15" && price >= 1500000) {
         return false;
       }
       if (
         priceFilter === "15To20" &&
-        (room.priceMonthly < 1500000 || room.priceMonthly > 2000000)
+        (price < 1500000 || price > 2000000)
       ) {
         return false;
       }
-      if (priceFilter === "Above20" && room.priceMonthly <= 2000000) {
+      if (priceFilter === "Above20" && price <= 2000000) {
         return false;
       }
 
@@ -340,7 +342,7 @@ export function RoomTable({
                         {primaryImage ? (
                           <img
                             src={primaryImage}
-                            alt={room.name}
+                            alt={room.name ?? "Foto kamar"}
                             className="size-full object-cover"
                           />
                         ) : (
@@ -378,7 +380,7 @@ export function RoomTable({
                     {/* Facilities */}
                     <TableCell>
                       <div className="flex flex-wrap gap-1 max-w-xs">
-                        {room.facilities.slice(0, 3).map((f) => (
+                        {(room.facilities ?? []).slice(0, 3).map((f) => (
                           <Badge
                             key={f.id}
                             variant="secondary"
@@ -387,12 +389,12 @@ export function RoomTable({
                             {f.name}
                           </Badge>
                         ))}
-                        {room.facilities.length > 3 && (
+                        {(room.facilities?.length ?? 0) > 3 && (
                           <Badge
                             variant="outline"
                             className="text-[10px] font-normal px-1 py-0.2 text-muted-foreground"
                           >
-                            +{room.facilities.length - 3}
+                            +{(room.facilities?.length ?? 0) - 3}
                           </Badge>
                         )}
                       </div>
@@ -402,7 +404,7 @@ export function RoomTable({
                     <TableCell>
                       <div className="flex flex-col">
                         <span className="font-semibold text-foreground">
-                          {formatPrice(room.priceMonthly)}
+                          {formatPrice(room.priceMonthly ?? 0)}
                         </span>
                         <span className="text-[10px] text-muted-foreground">
                           per bulan
@@ -414,12 +416,12 @@ export function RoomTable({
                     <TableCell>
                       <div className="flex flex-col items-center gap-1">
                         <RoomAvailabilityStepper
-                          value={room.availableRooms}
-                          onChange={(newVal) => onUpdateAvailability(room.id, newVal)}
+                          value={room.availableRooms ?? 0}
+                          onChange={(newVal) => onUpdateAvailability(room.id ?? "", newVal)}
                           disabled={isUpdatingAvailability}
                         />
                         <span className="text-[10px] text-muted-foreground">
-                          {room.availableRooms > 0
+                          {(room.availableRooms ?? 0) > 0
                             ? `${room.availableRooms} unit kosong`
                             : "Unit penuh"}
                         </span>
