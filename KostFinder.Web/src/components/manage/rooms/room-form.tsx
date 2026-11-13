@@ -313,6 +313,27 @@ export function RoomForm({
     canPersistDraftRef.current = true;
   }, [draftKey]);
 
+  // Keep the draft across refresh/reconnect, but drop it when the user leaves
+  // this form for another route in the same tab.
+  const isPageUnloadingRef = useRef(false);
+  useEffect(() => {
+    const markPageUnloading = () => {
+      isPageUnloadingRef.current = true;
+    };
+
+    window.addEventListener("beforeunload", markPageUnloading);
+    window.addEventListener("pagehide", markPageUnloading);
+
+    return () => {
+      window.removeEventListener("beforeunload", markPageUnloading);
+      window.removeEventListener("pagehide", markPageUnloading);
+
+      if (!isPageUnloadingRef.current) {
+        clearRoomDraft(draftKey);
+      }
+    };
+  }, [draftKey]);
+
   const handleContinueDraft = () => {
     if (pendingDraft) {
       reset(pendingDraft.values);
