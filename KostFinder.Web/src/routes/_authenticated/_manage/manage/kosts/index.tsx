@@ -1,10 +1,12 @@
 import { getApiKostsManageOptions } from "@/api/@tanstack/react-query.gen";
 import {
+  AssignOwnerDialog,
   ManageKostMetrics,
   ManageKostTable,
   type ManagedKost,
 } from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -23,6 +25,33 @@ function ManageKostsPage() {
   const canAssignOwner = isAdmin || isHr;
 
   const [kosts, setKosts] = useState<ManagedKost[]>([]);
+  const [selectedKostToAssign, setSelectedKostToAssign] = useState<ManagedKost | null>(null);
+
+  const handleAssignOwner = (
+    kost: ManagedKost,
+    targetOwner?: { id: string; fullName: string }
+  ) => {
+    const updated = kosts.map((k) => {
+      if (k.id === kost.id) {
+        return {
+          ...k,
+          ownerId: targetOwner?.id,
+          ownerName: targetOwner ? targetOwner.fullName : "Belum Ditautkan",
+        };
+      }
+      return k;
+    });
+
+    setKosts(updated);
+
+    toast.add({
+      title: "Kepemilikan Ditautkan",
+      description: targetOwner
+        ? `${kost.name} berhasil ditautkan ke ${targetOwner.fullName}.`
+        : `Tautan kepemilikan ${kost.name} dicabut.`,
+      type: "success",
+    });
+  };
 
   const {
     data: pagedData,
@@ -93,7 +122,18 @@ function ManageKostsPage() {
         kosts={scopedKosts}
         onUpdateKosts={setKosts}
         canAssignOwner={canAssignOwner}
+        onAssignOwner={setSelectedKostToAssign}
         isLoading={isLoading}
+      />
+
+      {/* Assign Owner Dialog */}
+      <AssignOwnerDialog
+        open={Boolean(selectedKostToAssign)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedKostToAssign(null);
+        }}
+        kost={selectedKostToAssign}
+        onAssign={handleAssignOwner}
       />
     </div>
   );

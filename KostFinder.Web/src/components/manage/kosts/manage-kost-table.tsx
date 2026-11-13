@@ -1,15 +1,6 @@
-import { MOCK_ADMIN_USERS } from "@/components/admin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
   InputGroupAddon,
@@ -36,13 +26,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -79,6 +62,7 @@ export interface ManageKostTableProps {
   kosts: ManagedKost[];
   onUpdateKosts: (updated: ManagedKost[]) => void;
   canAssignOwner?: boolean;
+  onAssignOwner?: (kost: ManagedKost) => void;
   isLoading?: boolean;
   className?: string;
 }
@@ -87,6 +71,7 @@ export function ManageKostTable({
   kosts,
   onUpdateKosts,
   canAssignOwner = false,
+  onAssignOwner,
   isLoading = false,
   className,
 }: ManageKostTableProps) {
@@ -100,21 +85,6 @@ export function ManageKostTable({
 
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = viewMode === "table" ? 6 : 6;
-
-  // Owner delegation dialog state
-  const [assignDialogState, setAssignDialogState] = useState<{
-    isOpen: boolean;
-    kost: ManagedKost | null;
-    selectedOwnerId: string;
-  }>({
-    isOpen: false,
-    kost: null,
-    selectedOwnerId: "",
-  });
-
-  const availableOwners = useMemo(() => {
-    return MOCK_ADMIN_USERS.filter((u) => u.role === "KostOwner");
-  }, []);
 
   const isFilterActive =
     statusFilter !== "All" ||
@@ -143,48 +113,6 @@ export function ManageKostTable({
       return k;
     });
     onUpdateKosts(updated);
-  };
-
-  const handleOpenAssign = (kost: ManagedKost) => {
-    setAssignDialogState({
-      isOpen: true,
-      kost,
-      selectedOwnerId: kost.ownerId ?? "",
-    });
-  };
-
-  const handleSaveAssign = () => {
-    if (!assignDialogState.kost) return;
-    const targetOwner = availableOwners.find(
-      (o) => o.id === assignDialogState.selectedOwnerId
-    );
-
-    const updated = kosts.map((k) => {
-      if (k.id === assignDialogState.kost?.id) {
-        return {
-          ...k,
-          ownerId: targetOwner?.id,
-          ownerName: targetOwner ? targetOwner.fullName : "Belum Ditautkan",
-        };
-      }
-      return k;
-    });
-
-    onUpdateKosts(updated);
-
-    toast.add({
-      title: "Kepemilikan Ditautkan",
-      description: targetOwner
-        ? `${assignDialogState.kost.name} berhasil ditautkan ke ${targetOwner.fullName}.`
-        : `Tautan kepemilikan ${assignDialogState.kost.name} dicabut.`,
-      type: "success",
-    });
-
-    setAssignDialogState({
-      isOpen: false,
-      kost: null,
-      selectedOwnerId: "",
-    });
   };
 
   const filteredKosts = useMemo(() => {
@@ -561,7 +489,7 @@ export function ManageKostTable({
                             </DropdownMenuItem>
                             {canAssignOwner && (
                               <DropdownMenuItem
-                                onClick={() => handleOpenAssign(kost)}
+                                onClick={() => onAssignOwner?.(kost)}
                                 className="cursor-pointer"
                               >
                                 <UserCheck />
@@ -605,7 +533,7 @@ export function ManageKostTable({
                   kost={kost}
                   onToggleStatus={handleToggleStatus}
                   canAssignOwner={canAssignOwner}
-                  onAssignOwner={handleOpenAssign}
+                  onAssignOwner={onAssignOwner}
                 />
               ))}
             </div>
@@ -682,70 +610,6 @@ export function ManageKostTable({
           </Pagination>
         )}
       </div>
-
-      {/* Assign Owner Dialog */}
-      <Dialog
-        open={assignDialogState.isOpen}
-        onOpenChange={(open) =>
-          setAssignDialogState((prev) => ({ ...prev, isOpen: open }))
-        }
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Tautkan Pemilik Kost (Delegasi)</DialogTitle>
-            <DialogDescription>
-              Tautkan properti <strong>{assignDialogState.kost?.name}</strong> ke
-              akun Kost Owner terdaftar agar pemilik dapat mengelola kamar secara
-              mandiri.
-            </DialogDescription>
-          </DialogHeader>
-
-          <FieldGroup className="py-2">
-            <Field>
-              <FieldLabel>Pilih Kost Owner</FieldLabel>
-              <Select
-                value={assignDialogState.selectedOwnerId}
-                onValueChange={(val) =>
-                  setAssignDialogState((prev) => ({
-                    ...prev,
-                    selectedOwnerId: val ?? "",
-                  }))
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih akun Kost Owner..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unassigned">
-                    -- Belum Ada Pemilik (Unassigned) --
-                  </SelectItem>
-                  {availableOwners.map((owner) => (
-                    <SelectItem key={owner.id} value={owner.id}>
-                      {owner.fullName} ({owner.email})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          </FieldGroup>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() =>
-                setAssignDialogState({
-                  isOpen: false,
-                  kost: null,
-                  selectedOwnerId: "",
-                })
-              }
-            >
-              Batal
-            </Button>
-            <Button onClick={handleSaveAssign}>Simpan Delegasi</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
