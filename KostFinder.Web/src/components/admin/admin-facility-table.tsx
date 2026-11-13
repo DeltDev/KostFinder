@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -62,7 +62,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "@/components/ui/toast";
 import {
   Bath,
   Bike,
@@ -81,13 +80,18 @@ import {
   Wifi,
   Wind,
   X,
+  Loader2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import type { CreateFacilityDto, UpdateFacilityDto } from "@/api/types.gen";
 import type { AdminFacility } from "./types";
 
 export interface AdminFacilityTableProps {
   facilities: AdminFacility[];
-  onUpdateFacilities: (updated: AdminFacility[]) => void;
+  isLoading?: boolean;
+  onCreate: (input: CreateFacilityDto) => Promise<void>;
+  onUpdate: (id: number, input: UpdateFacilityDto) => Promise<void>;
+  onDelete: (id: number) => Promise<void>;
   className?: string;
 }
 
@@ -113,7 +117,10 @@ const FACILITY_CATEGORY_LABELS: Record<AdminFacility["category"], string> = {
 
 export function AdminFacilityTable({
   facilities,
-  onUpdateFacilities,
+  isLoading = false,
+  onCreate,
+  onUpdate,
+  onDelete,
   className,
 }: AdminFacilityTableProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -131,6 +138,8 @@ export function AdminFacilityTable({
   // Delete dialog state
   const [facilityToDelete, setFacilityToDelete] =
     useState<AdminFacility | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const filteredFacilities = useMemo(() => {
     return facilities.filter((f) => {
@@ -177,62 +186,64 @@ export function AdminFacilityTable({
     setIsOpen(true);
   };
 
-  const handleSaveFacility = (e: React.FormEvent) => {
+  const handleSaveFacility = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!facilityName.trim()) return;
+    if (!facilityName.trim() || isSaving) return;
 
-    if (editingFacilityId) {
-      const updated = facilities.map((f) => {
-        if (f.id === editingFacilityId) {
-          return {
-            ...f,
-            name: facilityName.trim(),
-            category,
-            iconName: icon,
-          };
-        }
-        return f;
-      });
+    if (editingFacilityId !== null) {
+      try {
+        setIsSaving(true);
+        await onUpdate(editingFacilityId, {
+          name: facilityName.trim(),
+          iconName: icon,
+          facilityCategory: category,
+        });
 
-      onUpdateFacilities(updated);
-      toast.add({
-        title: "Fasilitas Diperbarui",
-        description: `Fasilitas "${facilityName.trim()}" berhasil diperbarui.`,
-        type: "success",
-      });
-    } else {
-      const newFacility: AdminFacility = {
-        id: Date.now(),
-        name: facilityName.trim(),
-        category,
-        iconName: icon,
-        kostCount: 0,
-      };
-
-      onUpdateFacilities([...facilities, newFacility]);
-      toast.add({
-        title: "Fasilitas Ditambahkan",
-        description: `Fasilitas "${newFacility.name}" berhasil ditambahkan ke master data.`,
-        type: "success",
-      });
+        setFacilityName("");
+        setCategory("Room");
+        setIcon("Sparkles");
+        setEditingFacilityId(null);
+        setIsOpen(false);
+      } catch {
+        // Failure is reported by the page-level mutation toast; keep the dialog open.
+      } finally {
+        setIsSaving(false);
+      }
+      return;
     }
 
-    setFacilityName("");
-    setCategory("Room");
-    setIcon("Sparkles");
-    setEditingFacilityId(null);
-    setIsOpen(false);
+    try {
+      setIsSaving(true);
+      await onCreate({
+        name: facilityName.trim(),
+        iconName: icon,
+        facilityCategory: category,
+      });
+
+      setFacilityName("");
+      setCategory("Room");
+      setIcon("Sparkles");
+      setEditingFacilityId(null);
+      setIsOpen(false);
+    } catch {
+      // Failure is reported by the page-level mutation toast; keep the dialog open.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const confirmDeleteFacility = () => {
-    if (!facilityToDelete) return;
-    onUpdateFacilities(facilities.filter((f) => f.id !== facilityToDelete.id));
-    toast.add({
-      title: "Fasilitas Dihapus",
-      description: `Fasilitas "${facilityToDelete.name}" telah dihapus dari master data.`,
-      type: "success",
-    });
-    setFacilityToDelete(null);
+  const confirmDeleteFacility = async () => {
+    if (!facilityToDelete || isDeleting) return;
+
+    try {
+      setIsDeleting(true);
+      await onDelete(facilityToDelete.id);
+      setFacilityToDelete(null);
+    } catch {
+      // Failure is reported by the page-level mutation toast; keep the dialog open.
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const getCategoryBadge = (cat: AdminFacility["category"]) => {
@@ -251,22 +262,33 @@ export function AdminFacilityTable({
 
   const getIcon = (name: string) => {
     switch (name) {
+      case "bath":
       case "Bath":
         return <Bath className="size-3.5" />;
+      case "air-vent":
       case "Wind":
         return <Wind className="size-3.5" />;
+      case "wifi":
       case "Wifi":
         return <Wifi className="size-3.5" />;
+      case "car":
       case "Car":
         return <Car className="size-3.5" />;
+      case "bike":
       case "Bike":
         return <Bike className="size-3.5" />;
+      case "cooking-pot":
+      case "utensils":
       case "Utensils":
         return <Utensils className="size-3.5" />;
+      case "clock":
       case "Clock":
         return <Clock className="size-3.5" />;
+      case "shield-check":
+      case "paw-print":
       case "ShieldAlert":
         return <ShieldAlert className="size-3.5" />;
+      case "cctv":
       case "Video":
         return <Video className="size-3.5" />;
       default:
@@ -382,7 +404,16 @@ export function AdminFacilityTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredFacilities.length === 0 ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="p-8 text-center text-xs text-muted-foreground"
+                >
+                  Memuat data fasilitas...
+                </TableCell>
+              </TableRow>
+            ) : filteredFacilities.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={4}
@@ -414,7 +445,9 @@ export function AdminFacilityTable({
 
                   {/* Used On */}
                   <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
-                    {fac.kostCount} properti kost
+                    {fac.kostCount !== undefined
+                      ? `${fac.kostCount} properti kost`
+                      : "—"}
                   </TableCell>
 
                   {/* Actions Dropdown */}
@@ -643,7 +676,10 @@ export function AdminFacilityTable({
               >
                 Batal
               </Button>
-              <Button type="submit">
+              <Button type="submit" disabled={isSaving}>
+                {isSaving && (
+                  <Loader2 className="animate-spin" data-icon="inline-start" />
+                )}
                 {editingFacilityId ? "Simpan Perubahan" : "Simpan Fasilitas"}
               </Button>
             </DialogFooter>
@@ -667,7 +703,13 @@ export function AdminFacilityTable({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteFacility}>
+            <AlertDialogAction
+              onClick={confirmDeleteFacility}
+              disabled={isDeleting}
+            >
+              {isDeleting && (
+                <Loader2 className="animate-spin" data-icon="inline-start" />
+              )}
               Hapus
             </AlertDialogAction>
           </AlertDialogFooter>
