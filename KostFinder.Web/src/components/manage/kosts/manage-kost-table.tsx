@@ -55,7 +55,6 @@ import { toast } from "@/components/ui/toast";
 import { Link } from "@tanstack/react-router";
 import {
   Building2,
-  CheckCircle2,
   Compass,
   Edit2,
   ExternalLink,
@@ -229,31 +228,12 @@ export function ManageKostTable({
 
   const getStatusBadge = (status: ManageListingStatus) => {
     if (status === "Published") {
-      return (
-        <Badge
-          variant="outline"
-          className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs"
-        >
-          <CheckCircle2 className="size-3 mr-1" />
-          Tayang
-        </Badge>
-      );
+      return <Badge variant="default">Tayang</Badge>;
     }
     if (status === "Draft") {
-      return (
-        <Badge
-          variant="outline"
-          className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs"
-        >
-          Draft
-        </Badge>
-      );
+      return <Badge variant="secondary">Draft</Badge>;
     }
-    return (
-      <Badge variant="outline" className="text-muted-foreground text-xs">
-        Diarsipkan
-      </Badge>
-    );
+    return <Badge variant="outline">Diarsipkan</Badge>;
   };
 
   return (
@@ -497,12 +477,12 @@ export function ManageKostTable({
                     {/* Type & Mitra */}
                     <TableCell className="px-4 py-3 whitespace-nowrap">
                       <div className="flex flex-col gap-1 items-start">
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="secondary">
                           {kost.type}
                         </Badge>
                         {kost.isOfficialPartner && (
-                          <Badge className="bg-primary/90 text-primary-foreground text-[10px] gap-1 px-1.5 py-0">
-                            <Sparkles className="size-2.5" /> Mitra FMLX
+                          <Badge variant="default">
+                            <Sparkles /> Mitra FMLX
                           </Badge>
                         )}
                       </div>
