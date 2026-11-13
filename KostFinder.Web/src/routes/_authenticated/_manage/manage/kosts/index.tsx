@@ -6,8 +6,8 @@ import {
 import type { KostType, PublicationStatus } from "@/api/types.gen";
 import {
   AssignOwnerDialog,
+  ManageKostList,
   ManageKostMetrics,
-  ManageKostTable,
   type ManagedKost,
   type ManageListingStatus,
 } from "@/components/manage/kosts";
@@ -57,6 +57,11 @@ const manageKostsSearchSchema = z.object({
     .positive()
     .optional()
     .transform((val) => (val && val !== 6 ? val : undefined))
+    .catch(undefined),
+  view: z
+    .enum(["table", "grid"] as const)
+    .optional()
+    .transform((val) => (val === "table" ? undefined : val))
     .catch(undefined),
 });
 
@@ -195,7 +200,7 @@ function ManageKostsPage() {
       />
 
       {/* Main Kosts Table / Grid */}
-      <ManageKostTable
+      <ManageKostList
         kosts={scopedKosts}
         totalCount={pagedData?.totalCount ?? 0}
         totalPages={pagedData?.totalPages ?? 1}
