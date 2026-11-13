@@ -680,7 +680,8 @@ public class KostServiceTests
         {
             SearchTerm = "  Mawar  ",
             FacilityIds = " 1,2 ",
-            SortBy = "  PRICE_ASC ",
+            SortBy = "  PRICE ",
+            SortDirection = "  DESC ",
             PageNumber = 1,
             PageSize = 10
         };
@@ -707,7 +708,8 @@ public class KostServiceTests
         capturedFilter.Should().NotBeNull();
         capturedFilter!.SearchTerm.Should().Be("Mawar");
         capturedFilter.FacilityIds.Should().Be("1,2");
-        capturedFilter.SortBy.Should().Be("price_asc");
+        capturedFilter.SortBy.Should().Be("price");
+        capturedFilter.SortDirection.Should().Be("desc");
     }
 
     [Test]
@@ -718,7 +720,8 @@ public class KostServiceTests
         {
             SearchTerm = "   ",
             FacilityIds = "   ",
-            SortBy = null
+            SortBy = null,
+            SortDirection = null
         };
 
         KostFilterQueryDto? capturedFilter = null;
@@ -734,7 +737,58 @@ public class KostServiceTests
         result.IsSuccess.Should().BeTrue();
         capturedFilter!.SearchTerm.Should().BeNull();
         capturedFilter.FacilityIds.Should().BeNull();
-        capturedFilter.SortBy.Should().Be("distance_asc");
+        capturedFilter.SortBy.Should().Be("distance");
+        capturedFilter.SortDirection.Should().Be("asc");
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_NewestSortWithoutDirection_DefaultsSortDirectionToDesc()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SortBy = "newest",
+            SortDirection = null
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(new PagedResult<KostSummaryDto>());
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capturedFilter!.SortBy.Should().Be("newest");
+        capturedFilter.SortDirection.Should().Be("desc");
+    }
+
+    [Test]
+    public async Task GetCatalogAsync_CreatedAtSortWithoutDirection_DefaultsSortDirectionToAsc()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto
+        {
+            SortBy = "createdAt",
+            SortDirection = null
+        };
+
+        KostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetPagedAsync(It.IsAny<KostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<KostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(new PagedResult<KostSummaryDto>());
+
+        // Act
+        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capturedFilter!.SortBy.Should().Be("createdat");
+        capturedFilter.SortDirection.Should().Be("asc");
     }
 
     [Test]
