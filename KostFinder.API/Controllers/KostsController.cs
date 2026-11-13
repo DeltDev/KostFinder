@@ -19,7 +19,8 @@ public class KostsController(
     /// </summary>
     /// <remarks>
     ///     Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
-    ///     optional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and `sortDirection` (`ASC`, `DESC`).
+    ///     optional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and
+    ///     `sortDirection` (`ASC`, `DESC`).
     /// </remarks>
     [HttpGet]
     [AllowAnonymous]
@@ -30,11 +31,9 @@ public class KostsController(
         [FromQuery] KostFilterQueryDto query,
         CancellationToken cancellationToken)
     {
-        var result = await kostService.GetCatalogAsync(query, cancellationToken);
+        var result = await kostService.GetAllAsync(query, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Ok(result.Data);
     }
@@ -57,9 +56,7 @@ public class KostsController(
     {
         var result = await kostService.GetManagedAsync(query, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Ok(result.Data);
     }
@@ -80,9 +77,7 @@ public class KostsController(
     {
         var result = await kostService.GetByIdAsync(id, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Ok(result.Data);
     }
@@ -104,9 +99,7 @@ public class KostsController(
     {
         var result = await kostService.CreateAsync(request, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Created($"/api/kosts/{result.Data!.Id}", result.Data);
     }
@@ -129,9 +122,7 @@ public class KostsController(
     {
         var result = await kostService.UpdateAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Ok(result.Data);
     }
@@ -153,9 +144,7 @@ public class KostsController(
     {
         var result = await kostService.UpdateStatusAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return Ok(result.Data);
     }
@@ -176,9 +165,7 @@ public class KostsController(
     {
         var result = await kostService.DeleteAsync(id, cancellationToken);
         if (!result.IsSuccess)
-        {
             return MapErrorResult(result);
-        }
 
         return NoContent();
     }

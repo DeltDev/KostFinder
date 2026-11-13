@@ -676,7 +676,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_ValidQuery_NormalizesFilterAndReturnsPagedResult()
+    public async Task GetAllAsync_ValidQuery_NormalizesFilterAndReturnsPagedResult()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -703,7 +703,7 @@ public class KostServiceTests
             .ReturnsAsync(expected);
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -716,7 +716,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_WhitespaceSearchAndSort_DefaultsSortByToDistanceAsc()
+    public async Task GetAllAsync_WhitespaceSearchAndSort_DefaultsSortByToDistanceAsc()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -734,7 +734,7 @@ public class KostServiceTests
             .ReturnsAsync(new PagedResult<KostSummaryDto>());
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -745,7 +745,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_NewestSortWithoutDirection_DefaultsSortDirectionToDesc()
+    public async Task GetAllAsync_NewestSortWithoutDirection_DefaultsSortDirectionToDesc()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -761,7 +761,7 @@ public class KostServiceTests
             .ReturnsAsync(new PagedResult<KostSummaryDto>());
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -770,7 +770,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_CreatedAtSortWithoutDirection_DefaultsSortDirectionToAsc()
+    public async Task GetAllAsync_CreatedAtSortWithoutDirection_DefaultsSortDirectionToAsc()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -786,7 +786,7 @@ public class KostServiceTests
             .ReturnsAsync(new PagedResult<KostSummaryDto>());
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -795,7 +795,7 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_InvalidQuery_ReturnsValidationFailureWithoutQueryingRepository()
+    public async Task GetAllAsync_InvalidQuery_ReturnsValidationFailureWithoutQueryingRepository()
     {
         // Arrange
         var query = new KostFilterQueryDto
@@ -806,7 +806,7 @@ public class KostServiceTests
         };
 
         // Act
-        var result = await _service.GetCatalogAsync(query, CancellationToken.None);
+        var result = await _service.GetAllAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -818,10 +818,10 @@ public class KostServiceTests
     }
 
     [Test]
-    public async Task GetCatalogAsync_NullQuery_ThrowsArgumentNullException()
+    public async Task GetAllAsync_NullQuery_ThrowsArgumentNullException()
     {
         // Act
-        var act = async () => await _service.GetCatalogAsync(null!, CancellationToken.None);
+        var act = async () => await _service.GetAllAsync(null!, CancellationToken.None);
 
         // Assert
         await act.Should().ThrowAsync<ArgumentNullException>();

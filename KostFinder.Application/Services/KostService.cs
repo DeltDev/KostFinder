@@ -387,9 +387,10 @@ public class KostService(
         return ServiceResult<KostDetailResponseDto>.Success(response);
     }
 
-    public async Task<ServiceResult<PagedResult<KostSummaryDto>>> GetCatalogAsync(
+    public async Task<ServiceResult<PagedResult<KostSummaryDto>>> GetAllAsync(
         KostFilterQueryDto query,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         ArgumentNullException.ThrowIfNull(query);
 

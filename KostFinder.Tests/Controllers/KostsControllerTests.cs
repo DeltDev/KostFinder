@@ -39,7 +39,7 @@ public class KostsControllerTests
         };
 
         _kostServiceMock
-            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(pagedResult));
 
         // Act
@@ -57,7 +57,7 @@ public class KostsControllerTests
         // Arrange
         var query = new KostFilterQueryDto { PageNumber = 0 };
         _kostServiceMock
-            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Failure(
                 ["Page number must be at least 1."],
                 "Validation failed.",
@@ -79,7 +79,7 @@ public class KostsControllerTests
         var query = new KostFilterQueryDto();
         using var cancellationTokenSource = new CancellationTokenSource();
         _kostServiceMock
-            .Setup(s => s.GetCatalogAsync(query, It.IsAny<CancellationToken>()))
+            .Setup(s => s.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(new PagedResult<KostSummaryDto>()));
 
         // Act
@@ -87,7 +87,7 @@ public class KostsControllerTests
 
         // Assert
         _kostServiceMock.Verify(
-            s => s.GetCatalogAsync(query, cancellationTokenSource.Token),
+            s => s.GetAllAsync(query, cancellationTokenSource.Token),
             Times.Once);
     }
 
