@@ -749,4 +749,117 @@ public class KostsControllerTests
         authorizeAttribute!.Roles.Should().Be(
             $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
     }
+
+    [Test]
+    public async Task GetManaged_ValidQuery_ReturnsOkWithPagedResult()
+    {
+        // Arrange
+        var query = new ManageKostFilterQueryDto(SearchTerm: "Mawar", PageNumber: 1, PageSize: 10);
+        var pagedResult = new PagedResult<ManagedKostItemDto>
+        {
+            Items =
+            [
+                new ManagedKostItemDto(
+                    Guid.NewGuid(),
+                    "Kost Mawar",
+                    KostType.Female,
+                    "Jl. Mawar",
+                    1000000m,
+                    "/images/kosts/thumb.webp",
+                    4,
+                    2,
+                    PublicationStatus.Draft,
+                    null,
+                    null,
+                    null,
+                    string.Empty,
+                    null,
+                    DateTime.UtcNow,
+                    null
+                )
+            ],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 1
+        };
+
+        _kostServiceMock
+            .Setup(s => s.GetManagedAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<ManagedKostItemDto>>.Success(pagedResult));
+
+        // Act
+        var result = await _controller.GetManaged(query, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(pagedResult);
+    }
+
+    [Test]
+    public async Task GetManaged_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var query = new ManageKostFilterQueryDto(PageNumber: 0);
+        _kostServiceMock
+            .Setup(s => s.GetManagedAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
+                ["Page number must be at least 1."],
+                "Validation failed.",
+                ServiceErrorType.Validation
+            ));
+
+        // Act
+        var result = await _controller.GetManaged(query, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task GetManaged_ForbiddenFailure_Returns403WithErrorResponse()
+    {
+        // Arrange
+        var query = new ManageKostFilterQueryDto();
+        _kostServiceMock
+            .Setup(s => s.GetManagedAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
+                "You do not have permission to view managed kost properties.",
+                ServiceErrorType.Forbidden
+            ));
+
+        // Act
+        var result = await _controller.GetManaged(query, CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("You do not have permission to view managed kost properties.");
+    }
+
+    [Test]
+    public void GetManaged_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetManaged));
+
+        // Act
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("manage");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+        );
+    }
 }

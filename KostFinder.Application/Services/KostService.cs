@@ -17,6 +17,7 @@ public class KostService(
     IValidator<UpdateKostRequestDto> updateValidator,
     IValidator<UpdateKostStatusRequestDto> updateStatusValidator,
     IValidator<KostFilterQueryDto> filterValidator,
+    IValidator<ManageKostFilterQueryDto> manageFilterValidator,
     IKostRepository kostRepository,
     IFacilityRepository facilityRepository,
     IOfficeRepository officeRepository,
@@ -418,6 +419,49 @@ public class KostService(
 
         var result = await kostRepository.GetPagedAsync(normalizedQuery, cancellationToken);
         return ServiceResult<PagedResult<KostSummaryDto>>.Success(result);
+    }
+
+    public async Task<ServiceResult<PagedResult<ManagedKostItemDto>>> GetManagedAsync(
+        ManageKostFilterQueryDto query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var validationResult = await manageFilterValidator.ValidateAsync(query, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            return ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
+                "Validation failed.",
+                ServiceErrorType.Validation
+            );
+        }
+
+        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+        {
+            return ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
+                "Authentication is required to view managed kost properties.",
+                ServiceErrorType.Unauthorized
+            );
+        }
+
+        if (!IsPrivilegedCaller())
+        {
+            return ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
+                "You do not have permission to view managed kost properties.",
+                ServiceErrorType.Forbidden
+            );
+        }
+
+        var normalizedQuery = query with
+        {
+            SearchTerm = string.IsNullOrWhiteSpace(query.SearchTerm) ? null : query.SearchTerm.Trim(),
+            SortBy = string.IsNullOrWhiteSpace(query.SortBy) ? "newest" : query.SortBy.Trim().ToLowerInvariant()
+        };
+
+        var result = await kostRepository.GetManagedPagedAsync(normalizedQuery, cancellationToken);
+        return ServiceResult<PagedResult<ManagedKostItemDto>>.Success(result);
     }
 
     private ServiceResult<(Guid UserId, bool IsPrivileged)> ValidateCaller(

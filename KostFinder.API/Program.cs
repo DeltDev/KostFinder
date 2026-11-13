@@ -47,6 +47,7 @@ builder.Services.AddScoped<IValidator<CreateKostRequestDto>, CreateKostRequestDt
 builder.Services.AddScoped<IValidator<UpdateKostRequestDto>, UpdateKostRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateKostStatusRequestDto>, UpdateKostStatusRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<KostFilterQueryDto>, KostFilterQueryDtoValidator>();
+builder.Services.AddScoped<IValidator<ManageKostFilterQueryDto>, ManageKostFilterQueryDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateRoomRequestDto>, CreateRoomRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateRoomRequestDto>, UpdateRoomRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateRoomAvailabilityRequestDto>, UpdateRoomAvailabilityRequestDtoValidator>();

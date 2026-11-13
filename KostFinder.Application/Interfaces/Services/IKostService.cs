@@ -18,6 +18,11 @@ public interface IKostService
         KostFilterQueryDto query,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<PagedResult<ManagedKostItemDto>>> GetManagedAsync(
+        ManageKostFilterQueryDto query,
+        CancellationToken cancellationToken = default
+    );
+
     Task<ServiceResult<KostDetailResponseDto>> UpdateAsync(
         Guid id,
         UpdateKostRequestDto request,

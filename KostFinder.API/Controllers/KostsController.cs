@@ -40,6 +40,31 @@ public class KostsController(
     }
 
     /// <summary>
+    ///     Get a paginated, filtered, and sorted list of all kost properties for management
+    ///     (Admin and HumanResources only), including Draft, Published, and Archived listings.
+    /// </summary>
+    [HttpGet("manage")]
+    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(PagedResult<ManagedKostItemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManaged(
+        [FromQuery] ManageKostFilterQueryDto query,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await kostService.GetManagedAsync(query, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Get detailed information for a kost property by ID, including images, facilities,
     ///     computed office distances, and room tiers.
     /// </summary>

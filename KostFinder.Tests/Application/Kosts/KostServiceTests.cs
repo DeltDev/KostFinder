@@ -26,6 +26,7 @@ public class KostServiceTests
     private IValidator<UpdateKostRequestDto> _updateValidator = null!;
     private IValidator<UpdateKostStatusRequestDto> _updateStatusValidator = null!;
     private IValidator<KostFilterQueryDto> _filterValidator = null!;
+    private IValidator<ManageKostFilterQueryDto> _manageFilterValidator = null!;
     private Mock<IKostRepository> _kostRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
     private Mock<IOfficeRepository> _officeRepositoryMock = null!;
@@ -42,6 +43,7 @@ public class KostServiceTests
         _updateValidator = new UpdateKostRequestDtoValidator();
         _updateStatusValidator = new UpdateKostStatusRequestDtoValidator();
         _filterValidator = new KostFilterQueryDtoValidator();
+        _manageFilterValidator = new ManageKostFilterQueryDtoValidator();
         _kostRepositoryMock = new Mock<IKostRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
         _officeRepositoryMock = new Mock<IOfficeRepository>();
@@ -77,6 +79,7 @@ public class KostServiceTests
             _updateValidator,
             _updateStatusValidator,
             _filterValidator,
+            _manageFilterValidator,
             _kostRepositoryMock.Object,
             _facilityRepositoryMock.Object,
             _officeRepositoryMock.Object,
@@ -2045,5 +2048,114 @@ public class KostServiceTests
                 }
             ]
         };
+    }
+
+    [Test]
+    public async Task GetManagedAsync_UnauthenticatedCaller_ReturnsUnauthorizedFailure()
+    {
+        // Arrange
+        _currentUserServiceMock.Setup(s => s.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.Setup(s => s.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _service.GetManagedAsync(new ManageKostFilterQueryDto());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+        _kostRepositoryMock.Verify(
+            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [TestCase(nameof(UserRole.KostOwner))]
+    [TestCase(nameof(UserRole.User))]
+    public async Task GetManagedAsync_NonPrivilegedRole_ReturnsForbiddenFailure(string role)
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), role);
+
+        // Act
+        var result = await _service.GetManagedAsync(new ManageKostFilterQueryDto());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GetManagedAsync_InvalidQuery_ReturnsValidationFailure()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        var query = new ManageKostFilterQueryDto(PageNumber: 0);
+
+        // Act
+        var result = await _service.GetManagedAsync(query);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [TestCase(nameof(UserRole.Admin))]
+    [TestCase(nameof(UserRole.HumanResources))]
+    public async Task GetManagedAsync_PrivilegedRoleWithValidQuery_NormalizesAndReturnsPagedResult(string role)
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), role);
+        var query = new ManageKostFilterQueryDto(SearchTerm: "  Mawar  ", SortBy: "  NAME_ASC  ");
+        var expected = new PagedResult<ManagedKostItemDto>
+        {
+            Items =
+            [
+                new ManagedKostItemDto(
+                    Guid.NewGuid(),
+                    "Kost Mawar",
+                    KostType.Female,
+                    "Jl. Mawar",
+                    1000000m,
+                    "/images/kosts/thumb.webp",
+                    3,
+                    1,
+                    PublicationStatus.Draft,
+                    null,
+                    null,
+                    null,
+                    string.Empty,
+                    null,
+                    DateTime.UtcNow,
+                    null
+                )
+            ],
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 1
+        };
+
+        ManageKostFilterQueryDto? capturedFilter = null;
+        _kostRepositoryMock
+            .Setup(r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<ManageKostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .ReturnsAsync(expected);
+
+        // Act
+        var result = await _service.GetManagedAsync(query);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(expected);
+        capturedFilter.Should().NotBeNull();
+        capturedFilter!.SearchTerm.Should().Be("Mawar");
+        capturedFilter.SortBy.Should().Be("name_asc");
     }
 }
