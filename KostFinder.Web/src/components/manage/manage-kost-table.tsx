@@ -81,6 +81,7 @@ export interface ManageKostTableProps {
   kosts: ManagedKost[];
   onUpdateKosts: (updated: ManagedKost[]) => void;
   canAssignOwner?: boolean;
+  isLoading?: boolean;
   className?: string;
 }
 
@@ -88,6 +89,7 @@ export function ManageKostTable({
   kosts,
   onUpdateKosts,
   canAssignOwner = false,
+  isLoading = false,
   className,
 }: ManageKostTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -454,7 +456,21 @@ export function ManageKostTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredKosts.length === 0 ? (
+              {isLoading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={7} className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-14 rounded-md bg-muted animate-pulse" />
+                        <div className="space-y-1.5 flex-1">
+                          <div className="h-4 w-40 bg-muted animate-pulse rounded" />
+                          <div className="h-3 w-60 bg-muted animate-pulse rounded" />
+                        </div>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : filteredKosts.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={7}
@@ -473,25 +489,29 @@ export function ManageKostTable({
                     <TableCell className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <img
-                          src={kost.primaryImage}
-                          alt={kost.name}
+                          src={kost.primaryThumbnailUrl || kost.primaryImage || "/images/placeholder.webp"}
+                          alt={kost.name ?? "Kost"}
                           className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                         />
                         <div className="flex flex-col min-w-0 max-w-xs">
-                          <Link
-                            to="/manage/kosts/$kostId/edit"
-                            params={{ kostId: kost.id }}
-                            className="font-semibold text-sm text-foreground hover:underline truncate"
-                          >
-                            {kost.name}
-                          </Link>
+                          {kost.id ? (
+                            <Link
+                              to="/manage/kosts/$kostId/edit"
+                              params={{ kostId: kost.id }}
+                              className="font-semibold text-sm text-foreground hover:underline truncate"
+                            >
+                              {kost.name}
+                            </Link>
+                          ) : (
+                            <span className="font-semibold text-sm text-foreground truncate">{kost.name}</span>
+                          )}
                           <span className="flex items-center gap-1 text-xs text-muted-foreground truncate">
                             <MapPin className="size-3 shrink-0" />
                             {kost.address}
                           </span>
                           <span className="flex items-center gap-1 text-[11px] text-primary font-medium">
                             <Compass className="size-3 shrink-0" />
-                            {kost.distanceMeters} m dari kantor
+                            {kost.distanceToOfficeMeters ?? kost.distanceMeters ?? 0} m dari {kost.officeName || "kantor"}
                           </span>
                         </div>
                       </div>
@@ -534,7 +554,7 @@ export function ManageKostTable({
                     {/* Base Price */}
                     <TableCell className="px-4 py-3 whitespace-nowrap">
                       <span className="text-sm font-semibold text-foreground">
-                        {formatPrice(kost.basePriceMonthly)}
+                        {formatPrice(kost.basePriceMonthly ?? 0)}
                       </span>
                       <span className="text-xs text-muted-foreground"> / bln</span>
                     </TableCell>
@@ -546,21 +566,21 @@ export function ManageKostTable({
                           size="icon"
                           variant="outline"
                           className="size-6"
-                          disabled={kost.availableRooms <= 0}
-                          onClick={() => handleUpdateRooms(kost.id, -1)}
+                          disabled={(kost.availableRooms ?? 0) <= 0}
+                          onClick={() => kost.id && handleUpdateRooms(kost.id, -1)}
                           title="Kurangi kamar kosong"
                         >
                           <Minus className="size-3" />
                         </Button>
                         <span className="font-mono text-xs font-bold w-12 text-center text-foreground">
-                          {kost.availableRooms} / {kost.totalRooms}
+                          {kost.availableRooms ?? 0} / {kost.totalRooms ?? kost.availableRooms ?? 0}
                         </span>
                         <Button
                           size="icon"
                           variant="outline"
                           className="size-6"
-                          disabled={kost.availableRooms >= kost.totalRooms}
-                          onClick={() => handleUpdateRooms(kost.id, 1)}
+                          disabled={(kost.availableRooms ?? 0) >= (kost.totalRooms ?? kost.availableRooms ?? 0)}
+                          onClick={() => kost.id && handleUpdateRooms(kost.id, 1)}
                           title="Tambah kamar kosong"
                         >
                           <Plus className="size-3" />
@@ -573,7 +593,7 @@ export function ManageKostTable({
 
                     {/* Status Badge */}
                     <TableCell className="px-4 py-3 whitespace-nowrap">
-                      {getStatusBadge(kost.status)}
+                      {getStatusBadge(kost.status ?? "Draft")}
                     </TableCell>
 
                     {/* Actions Menu */}
@@ -596,10 +616,12 @@ export function ManageKostTable({
                             <DropdownMenuLabel>Aksi Properti</DropdownMenuLabel>
                             <DropdownMenuItem
                               render={
-                                <Link
-                                  to="/manage/kosts/$kostId/edit"
-                                  params={{ kostId: kost.id }}
-                                />
+                                kost.id ? (
+                                  <Link
+                                    to="/manage/kosts/$kostId/edit"
+                                    params={{ kostId: kost.id }}
+                                  />
+                                ) : undefined
                               }
                               className="cursor-pointer"
                             >
@@ -615,7 +637,7 @@ export function ManageKostTable({
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              onClick={() => handleToggleStatus(kost.id)}
+                              onClick={() => kost.id && handleToggleStatus(kost.id)}
                               className="cursor-pointer"
                             >
                               <Power />
@@ -647,7 +669,13 @@ export function ManageKostTable({
       ) : (
         /* Grid Mode */
         <div>
-          {filteredKosts.length === 0 ? (
+          {isLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="h-64 rounded-xl border bg-muted/20 animate-pulse" />
+              ))}
+            </div>
+          ) : filteredKosts.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed p-12 text-center bg-card">
               <Building2 className="size-8 text-muted-foreground mb-3" />
               <h3 className="text-base font-semibold text-foreground">

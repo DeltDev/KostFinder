@@ -1,14 +1,15 @@
+import { getApiKostsManageOptions } from "@/api/@tanstack/react-query.gen";
 import {
   ManageKostTable,
-  MOCK_MANAGED_KOSTS,
   type ManagedKost,
 } from "@/components/manage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/_manage/manage/kosts/")({
   component: ManageKostsPage,
@@ -21,7 +22,27 @@ function ManageKostsPage() {
   const isHr = roles.includes("humanresources") || roles.includes("hr");
   const canAssignOwner = isAdmin || isHr;
 
-  const [kosts, setKosts] = useState<ManagedKost[]>(MOCK_MANAGED_KOSTS);
+  const [kosts, setKosts] = useState<ManagedKost[]>([]);
+
+  const {
+    data: pagedData,
+    isLoading,
+    isError,
+  } = useQuery({
+    ...getApiKostsManageOptions({
+      query: {
+        PageNumber: 1,
+        PageSize: 50,
+      },
+    }),
+    enabled: canAssignOwner,
+  });
+
+  useEffect(() => {
+    if (pagedData?.items) {
+      setKosts(pagedData.items as ManagedKost[]);
+    }
+  }, [pagedData]);
 
   // Scoped kosts: Admin/HR see all, Kost Owner sees only their owned kosts
   const scopedKosts = useMemo(() => {
@@ -34,7 +55,7 @@ function ManageKostsPage() {
   }, [kosts, canAssignOwner, user]);
 
   const totalAvailableRooms = scopedKosts.reduce(
-    (acc, k) => acc + k.availableRooms,
+    (acc, k) => acc + (k.availableRooms ?? 0),
     0
   );
   const publishedCount = scopedKosts.filter((k) => k.status === "Published").length;
@@ -75,7 +96,7 @@ function ManageKostsPage() {
               Total Properti
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {scopedKosts.length}
+              {isLoading ? "..." : scopedKosts.length}
             </div>
           </CardContent>
         </Card>
@@ -86,7 +107,7 @@ function ManageKostsPage() {
               Kamar Siap Huni
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {totalAvailableRooms}
+              {isLoading ? "..." : totalAvailableRooms}
             </div>
           </CardContent>
         </Card>
@@ -97,7 +118,7 @@ function ManageKostsPage() {
               Listing Tayang
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {publishedCount}
+              {isLoading ? "..." : publishedCount}
             </div>
           </CardContent>
         </Card>
@@ -108,7 +129,7 @@ function ManageKostsPage() {
               Draft Listing
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {draftCount}
+              {isLoading ? "..." : draftCount}
             </div>
           </CardContent>
         </Card>
@@ -119,7 +140,7 @@ function ManageKostsPage() {
               {canAssignOwner ? "Belum Di-assign" : "Rekanan FMLX"}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {canAssignOwner ? unassignedCount : partnerCount}
+              {isLoading ? "..." : (canAssignOwner ? unassignedCount : partnerCount)}
             </div>
           </CardContent>
         </Card>
@@ -130,6 +151,7 @@ function ManageKostsPage() {
         kosts={scopedKosts}
         onUpdateKosts={setKosts}
         canAssignOwner={canAssignOwner}
+        isLoading={isLoading}
       />
     </div>
   );

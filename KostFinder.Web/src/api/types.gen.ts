@@ -70,6 +70,7 @@ export type CreateRoomRequestDto = {
     description?: string | null;
     facilityIds?: Array<number> | null;
     images?: Array<CreateRoomImageDto> | null;
+    kostId?: string;
 };
 
 export type CreateUserRequestDto = {
@@ -182,6 +183,35 @@ export type LoginResponseDto = {
     refreshToken?: string | null;
     expiresIn?: number;
     user?: AuthUserDto;
+};
+
+export type ManagedKostItemDto = {
+    id?: string;
+    name?: string | null;
+    type?: KostType;
+    address?: string | null;
+    basePriceMonthly?: number;
+    primaryThumbnailUrl?: string | null;
+    availableRooms?: number;
+    roomTypeCount?: number;
+    status?: PublicationStatus;
+    ownerId?: string | null;
+    ownerName?: string | null;
+    officeId?: string | null;
+    officeName?: string | null;
+    distanceToOfficeMeters?: number | null;
+    createdAt?: string;
+    updatedAt?: string | null;
+};
+
+export type ManagedKostItemDtoPagedResult = {
+    items?: Array<ManagedKostItemDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    readonly totalPages?: number;
+    readonly hasPreviousPage?: boolean;
+    readonly hasNextPage?: boolean;
 };
 
 export type OfficeResponseDto = {
@@ -374,6 +404,13 @@ export type ValidationProblemDetails = {
 
 export type KostSummaryDtoPagedResultWritable = {
     items?: Array<KostSummaryDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+};
+
+export type ManagedKostItemDtoPagedResultWritable = {
+    items?: Array<ManagedKostItemDto> | null;
     pageNumber?: number;
     pageSize?: number;
     totalCount?: number;
@@ -785,6 +822,7 @@ export type GetApiKostsData = {
         FacilityIds?: string;
         AvailableOnly?: boolean;
         SortBy?: string;
+        SortDirection?: string;
         PageNumber?: number;
         PageSize?: number;
     };
@@ -849,6 +887,52 @@ export type PostApiKostsResponses = {
 };
 
 export type PostApiKostsResponse = PostApiKostsResponses[keyof PostApiKostsResponses];
+
+export type GetApiKostsManageData = {
+    body?: never;
+    path?: never;
+    query?: {
+        SearchTerm?: string;
+        Status?: PublicationStatus;
+        Type?: KostType;
+        IsAssigned?: boolean;
+        OfficeId?: string;
+        SortBy?: string;
+        PageNumber?: number;
+        PageSize?: number;
+    };
+    url: '/api/Kosts/manage';
+};
+
+export type GetApiKostsManageErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiKostsManageError = GetApiKostsManageErrors[keyof GetApiKostsManageErrors];
+
+export type GetApiKostsManageResponses = {
+    /**
+     * OK
+     */
+    200: ManagedKostItemDtoPagedResult;
+};
+
+export type GetApiKostsManageResponse = GetApiKostsManageResponses[keyof GetApiKostsManageResponses];
 
 export type DeleteApiKostsByIdData = {
     body?: never;
@@ -1389,16 +1473,14 @@ export type PutApiRoomsByIdResponses = {
 
 export type PutApiRoomsByIdResponse = PutApiRoomsByIdResponses[keyof PutApiRoomsByIdResponses];
 
-export type PostApiKostsByKostIdRoomsData = {
+export type PostApiRoomsData = {
     body?: CreateRoomRequestDto;
-    path: {
-        kostId: string;
-    };
+    path?: never;
     query?: never;
-    url: '/api/Kosts/{kostId}/Rooms';
+    url: '/api/Rooms';
 };
 
-export type PostApiKostsByKostIdRoomsErrors = {
+export type PostApiRoomsErrors = {
     /**
      * Bad Request
      */
@@ -1421,16 +1503,16 @@ export type PostApiKostsByKostIdRoomsErrors = {
     409: ErrorResponse;
 };
 
-export type PostApiKostsByKostIdRoomsError = PostApiKostsByKostIdRoomsErrors[keyof PostApiKostsByKostIdRoomsErrors];
+export type PostApiRoomsError = PostApiRoomsErrors[keyof PostApiRoomsErrors];
 
-export type PostApiKostsByKostIdRoomsResponses = {
+export type PostApiRoomsResponses = {
     /**
      * Created
      */
     201: RoomDetailResponseDto;
 };
 
-export type PostApiKostsByKostIdRoomsResponse = PostApiKostsByKostIdRoomsResponses[keyof PostApiKostsByKostIdRoomsResponses];
+export type PostApiRoomsResponse = PostApiRoomsResponses[keyof PostApiRoomsResponses];
 
 export type PatchApiRoomsByIdAvailabilityData = {
     body?: UpdateRoomAvailabilityRequestDto;

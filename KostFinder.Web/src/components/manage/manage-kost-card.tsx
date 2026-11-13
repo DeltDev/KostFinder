@@ -36,6 +36,14 @@ export function ManageKostCard({
   onAssignOwner,
   className,
 }: ManageKostCardProps) {
+  const imageUrl = kost.primaryThumbnailUrl || kost.primaryImage || "/images/placeholder.webp";
+  const kostName = kost.name ?? "Properti Kost";
+  const basePrice = kost.basePriceMonthly ?? 0;
+  const availableRooms = kost.availableRooms ?? 0;
+  const totalRooms = kost.totalRooms ?? availableRooms;
+  const distance = kost.distanceToOfficeMeters ?? kost.distanceMeters ?? 0;
+  const officeName = kost.officeName || "kantor terdekat";
+
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -78,8 +86,8 @@ export function ManageKostCard({
         {/* Top Image Preview & Quick Badges */}
         <div className="relative aspect-[16/9] w-full bg-muted overflow-hidden">
           <img
-            src={kost.primaryImage}
-            alt={kost.name}
+            src={imageUrl}
+            alt={kostName}
             className="h-full w-full object-cover"
           />
           <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
@@ -100,7 +108,7 @@ export function ManageKostCard({
         <CardHeader className="p-4 pb-2">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-bold text-base text-foreground line-clamp-1">
-              {kost.name}
+              {kostName}
             </h3>
           </div>
           <p className="flex items-center gap-1 text-xs text-muted-foreground line-clamp-1">
@@ -109,7 +117,7 @@ export function ManageKostCard({
           </p>
           <span className="text-xs text-primary font-medium flex items-center gap-1 mt-0.5">
             <Compass className="size-3 shrink-0" />
-            {kost.distanceMeters} m dari Formulatrix Salatiga
+            {distance} m dari {officeName}
           </span>
         </CardHeader>
 
@@ -117,7 +125,7 @@ export function ManageKostCard({
           <div className="flex items-baseline justify-between border-b pb-2">
             <span className="text-xs text-muted-foreground">Harga Sewa</span>
             <span className="font-bold text-sm text-foreground">
-              {formatPrice(kost.basePriceMonthly)} / bln
+              {formatPrice(basePrice)} / bln
             </span>
           </div>
 
@@ -128,7 +136,7 @@ export function ManageKostCard({
                 Ketersediaan Kamar
               </span>
               <span className="text-xs font-bold text-primary">
-                {kost.availableRooms} dari {kost.totalRooms} kamar kosong
+                {availableRooms} {totalRooms > 0 ? `dari ${totalRooms} ` : ""}kamar kosong
               </span>
             </div>
 
@@ -141,21 +149,21 @@ export function ManageKostCard({
                   size="icon"
                   variant="outline"
                   className="size-7"
-                  disabled={kost.availableRooms <= 0}
-                  onClick={() => onUpdateRooms(kost.id, -1)}
+                  disabled={availableRooms <= 0}
+                  onClick={() => kost.id && onUpdateRooms(kost.id, -1)}
                   title="Kurangi kamar kosong"
                 >
                   <Minus className="size-3" />
                 </Button>
                 <span className="font-mono text-xs w-6 text-center font-bold">
-                  {kost.availableRooms}
+                  {availableRooms}
                 </span>
                 <Button
                   size="icon"
                   variant="outline"
                   className="size-7"
-                  disabled={kost.availableRooms >= kost.totalRooms}
-                  onClick={() => onUpdateRooms(kost.id, 1)}
+                  disabled={availableRooms >= totalRooms}
+                  onClick={() => kost.id && onUpdateRooms(kost.id, 1)}
                   title="Tambah kamar kosong"
                 >
                   <Plus className="size-3" />
@@ -170,7 +178,7 @@ export function ManageKostCard({
               <div className="flex flex-col min-w-0">
                 <span className="text-[11px] text-muted-foreground">Pemilik Kost:</span>
                 <span className="font-medium text-foreground truncate">
-                  {kost.ownerId ? kost.ownerName : "Belum Ditautkan"}
+                  {kost.ownerId ? (kost.ownerName || "Telah Ditautkan") : "Belum Ditautkan"}
                 </span>
               </div>
               <Button
@@ -192,7 +200,7 @@ export function ManageKostCard({
         <Button
           size="sm"
           variant="outline"
-          onClick={() => onToggleStatus(kost.id)}
+          onClick={() => kost.id && onToggleStatus(kost.id)}
           className="text-xs gap-1 h-8"
         >
           <Power className="size-3 text-muted-foreground" />
@@ -203,7 +211,11 @@ export function ManageKostCard({
           <Button
             size="sm"
             variant="default"
-            render={<Link to="/manage/kosts/$kostId/edit" params={{ kostId: kost.id }} />}
+            render={
+              kost.id ? (
+                <Link to="/manage/kosts/$kostId/edit" params={{ kostId: kost.id }} />
+              ) : undefined
+            }
             className="text-xs gap-1 h-8"
           >
             <Edit className="size-3" />
