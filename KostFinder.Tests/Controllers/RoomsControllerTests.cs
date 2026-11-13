@@ -118,7 +118,7 @@ public class RoomsControllerTests
     }
 
     [Test]
-    public void GetById_HttpGetAttribute_UsesAbsoluteRoomsRouteTemplate()
+    public void GetById_HttpGetAttribute_UsesRelativeIdRouteTemplate()
     {
         // Arrange
         var method = typeof(RoomsController).GetMethod(nameof(RoomsController.GetById));
@@ -130,7 +130,7 @@ public class RoomsControllerTests
 
         // Assert
         httpGetAttribute.Should().NotBeNull();
-        httpGetAttribute!.Template.Should().Be("/api/Rooms/{id:guid}");
+        httpGetAttribute!.Template.Should().Be("{id:guid}");
     }
 
     [Test]
@@ -139,20 +139,20 @@ public class RoomsControllerTests
         // Arrange
         var kostId = Guid.NewGuid();
         var roomId = Guid.NewGuid();
-        var request = new CreateRoomRequestDto { Name = "Deluxe AC" };
+        var request = new CreateRoomRequestDto { KostId = kostId, Name = "Deluxe AC" };
         var responseDto = new RoomDetailResponseDto { Id = roomId, KostId = kostId, Name = "Deluxe AC" };
 
         _roomServiceMock
-            .Setup(s => s.CreateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Success(responseDto, "Room created successfully."));
 
         // Act
-        var result = await _controller.Create(kostId, request, CancellationToken.None);
+        var result = await _controller.Create(request, CancellationToken.None);
 
         // Assert
         var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
         createdResult.StatusCode.Should().Be(StatusCodes.Status201Created);
-        createdResult.Location.Should().Be($"/api/Kosts/{kostId}/Rooms/{roomId}");
+        createdResult.Location.Should().Be($"/api/Rooms/{roomId}");
         createdResult.Value.Should().BeEquivalentTo(responseDto);
     }
 
@@ -160,17 +160,16 @@ public class RoomsControllerTests
     public async Task Create_ValidationFailure_ReturnsBadRequestWithErrorResponse()
     {
         // Arrange
-        var kostId = Guid.NewGuid();
         var request = new CreateRoomRequestDto();
         _roomServiceMock
-            .Setup(s => s.CreateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
                 ["Room name is required."],
                 "Validation failed.",
                 ServiceErrorType.Validation));
 
         // Act
-        var result = await _controller.Create(kostId, request, CancellationToken.None);
+        var result = await _controller.Create(request, CancellationToken.None);
 
         // Assert
         var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
@@ -182,16 +181,15 @@ public class RoomsControllerTests
     public async Task Create_UnauthorizedFailure_ReturnsUnauthorizedWithErrorResponse()
     {
         // Arrange
-        var kostId = Guid.NewGuid();
         var request = new CreateRoomRequestDto();
         _roomServiceMock
-            .Setup(s => s.CreateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
                 "Authentication is required.",
                 ServiceErrorType.Unauthorized));
 
         // Act
-        var result = await _controller.Create(kostId, request, CancellationToken.None);
+        var result = await _controller.Create(request, CancellationToken.None);
 
         // Assert
         var unauthorized = result.Should().BeOfType<UnauthorizedObjectResult>().Subject;
@@ -203,16 +201,15 @@ public class RoomsControllerTests
     public async Task Create_ForbiddenFailure_Returns403WithErrorResponse()
     {
         // Arrange
-        var kostId = Guid.NewGuid();
         var request = new CreateRoomRequestDto();
         _roomServiceMock
-            .Setup(s => s.CreateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
                 "Forbidden.",
                 ServiceErrorType.Forbidden));
 
         // Act
-        var result = await _controller.Create(kostId, request, CancellationToken.None);
+        var result = await _controller.Create(request, CancellationToken.None);
 
         // Assert
         var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
@@ -225,16 +222,15 @@ public class RoomsControllerTests
     public async Task Create_NotFoundFailure_ReturnsNotFoundWithErrorResponse()
     {
         // Arrange
-        var kostId = Guid.NewGuid();
         var request = new CreateRoomRequestDto();
         _roomServiceMock
-            .Setup(s => s.CreateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
                 "Kost not found.",
                 ServiceErrorType.NotFound));
 
         // Act
-        var result = await _controller.Create(kostId, request, CancellationToken.None);
+        var result = await _controller.Create(request, CancellationToken.None);
 
         // Assert
         var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
@@ -246,16 +242,15 @@ public class RoomsControllerTests
     public async Task Create_ConflictFailure_ReturnsConflictWithErrorResponse()
     {
         // Arrange
-        var kostId = Guid.NewGuid();
         var request = new CreateRoomRequestDto();
         _roomServiceMock
-            .Setup(s => s.CreateAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
                 "Duplicate room name.",
                 ServiceErrorType.Conflict));
 
         // Act
-        var result = await _controller.Create(kostId, request, CancellationToken.None);
+        var result = await _controller.Create(request, CancellationToken.None);
 
         // Assert
         var conflict = result.Should().BeOfType<ConflictObjectResult>().Subject;
@@ -281,7 +276,7 @@ public class RoomsControllerTests
     }
 
     [Test]
-    public void Controller_RouteAttribute_UsesNestedKostControllerTemplate()
+    public void Controller_RouteAttribute_UsesApiControllerTemplate()
     {
         // Act
         var routeAttribute = typeof(RoomsController)
@@ -291,7 +286,7 @@ public class RoomsControllerTests
 
         // Assert
         routeAttribute.Should().NotBeNull();
-        routeAttribute!.Template.Should().Be("api/Kosts/{kostId:guid}/[controller]");
+        routeAttribute!.Template.Should().Be("api/[controller]");
     }
 
     [Test]
@@ -437,7 +432,7 @@ public class RoomsControllerTests
 
         // Assert
         httpPatchAttribute.Should().NotBeNull();
-        httpPatchAttribute!.Template.Should().Be("/api/Rooms/{id:guid}/availability");
+        httpPatchAttribute!.Template.Should().Be("{id:guid}/availability");
         authorizeAttribute.Should().NotBeNull();
         authorizeAttribute!.Roles.Should().Be(
             $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
@@ -607,7 +602,7 @@ public class RoomsControllerTests
 
         // Assert
         httpPutAttribute.Should().NotBeNull();
-        httpPutAttribute!.Template.Should().Be("/api/Rooms/{id:guid}");
+        httpPutAttribute!.Template.Should().Be("{id:guid}");
         authorizeAttribute.Should().NotBeNull();
         authorizeAttribute!.Roles.Should().Be(
             $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
@@ -745,7 +740,7 @@ public class RoomsControllerTests
 
         // Assert
         httpDeleteAttribute.Should().NotBeNull();
-        httpDeleteAttribute!.Template.Should().Be("/api/Rooms/{id:guid}");
+        httpDeleteAttribute!.Template.Should().Be("{id:guid}");
         authorizeAttribute.Should().NotBeNull();
         authorizeAttribute!.Roles.Should().Be(
             $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");

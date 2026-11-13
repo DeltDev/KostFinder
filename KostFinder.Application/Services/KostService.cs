@@ -3,6 +3,7 @@ using FluentValidation;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -21,9 +22,12 @@ public class KostService(
     IOfficeRepository officeRepository,
     IUserLookupRepository userLookupRepository,
     ICurrentUserService currentUserService,
+    IFileStorageService fileStorageService,
     IMapper mapper
 ) : IKostService
 {
+    private const string KostImageStorageCategory = "kosts";
+
     public async Task<ServiceResult<KostDetailResponseDto>> CreateAsync(
         CreateKostRequestDto request,
         CancellationToken cancellationToken = default)
@@ -71,11 +75,21 @@ public class KostService(
                 facilityValidation.ErrorType);
         }
 
+        var imagePromotion = await PromoteKostImagesAsync(request.Images, cancellationToken);
+        if (!imagePromotion.IsSuccess)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                imagePromotion.Errors,
+                imagePromotion.Message,
+                imagePromotion.ErrorType);
+        }
+
         var activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
         var now = DateTime.UtcNow;
 
         var kost = BuildKostEntity(
             request,
+            imagePromotion.Data!,
             ownerResolution.Data,
             currentUserId,
             now,
@@ -160,6 +174,15 @@ public class KostService(
                 facilityValidation.ErrorType);
         }
 
+        var imagePromotion = await PromoteKostImagesAsync(request.Images, cancellationToken);
+        if (!imagePromotion.IsSuccess)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                imagePromotion.Errors,
+                imagePromotion.Message,
+                imagePromotion.ErrorType);
+        }
+
         var now = DateTime.UtcNow;
         var coordinatesChanged = existingKost.Latitude != request.Latitude
             || existingKost.Longitude != request.Longitude;
@@ -181,7 +204,7 @@ public class KostService(
         updatedKost.OwnerId = ownerResolution.Data;
         updatedKost.UpdatedByUserId = currentUserId;
         updatedKost.UpdatedAt = now;
-        PopulateImagesAndFacilities(updatedKost, request.Images, distinctFacilityIds);
+        PopulateImagesAndFacilities(updatedKost, imagePromotion.Data!, distinctFacilityIds);
 
         var updated = await kostRepository.UpdateAsync(updatedKost, recalculatedDistances, cancellationToken);
         if (!updated)
@@ -290,6 +313,56 @@ public class KostService(
             "Kost property status updated successfully.");
     }
 
+    public async Task<ServiceResult<bool>> DeleteAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return ServiceResult<bool>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation);
+        }
+
+        var callerAccess = ValidateCaller(
+            "Authentication is required to delete a kost property.",
+            "You do not have permission to delete a kost property.");
+        if (!callerAccess.IsSuccess)
+        {
+            return ServiceResult<bool>.Failure(
+                callerAccess.Errors,
+                callerAccess.Message,
+                callerAccess.ErrorType);
+        }
+
+        var (currentUserId, isPrivileged) = callerAccess.Data;
+
+        var existingKost = await kostRepository.GetByIdAsync(id, cancellationToken);
+        if (existingKost is null)
+        {
+            return ServiceResult<bool>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        if (!isPrivileged && existingKost.OwnerId != currentUserId)
+        {
+            return ServiceResult<bool>.Failure(
+                "You do not have permission to delete this kost property.",
+                ServiceErrorType.Forbidden);
+        }
+
+        var deleted = await kostRepository.DeleteAsync(id, currentUserId, DateTime.UtcNow, cancellationToken);
+        if (!deleted)
+        {
+            return ServiceResult<bool>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        return ServiceResult<bool>.Success(true, "Kost property deleted successfully.");
+    }
+
     public async Task<ServiceResult<KostDetailResponseDto>> GetByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default)
@@ -328,6 +401,14 @@ public class KostService(
                 ServiceErrorType.Validation);
         }
 
+        var sortBy = string.IsNullOrWhiteSpace(query.SortBy)
+            ? "distance"
+            : query.SortBy.Trim().ToLowerInvariant();
+
+        var sortDirection = string.IsNullOrWhiteSpace(query.SortDirection)
+            ? (sortBy == "newest" ? "desc" : "asc")
+            : query.SortDirection.Trim().ToLowerInvariant();
+
         var normalizedQuery = new KostFilterQueryDto
         {
             SearchTerm = string.IsNullOrWhiteSpace(query.SearchTerm) ? null : query.SearchTerm.Trim(),
@@ -338,7 +419,8 @@ public class KostService(
             OfficeId = query.OfficeId,
             FacilityIds = string.IsNullOrWhiteSpace(query.FacilityIds) ? null : query.FacilityIds.Trim(),
             AvailableOnly = query.AvailableOnly,
-            SortBy = string.IsNullOrWhiteSpace(query.SortBy) ? "distance_asc" : query.SortBy.Trim().ToLowerInvariant(),
+            SortBy = sortBy,
+            SortDirection = sortDirection,
             PageNumber = query.PageNumber,
             PageSize = query.PageSize
         };
@@ -442,8 +524,26 @@ public class KostService(
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
     }
 
+    private Task<ServiceResult<IReadOnlyList<CreateKostImageDto>>> PromoteKostImagesAsync(
+        IReadOnlyList<CreateKostImageDto> images,
+        CancellationToken cancellationToken) =>
+        ImagePromotionHelper.PromoteAsync(
+            fileStorageService,
+            KostImageStorageCategory,
+            images,
+            i => new ImagePathPairDto(i.ImagePath.Trim(), i.ThumbnailPath.Trim()),
+            (dto, promoted) => new CreateKostImageDto
+            {
+                ImagePath = promoted.ImagePath,
+                ThumbnailPath = promoted.ThumbnailPath,
+                Caption = dto.Caption,
+                DisplayOrder = dto.DisplayOrder
+            },
+            cancellationToken);
+
     private KostProperty BuildKostEntity(
         CreateKostRequestDto request,
+        IReadOnlyList<CreateKostImageDto> promotedImages,
         Guid? ownerId,
         Guid currentUserId,
         DateTime timestamp,
@@ -459,7 +559,7 @@ public class KostService(
         kost.CreatedAt = timestamp;
         kost.UpdatedAt = null;
 
-        PopulateImagesAndFacilities(kost, request.Images, distinctFacilityIds);
+        PopulateImagesAndFacilities(kost, promotedImages, distinctFacilityIds);
 
         foreach (var distance in KostOfficeDistanceHelper.BuildForKost(
                      kost.Id,

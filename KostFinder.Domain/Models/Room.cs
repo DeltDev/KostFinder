@@ -12,6 +12,7 @@ public class Room
     public string Description { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
+    public DateTime? DeletedAt { get; set; }
 
     public KostProperty? Kost { get; set; }
     public ICollection<RoomImage> Images { get; set; } = new List<RoomImage>();

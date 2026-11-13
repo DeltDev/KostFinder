@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
@@ -235,7 +236,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         var imageName = Path.GetFileName(fileName ?? string.Empty);
-        if (!IsPublicImageName(imageName))
+        if (!ImagePathValidatorHelper.IsStrictStoredWebpFileName(imageName))
         {
             return ServiceResult<StoredImageDto>.Failure(
                 $"'{fileName}' is not a valid image name.");
@@ -262,24 +263,166 @@ public sealed class LocalFileStorageService : IFileStorageService
         return ServiceResult<StoredImageDto>.Success(new StoredImageDto(content, "image/webp"));
     }
 
-    /// <summary>
-    /// Public names are <c>{32 hex chars}.webp</c> or <c>{32 hex chars}_thumb.webp</c>; anything else,
-    /// including path separators and traversal segments, is rejected before touching the file system.
-    /// </summary>
-    private static bool IsPublicImageName(string fileName)
+    public Task<ServiceResult<IReadOnlyList<ImagePathPairDto>>> PromoteTempImagesAsync(
+        string category,
+        IReadOnlyList<ImagePathPairDto> images,
+        CancellationToken cancellationToken = default)
     {
-        if (!fileName.EndsWith(WebpExtension, StringComparison.OrdinalIgnoreCase))
+        ArgumentNullException.ThrowIfNull(images);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var resolvedCategory = ResolveCategory(category);
+        if (!resolvedCategory.IsSuccess)
         {
-            return false;
+            return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                resolvedCategory.Message!,
+                ServiceErrorType.Validation));
         }
 
-        var baseName = fileName[..^WebpExtension.Length];
-        if (baseName.EndsWith(ThumbnailSuffix, StringComparison.Ordinal))
+        if (images.Count == 0)
         {
-            baseName = baseName[..^ThumbnailSuffix.Length];
+            return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(
+                Array.Empty<ImagePathPairDto>()));
         }
 
-        return baseName.Length == 32 && baseName.All(Uri.IsHexDigit);
+        var categoryName = resolvedCategory.Data!;
+        var tempPrefix = $"{_requestPath}/{StorageSubfolderName}/{categoryName}/";
+        var permanentPrefix = $"{_requestPath}/{categoryName}/";
+        var tempDirectory = Path.Combine(_rootPath, StorageSubfolderName, categoryName);
+        var permanentDirectory = Path.Combine(_rootPath, categoryName);
+
+        var promotedPairs = new List<ImagePathPairDto>(images.Count);
+        var pendingMoves = new List<(string SourcePath, string DestPath)>();
+        var scheduledSources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var pair in images)
+        {
+            var resolvedImage = ResolvePromotionPath(
+                pair.ImagePath,
+                isThumbnail: false,
+                tempPrefix,
+                permanentPrefix,
+                tempDirectory,
+                permanentDirectory,
+                pendingMoves,
+                scheduledSources);
+            if (!resolvedImage.IsSuccess)
+            {
+                return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                    resolvedImage.Message!,
+                    ServiceErrorType.Validation));
+            }
+
+            var resolvedThumbnail = ResolvePromotionPath(
+                pair.ThumbnailPath,
+                isThumbnail: true,
+                tempPrefix,
+                permanentPrefix,
+                tempDirectory,
+                permanentDirectory,
+                pendingMoves,
+                scheduledSources);
+            if (!resolvedThumbnail.IsSuccess)
+            {
+                return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                    resolvedThumbnail.Message!,
+                    ServiceErrorType.Validation));
+            }
+
+            promotedPairs.Add(new ImagePathPairDto(resolvedImage.Data!, resolvedThumbnail.Data!));
+        }
+
+        if (pendingMoves.Count > 0)
+        {
+            Directory.CreateDirectory(permanentDirectory);
+            var completedMoves = new List<(string SourcePath, string DestPath)>(pendingMoves.Count);
+
+            try
+            {
+                foreach (var (sourcePath, destPath) in pendingMoves)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    File.Move(sourcePath, destPath, overwrite: true);
+                    completedMoves.Add((sourcePath, destPath));
+                }
+            }
+            catch
+            {
+                for (var i = completedMoves.Count - 1; i >= 0; i--)
+                {
+                    var (sourcePath, destPath) = completedMoves[i];
+                    TryMoveBack(destPath, sourcePath);
+                }
+
+                throw;
+            }
+        }
+
+        return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(promotedPairs));
+    }
+
+    private static ServiceResult<string> ResolvePromotionPath(
+        string? rawPath,
+        bool isThumbnail,
+        string tempPrefix,
+        string permanentPrefix,
+        string tempDirectory,
+        string permanentDirectory,
+        List<(string SourcePath, string DestPath)> pendingMoves,
+        HashSet<string> scheduledSources)
+    {
+        var tempFileName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+            rawPath,
+            tempPrefix,
+            requireThumbnail: isThumbnail);
+        if (tempFileName is not null)
+        {
+            var normalizedFileName = tempFileName.ToLowerInvariant();
+            var sourcePath = Path.Combine(tempDirectory, normalizedFileName);
+            if (!File.Exists(sourcePath))
+            {
+                return ServiceResult<string>.Failure(
+                    $"Temporary image '{rawPath?.Trim()}' was not found.",
+                    ServiceErrorType.Validation);
+            }
+
+            if (scheduledSources.Add(sourcePath))
+            {
+                pendingMoves.Add((sourcePath, Path.Combine(permanentDirectory, normalizedFileName)));
+            }
+
+            return ServiceResult<string>.Success($"{permanentPrefix}{normalizedFileName}");
+        }
+
+        var permanentFileName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+            rawPath,
+            permanentPrefix,
+            requireThumbnail: isThumbnail);
+        if (permanentFileName is not null)
+        {
+            return ServiceResult<string>.Success($"{permanentPrefix}{permanentFileName.ToLowerInvariant()}");
+        }
+
+        return ServiceResult<string>.Failure(
+            $"Image path '{rawPath?.Trim()}' is not a valid path under '{tempPrefix}' or '{permanentPrefix}'.",
+            ServiceErrorType.Validation);
+    }
+
+    private static void TryMoveBack(string destPath, string sourcePath)
+    {
+        try
+        {
+            if (File.Exists(destPath))
+            {
+                File.Move(destPath, sourcePath, overwrite: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 
     /// <summary>

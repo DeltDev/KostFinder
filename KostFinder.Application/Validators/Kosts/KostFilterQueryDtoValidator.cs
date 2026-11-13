@@ -8,10 +8,16 @@ public class KostFilterQueryDtoValidator : AbstractValidator<KostFilterQueryDto>
 {
     public static readonly IReadOnlySet<string> AllowedSortByValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "distance_asc",
-        "price_asc",
-        "price_desc",
+        "distance",
+        "price",
+        "createdAt",
         "newest"
+    };
+
+    public static readonly IReadOnlySet<string> AllowedSortDirectionValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "asc",
+        "desc"
     };
 
     public KostFilterQueryDtoValidator()
@@ -58,7 +64,12 @@ public class KostFilterQueryDtoValidator : AbstractValidator<KostFilterQueryDto>
 
         RuleFor(x => x.SortBy)
             .Must(sort => AllowedSortByValues.Contains(sort!.Trim()))
-            .WithMessage("SortBy must be one of: distance_asc, price_asc, price_desc, newest.")
+            .WithMessage("SortBy must be one of: distance, price, createdAt, newest.")
             .When(x => !string.IsNullOrWhiteSpace(x.SortBy));
+
+        RuleFor(x => x.SortDirection)
+            .Must(dir => AllowedSortDirectionValues.Contains(dir!.Trim()))
+            .WithMessage("SortDirection must be either ASC or DESC.")
+            .When(x => !string.IsNullOrWhiteSpace(x.SortDirection));
     }
 }

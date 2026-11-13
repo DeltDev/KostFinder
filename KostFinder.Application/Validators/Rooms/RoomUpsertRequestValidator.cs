@@ -7,7 +7,7 @@ namespace KostFinder.Application.Validators.Rooms;
 public abstract class RoomUpsertRequestValidator<T> : AbstractValidator<T>
     where T : RoomUpsertRequestDto
 {
-    protected RoomUpsertRequestValidator()
+    protected RoomUpsertRequestValidator(bool allowPermanentImagePaths = false)
     {
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("Room name is required.")
@@ -46,7 +46,7 @@ public abstract class RoomUpsertRequestValidator<T> : AbstractValidator<T>
             .NotNull().WithMessage("Images cannot be null.");
 
         RuleForEach(x => x.Images)
-            .SetValidator(new CreateRoomImageDtoValidator());
+            .SetValidator(new CreateRoomImageDtoValidator(allowPermanentImagePaths));
     }
 
     private void AddDimensionRules(

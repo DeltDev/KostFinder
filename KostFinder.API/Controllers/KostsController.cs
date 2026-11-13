@@ -19,7 +19,7 @@ public class KostsController(
     /// </summary>
     /// <remarks>
     ///     Supports comma-separated `facilityIds` (e.g. `1,2`) across both property and room facilities,
-    ///     optional `officeId` (defaults to nearest active office), and `sortBy` (`distance_asc`, `price_asc`, `price_desc`, `newest`).
+    ///     optional `officeId` (defaults to nearest active office), `sortBy` (`distance`, `price`, `createdAt`, `newest`), and `sortDirection` (`ASC`, `DESC`).
     /// </remarks>
     [HttpGet]
     [AllowAnonymous]
@@ -133,6 +133,29 @@ public class KostsController(
         }
 
         return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Soft-delete a kost property by ID (KostOwner owner, HumanResources, or Admin).
+    /// </summary>
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await kostService.DeleteAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return MapErrorResult(result);
+        }
+
+        return NoContent();
     }
 
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)

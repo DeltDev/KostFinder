@@ -43,7 +43,8 @@ public class KostFilterQueryDtoValidatorTests
             OfficeId = Guid.NewGuid(),
             FacilityIds = "1,2,3",
             AvailableOnly = true,
-            SortBy = "PRICE_ASC",
+            SortBy = "PRICE",
+            SortDirection = "ASC",
             PageNumber = 2,
             PageSize = 20
         };
@@ -186,6 +187,20 @@ public class KostFilterQueryDtoValidatorTests
         // Assert
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == nameof(KostFilterQueryDto.SortBy));
+    }
+
+    [Test]
+    public void Validate_InvalidSortDirection_ValidationFails()
+    {
+        // Arrange
+        var query = new KostFilterQueryDto { SortDirection = "sideways" };
+
+        // Act
+        var result = _validator.Validate(query);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(KostFilterQueryDto.SortDirection));
     }
 
     [Test]

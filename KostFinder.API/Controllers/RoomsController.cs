@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace KostFinder.API.Controllers;
 
 [ApiController]
-[Route("api/Kosts/{kostId:guid}/[controller]")]
+[Route("api/[controller]")]
 public class RoomsController(
     IRoomService roomService
 ) : ControllerBase
@@ -17,7 +17,7 @@ public class RoomsController(
     /// <summary>
     ///     Get detailed information for a room tier by ID, including images and room facilities.
     /// </summary>
-    [HttpGet("/api/Rooms/{id:guid}")]
+    [HttpGet("{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(RoomDetailResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
@@ -48,23 +48,22 @@ public class RoomsController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(
-        Guid kostId,
         [FromBody] CreateRoomRequestDto request,
         CancellationToken cancellationToken)
     {
-        var result = await roomService.CreateAsync(kostId, request, cancellationToken);
+        var result = await roomService.CreateAsync(request, cancellationToken);
         if (!result.IsSuccess)
         {
             return MapErrorResult(result);
         }
 
-        return Created($"/api/Kosts/{kostId}/Rooms/{result.Data!.Id}", result.Data);
+        return Created($"/api/Rooms/{result.Data!.Id}", result.Data);
     }
 
     /// <summary>
     ///     Quickly update the available rooms count for a room tier.
     /// </summary>
-    [HttpPatch("/api/Rooms/{id:guid}/availability")]
+    [HttpPatch("{id:guid}/availability")]
     [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [ProducesResponseType(typeof(RoomDetailResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
@@ -89,7 +88,7 @@ public class RoomsController(
     ///     Update an existing room tier's details, facilities, and image gallery,
     ///     automatically syncing the parent kost property's base monthly price.
     /// </summary>
-    [HttpPut("/api/Rooms/{id:guid}")]
+    [HttpPut("{id:guid}")]
     [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [ProducesResponseType(typeof(RoomDetailResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
@@ -112,10 +111,10 @@ public class RoomsController(
     }
 
     /// <summary>
-    ///     Delete a room tier and automatically sync or reset the parent kost property's base monthly price
-    ///     (reverting a Published kost to Draft when its last room is deleted).
+    ///     Soft-delete a room tier and automatically sync or reset the parent kost property's base monthly price
+    ///     (reverting a Published kost to Draft when its last active room is deleted).
     /// </summary>
-    [HttpDelete("/api/Rooms/{id:guid}")]
+    [HttpDelete("{id:guid}")]
     [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]

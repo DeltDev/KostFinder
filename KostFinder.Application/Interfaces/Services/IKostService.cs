@@ -27,4 +27,8 @@ public interface IKostService
         Guid id,
         UpdateKostStatusRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<bool>> DeleteAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }
