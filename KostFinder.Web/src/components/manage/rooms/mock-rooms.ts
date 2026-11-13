@@ -1,0 +1,111 @@
+import type { RoomFacility, RoomTier } from "./types";
+
+export const MASTER_ROOM_FACILITIES: RoomFacility[] = [
+  { id: 1, name: "Kamar Mandi Dalam", iconName: "Bath" },
+  { id: 2, name: "AC", iconName: "Wind" },
+  { id: 10, name: "Kasur Springbed", iconName: "Bed" },
+  { id: 11, name: "Lemari Pakaian", iconName: "Archive" },
+  { id: 12, name: "Meja & Kursi Kerja", iconName: "Laptop" },
+  { id: 13, name: "Water Heater", iconName: "Flame" },
+  { id: 14, name: "Jendela Luar", iconName: "Maximize2" },
+  { id: 15, name: "Kulkas Mini", iconName: "Refrigerator" },
+];
+
+export const MOCK_MANAGED_ROOM_TIERS: RoomTier[] = [
+  {
+    id: "room-101",
+    kostId: "kost-1",
+    name: "Standard Room",
+    availableRooms: 2,
+    priceMonthly: 1250000,
+    length: 3.0,
+    width: 3.5,
+    description: "Kamar nyaman dengan sirkulasi udara baik, cocok untuk karyawan yang mengutamakan ketenangan istirahat.",
+    createdAt: "2026-11-01T10:00:00Z",
+    updatedAt: null,
+    images: [
+      {
+        id: "img-r-1",
+        imagePath: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80",
+        thumbnailPath: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=400&q=80",
+        caption: "Tampak Tempat Tidur & Meja Kerja",
+        displayOrder: 0,
+      },
+    ],
+    facilities: [
+      { id: 1, name: "Kamar Mandi Dalam", iconName: "Bath" },
+      { id: 10, name: "Kasur Springbed", iconName: "Bed" },
+      { id: 11, name: "Lemari Pakaian", iconName: "Archive" },
+      { id: 12, name: "Meja & Kursi Kerja", iconName: "Laptop" },
+    ],
+  },
+  {
+    id: "room-102",
+    kostId: "kost-1",
+    name: "Deluxe AC",
+    availableRooms: 1,
+    priceMonthly: 1650000,
+    length: 3.5,
+    width: 4.0,
+    description: "Kamar berpendingin udara (AC) hemat energi dengan perabotan lengkap dan kamar mandi dalam ber-water heater.",
+    createdAt: "2026-11-02T11:30:00Z",
+    updatedAt: null,
+    images: [
+      {
+        id: "img-r-2",
+        imagePath: "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80",
+        thumbnailPath: "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=400&q=80",
+        caption: "Area Kamar Deluxe & AC",
+        displayOrder: 0,
+      },
+      {
+        id: "img-r-3",
+        imagePath: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80",
+        thumbnailPath: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80",
+        caption: "Kamar Mandi Bersih & Water Heater",
+        displayOrder: 1,
+      },
+    ],
+    facilities: [
+      { id: 1, name: "Kamar Mandi Dalam", iconName: "Bath" },
+      { id: 2, name: "AC", iconName: "Wind" },
+      { id: 10, name: "Kasur Springbed", iconName: "Bed" },
+      { id: 11, name: "Lemari Pakaian", iconName: "Archive" },
+      { id: 12, name: "Meja & Kursi Kerja", iconName: "Laptop" },
+      { id: 13, name: "Water Heater", iconName: "Flame" },
+      { id: 14, name: "Jendela Luar", iconName: "Maximize2" },
+    ],
+  },
+  {
+    id: "room-103",
+    kostId: "kost-1",
+    name: "VIP Executive Suite",
+    availableRooms: 0,
+    priceMonthly: 2100000,
+    length: 4.0,
+    width: 4.5,
+    description: "Tipe kamar terluas dengan smart TV, kulkas mini, AC dingin, dan pencahayaan alami yang optimal.",
+    createdAt: "2026-11-03T14:15:00Z",
+    updatedAt: null,
+    images: [
+      {
+        id: "img-r-4",
+        imagePath: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80",
+        thumbnailPath: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=400&q=80",
+        caption: "VIP Executive Suite View",
+        displayOrder: 0,
+      },
+    ],
+    facilities: [
+      { id: 1, name: "Kamar Mandi Dalam", iconName: "Bath" },
+      { id: 2, name: "AC", iconName: "Wind" },
+      { id: 10, name: "Kasur Springbed", iconName: "Bed" },
+      { id: 11, name: "Lemari Pakaian", iconName: "Archive" },
+      { id: 12, name: "Meja & Kursi Kerja", iconName: "Laptop" },
+      { id: 13, name: "Water Heater", iconName: "Flame" },
+      { id: 14, name: "Jendela Luar", iconName: "Maximize2" },
+      { id: 15, name: "Kulkas Mini", iconName: "Refrigerator" },
+    ],
+  },
+];
+
