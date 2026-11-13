@@ -1,4 +1,4 @@
-using KostFinder.Domain.Enums;
+﻿using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
 using Microsoft.AspNetCore.Identity;
@@ -21,6 +21,8 @@ public class AppDbContext(
     public DbSet<Office> Offices => Set<Office>();
     public DbSet<KostOfficeDistance> KostOfficeDistances => Set<KostOfficeDistance>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ReviewImage> ReviewImages => Set<ReviewImage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -327,6 +329,73 @@ public class AppDbContext(
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasQueryFilter(kod => kod.Kost != null && kod.Kost.DeletedAt == null);
+        });
+
+        builder.Entity<Review>(entity =>
+        {
+            entity.ToTable("Reviews", table =>
+            {
+                table.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" BETWEEN 1 AND 5");
+                table.HasCheckConstraint("CK_Reviews_CleanlinessRating",
+                    "\"CleanlinessRating\" IS NULL OR \"CleanlinessRating\" BETWEEN 1 AND 5");
+                table.HasCheckConstraint("CK_Reviews_SafetyRating",
+                    "\"SafetyRating\" IS NULL OR \"SafetyRating\" BETWEEN 1 AND 5");
+            });
+
+            entity.HasKey(r => r.Id);
+
+            entity.Property(r => r.Rating)
+                .IsRequired();
+
+            entity.Property(r => r.Comment)
+                .IsRequired()
+                .HasMaxLength(1000);
+
+            entity.Property(r => r.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(r => r.Kost)
+                .WithMany(k => k.Reviews)
+                .HasForeignKey(r => r.KostId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(r => r.KostId);
+            entity.HasIndex(r => r.UserId);
+
+            entity.HasQueryFilter(r => r.Kost != null && r.Kost.DeletedAt == null);
+        });
+
+        builder.Entity<ReviewImage>(entity =>
+        {
+            entity.ToTable("ReviewImages");
+
+            entity.HasKey(i => i.Id);
+
+            entity.Property(i => i.ImagePath)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(i => i.ThumbnailPath)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(i => i.Caption)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.HasOne(i => i.Review)
+                .WithMany(r => r.Images)
+                .HasForeignKey(i => i.ReviewId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(i => i.ReviewId);
+
+            entity.HasQueryFilter(i => i.Review != null && i.Review.Kost != null && i.Review.Kost.DeletedAt == null);
         });
 
         builder.Entity<RefreshToken>(entity =>
