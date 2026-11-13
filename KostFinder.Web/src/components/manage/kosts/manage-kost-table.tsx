@@ -533,22 +533,9 @@ export function ManageKostTable({
 
                     {/* Owner Delegation */}
                     <TableCell className="px-4 py-3 whitespace-nowrap">
-                      <div className="flex flex-col items-start gap-1">
-                        <span className="text-xs font-medium text-foreground">
-                          {kost.ownerId ? kost.ownerName : "Belum Ditautkan"}
-                        </span>
-                        {canAssignOwner && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-1.5 text-[11px] text-primary gap-1 -ml-1.5 hover:bg-primary/10"
-                            onClick={() => handleOpenAssign(kost)}
-                          >
-                            <UserCheck className="size-3" />
-                            <span>{kost.ownerId ? "Ganti Owner" : "Tautkan"}</span>
-                          </Button>
-                        )}
-                      </div>
+                      <span className="text-xs font-medium text-foreground">
+                        {kost.ownerId ? kost.ownerName : "Belum Ditautkan"}
+                      </span>
                     </TableCell>
 
                     {/* Base Price */}
@@ -653,7 +640,7 @@ export function ManageKostTable({
                                 className="cursor-pointer"
                               >
                                 <UserCheck />
-                                <span>Tautkan Pemilik</span>
+                                <span>{kost.ownerId ? "Ganti Pemilik" : "Tautkan Pemilik"}</span>
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuGroup>

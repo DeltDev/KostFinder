@@ -2,7 +2,7 @@ import { getApiKostsManageOptions } from "@/api/@tanstack/react-query.gen";
 import {
   ManageKostTable,
   type ManagedKost,
-} from "@/components/manage";
+} from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks";

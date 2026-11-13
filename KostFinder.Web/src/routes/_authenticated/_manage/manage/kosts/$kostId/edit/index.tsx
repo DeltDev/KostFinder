@@ -1,5 +1,8 @@
-import { KostForm, MOCK_MANAGED_KOSTS } from "@/components/manage";
-import type { KostFormData } from "@/components/manage";
+import {
+  KostForm,
+  MOCK_MANAGED_KOSTS,
+  type KostFormData,
+} from "@/components/manage/kosts";
 import { toast } from "@/components/ui/toast";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 

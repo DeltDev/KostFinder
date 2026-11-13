@@ -1,20 +1,20 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
+import { MOCK_MANAGED_KOSTS } from "@/components/manage/kosts";
 import {
   MOCK_KOST_REVIEWS,
-  MOCK_MANAGED_KOSTS,
   ManageReviewTable,
   type KostReview,
-} from "@/components/manage";
+} from "@/components/manage/reviews";
+import { Card, CardContent } from "@/components/ui/card";
+import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
-export const Route = createFileRoute(
-  "/_authenticated/_manage/manage/reviews/"
-)({
-  component: ManageReviewsPage,
-});
+export const Route = createFileRoute("/_authenticated/_manage/manage/reviews/")(
+  {
+    component: ManageReviewsPage,
+  },
+);
 
 function ManageReviewsPage() {
   const { user } = useAuth();
@@ -36,8 +36,8 @@ function ManageReviewsPage() {
         r.kostOwnerId === user?.id ||
         (user?.fullName &&
           MOCK_MANAGED_KOSTS.some(
-            (k) => k.id === r.kostId && k.ownerName === user.fullName
-          ))
+            (k) => k.id === r.kostId && k.ownerName === user.fullName,
+          )),
     );
   }, [reviews, canModerate, user]);
 
