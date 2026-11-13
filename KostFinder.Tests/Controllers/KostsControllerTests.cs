@@ -26,7 +26,7 @@ public class KostsControllerTests
     }
 
     [Test]
-    public async Task GetCatalog_ValidQuery_ReturnsOkWithPagedResult()
+    public async Task GetAll_ValidQuery_ReturnsOkWithPagedResult()
     {
         // Arrange
         var query = new KostFilterQueryDto { SearchTerm = "Mawar", PageNumber = 1, PageSize = 10 };
@@ -43,7 +43,7 @@ public class KostsControllerTests
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(pagedResult));
 
         // Act
-        var result = await _controller.GetCatalog(query, CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
@@ -52,7 +52,7 @@ public class KostsControllerTests
     }
 
     [Test]
-    public async Task GetCatalog_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    public async Task GetAll_ValidationFailure_ReturnsBadRequestWithErrorResponse()
     {
         // Arrange
         var query = new KostFilterQueryDto { PageNumber = 0 };
@@ -64,7 +64,7 @@ public class KostsControllerTests
                 ServiceErrorType.Validation));
 
         // Act
-        var result = await _controller.GetCatalog(query, CancellationToken.None);
+        var result = await _controller.GetAll(query, CancellationToken.None);
 
         // Assert
         var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
@@ -73,7 +73,7 @@ public class KostsControllerTests
     }
 
     [Test]
-    public async Task GetCatalog_CancellationTokenProvided_PassesTokenToService()
+    public async Task GetAll_CancellationTokenProvided_PassesTokenToService()
     {
         // Arrange
         var query = new KostFilterQueryDto();
@@ -83,7 +83,7 @@ public class KostsControllerTests
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(new PagedResult<KostSummaryDto>()));
 
         // Act
-        await _controller.GetCatalog(query, cancellationTokenSource.Token);
+        await _controller.GetAll(query, cancellationTokenSource.Token);
 
         // Assert
         _kostServiceMock.Verify(
@@ -92,10 +92,10 @@ public class KostsControllerTests
     }
 
     [Test]
-    public void GetCatalog_ActionIsDecorated_AllowsAnonymousAccess()
+    public void GetAll_ActionIsDecorated_AllowsAnonymousAccess()
     {
         // Arrange
-        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetCatalog));
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetAll));
 
         // Act
         var allowAnonymousAttribute = method?.GetCustomAttributes(typeof(AllowAnonymousAttribute), true);

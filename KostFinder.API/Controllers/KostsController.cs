@@ -26,7 +26,7 @@ public class KostsController(
     [ProducesResponseType(typeof(PagedResult<KostSummaryDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetCatalog(
+    public async Task<IActionResult> GetAll(
         [FromQuery] KostFilterQueryDto query,
         CancellationToken cancellationToken)
     {
