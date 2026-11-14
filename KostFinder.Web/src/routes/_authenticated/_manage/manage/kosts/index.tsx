@@ -9,12 +9,14 @@ import {
   AssignOwnerDialog,
   ManageKostList,
   ManageKostMetrics,
+  ToggleKostStatusDialog,
   type ManagedKost,
   type ManageListingStatus,
 } from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
+import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
@@ -85,6 +87,10 @@ function ManageKostsPage() {
 
   const [selectedKostToAssign, setSelectedKostToAssign] =
     useState<ManagedKost | null>(null);
+  const [kostStatusToToggle, setKostStatusToToggle] = useState<{
+    kost: ManagedKost;
+    targetStatus: PublicationStatus;
+  } | null>(null);
 
   const {
     data: pagedData,
@@ -114,16 +120,18 @@ function ManageKostsPage() {
       queryClient.invalidateQueries({
         queryKey: getApiKostsManageSummaryQueryKey(),
       });
+      const isPublic = variables.body?.status === "Public";
       toast.add({
         title: "Status Listing Diubah",
-        description: `Status listing berhasil diubah menjadi ${variables.body?.status ?? "baru"}.`,
+        description: `Status listing berhasil diubah menjadi ${isPublic ? "Publik" : "Privat"}.`,
         type: "success",
       });
+      setKostStatusToToggle(null);
     },
-    onError: () => {
+    onError: (error) => {
       toast.add({
         title: "Gagal Mengubah Status",
-        description: "Terjadi kesalahan saat memperbarui status kost.",
+        description: getErrorMessage(error, "Terjadi kesalahan saat memperbarui status kost."),
         type: "error",
       });
     },
@@ -133,12 +141,24 @@ function ManageKostsPage() {
     id: string,
     currentStatus: ManageListingStatus,
   ) => {
+    const targetKost = rawItems.find((k) => k.id === id);
+    if (!targetKost) return;
+
     const nextStatus: PublicationStatus =
       currentStatus === "Public" ? "Private" : "Public";
 
+    setKostStatusToToggle({
+      kost: targetKost,
+      targetStatus: nextStatus,
+    });
+  };
+
+  const handleConfirmToggleStatus = () => {
+    if (!kostStatusToToggle?.kost.id) return;
+
     toggleStatusMutation.mutate({
-      path: { id },
-      body: { status: nextStatus },
+      path: { id: kostStatusToToggle.kost.id },
+      body: { status: kostStatusToToggle.targetStatus },
     });
   };
 
@@ -220,6 +240,18 @@ function ManageKostsPage() {
         }}
         kost={selectedKostToAssign}
         onAssign={handleAssignOwner}
+      />
+
+      {/* Confirm Toggle Publication Status Dialog */}
+      <ToggleKostStatusDialog
+        open={Boolean(kostStatusToToggle)}
+        onOpenChange={(open) => {
+          if (!open) setKostStatusToToggle(null);
+        }}
+        kost={kostStatusToToggle?.kost ?? null}
+        targetStatus={kostStatusToToggle?.targetStatus ?? "Public"}
+        isPending={toggleStatusMutation.isPending}
+        onConfirm={handleConfirmToggleStatus}
       />
     </div>
   );
