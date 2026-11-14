@@ -185,7 +185,7 @@ namespace KostFinder.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("TEXT")
-                        .HasDefaultValue("Draft");
+                        .HasDefaultValue("Private");
 
                     b.Property<string>("Type")
                         .IsRequired()

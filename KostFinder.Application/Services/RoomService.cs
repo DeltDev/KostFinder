@@ -397,13 +397,6 @@ public class RoomService(
                     "You do not have permission to add rooms to this kost property.",
                     ServiceErrorType.Forbidden);
             }
-
-            if (kost.Status == PublicationStatus.Archived)
-            {
-                return ServiceResult<KostProperty>.Failure(
-                    "Cannot add a room to an archived kost property.",
-                    ServiceErrorType.Validation);
-            }
         }
 
         return ServiceResult<KostProperty>.Success(kost);

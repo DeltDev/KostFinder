@@ -74,7 +74,7 @@ public class ReviewSchemaTests
             Type = KostType.Mixed,
             ContactName = "Bu Melati",
             ContactNumber = "6281234567890",
-            Status = PublicationStatus.Published
+            Status = PublicationStatus.Public
         };
 
         _context.Users.Add(author);

@@ -186,7 +186,7 @@ public class RoomRepositoryTests
         loaded.Kost.Should().NotBeNull();
         loaded.Kost!.Id.Should().Be(kostId);
         loaded.Kost.OwnerId.Should().Be(ownerId);
-        loaded.Kost.Status.Should().Be(PublicationStatus.Published);
+        loaded.Kost.Status.Should().Be(PublicationStatus.Public);
         loaded.Images.Should().HaveCount(2);
         loaded.Images.Select(i => i.DisplayOrder).Should().ContainInOrder(0, 1);
         loaded.RoomFacilities.Should().ContainSingle()
@@ -561,7 +561,7 @@ public class RoomRepositoryTests
 
         var kost = await _context.KostProperties.AsNoTracking().SingleAsync(k => k.Id == kostId);
         kost.BasePriceMonthly.Should().Be(1200000m);
-        kost.Status.Should().Be(PublicationStatus.Published);
+        kost.Status.Should().Be(PublicationStatus.Public);
         kost.UpdatedAt.Should().Be(deletedAt);
         kost.UpdatedByUserId.Should().Be(ownerId);
     }
@@ -591,7 +591,7 @@ public class RoomRepositoryTests
     public async Task DeleteAsync_LastRoomOnPublishedKost_ResetsKostBasePriceToZeroAndRevertsStatusToDraft()
     {
         // Arrange
-        var (ownerId, kostId) = await SeedOwnerAndKostAsync(initialBasePrice: 0m, status: PublicationStatus.Published);
+        var (ownerId, kostId) = await SeedOwnerAndKostAsync(initialBasePrice: 0m, status: PublicationStatus.Public);
         var room = CreateRoomEntity(kostId, "Standard", 1200000m, DateTime.UtcNow.AddHours(-1));
         await _repository.AddAsync(room, ownerId);
         var deletedAt = DateTime.UtcNow;
@@ -605,7 +605,7 @@ public class RoomRepositoryTests
 
         var kost = await _context.KostProperties.AsNoTracking().SingleAsync(k => k.Id == kostId);
         kost.BasePriceMonthly.Should().Be(0m);
-        kost.Status.Should().Be(PublicationStatus.Draft);
+        kost.Status.Should().Be(PublicationStatus.Private);
         kost.UpdatedAt.Should().Be(deletedAt);
         kost.UpdatedByUserId.Should().Be(ownerId);
     }
@@ -614,7 +614,7 @@ public class RoomRepositoryTests
     public async Task DeleteAsync_LastRoomOnArchivedKost_ResetsKostBasePriceToZeroAndPreservesArchivedStatus()
     {
         // Arrange
-        var (ownerId, kostId) = await SeedOwnerAndKostAsync(initialBasePrice: 0m, status: PublicationStatus.Archived);
+        var (ownerId, kostId) = await SeedOwnerAndKostAsync(initialBasePrice: 0m, status: PublicationStatus.Private);
         var room = CreateRoomEntity(kostId, "Standard", 1200000m, DateTime.UtcNow.AddHours(-1));
         await _repository.AddAsync(room, ownerId);
         var deletedAt = DateTime.UtcNow;
@@ -626,7 +626,7 @@ public class RoomRepositoryTests
         deleted.Should().BeTrue();
         var kost = await _context.KostProperties.AsNoTracking().SingleAsync(k => k.Id == kostId);
         kost.BasePriceMonthly.Should().Be(0m);
-        kost.Status.Should().Be(PublicationStatus.Archived);
+        kost.Status.Should().Be(PublicationStatus.Private);
         kost.UpdatedAt.Should().Be(deletedAt);
     }
 
@@ -749,7 +749,7 @@ public class RoomRepositoryTests
     private async Task<(Guid OwnerId, Guid KostId)> SeedOwnerAndKostAsync(
         decimal initialBasePrice,
         string emailSuffix = "a",
-        PublicationStatus status = PublicationStatus.Published)
+        PublicationStatus status = PublicationStatus.Public)
     {
         var owner = new ApplicationUser
         {

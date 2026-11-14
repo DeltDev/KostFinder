@@ -65,7 +65,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
         var query = ApplyFilters(
             context.KostProperties
                 .AsNoTracking()
-                .Where(k => k.Status == PublicationStatus.Published),
+                .Where(k => k.Status == PublicationStatus.Public),
             filter);
 
         var totalCount = await query.CountAsync(cancellationToken);
@@ -231,18 +231,16 @@ public class KostRepository(AppDbContext context) : IKostRepository
         }
 
         var totalKosts = await query.CountAsync(cancellationToken);
-        var publishedCount = await query.CountAsync(k => k.Status == PublicationStatus.Published, cancellationToken);
-        var draftCount = await query.CountAsync(k => k.Status == PublicationStatus.Draft, cancellationToken);
-        var archivedCount = await query.CountAsync(k => k.Status == PublicationStatus.Archived, cancellationToken);
+        var publicCount = await query.CountAsync(k => k.Status == PublicationStatus.Public, cancellationToken);
+        var privateCount = await query.CountAsync(k => k.Status == PublicationStatus.Private, cancellationToken);
         var unassignedCount = await query.CountAsync(k => k.OwnerId == null, cancellationToken);
         var totalRooms = await query.SelectMany(k => k.Rooms).CountAsync(cancellationToken);
         var availableRooms = await query.SelectMany(k => k.Rooms).SumAsync(r => (int?)r.AvailableRooms, cancellationToken) ?? 0;
 
         return new ManageKostSummaryDto(
             TotalKosts: totalKosts,
-            PublishedCount: publishedCount,
-            DraftCount: draftCount,
-            ArchivedCount: archivedCount,
+            PublicCount: publicCount,
+            PrivateCount: privateCount,
             UnassignedCount: unassignedCount,
             TotalRooms: totalRooms,
             AvailableRooms: availableRooms

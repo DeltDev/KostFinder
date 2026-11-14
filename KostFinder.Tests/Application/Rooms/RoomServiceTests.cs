@@ -82,7 +82,7 @@ public class RoomServiceTests
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Published);
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
 
         var facilities = new List<Facility>
         {
@@ -145,7 +145,7 @@ public class RoomServiceTests
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Published);
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -185,7 +185,7 @@ public class RoomServiceTests
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Published);
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -216,7 +216,7 @@ public class RoomServiceTests
         var otherOwnerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(adminId, nameof(UserRole.Admin));
-        SetupKost(kostId, otherOwnerId, PublicationStatus.Draft);
+        SetupKost(kostId, otherOwnerId, PublicationStatus.Private);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -235,13 +235,13 @@ public class RoomServiceTests
     }
 
     [Test]
-    public async Task CreateAsync_ValidRequestAsHumanResourcesForArchivedKost_PersistsRoom()
+    public async Task CreateAsync_ValidRequestAsHumanResourcesForPrivateKost_PersistsRoom()
     {
         // Arrange
         var hrId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(hrId, nameof(UserRole.HumanResources));
-        SetupKost(kostId, null, PublicationStatus.Archived);
+        SetupKost(kostId, null, PublicationStatus.Private);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -363,7 +363,7 @@ public class RoomServiceTests
         // Arrange
         var kostId = Guid.NewGuid();
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
-        SetupKost(kostId, Guid.NewGuid(), PublicationStatus.Published);
+        SetupKost(kostId, Guid.NewGuid(), PublicationStatus.Public);
 
         var request = CreateValidRequest(kostId: kostId);
 
@@ -384,7 +384,7 @@ public class RoomServiceTests
         // Arrange
         var kostId = Guid.NewGuid();
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
-        SetupKost(kostId, null, PublicationStatus.Published);
+        SetupKost(kostId, null, PublicationStatus.Public);
 
         var request = CreateValidRequest(kostId: kostId);
 
@@ -400,36 +400,13 @@ public class RoomServiceTests
     }
 
     [Test]
-    public async Task CreateAsync_KostOwnerTargetsArchivedKost_ReturnsValidationFailureWithoutPersisting()
-    {
-        // Arrange
-        var ownerId = Guid.NewGuid();
-        var kostId = Guid.NewGuid();
-        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Archived);
-
-        var request = CreateValidRequest(kostId: kostId);
-
-        // Act
-        var result = await _service.CreateAsync(request, CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.ErrorType.Should().Be(ServiceErrorType.Validation);
-        result.Message.Should().Contain("archived");
-        _roomRepositoryMock.Verify(
-            r => r.AddAsync(It.IsAny<Room>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Test]
     public async Task CreateAsync_DuplicateRoomNameInSameKost_ReturnsConflictWithoutPersisting()
     {
         // Arrange
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Published);
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, "Deluxe AC", It.IsAny<CancellationToken>()))
@@ -455,7 +432,7 @@ public class RoomServiceTests
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Published);
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -485,7 +462,7 @@ public class RoomServiceTests
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Published);
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -518,7 +495,7 @@ public class RoomServiceTests
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Published);
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -560,7 +537,7 @@ public class RoomServiceTests
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Draft);
+        SetupKost(kostId, ownerId, PublicationStatus.Private);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -599,7 +576,7 @@ public class RoomServiceTests
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        SetupKost(kostId, ownerId, PublicationStatus.Published);
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
 
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -633,7 +610,7 @@ public class RoomServiceTests
         var kostId = Guid.NewGuid();
         SetupGuestUser();
 
-        var room = CreateDetailedRoom(roomId, kostId, ownerId: Guid.NewGuid(), PublicationStatus.Published);
+        var room = CreateDetailedRoom(roomId, kostId, ownerId: Guid.NewGuid(), PublicationStatus.Public);
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(room);
@@ -665,7 +642,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -683,7 +660,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -701,7 +678,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -719,7 +696,7 @@ public class RoomServiceTests
         SetupGuestUser();
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -737,7 +714,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -756,7 +733,7 @@ public class RoomServiceTests
         SetupCurrentUser(userId, nameof(UserRole.User));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: userId, PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: userId, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -775,7 +752,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -793,7 +770,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -811,7 +788,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -829,7 +806,7 @@ public class RoomServiceTests
         SetupGuestUser();
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -847,7 +824,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(roomId, CancellationToken.None);
@@ -863,7 +840,7 @@ public class RoomServiceTests
         // Arrange
         var roomId = Guid.NewGuid();
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
-        var room = CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Published);
+        var room = CreateDetailedRoom(roomId, Guid.NewGuid(), ownerId: null, PublicationStatus.Public);
         room.Kost = null;
 
         _roomRepositoryMock
@@ -919,12 +896,12 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
         _roomRepositoryMock
             .Setup(r => r.UpdateAvailabilityAsync(roomId, 0, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        var updatedDetail = CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Published);
+        var updatedDetail = CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Public);
         updatedDetail.AvailableRooms = 0;
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
@@ -954,12 +931,12 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Archived));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Private));
         _roomRepositoryMock
             .Setup(r => r.UpdateAvailabilityAsync(roomId, 5, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        var updatedDetail = CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Archived);
+        var updatedDetail = CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Private);
         updatedDetail.AvailableRooms = 5;
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
@@ -985,13 +962,13 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, Guid.NewGuid(), PublicationStatus.Private));
         _roomRepositoryMock
             .Setup(r => r.UpdateAvailabilityAsync(roomId, 4, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.UpdateAvailabilityAsync(
@@ -1116,7 +1093,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), Guid.NewGuid(), PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), Guid.NewGuid(), PublicationStatus.Public));
 
         // Act
         var result = await _service.UpdateAvailabilityAsync(
@@ -1142,7 +1119,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, "Deluxe AC Updated", roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -1159,7 +1136,7 @@ public class RoomServiceTests
             .Callback<Room, Guid, CancellationToken>((room, _, _) => persistedRoom = room)
             .ReturnsAsync(true);
 
-        var hydratedRoom = CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Published);
+        var hydratedRoom = CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Public);
         hydratedRoom.Name = "Deluxe AC Updated";
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
@@ -1193,7 +1170,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Archived));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Private));
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, "Deluxe AC", roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -1202,7 +1179,7 @@ public class RoomServiceTests
             .ReturnsAsync(true);
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Private));
 
         var request = CreateValidUpdateRequest(name: "Deluxe AC", facilityIds: [], images: []);
 
@@ -1226,7 +1203,7 @@ public class RoomServiceTests
         SetupCurrentUser(adminId, nameof(UserRole.Admin));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, Guid.NewGuid(), PublicationStatus.Private));
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -1235,7 +1212,7 @@ public class RoomServiceTests
             .ReturnsAsync(true);
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, null, PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, null, PublicationStatus.Private));
 
         var request = CreateValidUpdateRequest(facilityIds: [], images: []);
 
@@ -1259,7 +1236,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -1271,7 +1248,7 @@ public class RoomServiceTests
             .ReturnsAsync(true);
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Public));
 
         var request = CreateValidUpdateRequest(description: null!, facilityIds: [], images: []);
 
@@ -1380,7 +1357,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), Guid.NewGuid(), PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), Guid.NewGuid(), PublicationStatus.Public));
 
         // Act
         var result = await _service.UpdateAsync(roomId, CreateValidUpdateRequest(), CancellationToken.None);
@@ -1403,7 +1380,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, "Standard", roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -1429,7 +1406,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -1456,7 +1433,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -1468,7 +1445,7 @@ public class RoomServiceTests
             .ReturnsAsync(true);
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateDetailedRoom(roomId, kostId, ownerId, PublicationStatus.Public));
 
         var request = CreateValidUpdateRequest(
             facilityIds: [],
@@ -1520,7 +1497,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
         _roomRepositoryMock
             .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -1555,7 +1532,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Public));
         _roomRepositoryMock
             .Setup(r => r.DeleteAsync(roomId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -1580,7 +1557,7 @@ public class RoomServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Archived));
+            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), ownerId, PublicationStatus.Private));
         _roomRepositoryMock
             .Setup(r => r.DeleteAsync(roomId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -1601,7 +1578,7 @@ public class RoomServiceTests
         SetupCurrentUser(hrId, nameof(UserRole.HumanResources));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), null, PublicationStatus.Draft));
+            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), null, PublicationStatus.Private));
         _roomRepositoryMock
             .Setup(r => r.DeleteAsync(roomId, hrId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -1687,7 +1664,7 @@ public class RoomServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _roomRepositoryMock
             .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), Guid.NewGuid(), PublicationStatus.Published));
+            .ReturnsAsync(CreateRoomWithKost(roomId, Guid.NewGuid(), Guid.NewGuid(), PublicationStatus.Public));
 
         // Act
         var result = await _service.DeleteAsync(roomId, CancellationToken.None);

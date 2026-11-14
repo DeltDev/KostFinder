@@ -243,7 +243,7 @@ public class KostService(
                 ServiceErrorType.Forbidden);
 
         var targetStatus = request.Status!.Value;
-        if (targetStatus == PublicationStatus.Published && !await kostRepository.HasRoomsAsync(id, cancellationToken))
+        if (targetStatus == PublicationStatus.Public && !await kostRepository.HasRoomsAsync(id, cancellationToken))
             return ServiceResult<KostDetailResponseDto>.Failure(
                 "Cannot publish a kost property without at least one room.",
                 ServiceErrorType.Validation);
@@ -542,7 +542,7 @@ public class KostService(
         kost.Id = Guid.NewGuid();
         kost.OwnerId = ownerId;
         kost.BasePriceMonthly = 0m;
-        kost.Status = PublicationStatus.Draft;
+        kost.Status = PublicationStatus.Private;
         kost.CreatedByUserId = currentUserId;
         kost.CreatedAt = timestamp;
         kost.UpdatedAt = null;

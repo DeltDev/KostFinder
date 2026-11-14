@@ -40,7 +40,7 @@ public class KostsController(
 
     /// <summary>
     ///     Get a paginated, filtered, and sorted list of all kost properties for management
-    ///     (Admin and HumanResources only), including Draft, Published, and Archived listings.
+    ///     (Admin and HumanResources only), including Private and Public listings.
     /// </summary>
     [HttpGet("manage")]
     [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
@@ -102,7 +102,7 @@ public class KostsController(
     }
 
     /// <summary>
-    ///     Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),
+    ///     Create a new kost property in Private status (with BasePriceMonthly initialized to 0 until a room is added),
     ///     along with facilities, images, and computed distances to active Formulatrix offices.
     /// </summary>
     [HttpPost]
@@ -147,7 +147,7 @@ public class KostsController(
     }
 
     /// <summary>
-    ///     Quickly update the publication status of a kost property (Draft, Published, or Archived).
+    ///     Quickly update the publication status of a kost property (Private or Public).
     /// </summary>
     [HttpPatch("{id:guid}/status")]
     [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]

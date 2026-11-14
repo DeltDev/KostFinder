@@ -1,4 +1,4 @@
-﻿using KostFinder.Domain.Enums;
+using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
 using Microsoft.AspNetCore.Identity;
@@ -89,7 +89,7 @@ public class AppDbContext(
                 .IsRequired()
                 .HasConversion<string>()
                 .HasMaxLength(20)
-                .HasDefaultValue(PublicationStatus.Draft);
+                .HasDefaultValue(PublicationStatus.Private);
 
             entity.Property(k => k.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");

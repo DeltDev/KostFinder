@@ -14,7 +14,7 @@ public static class KostVisibilityHelper
         ArgumentNullException.ThrowIfNull(kost);
         ArgumentNullException.ThrowIfNull(currentUserService);
 
-        if (kost.Status == PublicationStatus.Published)
+        if (kost.Status == PublicationStatus.Public)
         {
             return true;
         }
