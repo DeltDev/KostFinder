@@ -2,7 +2,6 @@ import {
   getApiKostsManageOptions,
   getApiKostsManageQueryKey,
   getApiKostsManageSummaryQueryKey,
-  patchApiKostsByIdStatusMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { KostType, PublicationStatus } from "@/api/types.gen";
 import {
@@ -16,8 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
-import { getErrorMessage } from "@/lib/error";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -113,30 +111,6 @@ function ManageKostsPage() {
     enabled: canAssignOwner,
   });
 
-  const toggleStatusMutation = useMutation({
-    ...patchApiKostsByIdStatusMutation(),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
-      queryClient.invalidateQueries({
-        queryKey: getApiKostsManageSummaryQueryKey(),
-      });
-      const isPublic = variables.body?.status === "Public";
-      toast.add({
-        title: "Status Listing Diubah",
-        description: `Status listing berhasil diubah menjadi ${isPublic ? "Publik" : "Privat"}.`,
-        type: "success",
-      });
-      setKostStatusToToggle(null);
-    },
-    onError: (error) => {
-      toast.add({
-        title: "Gagal Mengubah Status",
-        description: getErrorMessage(error, "Terjadi kesalahan saat memperbarui status kost."),
-        type: "error",
-      });
-    },
-  });
-
   const handleToggleStatus = (
     id: string,
     currentStatus: ManageListingStatus,
@@ -150,15 +124,6 @@ function ManageKostsPage() {
     setKostStatusToToggle({
       kost: targetKost,
       targetStatus: nextStatus,
-    });
-  };
-
-  const handleConfirmToggleStatus = () => {
-    if (!kostStatusToToggle?.kost.id) return;
-
-    toggleStatusMutation.mutate({
-      path: { id: kostStatusToToggle.kost.id },
-      body: { status: kostStatusToToggle.targetStatus },
     });
   };
 
@@ -250,8 +215,6 @@ function ManageKostsPage() {
         }}
         kost={kostStatusToToggle?.kost ?? null}
         targetStatus={kostStatusToToggle?.targetStatus ?? "Public"}
-        isPending={toggleStatusMutation.isPending}
-        onConfirm={handleConfirmToggleStatus}
       />
     </div>
   );
