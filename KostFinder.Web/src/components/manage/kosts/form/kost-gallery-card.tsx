@@ -23,12 +23,19 @@ import { toast } from "@/components/ui/toast";
 import { getImageUrl } from "@/lib/image";
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ImagePlus, Loader2, MoreVertical, Star, Trash2, UploadCloud } from "lucide-react";
+import {
+  ImagePlus,
+  Loader2,
+  MoreVertical,
+  Star,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { DeleteKostImageDialog } from "./delete-kost-image-dialog";
 import type { KostFormValues } from "../kost-form";
 import type { KostImageItem } from "../types";
+import { DeleteKostImageDialog } from "./delete-kost-image-dialog";
 
 export function KostGalleryCard() {
   const form = useFormContext<KostFormValues>();
@@ -89,6 +96,8 @@ export function KostGalleryCard() {
           newItems.push({
             id: `server-${Date.now()}-${i}`,
             url: res.url,
+            thumbnailUrl:
+              res.thumbnailUrl ?? res.url.replace(/\.webp$/i, "_thumb.webp"),
             caption:
               newIndex === 0
                 ? "Foto Utama / Fasad Depan"
@@ -116,13 +125,6 @@ export function KostGalleryCard() {
         shouldValidate: true,
         shouldDirty: true,
       });
-      form.setValue(
-        "images",
-        updated.map((i) => i.url),
-      );
-      if (!form.getValues("primaryImage") && updated[0]?.url) {
-        form.setValue("primaryImage", updated[0].url);
-      }
       toast.add({
         title: "Foto Berhasil Diunggah",
         description: `${successCount} foto telah tersimpan di server.`,
@@ -160,11 +162,6 @@ export function KostGalleryCard() {
       shouldValidate: true,
       shouldDirty: true,
     });
-    form.setValue(
-      "images",
-      reordered.map((i) => i.url),
-    );
-    form.setValue("primaryImage", reordered[0].url);
     toast.add({
       title: "Foto Utama Diperbarui",
       description: "Foto terpilih kini dijadikan foto utama (cover listing).",
@@ -186,11 +183,6 @@ export function KostGalleryCard() {
       shouldValidate: true,
       shouldDirty: true,
     });
-    form.setValue(
-      "images",
-      reordered.map((i) => i.url),
-    );
-    form.setValue("primaryImage", reordered[0]?.url ?? "");
     setImageToDelete(null);
     toast.add({
       title: "Foto Dihapus",
@@ -221,184 +213,191 @@ export function KostGalleryCard() {
       />
 
       <Card>
-      <CardHeader>
-        <CardTitle>5. Galeri Foto Properti Kost</CardTitle>
-        <CardDescription>
-          Unggah foto tampak depan, lingkungan, serta fasilitas umum kost
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5">
-            <FormLabel>
-              Foto Properti Kost <span className="text-destructive">*</span>
-            </FormLabel>
-            <FormDescription>
-              Unggah beberapa foto kamar tidur, kamar mandi, fasad depan, dan
-              fasilitas bersama. Foto pertama otomatis menjadi Cover utama.
-            </FormDescription>
-          </div>
+        <CardHeader>
+          <CardTitle>5. Galeri Foto Properti Kost</CardTitle>
+          <CardDescription>
+            Unggah foto tampak depan, lingkungan, serta fasilitas umum kost
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-0.5">
+              <FormLabel>
+                Foto Properti Kost <span className="text-destructive">*</span>
+              </FormLabel>
+              <FormDescription>
+                Unggah beberapa foto kamar tidur, kamar mandi, fasad depan, dan
+                fasilitas bersama. Foto pertama otomatis menjadi Cover utama.
+              </FormDescription>
+            </div>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/jpg"
-            multiple
-            disabled={isUploading}
-            onChange={handleFileChange}
-            className="hidden"
-          />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/jpg"
+              multiple
+              disabled={isUploading}
+              onChange={handleFileChange}
+              className="hidden"
+            />
 
-          {kostImages.length > 0 && (
-            <div className="flex flex-col gap-3">
-              {kostImages.map((img, idx) => {
-                const isPrimary = idx === 0;
-                return (
-                  <div
-                    key={img.id ?? idx}
-                    className={cn(
-                      "flex flex-col gap-3 rounded-xl border p-3 transition-colors",
-                      isPrimary
-                        ? "border-primary/50 bg-primary/5"
-                        : "border-border bg-card",
-                    )}
-                  >
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <div className="relative aspect-video sm:w-44 sm:h-28 rounded-lg overflow-hidden border shrink-0 bg-muted">
-                        <img
-                          src={getImageUrl(img.url)}
-                          alt={img.caption || `Foto kost ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                        {isPrimary && (
-                          <Badge className="absolute top-1.5 left-1.5 text-[10px]">
-                            Foto Utama (Cover)
-                          </Badge>
-                        )}
-                      </div>
+            {kostImages.length > 0 && (
+              <div className="flex flex-col gap-3">
+                {kostImages.map((img, idx) => {
+                  const isPrimary = idx === 0;
+                  return (
+                    <div
+                      key={img.id ?? idx}
+                      className={cn(
+                        "flex flex-col gap-3 rounded-xl border p-3 transition-colors",
+                        isPrimary
+                          ? "border-primary/50 bg-primary/5"
+                          : "border-border bg-card",
+                      )}
+                    >
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <div className="relative aspect-video sm:w-44 sm:h-28 rounded-lg overflow-hidden border shrink-0 bg-muted">
+                          <img
+                            src={getImageUrl(img.url)}
+                            alt={img.caption || `Foto kost ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                          {isPrimary && (
+                            <Badge className="absolute top-1.5 left-1.5 text-[10px]">
+                              Foto Utama (Cover)
+                            </Badge>
+                          )}
+                        </div>
 
-                      <div className="flex flex-col justify-between gap-2.5 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex flex-col gap-1.5 flex-1">
-                            <Label>Keterangan / Caption Foto #{idx + 1}</Label>
-                            <Input
-                              value={img.caption ?? ""}
-                              onChange={(e) =>
-                                handleCaptionChange(idx, e.target.value)
-                              }
-                              placeholder="Contoh: Tampak Luar Fasad Depan, Kamar Tidur, Kamar Mandi..."
-                            />
-                          </div>
+                        <div className="flex flex-col justify-between gap-2.5 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex flex-col gap-1.5 flex-1">
+                              <Label>
+                                Keterangan / Caption Foto #{idx + 1}
+                              </Label>
+                              <Input
+                                value={img.caption ?? ""}
+                                onChange={(e) =>
+                                  handleCaptionChange(idx, e.target.value)
+                                }
+                                placeholder="Contoh: Tampak Luar Fasad Depan, Kamar Tidur, Kamar Mandi..."
+                              />
+                            </div>
 
-                          <DropdownMenu>
-                            <DropdownMenuTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-                                  aria-label="Aksi foto"
-                                />
-                              }
-                            >
-                              <MoreVertical className="size-4" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-44">
-                              <DropdownMenuGroup>
-                                {!isPrimary && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+                                    aria-label="Aksi foto"
+                                  />
+                                }
+                              >
+                                <MoreVertical className="size-4" />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-44">
+                                <DropdownMenuGroup>
+                                  {!isPrimary && (
+                                    <DropdownMenuItem
+                                      onClick={() => handleSetPrimaryImage(idx)}
+                                    >
+                                      <Star className="size-4 mr-2" />
+                                      Jadikan Cover
+                                    </DropdownMenuItem>
+                                  )}
+                                  {!isPrimary && <DropdownMenuSeparator />}
                                   <DropdownMenuItem
-                                    onClick={() => handleSetPrimaryImage(idx)}
+                                    onClick={() =>
+                                      handlePromptDelete(idx, img.caption)
+                                    }
+                                    className="text-destructive focus:bg-destructive/10"
                                   >
-                                    <Star className="size-4 mr-2" />
-                                    Jadikan Cover
+                                    <Trash2 className="size-4 mr-2" />
+                                    Hapus Foto
                                   </DropdownMenuItem>
-                                )}
-                                {!isPrimary && <DropdownMenuSeparator />}
-                                <DropdownMenuItem
-                                  onClick={() => handlePromptDelete(idx, img.caption)}
-                                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                                >
-                                  <Trash2 className="size-4 mr-2" />
-                                  Hapus Foto
-                                </DropdownMenuItem>
-                              </DropdownMenuGroup>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                                </DropdownMenuGroup>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div
-            onClick={() => !isUploading && fileInputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (!isUploading) setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              if (isUploading) return;
-              handleDrop(e);
-            }}
-            className={cn(
-              "flex flex-col items-center justify-center gap-2.5 p-6 rounded-xl border-2 border-dashed transition-colors",
-              isUploading
-                ? "cursor-wait opacity-60 border-muted-foreground/30 bg-muted/20"
-                : "cursor-pointer",
-              isDragging
-                ? "border-primary bg-primary/10"
-                : "border-border hover:border-primary/50 hover:bg-muted/40",
+                  );
+                })}
+              </div>
             )}
-          >
-            <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              {isUploading ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <ImagePlus className="size-5" />
+
+            <div
+              onClick={() => !isUploading && fileInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (!isUploading) setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={(e) => {
+                if (isUploading) return;
+                handleDrop(e);
+              }}
+              className={cn(
+                "flex flex-col items-center justify-center gap-2.5 p-6 rounded-xl border-2 border-dashed transition-colors",
+                isUploading
+                  ? "cursor-wait opacity-60 border-muted-foreground/30 bg-muted/20"
+                  : "cursor-pointer",
+                isDragging
+                  ? "border-primary bg-primary/10"
+                  : "border-border hover:border-primary/50 hover:bg-muted/40",
               )}
-            </div>
-            <div className="flex flex-col items-center text-center gap-0.5">
-              <span className="text-sm font-semibold text-foreground">
-                {isUploading
-                  ? "Sedang Mengunggah Foto ke Server..."
-                  : kostImages.length > 0
-                    ? "Tambah Foto Kost Lainnya"
-                    : "Pilih atau Seret Foto-Foto Kost ke Sini"}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {isUploading
-                  ? "Mohon tunggu hingga proses unggah selesai"
-                  : "Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks 5MB per file)"}
-              </span>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isUploading}
-              className="pointer-events-none mt-1"
             >
-              {isUploading ? (
-                <>
-                  <Loader2 className="animate-spin" data-icon="inline-start" />
-                  Mengunggah...
-                </>
-              ) : (
-                <>
-                  <UploadCloud data-icon="inline-start" />
-                  Pilih File dari Komputer
-                </>
-              )}
-            </Button>
+              <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                {isUploading ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : (
+                  <ImagePlus className="size-5" />
+                )}
+              </div>
+              <div className="flex flex-col items-center text-center gap-0.5">
+                <span className="text-sm font-semibold text-foreground">
+                  {isUploading
+                    ? "Sedang Mengunggah Foto ke Server..."
+                    : kostImages.length > 0
+                      ? "Tambah Foto Kost Lainnya"
+                      : "Pilih atau Seret Foto-Foto Kost ke Sini"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {isUploading
+                    ? "Mohon tunggu hingga proses unggah selesai"
+                    : "Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks 5MB per file)"}
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isUploading}
+                className="pointer-events-none mt-1"
+              >
+                {isUploading ? (
+                  <>
+                    <Loader2
+                      className="animate-spin"
+                      data-icon="inline-start"
+                    />
+                    Mengunggah...
+                  </>
+                ) : (
+                  <>
+                    <UploadCloud data-icon="inline-start" />
+                    Pilih File dari Komputer
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
     </>
   );
 }

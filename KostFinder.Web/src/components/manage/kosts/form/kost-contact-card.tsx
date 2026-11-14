@@ -60,12 +60,7 @@ export function KostContactCard() {
                 <Input
                   type="tel"
                   placeholder="Contoh: 081234567890"
-                  value={field.value}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    field.onChange(val);
-                    form.setValue("contactWhatsApp", val);
-                  }}
+                  {...field}
                 />
               </FormControl>
               <FormDescription>

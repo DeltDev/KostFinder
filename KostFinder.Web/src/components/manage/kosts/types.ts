@@ -9,6 +9,7 @@ export type ManageListingStatus = PublicationStatus | "Draft" | "Published" | "A
 export interface KostImageItem {
   id?: string;
   url: string;
+  thumbnailUrl?: string;
   caption?: string;
   displayOrder: number;
 }
@@ -32,6 +33,7 @@ export type ManagedKost = ManagedKostItemDto & {
 };
 
 export interface KostFormData {
+  id?: string;
   name: string;
   type: KostType;
   address: string;
@@ -40,8 +42,8 @@ export interface KostFormData {
   gmapsUrl?: string;
   description: string;
   basePriceMonthly?: number;
-  electricityIncluded: boolean;
-  waterIncluded: boolean;
+  electricityIncluded?: boolean;
+  waterIncluded?: boolean;
   totalRooms?: number;
   availableRooms?: number;
   contactName: string;
@@ -49,10 +51,10 @@ export interface KostFormData {
   contactWhatsApp?: string;
   facilities?: string[];
   facilityIds?: number[];
-  primaryImage: string;
+  primaryImage?: string;
   images?: string[];
   kostImages?: KostImageItem[];
   isOfficialPartner?: boolean;
-  status: ManageListingStatus;
+  status?: ManageListingStatus;
   area?: string;
 }
