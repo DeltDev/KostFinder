@@ -21,6 +21,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import {
   Compass,
+  DoorOpen,
   Edit2,
   ExternalLink,
   MapPin,
@@ -108,17 +109,7 @@ export function ManageKostCard({
 
         <CardHeader className="pt-4 px-4 pb-2">
           <CardTitle className="pt-0.5">
-            {kost.id ? (
-              <Link
-                to="/manage/kosts/$kostId/edit"
-                params={{ kostId: kost.id }}
-                className="hover:underline line-clamp-1"
-              >
-                {kostName}
-              </Link>
-            ) : (
-              <span className="line-clamp-1">{kostName}</span>
-            )}
+            <span className="line-clamp-1">{kostName}</span>
           </CardTitle>
 
           <CardDescription className="flex items-center gap-1.5 pt-1">
@@ -198,6 +189,20 @@ export function ManageKostCard({
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Aksi Properti</DropdownMenuLabel>
+              <DropdownMenuItem
+                render={
+                  kost.id ? (
+                    <Link
+                      to="/manage/kosts/$kostId/rooms"
+                      params={{ kostId: kost.id }}
+                    />
+                  ) : undefined
+                }
+                className="cursor-pointer"
+              >
+                <DoorOpen />
+                <span>Kelola Ruangan</span>
+              </DropdownMenuItem>
               <DropdownMenuItem
                 render={
                   kost.id ? (

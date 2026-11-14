@@ -22,6 +22,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import {
   Compass,
+  DoorOpen,
   Edit2,
   ExternalLink,
   MapPin,
@@ -137,19 +138,9 @@ export function ManageKostTableView({
                       className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                     />
                     <div className="flex flex-col min-w-0 max-w-xs">
-                      {kost.id ? (
-                        <Link
-                          to="/manage/kosts/$kostId/edit"
-                          params={{ kostId: kost.id }}
-                          className="font-semibold text-sm text-foreground hover:underline truncate"
-                        >
-                          {kost.name}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-sm text-foreground truncate">
-                          {kost.name}
-                        </span>
-                      )}
+                      <span className="font-semibold text-sm text-foreground truncate">
+                        {kost.name}
+                      </span>
                       <span className="flex items-center gap-1 text-xs text-muted-foreground truncate">
                         <MapPin className="size-3 shrink-0" />
                         {kost.address}
@@ -217,6 +208,20 @@ export function ManageKostTableView({
                     <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuGroup>
                         <DropdownMenuLabel>Aksi Properti</DropdownMenuLabel>
+                        <DropdownMenuItem
+                          render={
+                            kost.id ? (
+                              <Link
+                                to="/manage/kosts/$kostId/rooms"
+                                params={{ kostId: kost.id }}
+                              />
+                            ) : undefined
+                          }
+                          className="cursor-pointer"
+                        >
+                          <DoorOpen />
+                          <span>Kelola Ruangan</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                           render={
                             kost.id ? (
