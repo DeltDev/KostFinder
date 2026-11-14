@@ -8,6 +8,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FormDescription, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,9 +23,10 @@ import { toast } from "@/components/ui/toast";
 import { getImageUrl } from "@/lib/image";
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ImagePlus, Loader2, Trash2, UploadCloud } from "lucide-react";
+import { ImagePlus, Loader2, MoreVertical, Star, Trash2, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { DeleteKostImageDialog } from "./delete-kost-image-dialog";
 import type { KostFormValues } from "../kost-form";
 import type { KostImageItem } from "../types";
 
@@ -26,6 +35,10 @@ export function KostGalleryCard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [imageToDelete, setImageToDelete] = useState<{
+    index: number;
+    caption?: string;
+  } | null>(null);
 
   const kostImages = form.watch("kostImages") || [];
 
@@ -159,7 +172,9 @@ export function KostGalleryCard() {
     });
   };
 
-  const handleRemoveImage = (index: number) => {
+  const handleConfirmRemoveImage = () => {
+    if (!imageToDelete) return;
+    const { index } = imageToDelete;
     const currentList = (form.getValues("kostImages") || []).filter(
       (_, idx) => idx !== index,
     );
@@ -176,11 +191,16 @@ export function KostGalleryCard() {
       reordered.map((i) => i.url),
     );
     form.setValue("primaryImage", reordered[0]?.url ?? "");
+    setImageToDelete(null);
     toast.add({
       title: "Foto Dihapus",
       description: "Foto telah dikeluarkan dari galeri listing kost.",
       type: "success",
     });
+  };
+
+  const handlePromptDelete = (index: number, caption?: string) => {
+    setImageToDelete({ index, caption });
   };
 
   const handleCaptionChange = (index: number, caption: string) => {
@@ -192,7 +212,15 @@ export function KostGalleryCard() {
   };
 
   return (
-    <Card>
+    <>
+      <DeleteKostImageDialog
+        open={!!imageToDelete}
+        onOpenChange={(open) => !open && setImageToDelete(null)}
+        onConfirm={handleConfirmRemoveImage}
+        caption={imageToDelete?.caption}
+      />
+
+      <Card>
       <CardHeader>
         <CardTitle>5. Galeri Foto Properti Kost</CardTitle>
         <CardDescription>
@@ -250,38 +278,53 @@ export function KostGalleryCard() {
                       </div>
 
                       <div className="flex flex-col justify-between gap-2.5 flex-1">
-                        <div className="flex flex-col gap-1.5">
-                          <Label>Keterangan / Caption Foto #{idx + 1}</Label>
-                          <Input
-                            value={img.caption ?? ""}
-                            onChange={(e) =>
-                              handleCaptionChange(idx, e.target.value)
-                            }
-                            placeholder="Contoh: Tampak Luar Fasad Depan, Kamar Tidur, Kamar Mandi..."
-                          />
-                        </div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-col gap-1.5 flex-1">
+                            <Label>Keterangan / Caption Foto #{idx + 1}</Label>
+                            <Input
+                              value={img.caption ?? ""}
+                              onChange={(e) =>
+                                handleCaptionChange(idx, e.target.value)
+                              }
+                              placeholder="Contoh: Tampak Luar Fasad Depan, Kamar Tidur, Kamar Mandi..."
+                            />
+                          </div>
 
-                        <div className="flex items-center gap-2 self-start">
-                          {!isPrimary && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleSetPrimaryImage(idx)}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+                                  aria-label="Aksi foto"
+                                />
+                              }
                             >
-                              Jadikan Foto Utama
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleRemoveImage(idx)}
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          >
-                            <Trash2 data-icon="inline-start" />
-                            Hapus
-                          </Button>
+                              <MoreVertical className="size-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44">
+                              <DropdownMenuGroup>
+                                {!isPrimary && (
+                                  <DropdownMenuItem
+                                    onClick={() => handleSetPrimaryImage(idx)}
+                                  >
+                                    <Star className="size-4 mr-2" />
+                                    Jadikan Cover
+                                  </DropdownMenuItem>
+                                )}
+                                {!isPrimary && <DropdownMenuSeparator />}
+                                <DropdownMenuItem
+                                  onClick={() => handlePromptDelete(idx, img.caption)}
+                                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                >
+                                  <Trash2 className="size-4 mr-2" />
+                                  Hapus Foto
+                                </DropdownMenuItem>
+                              </DropdownMenuGroup>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
                     </div>
@@ -356,5 +399,6 @@ export function KostGalleryCard() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }
