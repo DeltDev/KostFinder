@@ -29,7 +29,8 @@ public sealed class LocalFileStorageService : IFileStorageService
     private static readonly Dictionary<string, string> SupportedCategories = new(StringComparer.OrdinalIgnoreCase)
     {
         ["kosts"] = "kosts",
-        ["rooms"] = "rooms"
+        ["rooms"] = "rooms",
+        ["reviews"] = "reviews",
     };
 
     private static readonly Dictionary<string, ImageFormat> FormatsByContentType = new(StringComparer.OrdinalIgnoreCase)

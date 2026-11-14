@@ -785,11 +785,54 @@ export type PostApiImagesRoomsResponses = {
 
 export type PostApiImagesRoomsResponse = PostApiImagesRoomsResponses[keyof PostApiImagesRoomsResponses];
 
+export type PostApiImagesReviewsData = {
+    body?: {
+        file?: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/images/reviews';
+};
+
+export type PostApiImagesReviewsErrors = {
+    /**
+     * The file is missing, empty, unsupported, or oversized.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ProblemDetails;
+    /**
+     * The caller role may not upload review photos.
+     */
+    403: ErrorResponse;
+    /**
+     * The request body exceeds the maximum accepted request size.
+     */
+    413: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiImagesReviewsError = PostApiImagesReviewsErrors[keyof PostApiImagesReviewsErrors];
+
+export type PostApiImagesReviewsResponses = {
+    /**
+     * The image and its thumbnail were stored under the temporary reviews folder.
+     */
+    201: StoredFileDto;
+};
+
+export type PostApiImagesReviewsResponse = PostApiImagesReviewsResponses[keyof PostApiImagesReviewsResponses];
+
 export type GetImagesTempByCategoryByFileNameData = {
     body?: never;
     path: {
         /**
-         * Storage folder: `kosts` or `rooms`.
+         * Storage folder: `kosts`, `rooms` or `reviews`.
          */
         category: string;
         /**

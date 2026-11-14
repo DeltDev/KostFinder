@@ -9,13 +9,27 @@ export function getErrorMessage(
 ): string {
   if (!error || typeof error !== "object") return fallbackMessage;
 
-  const err = error as ErrorResponse;
+  const err = error as Record<string, unknown>;
 
-  const details = err.errors?.filter(Boolean).join(", ");
+  const errors = Array.isArray(err.errors)
+    ? err.errors
+    : err.errors && typeof err.errors === "object"
+      ? Object.values(err.errors).flat()
+      : [];
+
+  const details = errors.filter(Boolean).join(", ");
   if (details) return details;
 
   if (typeof err.message === "string" && err.message.trim()) {
     return err.message;
+  }
+
+  if (typeof err.detail === "string" && err.detail.trim()) {
+    return err.detail;
+  }
+
+  if (typeof err.title === "string" && err.title.trim()) {
+    return err.title;
   }
 
   return fallbackMessage;
