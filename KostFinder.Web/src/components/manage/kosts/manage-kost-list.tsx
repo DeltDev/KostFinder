@@ -262,11 +262,11 @@ export function ManageKostList({
                   <DropdownMenuRadioItem value="All">
                     Semua Status
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Published">
-                    Tayang
+                  <DropdownMenuRadioItem value="Public">
+                    Publik
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Draft">
-                    Draft
+                  <DropdownMenuRadioItem value="Private">
+                    Privat
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>

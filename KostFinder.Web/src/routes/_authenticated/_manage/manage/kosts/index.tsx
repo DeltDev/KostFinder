@@ -31,7 +31,7 @@ const manageKostsSearchSchema = z.object({
     })
     .catch(undefined),
   status: z
-    .enum(["All", "Published", "Draft", "Archived"] as const)
+    .enum(["All", "Public", "Private"] as const)
     .optional()
     .transform((val) => (val === "All" ? undefined : val))
     .catch(undefined),
@@ -134,7 +134,7 @@ function ManageKostsPage() {
     currentStatus: ManageListingStatus,
   ) => {
     const nextStatus: PublicationStatus =
-      currentStatus === "Published" ? "Draft" : "Published";
+      currentStatus === "Public" ? "Private" : "Public";
 
     toggleStatusMutation.mutate({
       path: { id },

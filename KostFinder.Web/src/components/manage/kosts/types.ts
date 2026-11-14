@@ -4,7 +4,7 @@ import type {
   PublicationStatus,
 } from "@/api/types.gen";
 
-export type ManageListingStatus = PublicationStatus | "Draft" | "Published" | "Archived";
+export type ManageListingStatus = PublicationStatus;
 
 export interface KostImageItem {
   id?: string;

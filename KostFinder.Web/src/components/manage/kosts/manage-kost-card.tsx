@@ -156,11 +156,7 @@ export function ManageKostCard({
             <div className="flex items-center justify-between gap-2">
               <span>Status:</span>
               <span className="font-medium text-foreground">
-                {status === "Published"
-                  ? "Tayang"
-                  : status === "Draft"
-                    ? "Draft"
-                    : "Diarsipkan"}
+                {status === "Public" ? "Publik" : "Privat"}
               </span>
             </div>
           </div>
@@ -229,15 +225,15 @@ export function ManageKostCard({
                   kost.id &&
                   onToggleStatus(
                     kost.id,
-                    (kost.status as ManageListingStatus) ?? "Draft",
+                    kost.status ?? "Private",
                   )
                 }
                 className="cursor-pointer"
               >
                 <Power />
                 <span>
-                  {status === "Published"
-                    ? "Jadikan Draft"
+                  {status === "Public"
+                    ? "Jadikan Privat"
                     : "Publikasikan"}
                 </span>
               </DropdownMenuItem>

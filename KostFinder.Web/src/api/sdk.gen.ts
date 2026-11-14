@@ -319,7 +319,7 @@ export const getApiKosts = <ThrowOnError extends boolean = false>(options?: Opti
 });
 
 /**
- * Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),
+ * Create a new kost property in Private status (with BasePriceMonthly initialized to 0 until a room is added),
  * along with facilities, images, and computed distances to active Formulatrix offices.
  */
 export const postApiKosts = <ThrowOnError extends boolean = false>(options?: Options<PostApiKostsData, ThrowOnError>): RequestResult<PostApiKostsResponses, PostApiKostsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiKostsResponses, PostApiKostsErrors, ThrowOnError>({
@@ -334,7 +334,7 @@ export const postApiKosts = <ThrowOnError extends boolean = false>(options?: Opt
 
 /**
  * Get a paginated, filtered, and sorted list of all kost properties for management
- * (Admin and HumanResources only), including Draft, Published, and Archived listings.
+ * (Admin and HumanResources only), including Private and Public listings.
  */
 export const getApiKostsManage = <ThrowOnError extends boolean = false>(options?: Options<GetApiKostsManageData, ThrowOnError>): RequestResult<GetApiKostsManageResponses, GetApiKostsManageErrors, ThrowOnError> => (options?.client ?? client).get<GetApiKostsManageResponses, GetApiKostsManageErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -386,7 +386,7 @@ export const putApiKostsById = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
- * Quickly update the publication status of a kost property (Draft, Published, or Archived).
+ * Quickly update the publication status of a kost property (Private or Public).
  */
 export const patchApiKostsByIdStatus = <ThrowOnError extends boolean = false>(options: Options<PatchApiKostsByIdStatusData, ThrowOnError>): RequestResult<PatchApiKostsByIdStatusResponses, PatchApiKostsByIdStatusErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiKostsByIdStatusResponses, PatchApiKostsByIdStatusErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -462,7 +462,7 @@ export const postApiOfficesByIdRestore = <ThrowOnError extends boolean = false>(
 
 /**
  * Soft-delete a room tier and automatically sync or reset the parent kost property's base monthly price
- * (reverting a Published kost to Draft when its last active room is deleted).
+ * (reverting a Public kost to Private when its last active room is deleted).
  */
 export const deleteApiRoomsById = <ThrowOnError extends boolean = false>(options: Options<DeleteApiRoomsByIdData, ThrowOnError>): RequestResult<DeleteApiRoomsByIdResponses, DeleteApiRoomsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiRoomsByIdResponses, DeleteApiRoomsByIdErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

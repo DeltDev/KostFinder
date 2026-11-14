@@ -56,13 +56,10 @@ export function ManageKostTableView({
   };
 
   const getStatusBadge = (status: ManageListingStatus) => {
-    if (status === "Published") {
-      return <Badge variant="default">Tayang</Badge>;
+    if (status === "Public") {
+      return <Badge variant="default">Publik</Badge>;
     }
-    if (status === "Draft") {
-      return <Badge variant="secondary">Draft</Badge>;
-    }
-    return <Badge variant="outline">Diarsipkan</Badge>;
+    return <Badge variant="secondary">Privat</Badge>;
   };
 
   const formatKostType = (type?: KostType) => {
@@ -199,7 +196,7 @@ export function ManageKostTableView({
 
                 {/* Status Badge */}
                 <TableCell className="px-4 py-3 whitespace-nowrap">
-                  {getStatusBadge(kost.status ?? "Draft")}
+                  {getStatusBadge(kost.status ?? "Private")}
                 </TableCell>
 
                 {/* Actions Menu */}
@@ -247,15 +244,15 @@ export function ManageKostTableView({
                             kost.id &&
                             onToggleStatus?.(
                               kost.id,
-                              (kost.status as ManageListingStatus) ?? "Draft",
+                              kost.status ?? "Private",
                             )
                           }
                           className="cursor-pointer"
                         >
                           <Power />
                           <span>
-                            {kost.status === "Published"
-                              ? "Jadikan Draft"
+                            {kost.status === "Public"
+                              ? "Jadikan Privat"
                               : "Publikasikan"}
                           </span>
                         </DropdownMenuItem>

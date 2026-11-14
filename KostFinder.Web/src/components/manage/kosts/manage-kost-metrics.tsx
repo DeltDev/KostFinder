@@ -18,8 +18,8 @@ export function ManageKostMetrics({
   });
 
   const totalKosts = summary?.totalKosts ?? 0;
-  const publishedCount = summary?.publishedCount ?? 0;
-  const draftCount = summary?.draftCount ?? 0;
+  const publicCount = summary?.publicCount ?? 0;
+  const privateCount = summary?.privateCount ?? 0;
   const unassignedCount = summary?.unassignedCount ?? 0;
   const availableRooms = summary?.availableRooms ?? 0;
 
@@ -43,13 +43,13 @@ export function ManageKostMetrics({
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Listing Tayang
+            Listing Publik
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {publishedCount}
+              {publicCount}
             </div>
           )}
         </CardContent>
@@ -58,13 +58,13 @@ export function ManageKostMetrics({
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Draft Listing
+            Listing Privat
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {draftCount}
+              {privateCount}
             </div>
           )}
         </CardContent>
