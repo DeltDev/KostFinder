@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using KostFinder.API.Middlewares;
@@ -36,8 +36,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // 1. Application Layer Registrations (Manual Registration)
 builder.Services.AddAutoMapper(
-    typeof(AuthMappingProfile), typeof(KostMappingProfile),
-    typeof(RoomMappingProfile), typeof(UserMappingProfile),
+    typeof(AuthMappingProfile),
+    typeof(KostMappingProfile),
+    typeof(RoomMappingProfile),
+    typeof(UserMappingProfile),
     typeof(OfficeMappingProfile)
 );
 builder.Services.AddScoped<IValidator<LoginRequestDto>, LoginRequestDtoValidator>();
@@ -45,15 +47,27 @@ builder.Services.AddScoped<IValidator<RefreshTokenRequestDto>, RefreshTokenReque
 builder.Services.AddScoped<IValidator<RevokeTokenRequestDto>, RevokeTokenRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateKostRequestDto>, CreateKostRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateKostRequestDto>, UpdateKostRequestDtoValidator>();
-builder.Services.AddScoped<IValidator<UpdateKostStatusRequestDto>, UpdateKostStatusRequestDtoValidator>();
+builder.Services.AddScoped<
+    IValidator<UpdateKostStatusRequestDto>,
+    UpdateKostStatusRequestDtoValidator
+>();
 builder.Services.AddScoped<IValidator<KostFilterQueryDto>, KostFilterQueryDtoValidator>();
-builder.Services.AddScoped<IValidator<ManageKostFilterQueryDto>, ManageKostFilterQueryDtoValidator>();
+builder.Services.AddScoped<
+    IValidator<ManageKostFilterQueryDto>,
+    ManageKostFilterQueryDtoValidator
+>();
 builder.Services.AddScoped<IValidator<CreateRoomRequestDto>, CreateRoomRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateRoomRequestDto>, UpdateRoomRequestDtoValidator>();
-builder.Services.AddScoped<IValidator<UpdateRoomAvailabilityRequestDto>, UpdateRoomAvailabilityRequestDtoValidator>();
+builder.Services.AddScoped<
+    IValidator<UpdateRoomAvailabilityRequestDto>,
+    UpdateRoomAvailabilityRequestDtoValidator
+>();
 builder.Services.AddScoped<IValidator<CreateUserRequestDto>, CreateUserRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateUserRequestDto>, UpdateUserRequestDtoValidator>();
-builder.Services.AddScoped<IValidator<UpdateUserRoleRequestDto>, UpdateUserRoleRequestDtoValidator>();
+builder.Services.AddScoped<
+    IValidator<UpdateUserRoleRequestDto>,
+    UpdateUserRoleRequestDtoValidator
+>();
 builder.Services.AddScoped<IValidator<CreateFacilityDto>, CreateFacilityDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateFacilityDto>, UpdateFacilityDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateOfficeRequestDto>, CreateOfficeRequestDtoValidator>();
@@ -66,9 +80,11 @@ builder.Services.AddScoped<IOfficeService, OfficeService>();
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"))
+);
 
-builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
+builder
+    .Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
     {
         options.Password.RequireDigit = false;
         options.Password.RequireLowercase = false;
@@ -90,14 +106,15 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IKostRepository, KostRepository>();
 builder.Services.AddScoped<IRoomRepository, RoomRepository>();
 builder.Services.AddScoped<IOfficeRepository, OfficeRepository>();
-builder.Services.AddScoped<IUserLookupRepository, UserLookupRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 // 3. Configure JWT Authentication
-var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
-builder.Services.AddAuthentication(options =>
+var jwtOptions =
+    builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+builder
+    .Services.AddAuthentication(options =>
     {
         options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
         options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -109,13 +126,15 @@ builder.Services.AddAuthentication(options =>
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey)),
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtOptions.SecretKey)
+            ),
             ValidateIssuer = !string.IsNullOrWhiteSpace(jwtOptions.Issuer),
             ValidIssuer = jwtOptions.Issuer,
             ValidateAudience = !string.IsNullOrWhiteSpace(jwtOptions.Audience),
             ValidAudience = jwtOptions.Audience,
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
+            ClockSkew = TimeSpan.Zero,
         };
     });
 
@@ -124,45 +143,57 @@ builder.Services.AddAuthorization();
 // 4. Add controllers & exception handling
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-builder.Services.AddControllers()
-    .AddJsonOptions(options => { options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()); });
+builder
+    .Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 // 5. Configure Swagger/OpenAPI with JWT Bearer support
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "KostFinder API",
-        Version = "v1",
-        Description =
-            "API for KostFinder with Role-based Microsoft Identity Authentication (Admin, HumanResources, KostOwner)."
-    });
-
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "Bearer",
-        BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Enter JWT Bearer token."
-    });
-
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
+    options.SwaggerDoc(
+        "v1",
+        new OpenApiInfo
         {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
+            Title = "KostFinder API",
+            Version = "v1",
+            Description =
+                "API for KostFinder with Role-based Microsoft Identity Authentication (Admin, HumanResources, KostOwner).",
         }
-    });
+    );
+
+    options.AddSecurityDefinition(
+        "Bearer",
+        new OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+            Type = SecuritySchemeType.Http,
+            Scheme = "Bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Enter JWT Bearer token.",
+        }
+    );
+
+    options.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = "Bearer",
+                    },
+                },
+                Array.Empty<string>()
+            },
+        }
+    );
 
     var xmlDocumentationPath = Path.Combine(AppContext.BaseDirectory, "KostFinder.API.xml");
     if (File.Exists(xmlDocumentationPath))
@@ -201,10 +232,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-var storageRootPath = app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RootPath")
-                      ?? FileStorageOptions.DefaultRootPath;
-var storageRequestPath = app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RequestPath")
-                         ?? FileStorageOptions.DefaultRequestPath;
+var storageRootPath =
+    app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RootPath")
+    ?? FileStorageOptions.DefaultRootPath;
+var storageRequestPath =
+    app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RequestPath")
+    ?? FileStorageOptions.DefaultRequestPath;
 
 var imagesPath = Path.IsPathRooted(storageRootPath)
     ? storageRootPath
@@ -212,11 +245,13 @@ var imagesPath = Path.IsPathRooted(storageRootPath)
 
 Directory.CreateDirectory(imagesPath);
 
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new PhysicalFileProvider(imagesPath),
-    RequestPath = "/" + storageRequestPath.Trim('/')
-});
+app.UseStaticFiles(
+    new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(imagesPath),
+        RequestPath = "/" + storageRequestPath.Trim('/'),
+    }
+);
 
 app.UseHttpsRedirection();
 
@@ -231,6 +266,4 @@ app.Run();
 ///     Entry point of the API host. Declared as a partial class so integration tests can boot it
 ///     through <c>WebApplicationFactory&lt;Program&gt;</c>.
 /// </summary>
-public partial class Program
-{
-}
+public partial class Program { }

@@ -13,10 +13,11 @@ public interface IUserRepository
 
     Task<UserSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default);
 
+    Task<bool> ExistsByIdAsync(Guid userId, CancellationToken cancellationToken = default);
+
     Task<bool> ExistsByEmailAsync(
         string email,
         bool includeDeleted = false,
         CancellationToken cancellationToken = default
     );
 }
-
