@@ -87,15 +87,21 @@ export type ErrorResponse = {
 
 export type FacilityCategory = 'Room' | 'Shared' | 'Environment' | 'Policy';
 
-export type FacilityCategoryGroupDto = {
-    category?: string | null;
-    facilities?: Array<FacilityDto> | null;
-};
-
 export type FacilityDto = {
     id?: number;
     name?: string | null;
     iconName?: string | null;
+    facilityCategory?: string | null;
+};
+
+export type FacilityDtoPagedResult = {
+    items?: Array<FacilityDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    readonly totalPages?: number;
+    readonly hasPreviousPage?: boolean;
+    readonly hasNextPage?: boolean;
 };
 
 export type KostDetailResponseDto = {
@@ -412,6 +418,13 @@ export type ValidationProblemDetails = {
     [key: string]: unknown;
 };
 
+export type FacilityDtoPagedResultWritable = {
+    items?: Array<FacilityDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+};
+
 export type KostSummaryDtoPagedResultWritable = {
     items?: Array<KostSummaryDto> | null;
     pageNumber?: number;
@@ -538,15 +551,19 @@ export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeRespo
 export type GetApiFacilitiesData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        SearchTerm?: string;
+        Category?: FacilityCategory;
+        PageNumber?: number;
+    };
     url: '/api/facilities';
 };
 
 export type GetApiFacilitiesErrors = {
     /**
-     * The facility list could not be produced.
+     * The query could not be applied, e.g. an unknown category value.
      */
-    400: ErrorResponse;
+    400: ValidationProblemDetails;
     /**
      * Internal Server Error
      */
@@ -557,9 +574,9 @@ export type GetApiFacilitiesError = GetApiFacilitiesErrors[keyof GetApiFacilitie
 
 export type GetApiFacilitiesResponses = {
     /**
-     * The facility master data, grouped by category.
+     * One page of facility master data with its pagination metadata.
      */
-    200: Array<FacilityCategoryGroupDto>;
+    200: FacilityDtoPagedResult;
 };
 
 export type GetApiFacilitiesResponse = GetApiFacilitiesResponses[keyof GetApiFacilitiesResponses];
@@ -785,11 +802,54 @@ export type PostApiImagesRoomsResponses = {
 
 export type PostApiImagesRoomsResponse = PostApiImagesRoomsResponses[keyof PostApiImagesRoomsResponses];
 
+export type PostApiImagesReviewsData = {
+    body?: {
+        file?: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/images/reviews';
+};
+
+export type PostApiImagesReviewsErrors = {
+    /**
+     * The file is missing, empty, unsupported, or oversized.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ProblemDetails;
+    /**
+     * The caller role may not upload review photos.
+     */
+    403: ErrorResponse;
+    /**
+     * The request body exceeds the maximum accepted request size.
+     */
+    413: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiImagesReviewsError = PostApiImagesReviewsErrors[keyof PostApiImagesReviewsErrors];
+
+export type PostApiImagesReviewsResponses = {
+    /**
+     * The image and its thumbnail were stored under the temporary reviews folder.
+     */
+    201: StoredFileDto;
+};
+
+export type PostApiImagesReviewsResponse = PostApiImagesReviewsResponses[keyof PostApiImagesReviewsResponses];
+
 export type GetImagesTempByCategoryByFileNameData = {
     body?: never;
     path: {
         /**
-         * Storage folder: `kosts` or `rooms`.
+         * Storage folder: `kosts`, `rooms` or `reviews`.
          */
         category: string;
         /**

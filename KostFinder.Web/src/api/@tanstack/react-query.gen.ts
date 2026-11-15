@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteApiFacilitiesById, deleteApiKostsById, deleteApiOfficesById, deleteApiRoomsById, deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiKostsManage, getApiKostsManageSummary, getApiOffices, getApiOfficesSummary, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesRooms, postApiKosts, postApiOffices, postApiOfficesByIdRestore, postApiRooms, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiOfficesById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiKostsByIdData, DeleteApiKostsByIdError, DeleteApiKostsByIdResponse, DeleteApiOfficesByIdData, DeleteApiOfficesByIdError, DeleteApiOfficesByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsManageData, GetApiKostsManageError, GetApiKostsManageResponse, GetApiKostsManageSummaryData, GetApiKostsManageSummaryError, GetApiKostsManageSummaryResponse, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesResponse, GetApiOfficesSummaryData, GetApiOfficesSummaryError, GetApiOfficesSummaryResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreError, PostApiOfficesByIdRestoreResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiRoomsData, PostApiRoomsError, PostApiRoomsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
+import { deleteApiFacilitiesById, deleteApiKostsById, deleteApiOfficesById, deleteApiRoomsById, deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiKostsManage, getApiKostsManageSummary, getApiOffices, getApiOfficesSummary, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesReviews, postApiImagesRooms, postApiKosts, postApiOffices, postApiOfficesByIdRestore, postApiRooms, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiOfficesById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiKostsByIdData, DeleteApiKostsByIdError, DeleteApiKostsByIdResponse, DeleteApiOfficesByIdData, DeleteApiOfficesByIdError, DeleteApiOfficesByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsManageData, GetApiKostsManageError, GetApiKostsManageResponse, GetApiKostsManageSummaryData, GetApiKostsManageSummaryError, GetApiKostsManageSummaryResponse, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesResponse, GetApiOfficesSummaryData, GetApiOfficesSummaryError, GetApiOfficesSummaryResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesReviewsData, PostApiImagesReviewsError, PostApiImagesReviewsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreError, PostApiOfficesByIdRestoreResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiRoomsData, PostApiRoomsError, PostApiRoomsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -111,23 +111,38 @@ export const getApiAuthMeOptions = (options?: Options<GetApiAuthMeData>) => quer
 export const getApiFacilitiesQueryKey = (options?: Options<GetApiFacilitiesData>) => createQueryKey('getApiFacilities', options);
 
 /**
- * Get the public facility master data, grouped by category.
+ * Get a page of the public facility master data, filtered by search text and category.
  *
- * Sample response:
+ * Search and category filtering run on the server, so the client only renders the page it receives.
  *
- * [
+ * - `searchTerm` matches the facility name, case-insensitively and trimmed; an empty or omitted value
+ * returns every facility.
+ * - `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send "All categories"
+ * from the UI) to return every category.
+ * - `pageNumber` is one-based and defaults to 1; a value below 1 is treated as page 1. Every page holds
+ * 5 facilities, ordered by name.
+ *
+ * The response carries the page, its number and size, the total number of matches and the derived
+ * `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without
+ * recounting. The endpoint is anonymous because catalog filters are shown before the user signs in.
+ *
+ * Sample request:
+ *
+ * GET /api/facilities?searchTerm=ac&category=Room&pageNumber=2
+ *
+ * Sample response (200 OK):
+ *
  * {
- * "category": "Room",
- * "facilities": [ { "id": 1, "name": "AC", "iconName": "air-vent" } ]
- * },
- * {
- * "category": "Shared",
- * "facilities": [ { "id": 3, "name": "Wi-Fi", "iconName": "wifi" } ]
+ * "items": [
+ * { "id": 17, "name": "AC", "iconName": "air-vent", "facilityCategory": "Room" }
+ * ],
+ * "pageNumber": 2,
+ * "pageSize": 5,
+ * "totalCount": 6,
+ * "totalPages": 2,
+ * "hasPreviousPage": true,
+ * "hasNextPage": false
  * }
- * ]
- *
- * Groups are ordered Room, Shared, Environment, Policy; a category with no facility is omitted.
- * The endpoint is anonymous because catalog filters are shown before the user signs in.
  */
 export const getApiFacilitiesOptions = (options?: Options<GetApiFacilitiesData>) => queryOptions<GetApiFacilitiesResponse, GetApiFacilitiesError, GetApiFacilitiesResponse, ReturnType<typeof getApiFacilitiesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -259,6 +274,8 @@ export const putApiFacilitiesByIdMutation = (options?: Partial<Options<PutApiFac
  * `thumbnailPath` column of the kost image table. The response carries the public, relative URLs;
  * the matching image route serves the stored WebP when it is requested.
  *
+ * Allowed roles: KostOwner, HumanResources, Admin. Other authenticated roles receive 403.
+ *
  * Sample request (multipart/form-data):
  *
  * file:     photo.jpg
@@ -295,6 +312,8 @@ export const postApiImagesKostsMutation = (options?: Partial<Options<PostApiImag
  * public URLs start with `/images/temp/rooms/`, to match the `thumbnailPath` column of the room image
  * table.
  *
+ * Allowed roles: KostOwner, HumanResources, Admin. Other authenticated roles receive 403.
+ *
  * Sample response:
  *
  * {
@@ -310,6 +329,49 @@ export const postApiImagesRoomsMutation = (options?: Partial<Options<PostApiImag
     const mutationOptions: UseMutationOptions<PostApiImagesRoomsResponse, PostApiImagesRoomsError, Options<PostApiImagesRoomsData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiImagesRooms({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Upload a photo of a kost review (JPG, PNG or WebP, max 5 MB).
+ *
+ * The image is validated, converted to WebP, downscaled to at most 1920 px on its longest edge and
+ * stored on disk as `Storage/Images/temp/reviews/{guid}.webp` with a 320 px WebP thumbnail beside it,
+ * mirroring the kost and room uploads.
+ *
+ * This route only uploads the file and writes nothing to the database. The response carries the
+ * public, relative URLs; the review request that creates or updates the review persists them later
+ * (promote to `Storage/Images/reviews/` and insert the `ReviewImages` row).
+ *
+ * Allowed roles: User, HumanResources, Admin — the roles that write reviews. Other authenticated roles
+ * receive 403.
+ *
+ * Sample request (multipart/form-data):
+ *
+ * file: bathroom.jpg
+ *
+ * Sample response:
+ *
+ * {
+ * "url": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "fileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "sizeBytes": 184320,
+ * "thumbnailUrl": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+ * "thumbnailFileName": "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+ * "thumbnailSizeBytes": 9216
+ * }
+ */
+export const postApiImagesReviewsMutation = (options?: Partial<Options<PostApiImagesReviewsData>>): UseMutationOptions<PostApiImagesReviewsResponse, PostApiImagesReviewsError, Options<PostApiImagesReviewsData>> => {
+    const mutationOptions: UseMutationOptions<PostApiImagesReviewsResponse, PostApiImagesReviewsError, Options<PostApiImagesReviewsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiImagesReviews({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

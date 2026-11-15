@@ -1,4 +1,4 @@
-﻿import {
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -82,13 +82,26 @@ import {
   X,
   Loader2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import type { CreateFacilityDto, UpdateFacilityDto } from "@/api/types.gen";
 import type { AdminFacility } from "./types";
 
+export type AdminFacilityCategoryFilter = AdminFacility["category"] | "all";
+
 export interface AdminFacilityTableProps {
+  /** Facilities of the current page, already searched, filtered and paged by the backend. */
   facilities: AdminFacility[];
+  /** Facility search text; owned by the page because it drives the backend query. */
+  searchQuery: string;
+  /** Selected category, or "all" to let the backend return every category. */
+  categoryFilter: AdminFacilityCategoryFilter;
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
   isLoading?: boolean;
+  onSearchChange: (value: string) => void;
+  onCategoryChange: (value: AdminFacilityCategoryFilter) => void;
+  onPageChange: (page: number) => void;
   onCreate: (input: CreateFacilityDto) => Promise<void>;
   onUpdate: (id: number, input: UpdateFacilityDto) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
@@ -117,7 +130,15 @@ const FACILITY_CATEGORY_LABELS: Record<AdminFacility["category"], string> = {
 
 export function AdminFacilityTable({
   facilities,
+  searchQuery,
+  categoryFilter,
+  pageNumber,
+  pageSize,
+  totalCount,
   isLoading = false,
+  onSearchChange,
+  onCategoryChange,
+  onPageChange,
   onCreate,
   onUpdate,
   onDelete,
@@ -131,44 +152,20 @@ export function AdminFacilityTable({
   const [category, setCategory] = useState<AdminFacility["category"]>("Room");
   const [icon, setIcon] = useState<string>("Sparkles");
 
-  // Filtering states
-  const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-
   // Delete dialog state
   const [facilityToDelete, setFacilityToDelete] =
     useState<AdminFacility | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const filteredFacilities = useMemo(() => {
-    return facilities.filter((f) => {
-      const matchesSearch = f.name
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase().trim());
-      const matchesCategory =
-        categoryFilter === "all" || f.category === categoryFilter;
-      return matchesSearch && matchesCategory;
-    });
-  }, [facilities, searchQuery, categoryFilter]);
-
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
-
+  // Pagination is decided by the backend: it reports the page size and the total match count.
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredFacilities.length / itemsPerPage)
+    pageSize > 0 ? Math.ceil(totalCount / pageSize) : 1
   );
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, categoryFilter]);
-
-  const paginatedFacilities = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredFacilities.slice(start, start + itemsPerPage);
-  }, [filteredFacilities, currentPage, itemsPerPage]);
+  const firstRowOnPage = totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1;
+  const lastRowOnPage = Math.min(pageNumber * pageSize, totalCount);
 
   const handleOpenCreate = () => {
     setEditingFacilityId(null);
@@ -308,14 +305,14 @@ export function AdminFacilityTable({
             </InputGroupAddon>
             <InputGroupInput
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Cari nama fasilitas..."
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   size="icon-xs"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => onSearchChange("")}
                 >
                   <X />
                   <span className="sr-only">Hapus pencarian</span>
@@ -343,7 +340,9 @@ export function AdminFacilityTable({
                 <DropdownMenuLabel>Filter Kategori</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={categoryFilter}
-                  onValueChange={(val) => setCategoryFilter(val)}
+                  onValueChange={(val) =>
+                    onCategoryChange(val as AdminFacilityCategoryFilter)
+                  }
                 >
                   <DropdownMenuRadioItem value="all">
                     Semua Kategori
@@ -366,7 +365,7 @@ export function AdminFacilityTable({
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onClick={() => setCategoryFilter("all")}
+                    onClick={() => onCategoryChange("all")}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
                     Reset Filter
@@ -413,7 +412,7 @@ export function AdminFacilityTable({
                   Memuat data fasilitas...
                 </TableCell>
               </TableRow>
-            ) : filteredFacilities.length === 0 ? (
+            ) : facilities.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={4}
@@ -423,7 +422,7 @@ export function AdminFacilityTable({
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedFacilities.map((fac) => (
+              facilities.map((fac) => (
                 <TableRow
                   key={fac.id}
                   className="hover:bg-muted/30 transition-colors"
@@ -499,19 +498,11 @@ export function AdminFacilityTable({
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
         <div>
           Menampilkan{" "}
-          <span className="font-medium text-foreground">
-            {filteredFacilities.length === 0
-              ? 0
-              : (currentPage - 1) * itemsPerPage + 1}
-          </span>
+          <span className="font-medium text-foreground">{firstRowOnPage}</span>
           {" - "}
-          <span className="font-medium text-foreground">
-            {Math.min(currentPage * itemsPerPage, filteredFacilities.length)}
-          </span>
+          <span className="font-medium text-foreground">{lastRowOnPage}</span>
           {" dari "}
-          <span className="font-medium text-foreground">
-            {filteredFacilities.length}
-          </span>{" "}
+          <span className="font-medium text-foreground">{totalCount}</span>{" "}
           fasilitas
         </div>
 
@@ -522,10 +513,10 @@ export function AdminFacilityTable({
                 <PaginationPrevious
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage > 1) setCurrentPage((p) => p - 1);
+                    if (pageNumber > 1) onPageChange(pageNumber - 1);
                   }}
                   className={
-                    currentPage === 1
+                    pageNumber === 1
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }
@@ -536,10 +527,10 @@ export function AdminFacilityTable({
                 (page) => (
                   <PaginationItem key={page}>
                     <PaginationLink
-                      isActive={currentPage === page}
+                      isActive={pageNumber === page}
                       onClick={(e) => {
                         e.preventDefault();
-                        setCurrentPage(page);
+                        onPageChange(page);
                       }}
                       className="cursor-pointer"
                     >
@@ -553,11 +544,10 @@ export function AdminFacilityTable({
                 <PaginationNext
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage < totalPages)
-                      setCurrentPage((p) => p + 1);
+                    if (pageNumber < totalPages) onPageChange(pageNumber + 1);
                   }}
                   className={
-                    currentPage === totalPages
+                    pageNumber === totalPages
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }

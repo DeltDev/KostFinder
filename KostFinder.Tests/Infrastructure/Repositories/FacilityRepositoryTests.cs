@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
@@ -40,25 +41,188 @@ public class FacilityRepositoryTests
     }
 
     [Test]
-    public async Task GetAllAsync_FacilitiesExist_ReturnsAllFacilities()
+    public async Task GetPagedAsync_NoQueryProvided_ReturnsFirstFiveFacilitiesOrderedByName()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("CCTV", FacilityCategory.Environment, "cctv"),
+            CreateFacility("Kasur", FacilityCategory.Room, "bed-double"),
+            CreateFacility("Dapur", FacilityCategory.Shared, "cooking-pot"),
+            CreateFacility("Jam Malam", FacilityCategory.Policy, "moon"),
+            CreateFacility("Parkir", FacilityCategory.Shared, "car"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto());
+
+        // Assert
+        page.Items.Should().HaveCount(5);
+        page.Items.Select(f => f.Name).Should().ContainInOrder(
+            "AC", "CCTV", "Dapur", "Jam Malam", "Kasur");
+        page.PageNumber.Should().Be(1);
+        page.PageSize.Should().Be(5);
+        page.TotalCount.Should().Be(7);
+        page.TotalPages.Should().Be(2);
+        page.HasPreviousPage.Should().BeFalse();
+        page.HasNextPage.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GetPagedAsync_SecondPageRequested_ReturnsRemainingFacilities()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("CCTV", FacilityCategory.Environment, "cctv"),
+            CreateFacility("Kasur", FacilityCategory.Room, "bed-double"),
+            CreateFacility("Dapur", FacilityCategory.Shared, "cooking-pot"),
+            CreateFacility("Jam Malam", FacilityCategory.Policy, "moon"),
+            CreateFacility("Parkir", FacilityCategory.Shared, "car"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { PageNumber = 2 });
+
+        // Assert
+        page.Items.Should().HaveCount(2);
+        page.Items.Select(f => f.Name).Should().ContainInOrder("Parkir", "Wi-Fi");
+        page.PageNumber.Should().Be(2);
+        page.TotalCount.Should().Be(7);
+        page.HasPreviousPage.Should().BeTrue();
+        page.HasNextPage.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetPagedAsync_PageNumberBelowOne_ReturnsFirstPage()
     {
         // Arrange
         _context.Facilities.AddRange(
             CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { PageNumber = 0 });
+
+        // Assert
+        page.PageNumber.Should().Be(1);
+        page.Items.Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task GetPagedAsync_PageBeyondLastPage_ReturnsEmptyItemsWithTotalCount()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { PageNumber = 9 });
+
+        // Assert
+        page.Items.Should().BeEmpty();
+        page.TotalCount.Should().Be(2);
+        page.TotalPages.Should().Be(1);
+        page.HasNextPage.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetPagedAsync_SearchTermProvided_MatchesNameIgnoringCasingAndPadding()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("Mesin Cuci", FacilityCategory.Shared, "washing-machine"),
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { SearchTerm = "  mesin  " });
+
+        // Assert
+        page.Items.Should().ContainSingle()
+            .Which.Name.Should().Be("Mesin Cuci");
+        page.TotalCount.Should().Be(1);
+    }
+
+    [Test]
+    public async Task GetPagedAsync_SearchTermMatchesPartOfName_ReturnsEveryMatch()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("AC Kipas", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { SearchTerm = "ac" });
+
+        // Assert
+        page.Items.Select(f => f.Name).Should().BeEquivalentTo("AC", "AC Kipas");
+        page.TotalCount.Should().Be(2);
+    }
+
+    [Test]
+    public async Task GetPagedAsync_EmptySearchTerm_ReturnsEveryFacility()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { SearchTerm = "   " });
+
+        // Assert
+        page.Items.Should().HaveCount(2);
+        page.TotalCount.Should().Be(2);
+    }
+
+    [Test]
+    public async Task GetPagedAsync_SearchTermWithoutMatch_ReturnsEmptyPage()
+    {
+        // Arrange
+        _context.Facilities.Add(CreateFacility("AC", FacilityCategory.Room, "air-vent"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { SearchTerm = "kolam" });
+
+        // Assert
+        page.Items.Should().BeEmpty();
+        page.TotalCount.Should().Be(0);
+        page.TotalPages.Should().Be(0);
+    }
+
+    [Test]
+    public async Task GetPagedAsync_CategoryProvided_ReturnsOnlyThatCategory()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Kasur", FacilityCategory.Room, "bed-double"),
             CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
             CreateFacility("CCTV", FacilityCategory.Environment, "cctv"));
         await _context.SaveChangesAsync();
 
         // Act
-        var facilities = await _repository.GetAllAsync();
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { Category = FacilityCategory.Room });
 
         // Assert
-        facilities.Should().HaveCount(3);
-        facilities.Select(f => f.Name).Should().BeEquivalentTo("AC", "Wi-Fi", "CCTV");
+        page.Items.Should().HaveCount(2);
+        page.Items.Should().OnlyContain(f => f.Category == FacilityCategory.Room);
+        page.TotalCount.Should().Be(2);
     }
 
     [Test]
-    public async Task GetAllAsync_FacilitiesInAllCategories_ReturnsEveryCategory()
+    public async Task GetPagedAsync_NoCategoryProvided_ReturnsEveryCategory()
     {
         // Arrange
         _context.Facilities.AddRange(
@@ -69,10 +233,10 @@ public class FacilityRepositoryTests
         await _context.SaveChangesAsync();
 
         // Act
-        var facilities = await _repository.GetAllAsync();
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { Category = null });
 
         // Assert
-        facilities.Select(f => f.Category).Distinct().Should().BeEquivalentTo([
+        page.Items.Select(f => f.Category).Distinct().Should().BeEquivalentTo([
             FacilityCategory.Room,
             FacilityCategory.Shared,
             FacilityCategory.Environment,
@@ -81,44 +245,55 @@ public class FacilityRepositoryTests
     }
 
     [Test]
-    public async Task GetAllAsync_NoFacilitiesExist_ReturnsEmptyList()
-    {
-        // Act
-        var facilities = await _repository.GetAllAsync();
-
-        // Assert
-        facilities.Should().NotBeNull();
-        facilities.Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task GetAllAsync_FacilityHasCategory_ReturnsCategoryFromStringColumn()
+    public async Task GetPagedAsync_SearchAndCategoryProvided_AppliesBothFilters()
     {
         // Arrange
-        _context.Facilities.Add(CreateFacility("Jam Malam", FacilityCategory.Policy, "moon"));
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("AC Sentral", FacilityCategory.Shared, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Room, "wifi"));
         await _context.SaveChangesAsync();
 
         // Act
-        var facilities = await _repository.GetAllAsync();
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto
+        {
+            SearchTerm = "ac",
+            Category = FacilityCategory.Room
+        });
 
         // Assert
-        facilities.Should().ContainSingle()
-            .Which.Category.Should().Be(FacilityCategory.Policy);
+        page.Items.Should().ContainSingle()
+            .Which.Name.Should().Be("AC");
+        page.TotalCount.Should().Be(1);
     }
 
     [Test]
-    public async Task GetAllAsync_FacilityHasIcon_ReturnsIconName()
+    public async Task GetPagedAsync_FacilityReturned_CarriesCategoryAndIcon()
     {
         // Arrange
         _context.Facilities.Add(CreateFacility("Mesin Cuci", FacilityCategory.Shared, "washing-machine"));
         await _context.SaveChangesAsync();
 
         // Act
-        var facilities = await _repository.GetAllAsync();
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto());
 
         // Assert
-        facilities.Should().ContainSingle()
-            .Which.IconName.Should().Be("washing-machine");
+        page.Items.Should().ContainSingle();
+        page.Items[0].Category.Should().Be(FacilityCategory.Shared);
+        page.Items[0].IconName.Should().Be("washing-machine");
+    }
+
+    [Test]
+    public async Task GetPagedAsync_NoFacilitiesExist_ReturnsEmptyPage()
+    {
+        // Act
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto());
+
+        // Assert
+        page.Items.Should().NotBeNull();
+        page.Items.Should().BeEmpty();
+        page.TotalCount.Should().Be(0);
+        page.TotalPages.Should().Be(0);
     }
 
     [Test]
@@ -174,17 +349,17 @@ public class FacilityRepositoryTests
     }
 
     [Test]
-    public async Task AddAsync_NewFacility_IsReturnedByGetAllAsync()
+    public async Task AddAsync_NewFacility_IsReturnedByGetPagedAsync()
     {
         // Arrange
         var facility = CreateFacility("CCTV", FacilityCategory.Environment, "cctv");
 
         // Act
         await _repository.AddAsync(facility);
-        var facilities = await _repository.GetAllAsync();
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto());
 
         // Assert
-        facilities.Should().ContainSingle()
+        page.Items.Should().ContainSingle()
             .Which.Name.Should().Be("CCTV");
     }
 

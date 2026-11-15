@@ -1,4 +1,5 @@
-using AutoMapper;
+﻿using AutoMapper;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
@@ -12,22 +13,21 @@ public class FacilityService (
     IMapper mapper
     ): IFacilityService
 {
-    public async Task<ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>> GetFacilitiesAsync(
+    public async Task<ServiceResult<PagedResult<FacilityDto>>> GetFacilitiesAsync(
+        FacilityQueryDto query,
         CancellationToken cancellationToken = default)
     {
-        var facilities = await facilityRepository.GetAllAsync(cancellationToken);
+        ArgumentNullException.ThrowIfNull(query);
 
-        var groups = facilities
-            .GroupBy(f => f.Category)
-            .OrderBy(g => g.Key)
-            .Select(g => new FacilityCategoryGroupDto
-            {
-                Category = g.Key.ToString(),
-                Facilities = mapper.Map<IReadOnlyList<FacilityDto>>(g.ToList())
-            })
-            .ToList();
+        var page = await facilityRepository.GetPagedAsync(query, cancellationToken);
 
-        return ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>.Success(groups);
+        return ServiceResult<PagedResult<FacilityDto>>.Success(new PagedResult<FacilityDto>
+        {
+            Items = mapper.Map<IReadOnlyList<FacilityDto>>(page.Items),
+            PageNumber = page.PageNumber,
+            PageSize = page.PageSize,
+            TotalCount = page.TotalCount
+        });
     }
 
     public async Task<ServiceResult<CreateFacilityDtoResponse>> CreateFacilityAsync(
