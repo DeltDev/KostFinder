@@ -10,18 +10,6 @@ const config = defineConfig({
   resolve: { tsconfigPaths: true },
   server: {
     port: 3000,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:5144',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/images': {
-        target: 'http://localhost:5144',
-        changeOrigin: true,
-        secure: false,
-      },
-    },
   },
   plugins: [
     devtools(),

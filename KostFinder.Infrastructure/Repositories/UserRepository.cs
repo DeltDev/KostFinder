@@ -148,14 +148,6 @@ public class UserRepository(AppDbContext context) : IUserRepository
         CancellationToken cancellationToken = default
     )
     {
-        return await context.Users.AsNoTracking().AnyAsync(u => u.Id == userId, cancellationToken);
-    }
-
-    public async Task<bool> ExistsByIdAsync(
-        Guid userId,
-        CancellationToken cancellationToken = default
-    )
-    {
         return await context.Users
             .AsNoTracking()
             .AnyAsync(u => u.Id == userId, cancellationToken);

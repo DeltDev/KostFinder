@@ -1,0 +1,15 @@
+**/.git
+**/.github
+**/.vs
+**/.vscode
+**/.idea
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/KostFinder.Web/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/TestResults/
+KostFinder.Tests/
