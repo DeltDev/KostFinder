@@ -36,8 +36,10 @@ const kostImageItemSchema = z.object({
     .refine(
       (val) =>
         val.startsWith("/images/temp/kosts/") ||
-        val.startsWith("/images/kosts/"),
-      "Foto harus diunggah ke server terlebih dahulu.",
+        val.startsWith("/images/kosts/") ||
+        val.startsWith("http://") ||
+        val.startsWith("https://"),
+      "Foto harus berupa URL yang valid atau diunggah ke server.",
     ),
   thumbnailUrl: z.string().optional(),
   caption: z.string().optional(),
@@ -332,7 +334,10 @@ export function KostForm({
     const mappedImages = (values.kostImages ?? []).map((img, idx) => ({
       imagePath: img.url,
       thumbnailPath:
-        img.thumbnailUrl || img.url.replace(/\.webp$/i, "_thumb.webp"),
+        img.thumbnailUrl ||
+        (img.url.startsWith("http")
+          ? img.url
+          : img.url.replace(/\.webp$/i, "_thumb.webp")),
       caption: img.caption || "",
       displayOrder: img.displayOrder ?? idx,
     }));
@@ -364,6 +369,21 @@ export function KostForm({
     }
   };
 
+  const handleFormError = (errors: typeof form.formState.errors) => {
+    console.error("Form validation errors:", errors);
+    const firstErrorMessage = Object.values(errors).find(
+      (err) => err && typeof err.message === "string",
+    )?.message;
+
+    toast.add({
+      title: "Formulir Belum Lengkap",
+      description:
+        firstErrorMessage ||
+        "Mohon periksa kembali inputan Anda, ada data yang belum valid.",
+      type: "error",
+    });
+  };
+
   return (
     <>
       <KostDraftRestoreDialog
@@ -375,7 +395,8 @@ export function KostForm({
 
       <Form {...form}>
         <form
-          onSubmit={form.handleSubmit(handleFormSubmit)}
+          onSubmit={form.handleSubmit(handleFormSubmit, handleFormError)}
+          noValidate
           className={cn(
             "flex flex-col gap-6 max-w-2xl mx-auto w-full",
             className,
