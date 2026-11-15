@@ -38,7 +38,7 @@ export interface ManageKostTableViewProps {
   isLoading?: boolean;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
-  onToggleStatus?: (id: string, currentStatus: ManageListingStatus) => void;
+  onToggleStatus?: (id: string, currentStatus?: ManageListingStatus) => void;
 }
 
 export function ManageKostTableView({
@@ -255,11 +255,7 @@ export function ManageKostTableView({
                           className="cursor-pointer"
                         >
                           <Power />
-                          <span>
-                            {kost.status === "Public"
-                              ? "Jadikan Privat"
-                              : "Publikasikan"}
-                          </span>
+                          <span>Ubah Status</span>
                         </DropdownMenuItem>
                         {canAssignOwner && (
                           <DropdownMenuItem

@@ -85,10 +85,8 @@ function ManageKostsPage() {
 
   const [selectedKostToAssign, setSelectedKostToAssign] =
     useState<ManagedKost | null>(null);
-  const [kostStatusToToggle, setKostStatusToToggle] = useState<{
-    kost: ManagedKost;
-    targetStatus: PublicationStatus;
-  } | null>(null);
+  const [kostStatusToChange, setKostStatusToChange] =
+    useState<ManagedKost | null>(null);
 
   const {
     data: pagedData,
@@ -111,20 +109,10 @@ function ManageKostsPage() {
     enabled: canAssignOwner,
   });
 
-  const handleToggleStatus = (
-    id: string,
-    currentStatus: ManageListingStatus,
-  ) => {
+  const handleOpenStatusDialog = (id: string) => {
     const targetKost = rawItems.find((k) => k.id === id);
     if (!targetKost) return;
-
-    const nextStatus: PublicationStatus =
-      currentStatus === "Public" ? "Private" : "Public";
-
-    setKostStatusToToggle({
-      kost: targetKost,
-      targetStatus: nextStatus,
-    });
+    setKostStatusToChange(targetKost);
   };
 
   const handleAssignOwner = (
@@ -193,7 +181,7 @@ function ManageKostsPage() {
         totalPages={pagedData?.totalPages ?? 1}
         canAssignOwner={canAssignOwner}
         onAssignOwner={setSelectedKostToAssign}
-        onToggleStatus={handleToggleStatus}
+        onToggleStatus={handleOpenStatusDialog}
         isLoading={isLoading || isFetching}
       />
 
@@ -207,14 +195,13 @@ function ManageKostsPage() {
         onAssign={handleAssignOwner}
       />
 
-      {/* Confirm Toggle Publication Status Dialog */}
+      {/* Change Publication Status Dialog */}
       <ToggleKostStatusDialog
-        open={Boolean(kostStatusToToggle)}
+        open={Boolean(kostStatusToChange)}
         onOpenChange={(open) => {
-          if (!open) setKostStatusToToggle(null);
+          if (!open) setKostStatusToChange(null);
         }}
-        kost={kostStatusToToggle?.kost ?? null}
-        targetStatus={kostStatusToToggle?.targetStatus ?? "Public"}
+        kost={kostStatusToChange}
       />
     </div>
   );

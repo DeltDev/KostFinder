@@ -34,7 +34,7 @@ import type { ManagedKost, ManageListingStatus } from "./types";
 
 export interface ManageKostCardProps {
   kost: ManagedKost;
-  onToggleStatus: (id: string, currentStatus: ManageListingStatus) => void;
+  onToggleStatus: (id: string, currentStatus?: ManageListingStatus) => void;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
   className?: string;
@@ -236,11 +236,7 @@ export function ManageKostCard({
                 className="cursor-pointer"
               >
                 <Power />
-                <span>
-                  {status === "Public"
-                    ? "Jadikan Privat"
-                    : "Publikasikan"}
-                </span>
+                <span>Ubah Status</span>
               </DropdownMenuItem>
               {canAssignOwner && (
                 <DropdownMenuItem

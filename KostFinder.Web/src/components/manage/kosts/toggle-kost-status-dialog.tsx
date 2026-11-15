@@ -4,48 +4,64 @@ import {
   patchApiKostsByIdStatusMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { PublicationStatus } from "@/api/types.gen";
+import { Button } from "@/components/ui/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { ManagedKost } from "./types";
 
 export interface ToggleKostStatusDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   kost: ManagedKost | null;
-  targetStatus: PublicationStatus;
 }
 
 export function ToggleKostStatusDialog({
   open,
   onOpenChange,
   kost,
-  targetStatus,
 }: ToggleKostStatusDialogProps) {
   const queryClient = useQueryClient();
-  const isPublishing = targetStatus === "Public";
+  const [selectedStatus, setSelectedStatus] =
+    useState<PublicationStatus>("Private");
 
-  const toggleStatusMutation = useMutation({
+  useEffect(() => {
+    if (kost) {
+      setSelectedStatus((kost.status as PublicationStatus) || "Private");
+    }
+  }, [kost, open]);
+
+  const updateStatusMutation = useMutation({
     ...patchApiKostsByIdStatusMutation(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
       queryClient.invalidateQueries({
         queryKey: getApiKostsManageSummaryQueryKey(),
       });
+      const isPublic = selectedStatus === "Public";
       toast.add({
-        title: "Status Listing Diubah",
-        description: `Status listing berhasil diubah menjadi ${isPublishing ? "Publik" : "Privat"}.`,
+        title: "Status Berhasil Diperbarui",
+        description: `Status properti "${kost?.name ?? "Kost"}" kini menjadi ${
+          isPublic ? "Publik" : "Privat"
+        }.`,
         type: "success",
       });
       onOpenChange(false);
@@ -62,57 +78,67 @@ export function ToggleKostStatusDialog({
     },
   });
 
-  const handleConfirm = () => {
+  const handleSave = () => {
     if (!kost?.id) return;
 
-    toggleStatusMutation.mutate({
+    updateStatusMutation.mutate({
       path: { id: kost.id },
-      body: { status: targetStatus },
+      body: { status: selectedStatus },
     });
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {isPublishing ? "Publikasikan Kost?" : "Jadikan Kost Privat?"}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {isPublishing ? (
-              <>
-                Listing properti <strong>{kost?.name ?? "kost ini"}</strong>{" "}
-                akan ditayangkan ke publik dan dapat dicari serta dilihat oleh
-                calon penyewa kost.
-              </>
-            ) : (
-              <>
-                Listing properti <strong>{kost?.name ?? "kost ini"}</strong>{" "}
-                akan disembunyikan dari katalog pencarian publik dan hanya dapat
-                diakses oleh Anda atau pengelola kost.
-              </>
-            )}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={toggleStatusMutation.isPending}>
-            Batal
-          </AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              e.preventDefault();
-              handleConfirm();
-            }}
-            disabled={toggleStatusMutation.isPending}
-            variant={isPublishing ? "default" : "destructive"}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Ubah Status Publikasi</DialogTitle>
+          <DialogDescription>
+            Pilih status publikasi untuk properti{" "}
+            <strong>{kost?.name ?? "kost"}</strong>.
+          </DialogDescription>
+        </DialogHeader>
+
+        <FieldGroup className="py-2">
+          <Field>
+            <FieldLabel>Status Properti</FieldLabel>
+            <Select
+              value={selectedStatus}
+              onValueChange={(val) => {
+                if (val === "Public" || val === "Private") {
+                  setSelectedStatus(val);
+                }
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Pilih status..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Public">Publik</SelectItem>
+                <SelectItem value="Private">Privat</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </FieldGroup>
+
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button
+            variant="outline"
+            disabled={updateStatusMutation.isPending}
+            onClick={() => onOpenChange(false)}
           >
-            {toggleStatusMutation.isPending && (
+            Batal
+          </Button>
+          <Button
+            onClick={handleSave}
+            disabled={updateStatusMutation.isPending}
+          >
+            {updateStatusMutation.isPending && (
               <Loader2 className="size-4 animate-spin mr-2" />
             )}
-            {isPublishing ? "Ya, Publikasikan" : "Ya, Jadikan Privat"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+            Simpan Status
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

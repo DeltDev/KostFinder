@@ -56,7 +56,7 @@ export interface ManageKostListProps {
   totalPages?: number;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
-  onToggleStatus?: (id: string, currentStatus: ManageListingStatus) => void;
+  onToggleStatus?: (id: string, currentStatus?: ManageListingStatus) => void;
   isLoading?: boolean;
   className?: string;
 }

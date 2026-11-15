@@ -14,7 +14,7 @@ export interface ManageKostGridViewProps {
   isLoading?: boolean;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
-  onToggleStatus?: (id: string, currentStatus: ManageListingStatus) => void;
+  onToggleStatus?: (id: string, currentStatus?: ManageListingStatus) => void;
 }
 
 export function ManageKostGridView({
