@@ -140,6 +140,16 @@ builder
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 // 4. Add controllers & exception handling
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -252,6 +262,8 @@ app.UseStaticFiles(
         RequestPath = "/" + storageRequestPath.Trim('/'),
     }
 );
+
+app.UseCors();
 
 app.UseHttpsRedirection();
 

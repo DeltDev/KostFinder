@@ -30,7 +30,7 @@ public class KostServiceTests
     private Mock<IKostRepository> _kostRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
     private Mock<IOfficeRepository> _officeRepositoryMock = null!;
-    private Mock<IUserLookupRepository> _userLookupRepositoryMock = null!;
+    private Mock<IUserRepository> _userRepositoryMock = null!;
     private Mock<ICurrentUserService> _currentUserServiceMock = null!;
     private Mock<IFileStorageService> _fileStorageServiceMock = null!;
     private IMapper _mapper = null!;
@@ -47,7 +47,7 @@ public class KostServiceTests
         _kostRepositoryMock = new Mock<IKostRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
         _officeRepositoryMock = new Mock<IOfficeRepository>();
-        _userLookupRepositoryMock = new Mock<IUserLookupRepository>();
+        _userRepositoryMock = new Mock<IUserRepository>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
         _fileStorageServiceMock = new Mock<IFileStorageService>();
 
@@ -83,7 +83,7 @@ public class KostServiceTests
             _kostRepositoryMock.Object,
             _facilityRepositoryMock.Object,
             _officeRepositoryMock.Object,
-            _userLookupRepositoryMock.Object,
+            _userRepositoryMock.Object,
             _currentUserServiceMock.Object,
             _fileStorageServiceMock.Object,
             _mapper);
@@ -195,8 +195,8 @@ public class KostServiceTests
         result.IsSuccess.Should().BeTrue();
         result.Data!.OwnerId.Should().BeNull();
         result.Data.CreatedByUserId.Should().Be(adminId);
-        _userLookupRepositoryMock.Verify(
-            r => r.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+        _userRepositoryMock.Verify(
+            r => r.ExistsByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -207,8 +207,8 @@ public class KostServiceTests
         var hrUserId = Guid.NewGuid();
         var targetOwnerId = Guid.NewGuid();
         SetupCurrentUser(hrUserId, nameof(UserRole.HumanResources));
-        _userLookupRepositoryMock
-            .Setup(r => r.ExistsAsync(targetOwnerId, It.IsAny<CancellationToken>()))
+        _userRepositoryMock
+            .Setup(r => r.ExistsByIdAsync(targetOwnerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _officeRepositoryMock
             .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
@@ -249,8 +249,8 @@ public class KostServiceTests
         // Arrange
         var missingOwnerId = Guid.NewGuid();
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
-        _userLookupRepositoryMock
-            .Setup(r => r.ExistsAsync(missingOwnerId, It.IsAny<CancellationToken>()))
+        _userRepositoryMock
+            .Setup(r => r.ExistsByIdAsync(missingOwnerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         var request = CreateValidRequest(ownerId: missingOwnerId);
@@ -975,8 +975,8 @@ public class KostServiceTests
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(existingKost);
-        _userLookupRepositoryMock
-            .Setup(r => r.ExistsAsync(newOwnerId, It.IsAny<CancellationToken>()))
+        _userRepositoryMock
+            .Setup(r => r.ExistsByIdAsync(newOwnerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _kostRepositoryMock
             .Setup(r => r.UpdateAsync(
@@ -1194,8 +1194,8 @@ public class KostServiceTests
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: null, PublicationStatus.Private));
-        _userLookupRepositoryMock
-            .Setup(r => r.ExistsAsync(missingOwnerId, It.IsAny<CancellationToken>()))
+        _userRepositoryMock
+            .Setup(r => r.ExistsByIdAsync(missingOwnerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         var request = CreateValidUpdateRequest(ownerId: missingOwnerId);
