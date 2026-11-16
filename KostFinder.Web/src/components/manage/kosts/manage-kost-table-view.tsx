@@ -29,6 +29,7 @@ import {
   MoreVertical,
   Power,
   Sparkles,
+  Trash2,
   UserCheck,
 } from "lucide-react";
 import type { ManagedKost, ManageListingStatus } from "./types";
@@ -39,6 +40,8 @@ export interface ManageKostTableViewProps {
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
   onToggleStatus?: (id: string, currentStatus?: ManageListingStatus) => void;
+  onDeleteKost?: (kost: ManagedKost) => void;
+  canDeleteKost?: (kost: ManagedKost) => boolean;
 }
 
 export function ManageKostTableView({
@@ -47,6 +50,8 @@ export function ManageKostTableView({
   canAssignOwner = false,
   onAssignOwner,
   onToggleStatus,
+  onDeleteKost,
+  canDeleteKost,
 }: ManageKostTableViewProps) {
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -269,6 +274,23 @@ export function ManageKostTableView({
                                 : "Tautkan Pemilik"}
                             </span>
                           </DropdownMenuItem>
+                        )}
+                        {Boolean(
+                          onDeleteKost &&
+                            (canDeleteKost
+                              ? canDeleteKost(kost)
+                              : canAssignOwner),
+                        ) && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => onDeleteKost?.(kost)}
+                              className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+                            >
+                              <Trash2 />
+                              <span>Hapus Kost</span>
+                            </DropdownMenuItem>
+                          </>
                         )}
                       </DropdownMenuGroup>
                     </DropdownMenuContent>

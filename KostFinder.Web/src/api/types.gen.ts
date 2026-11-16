@@ -1266,6 +1266,53 @@ export type PatchApiKostsByIdStatusResponses = {
 
 export type PatchApiKostsByIdStatusResponse = PatchApiKostsByIdStatusResponses[keyof PatchApiKostsByIdStatusResponses];
 
+export type PostApiKostsByIdRestoreData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}/restore';
+};
+
+export type PostApiKostsByIdRestoreErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiKostsByIdRestoreError = PostApiKostsByIdRestoreErrors[keyof PostApiKostsByIdRestoreErrors];
+
+export type PostApiKostsByIdRestoreResponses = {
+    /**
+     * OK
+     */
+    200: KostDetailResponseDto;
+};
+
+export type PostApiKostsByIdRestoreResponse = PostApiKostsByIdRestoreResponses[keyof PostApiKostsByIdRestoreResponses];
+
 export type GetApiOfficesData = {
     body?: never;
     path?: never;

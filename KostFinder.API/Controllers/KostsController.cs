@@ -10,9 +10,7 @@ namespace KostFinder.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class KostsController(
-    IKostService kostService
-) : ControllerBase
+public class KostsController(IKostService kostService) : ControllerBase
 {
     /// <summary>
     ///     Get a paginated, filtered, and sorted public catalog of published kost properties.
@@ -29,7 +27,8 @@ public class KostsController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetAll(
         [FromQuery] KostFilterQueryDto query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await kostService.GetAllAsync(query, cancellationToken);
         if (!result.IsSuccess)
@@ -66,7 +65,9 @@ public class KostsController(
     ///     Accessible by Admin, HumanResources, and KostOwner.
     /// </summary>
     [HttpGet("manage/summary")]
-    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)},{nameof(UserRole.KostOwner)}")]
+    [Authorize(
+        Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)},{nameof(UserRole.KostOwner)}"
+    )]
     [ProducesResponseType(typeof(ManageKostSummaryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
@@ -90,9 +91,7 @@ public class KostsController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetById(
-        Guid id,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await kostService.GetByIdAsync(id, cancellationToken);
         if (!result.IsSuccess)
@@ -106,7 +105,9 @@ public class KostsController(
     ///     along with facilities, images, and computed distances to active Formulatrix offices.
     /// </summary>
     [HttpPost]
-    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(
+        Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+    )]
     [ProducesResponseType(typeof(KostDetailResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -114,7 +115,8 @@ public class KostsController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Create(
         [FromBody] CreateKostRequestDto request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await kostService.CreateAsync(request, cancellationToken);
         if (!result.IsSuccess)
@@ -128,7 +130,9 @@ public class KostsController(
     ///     recalculating distances to active Formulatrix offices when coordinates change.
     /// </summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(
+        Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+    )]
     [ProducesResponseType(typeof(KostDetailResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -138,7 +142,8 @@ public class KostsController(
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateKostRequestDto request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await kostService.UpdateAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
@@ -151,7 +156,9 @@ public class KostsController(
     ///     Quickly update the publication status of a kost property (Private or Public).
     /// </summary>
     [HttpPatch("{id:guid}/status")]
-    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(
+        Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+    )]
     [ProducesResponseType(typeof(KostDetailResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -161,7 +168,8 @@ public class KostsController(
     public async Task<IActionResult> UpdateStatus(
         Guid id,
         [FromBody] UpdateKostStatusRequestDto request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await kostService.UpdateStatusAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
@@ -174,15 +182,15 @@ public class KostsController(
     ///     Soft-delete a kost property by ID (KostOwner owner, HumanResources, or Admin).
     /// </summary>
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(
+        Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+    )]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(
-        Guid id,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var result = await kostService.DeleteAsync(id, cancellationToken);
         if (!result.IsSuccess)
@@ -191,15 +199,44 @@ public class KostsController(
         return NoContent();
     }
 
+    /// <summary>
+    ///     Restore a soft-deleted kost property by ID (KostOwner owner, HumanResources, or Admin).
+    /// </summary>
+    [HttpPost("{id:guid}/restore")]
+    [Authorize(
+        Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+    )]
+    [ProducesResponseType(typeof(KostDetailResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await kostService.RestoreAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {
             ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
-            ServiceErrorType.Forbidden => StatusCode(StatusCodes.Status403Forbidden, result.ToErrorResponse()),
+            ServiceErrorType.Forbidden => StatusCode(
+                StatusCodes.Status403Forbidden,
+                result.ToErrorResponse()
+            ),
             ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
-            ServiceErrorType.Conflict => StatusCode(StatusCodes.Status409Conflict, result.ToErrorResponse()),
-            _ => BadRequest(result.ToErrorResponse())
+            ServiceErrorType.Conflict => StatusCode(
+                StatusCodes.Status409Conflict,
+                result.ToErrorResponse()
+            ),
+            _ => BadRequest(result.ToErrorResponse()),
         };
     }
 }

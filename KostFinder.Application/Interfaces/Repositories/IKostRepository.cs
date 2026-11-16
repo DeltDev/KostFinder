@@ -9,11 +9,22 @@ public interface IKostRepository
 {
     Task AddAsync(KostProperty kost, CancellationToken cancellationToken = default);
     Task<KostProperty?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
-    Task<KostProperty?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<KostProperty?> GetByIdIncludingDeletedAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    );
+    Task<KostProperty?> GetByIdWithDetailsAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    );
     Task<IReadOnlyList<KostCoordinateDto>> GetAllCoordinatesAsync(
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
     Task<bool> HasRoomsAsync(Guid id, CancellationToken cancellationToken = default);
-    Task<PagedResult<KostSummaryDto>> GetPagedAsync(KostFilterQueryDto filter, CancellationToken cancellationToken = default);
+    Task<PagedResult<KostSummaryDto>> GetPagedAsync(
+        KostFilterQueryDto filter,
+        CancellationToken cancellationToken = default
+    );
     Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
         ManageKostFilterQueryDto filter,
         CancellationToken cancellationToken = default
@@ -25,16 +36,26 @@ public interface IKostRepository
     Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
     Task<bool> UpdateStatusAsync(
         Guid id,
         PublicationStatus status,
         Guid updatedByUserId,
         DateTime updatedAt,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
     Task<bool> DeleteAsync(
         Guid id,
         Guid updatedByUserId,
         DateTime deletedAt,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
+    Task<bool> RestoreAsync(
+        Guid id,
+        Guid updatedByUserId,
+        DateTime restoredAt,
+        IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances = null,
+        CancellationToken cancellationToken = default
+    );
 }

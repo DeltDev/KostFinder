@@ -7,5 +7,6 @@ export * from "./manage-kost-metrics";
 export * from "./assign-owner-dialog";
 export * from "./toggle-kost-status-dialog";
 export * from "./kost-draft-restore-dialog";
+export * from "./delete-kost-dialog";
 export * from "./form";
 export * from "./kost-form";
