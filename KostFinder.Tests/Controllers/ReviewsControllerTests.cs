@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -61,7 +61,7 @@ public class ReviewsControllerTests
                 It.IsAny<ReviewQueryDto>(),
                 It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<PagedResult<ReviewDto>>.Failure("Reviews unavailable."));
+            .ReturnsAsync(ServiceResult<PagedResult<ReviewDto>>.Failure("Reviews unavailable.", ServiceErrorType.Validation));
 
         // Act
         var result = await _controller.GetAllReviewsAsync(new ReviewQueryDto(), CancellationToken.None);
