@@ -8,7 +8,8 @@ public class FacilityMappingProfile : Profile
 {
     public FacilityMappingProfile()
     {
-        CreateMap<Facility, FacilityDto>();
+        CreateMap<Facility, FacilityDto>()
+            .ForMember(dest => dest.FacilityCategory, opt => opt.MapFrom(src => src.Category));
 
         CreateMap<CreateFacilityDto, Facility>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())

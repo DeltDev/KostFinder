@@ -1,10 +1,15 @@
+﻿using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Domain.Models;
 
 namespace KostFinder.Application.Interfaces.Repositories;
 
 public interface IFacilityRepository
 {
-    Task<IReadOnlyList<Facility>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<PagedResult<Facility>> GetPagedAsync(
+        FacilityQueryDto query,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Facility>> GetByIdsAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default);
     Task<Facility?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<bool> FacilityNameExistsAsync(string name, CancellationToken cancellationToken = default);

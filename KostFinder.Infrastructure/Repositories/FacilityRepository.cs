@@ -1,3 +1,5 @@
+﻿using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
@@ -7,11 +9,44 @@ namespace KostFinder.Infrastructure.Repositories;
 
 public class FacilityRepository(AppDbContext context) : IFacilityRepository
 {
-    public async Task<IReadOnlyList<Facility>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<PagedResult<Facility>> GetPagedAsync(
+        FacilityQueryDto query,
+        CancellationToken cancellationToken = default)
     {
-        return await context.Facilities
-            .AsNoTracking()
+        ArgumentNullException.ThrowIfNull(query);
+
+        var facilities = context.Facilities.AsNoTracking();
+
+        var searchTerm = query.SearchTerm?.Trim();
+        if (!string.IsNullOrEmpty(searchTerm))
+        {
+            var pattern = $"%{searchTerm.ToLower()}%";
+            facilities = facilities.Where(facility =>
+                EF.Functions.Like(facility.Name.ToLower(), pattern));
+        }
+
+        if (query.Category is not null)
+        {
+            facilities = facilities.Where(facility => facility.Category == query.Category);
+        }
+
+        var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
+        var totalCount = await facilities.CountAsync(cancellationToken);
+
+        var items = await facilities
+            .OrderBy(facility => facility.Name)
+            .ThenBy(facility => facility.Id)
+            .Skip((pageNumber - 1) * FacilityQueryDto.PageSize)
+            .Take(FacilityQueryDto.PageSize)
             .ToListAsync(cancellationToken);
+
+        return new PagedResult<Facility>
+        {
+            Items = items,
+            PageNumber = pageNumber,
+            PageSize = FacilityQueryDto.PageSize,
+            TotalCount = totalCount
+        };
     }
 
     public async Task<IReadOnlyList<Facility>> GetByIdsAsync(

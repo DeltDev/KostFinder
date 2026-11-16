@@ -19,36 +19,54 @@ public class FacilityController(
     ) : ControllerBase
 {
     /// <summary>
-    ///     Get the public facility master data, grouped by category.
+    ///     Get a page of the public facility master data, filtered by search text and category.
     /// </summary>
     /// <remarks>
-    ///     Sample response:
+    ///     Search and category filtering run on the server, so the client only renders the page it receives.
     ///
-    ///         [
-    ///           {
-    ///             "category": "Room",
-    ///             "facilities": [ { "id": 1, "name": "AC", "iconName": "air-vent" } ]
-    ///           },
-    ///           {
-    ///             "category": "Shared",
-    ///             "facilities": [ { "id": 3, "name": "Wi-Fi", "iconName": "wifi" } ]
-    ///           }
-    ///         ]
+    ///     - `searchTerm` matches the facility name, case-insensitively and trimmed; an empty or omitted value
+    ///       returns every facility.
+    ///     - `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send "All categories"
+    ///       from the UI) to return every category.
+    ///     - `pageNumber` is one-based and defaults to 1; a value below 1 is treated as page 1. Every page holds
+    ///       5 facilities, ordered by name.
     ///
-    ///     Groups are ordered Room, Shared, Environment, Policy; a category with no facility is omitted.
-    ///     The endpoint is anonymous because catalog filters are shown before the user signs in.
+    ///     The response carries the page, its number and size, the total number of matches and the derived
+    ///     `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without
+    ///     recounting. The endpoint is anonymous because catalog filters are shown before the user signs in.
+    ///
+    ///     Sample request:
+    ///
+    ///         GET /api/facilities?searchTerm=ac&amp;category=Room&amp;pageNumber=2
+    ///
+    ///     Sample response (200 OK):
+    ///
+    ///         {
+    ///           "items": [
+    ///             { "id": 17, "name": "AC", "iconName": "air-vent", "facilityCategory": "Room" }
+    ///           ],
+    ///           "pageNumber": 2,
+    ///           "pageSize": 5,
+    ///           "totalCount": 6,
+    ///           "totalPages": 2,
+    ///           "hasPreviousPage": true,
+    ///           "hasNextPage": false
+    ///         }
     /// </remarks>
+    /// <param name="query">Search text, optional category and page number.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
-    /// <response code="200">The facility master data, grouped by category.</response>
-    /// <response code="400">The facility list could not be produced.</response>
+    /// <response code="200">One page of facility master data with its pagination metadata.</response>
+    /// <response code="400">The query could not be applied, e.g. an unknown category value.</response>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(IReadOnlyList<FacilityCategoryGroupDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(PagedResult<FacilityDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetAllFacilitiesAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAllFacilitiesAsync(
+        [FromQuery] FacilityQueryDto query,
+        CancellationToken cancellationToken)
     {
-        var result = await facilityService.GetFacilitiesAsync(cancellationToken);
+        var result = await facilityService.GetFacilitiesAsync(query, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result.ToErrorResponse());
 
