@@ -22,6 +22,7 @@ public record KostDetailResponseDto
     public Guid? UpdatedByUserId { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime? UpdatedAt { get; init; }
+    public string ConcurrencyStamp { get; init; } = string.Empty;
     public IReadOnlyList<KostImageDto> Images { get; init; } = [];
     public IReadOnlyList<KostFacilityItemDto> Facilities { get; init; } = [];
     public IReadOnlyList<KostOfficeDistanceDto> OfficeDistances { get; init; } = [];

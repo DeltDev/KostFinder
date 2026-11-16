@@ -1,4 +1,5 @@
 using FluentAssertions;
+using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
@@ -978,6 +979,78 @@ public class KostRepositoryTests
 
         // Assert
         updated.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task UpdateAsync_ConcurrencyStampMismatch_ThrowsConcurrencyConflictException()
+    {
+        // Arrange
+        var creator = new ApplicationUser { Id = Guid.NewGuid(), Email = "creator@test.com", FullName = "Creator" };
+        _context.Users.Add(creator);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        var kost = new KostProperty
+        {
+            Id = kostId,
+            OwnerId = creator.Id,
+            CreatedByUserId = creator.Id,
+            Name = "Kost Original",
+            Address = "Alamat Asli",
+            ConcurrencyStamp = "original-stamp-1234"
+        };
+        await _repository.AddAsync(kost);
+
+        var updateTarget = new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Updated",
+            ConcurrencyStamp = "stale-stamp-9999"
+        };
+
+        // Act & Assert
+        var act = () => _repository.UpdateAsync(updateTarget, recalculatedDistances: null);
+        await act.Should().ThrowAsync<ConcurrencyConflictException>()
+            .WithMessage("*modified by another user*");
+    }
+
+    [Test]
+    public async Task UpdateAsync_ValidUpdate_RotatesConcurrencyStampAndSucceeds()
+    {
+        // Arrange
+        var creator = new ApplicationUser { Id = Guid.NewGuid(), Email = "creator@test.com", FullName = "Creator" };
+        _context.Users.Add(creator);
+        await _context.SaveChangesAsync();
+
+        var initialStamp = "initial-concurrency-stamp";
+        var kostId = Guid.NewGuid();
+        var kost = new KostProperty
+        {
+            Id = kostId,
+            OwnerId = creator.Id,
+            CreatedByUserId = creator.Id,
+            Name = "Kost Original",
+            Address = "Alamat Asli",
+            ConcurrencyStamp = initialStamp
+        };
+        await _repository.AddAsync(kost);
+
+        var updateTarget = new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Updated",
+            ConcurrencyStamp = initialStamp
+        };
+
+        // Act
+        var updated = await _repository.UpdateAsync(updateTarget, recalculatedDistances: null);
+
+        // Assert
+        updated.Should().BeTrue();
+        var persisted = await _context.KostProperties.AsNoTracking().FirstOrDefaultAsync(k => k.Id == kostId);
+        persisted.Should().NotBeNull();
+        persisted!.ConcurrencyStamp.Should().NotBe(initialStamp);
+        persisted.ConcurrencyStamp.Should().NotBeNullOrWhiteSpace();
     }
 
     [Test]

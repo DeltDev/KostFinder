@@ -1331,6 +1331,107 @@ public class KostServiceTests
             Times.Never);
     }
 
+    [Test]
+    public async Task UpdateAsync_ConcurrentUpdateConflictOccurs_ReturnsConflictFailure()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // Simulate repository detecting concurrent edit conflict (concurrency exception or failure)
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Concurrency conflict: entity has been modified or deleted by another transaction."));
+
+        var request = CreateValidUpdateRequest(facilityIds: []);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Contain("modified by another user");
+    }
+
+    [Test]
+    public async Task UpdateAsync_ConcurrencyStampMismatch_ReturnsConflictFailure()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public);
+        existingKost.ConcurrencyStamp = "server-stamp-12345";
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+
+        var request = CreateValidUpdateRequest(facilityIds: []) with
+        {
+            ConcurrencyStamp = "stale-client-stamp-00000"
+        };
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Contain("modified by another user");
+        _kostRepositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<KostProperty>(), It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateAsync_KostOwnerOwnershipReassignedBeforePersist_ReturnsForbiddenFailure()
+    {
+        // Arrange
+        var originalOwnerId = Guid.NewGuid();
+        var newOwnerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(originalOwnerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, originalOwnerId, PublicationStatus.Public);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // Simulate repository update detecting that the entity owner is no longer the caller
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.Is<KostProperty>(k => k.Id == kostId),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UnauthorizedAccessException("Ownership changed during transaction."));
+
+        var request = CreateValidUpdateRequest(facilityIds: []);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+    }
+
     [TestCase(PublicationStatus.Private, PublicationStatus.Public)]
     [TestCase(PublicationStatus.Public, PublicationStatus.Private)]
     [TestCase(PublicationStatus.Private, PublicationStatus.Private)]

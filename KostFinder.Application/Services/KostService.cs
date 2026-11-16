@@ -1,5 +1,6 @@
 using AutoMapper;
 using FluentValidation;
+using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -197,6 +198,15 @@ public class KostService(
                 ServiceErrorType.Forbidden
             );
 
+        if (!string.IsNullOrEmpty(request.ConcurrencyStamp) &&
+            !string.Equals(existingKost.ConcurrencyStamp, request.ConcurrencyStamp, StringComparison.Ordinal))
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "The kost property was modified by another user. Please reload and try again.",
+                ServiceErrorType.Conflict
+            );
+        }
+
         var ownerResolution = await ResolveOwnerIdAsync(
             request.OwnerId,
             currentUserId,
@@ -253,13 +263,40 @@ public class KostService(
         updatedKost.OwnerId = ownerResolution.Data;
         updatedKost.UpdatedByUserId = currentUserId;
         updatedKost.UpdatedAt = now;
+        updatedKost.ConcurrencyStamp = request.ConcurrencyStamp ?? string.Empty;
         PopulateImagesAndFacilities(updatedKost, imagePromotion.Data!, distinctFacilityIds);
 
-        var updated = await kostRepository.UpdateAsync(
-            updatedKost,
-            recalculatedDistances,
-            cancellationToken
-        );
+        bool updated;
+        try
+        {
+            updated = await kostRepository.UpdateAsync(
+                updatedKost,
+                recalculatedDistances,
+                cancellationToken
+            );
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                ex.Message,
+                ServiceErrorType.Conflict
+            );
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("concurrency", StringComparison.OrdinalIgnoreCase))
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "The kost property was modified by another user. Please reload and try again.",
+                ServiceErrorType.Conflict
+            );
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                ex.Message,
+                ServiceErrorType.Forbidden
+            );
+        }
+
         if (!updated)
             return ServiceResult<KostDetailResponseDto>.Failure(
                 $"Kost property '{id}' was not found.",
@@ -341,13 +378,39 @@ public class KostService(
                 ServiceErrorType.Validation
             );
 
-        var updated = await kostRepository.UpdateStatusAsync(
-            id,
-            targetStatus,
-            currentUserId,
-            DateTime.UtcNow,
-            cancellationToken
-        );
+        bool updated;
+        try
+        {
+            updated = await kostRepository.UpdateStatusAsync(
+                id,
+                targetStatus,
+                currentUserId,
+                DateTime.UtcNow,
+                cancellationToken
+            );
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                ex.Message,
+                ServiceErrorType.Conflict
+            );
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("concurrency", StringComparison.OrdinalIgnoreCase))
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "The kost property was modified by another user. Please reload and try again.",
+                ServiceErrorType.Conflict
+            );
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                ex.Message,
+                ServiceErrorType.Forbidden
+            );
+        }
+
         if (!updated)
             return ServiceResult<KostDetailResponseDto>.Failure(
                 $"Kost property '{id}' was not found.",

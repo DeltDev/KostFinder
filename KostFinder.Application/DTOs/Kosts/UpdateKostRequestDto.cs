@@ -14,5 +14,6 @@ public record UpdateKostRequestDto(
     string ContactName = "",
     string ContactNumber = "",
     IReadOnlyList<int> FacilityIds = null!,
-    IReadOnlyList<CreateKostImageDto> Images = null!
+    IReadOnlyList<CreateKostImageDto> Images = null!,
+    string? ConcurrencyStamp = null
 );

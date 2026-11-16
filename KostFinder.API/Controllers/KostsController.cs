@@ -134,6 +134,7 @@ public class KostsController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateKostRequestDto request,
@@ -156,6 +157,7 @@ public class KostsController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateStatus(
         Guid id,
         [FromBody] UpdateKostStatusRequestDto request,
@@ -196,6 +198,7 @@ public class KostsController(
             ServiceErrorType.Unauthorized => Unauthorized(result.ToErrorResponse()),
             ServiceErrorType.Forbidden => StatusCode(StatusCodes.Status403Forbidden, result.ToErrorResponse()),
             ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
+            ServiceErrorType.Conflict => StatusCode(StatusCodes.Status409Conflict, result.ToErrorResponse()),
             _ => BadRequest(result.ToErrorResponse())
         };
     }

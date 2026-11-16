@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Domain.Models;
@@ -30,6 +30,7 @@ public class KostMappingProfile : Profile
             .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
             .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
             .ForMember(dest => dest.DeletedAt, opt => opt.Ignore())
+            .ForMember(dest => dest.ConcurrencyStamp, opt => opt.Ignore())
             .ForMember(dest => dest.Rooms, opt => opt.Ignore())
             .ForMember(dest => dest.Images, opt => opt.Ignore())
             .ForMember(dest => dest.KostFacilities, opt => opt.Ignore())
@@ -58,6 +59,7 @@ public class KostMappingProfile : Profile
             .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
             .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
             .ForMember(dest => dest.DeletedAt, opt => opt.Ignore())
+            .ForMember(dest => dest.ConcurrencyStamp, opt => opt.Ignore())
             .ForMember(dest => dest.Rooms, opt => opt.Ignore())
             .ForMember(dest => dest.Images, opt => opt.Ignore())
             .ForMember(dest => dest.KostFacilities, opt => opt.Ignore())

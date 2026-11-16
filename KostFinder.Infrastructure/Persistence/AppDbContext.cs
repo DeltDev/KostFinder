@@ -94,6 +94,11 @@ public class AppDbContext(
             entity.Property(k => k.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+            entity.Property(k => k.ConcurrencyStamp)
+                .IsRequired()
+                .HasMaxLength(36)
+                .IsConcurrencyToken();
+
             entity.HasOne<ApplicationUser>()
                 .WithMany()
                 .HasForeignKey(k => k.OwnerId)

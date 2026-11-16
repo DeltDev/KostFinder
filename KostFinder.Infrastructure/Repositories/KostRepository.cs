@@ -1,3 +1,4 @@
+using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.DTOs.Kosts;
@@ -13,60 +14,72 @@ public class KostRepository(AppDbContext context) : IKostRepository
 {
     public async Task AddAsync(KostProperty kost, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(kost.ConcurrencyStamp))
+        {
+            kost.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        }
+
         await context.KostProperties.AddAsync(kost, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<KostProperty?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<KostProperty?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.KostProperties
-            .AsNoTracking()
+        return await context
+            .KostProperties.AsNoTracking()
             .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
     }
 
     public async Task<IReadOnlyList<KostCoordinateDto>> GetAllCoordinatesAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.KostProperties
-            .AsNoTracking()
+        return await context
+            .KostProperties.AsNoTracking()
             .Select(k => new KostCoordinateDto(k.Id, k.Latitude, k.Longitude))
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<KostProperty?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<KostProperty?> GetByIdWithDetailsAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.KostProperties
-            .AsNoTracking()
+        return await context
+            .KostProperties.AsNoTracking()
             .Include(k => k.Images.OrderBy(i => i.DisplayOrder))
             .Include(k => k.KostFacilities)
-                .ThenInclude(kf => kf.Facility)
-            .Include(k => k.KostOfficeDistances.Where(kod => kod.Office != null && kod.Office.IsActive))
-                .ThenInclude(kod => kod.Office)
+            .ThenInclude(kf => kf.Facility)
+            .Include(k =>
+                k.KostOfficeDistances.Where(kod => kod.Office != null && kod.Office.IsActive)
+            )
+            .ThenInclude(kod => kod.Office)
             .Include(k => k.Rooms)
-                .ThenInclude(r => r.Images.OrderBy(i => i.DisplayOrder))
+            .ThenInclude(r => r.Images.OrderBy(i => i.DisplayOrder))
             .Include(k => k.Rooms)
-                .ThenInclude(r => r.RoomFacilities)
-                    .ThenInclude(rf => rf.Facility)
+            .ThenInclude(r => r.RoomFacilities)
+            .ThenInclude(rf => rf.Facility)
             .AsSplitQuery()
             .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
     }
 
     public async Task<bool> HasRoomsAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await context.Rooms
-            .AsNoTracking()
-            .AnyAsync(r => r.KostId == id, cancellationToken);
+        return await context.Rooms.AsNoTracking().AnyAsync(r => r.KostId == id, cancellationToken);
     }
 
     public async Task<PagedResult<KostSummaryDto>> GetPagedAsync(
         KostFilterQueryDto filter,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var query = ApplyFilters(
-            context.KostProperties
-                .AsNoTracking()
-                .Where(k => k.Status == PublicationStatus.Public),
-            filter);
+            context.KostProperties.AsNoTracking().Where(k => k.Status == PublicationStatus.Public),
+            filter
+        );
 
         var totalCount = await query.CountAsync(cancellationToken);
 
@@ -88,42 +101,61 @@ public class KostRepository(AppDbContext context) : IKostRepository
                 Latitude = k.Latitude,
                 Longitude = k.Longitude,
                 BasePriceMonthly = k.BasePriceMonthly,
-                PrimaryThumbnailUrl = k.Images
-                    .OrderBy(i => i.DisplayOrder)
-                    .Select(i => !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath)
-                    .FirstOrDefault() ?? string.Empty,
+                PrimaryThumbnailUrl =
+                    k.Images.OrderBy(i => i.DisplayOrder)
+                        .Select(i =>
+                            !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath
+                        )
+                        .FirstOrDefault() ?? string.Empty,
                 AvailableRooms = k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
                 IsAvailable = (k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0) > 0,
                 OfficeId = targetOfficeId.HasValue
-                    ? k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                    ? k
+                        .KostOfficeDistances.Where(d =>
+                            d.Office != null
+                            && d.Office.IsActive
+                            && d.OfficeId == targetOfficeId.Value
+                        )
                         .Select(d => (Guid?)d.OfficeId)
                         .FirstOrDefault()
-                    : k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive)
+                    : k
+                        .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
                         .OrderBy(d => d.DistanceMeters)
                         .Select(d => (Guid?)d.OfficeId)
                         .FirstOrDefault(),
-                OfficeName = (targetOfficeId.HasValue
-                    ? k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
-                        .Select(d => d.Office!.Name)
-                        .FirstOrDefault()
-                    : k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive)
-                        .OrderBy(d => d.DistanceMeters)
-                        .Select(d => d.Office!.Name)
-                        .FirstOrDefault()) ?? string.Empty,
+                OfficeName =
+                    (
+                        targetOfficeId.HasValue
+                            ? k
+                                .KostOfficeDistances.Where(d =>
+                                    d.Office != null
+                                    && d.Office.IsActive
+                                    && d.OfficeId == targetOfficeId.Value
+                                )
+                                .Select(d => d.Office!.Name)
+                                .FirstOrDefault()
+                            : k
+                                .KostOfficeDistances.Where(d =>
+                                    d.Office != null && d.Office.IsActive
+                                )
+                                .OrderBy(d => d.DistanceMeters)
+                                .Select(d => d.Office!.Name)
+                                .FirstOrDefault()
+                    ) ?? string.Empty,
                 DistanceToOfficeMeters = targetOfficeId.HasValue
-                    ? k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                    ? k
+                        .KostOfficeDistances.Where(d =>
+                            d.Office != null
+                            && d.Office.IsActive
+                            && d.OfficeId == targetOfficeId.Value
+                        )
                         .Select(d => (int?)d.DistanceMeters)
                         .FirstOrDefault()
-                    : k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive)
+                    : k
+                        .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
                         .OrderBy(d => d.DistanceMeters)
                         .Select(d => (int?)d.DistanceMeters)
-                        .FirstOrDefault()
+                        .FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
 
@@ -132,7 +164,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
             Items = items,
             PageNumber = pageNumber,
             PageSize = pageSize,
-            TotalCount = totalCount
+            TotalCount = totalCount,
         };
     }
 
@@ -141,10 +173,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
         CancellationToken cancellationToken = default
     )
     {
-        var filteredQuery = ApplyManagedFilters(
-            context.KostProperties.AsNoTracking(),
-            filter
-        );
+        var filteredQuery = ApplyManagedFilters(context.KostProperties.AsNoTracking(), filter);
         var totalCount = await filteredQuery.CountAsync(cancellationToken);
         var orderedQuery = ApplyManagedSorting(filteredQuery, filter);
 
@@ -161,47 +190,62 @@ public class KostRepository(AppDbContext context) : IKostRepository
                 k.Type,
                 k.Address,
                 k.BasePriceMonthly,
-                k.Images
-                    .OrderBy(i => i.DisplayOrder)
-                    .Select(i => !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath)
+                k.Images.OrderBy(i => i.DisplayOrder)
+                    .Select(i =>
+                        !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath
+                    )
                     .FirstOrDefault() ?? string.Empty,
                 k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
                 k.Rooms.Count,
                 k.Status,
                 k.OwnerId,
                 k.OwnerId.HasValue
-                    ? context.Users
-                        .Where(u => u.Id == k.OwnerId.Value)
+                    ? context
+                        .Users.Where(u => u.Id == k.OwnerId.Value)
                         .Select(u => u.FullName)
                         .FirstOrDefault()
                     : null,
                 targetOfficeId.HasValue
-                    ? k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                    ? k
+                        .KostOfficeDistances.Where(d =>
+                            d.Office != null
+                            && d.Office.IsActive
+                            && d.OfficeId == targetOfficeId.Value
+                        )
                         .Select(d => (Guid?)d.OfficeId)
                         .FirstOrDefault()
-                    : k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive)
+                    : k
+                        .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
                         .OrderBy(d => d.DistanceMeters)
                         .Select(d => (Guid?)d.OfficeId)
                         .FirstOrDefault(),
-                (targetOfficeId.HasValue
-                    ? k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
-                        .Select(d => d.Office!.Name)
-                        .FirstOrDefault()
-                    : k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive)
-                        .OrderBy(d => d.DistanceMeters)
-                        .Select(d => d.Office!.Name)
-                        .FirstOrDefault()) ?? string.Empty,
+                (
+                    targetOfficeId.HasValue
+                        ? k
+                            .KostOfficeDistances.Where(d =>
+                                d.Office != null
+                                && d.Office.IsActive
+                                && d.OfficeId == targetOfficeId.Value
+                            )
+                            .Select(d => d.Office!.Name)
+                            .FirstOrDefault()
+                        : k
+                            .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                            .OrderBy(d => d.DistanceMeters)
+                            .Select(d => d.Office!.Name)
+                            .FirstOrDefault()
+                ) ?? string.Empty,
                 targetOfficeId.HasValue
-                    ? k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
+                    ? k
+                        .KostOfficeDistances.Where(d =>
+                            d.Office != null
+                            && d.Office.IsActive
+                            && d.OfficeId == targetOfficeId.Value
+                        )
                         .Select(d => (int?)d.DistanceMeters)
                         .FirstOrDefault()
-                    : k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive)
+                    : k
+                        .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
                         .OrderBy(d => d.DistanceMeters)
                         .Select(d => (int?)d.DistanceMeters)
                         .FirstOrDefault(),
@@ -215,7 +259,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
             Items = items,
             PageNumber = pageNumber,
             PageSize = pageSize,
-            TotalCount = totalCount
+            TotalCount = totalCount,
         };
     }
 
@@ -231,11 +275,20 @@ public class KostRepository(AppDbContext context) : IKostRepository
         }
 
         var totalKosts = await query.CountAsync(cancellationToken);
-        var publicCount = await query.CountAsync(k => k.Status == PublicationStatus.Public, cancellationToken);
-        var privateCount = await query.CountAsync(k => k.Status == PublicationStatus.Private, cancellationToken);
+        var publicCount = await query.CountAsync(
+            k => k.Status == PublicationStatus.Public,
+            cancellationToken
+        );
+        var privateCount = await query.CountAsync(
+            k => k.Status == PublicationStatus.Private,
+            cancellationToken
+        );
         var unassignedCount = await query.CountAsync(k => k.OwnerId == null, cancellationToken);
         var totalRooms = await query.SelectMany(k => k.Rooms).CountAsync(cancellationToken);
-        var availableRooms = await query.SelectMany(k => k.Rooms).SumAsync(r => (int?)r.AvailableRooms, cancellationToken) ?? 0;
+        var availableRooms =
+            await query
+                .SelectMany(k => k.Rooms)
+                .SumAsync(r => (int?)r.AvailableRooms, cancellationToken) ?? 0;
 
         return new ManageKostSummaryDto(
             TotalKosts: totalKosts,
@@ -250,10 +303,11 @@ public class KostRepository(AppDbContext context) : IKostRepository
     public async Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var existing = await context.KostProperties
-            .Include(k => k.Images)
+        var existing = await context
+            .KostProperties.Include(k => k.Images)
             .Include(k => k.KostFacilities)
             .Include(k => k.KostOfficeDistances)
             .FirstOrDefaultAsync(k => k.Id == kost.Id, cancellationToken);
@@ -261,6 +315,25 @@ public class KostRepository(AppDbContext context) : IKostRepository
         if (existing is null)
         {
             return false;
+        }
+
+        if (!string.IsNullOrEmpty(kost.ConcurrencyStamp))
+        {
+            if (
+                !string.Equals(
+                    existing.ConcurrencyStamp,
+                    kost.ConcurrencyStamp,
+                    StringComparison.Ordinal
+                )
+            )
+            {
+                throw new ConcurrencyConflictException(
+                    "The kost property has been modified by another user. Please reload and try again."
+                );
+            }
+
+            context.Entry(existing).Property(p => p.ConcurrencyStamp).OriginalValue =
+                kost.ConcurrencyStamp;
         }
 
         existing.OwnerId = kost.OwnerId;
@@ -275,6 +348,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
         existing.ContactNumber = kost.ContactNumber;
         existing.UpdatedByUserId = kost.UpdatedByUserId;
         existing.UpdatedAt = kost.UpdatedAt;
+        existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
 
         var existingImages = existing.Images.ToList();
         if (existingImages.Count > 0)
@@ -288,8 +362,8 @@ public class KostRepository(AppDbContext context) : IKostRepository
         }
 
         var targetFacilityIds = kost.KostFacilities.Select(kf => kf.FacilityId).ToHashSet();
-        var facilitiesToRemove = existing.KostFacilities
-            .Where(kf => !targetFacilityIds.Contains(kf.FacilityId))
+        var facilitiesToRemove = existing
+            .KostFacilities.Where(kf => !targetFacilityIds.Contains(kf.FacilityId))
             .ToList();
         if (facilitiesToRemove.Count > 0)
         {
@@ -302,7 +376,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
             .Select(facilityId => new KostFacility
             {
                 KostId = existing.Id,
-                FacilityId = facilityId
+                FacilityId = facilityId,
             })
             .ToList();
         if (facilitiesToAdd.Count > 0)
@@ -313,19 +387,26 @@ public class KostRepository(AppDbContext context) : IKostRepository
         if (recalculatedDistances is not null)
         {
             var targetOfficeIds = recalculatedDistances.Select(d => d.OfficeId).ToHashSet();
-            var distancesToRemove = existing.KostOfficeDistances
-                .Where(d => !targetOfficeIds.Contains(d.OfficeId))
+            var distancesToRemove = existing
+                .KostOfficeDistances.Where(d => !targetOfficeIds.Contains(d.OfficeId))
                 .ToList();
             if (distancesToRemove.Count > 0)
             {
                 context.KostOfficeDistances.RemoveRange(distancesToRemove);
             }
 
-            var existingDistancesByOfficeId = existing.KostOfficeDistances.ToDictionary(d => d.OfficeId);
+            var existingDistancesByOfficeId = existing.KostOfficeDistances.ToDictionary(d =>
+                d.OfficeId
+            );
             var distancesToAdd = new List<KostOfficeDistance>();
             foreach (var distance in recalculatedDistances)
             {
-                if (existingDistancesByOfficeId.TryGetValue(distance.OfficeId, out var existingDistance))
+                if (
+                    existingDistancesByOfficeId.TryGetValue(
+                        distance.OfficeId,
+                        out var existingDistance
+                    )
+                )
                 {
                     existingDistance.DistanceMeters = distance.DistanceMeters;
                     existingDistance.UpdatedAt = distance.UpdatedAt;
@@ -342,7 +423,18 @@ public class KostRepository(AppDbContext context) : IKostRepository
             }
         }
 
-        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(
+                "The kost property has been modified by another user. Please reload and try again.",
+                ex
+            );
+        }
+
         return true;
     }
 
@@ -351,10 +443,13 @@ public class KostRepository(AppDbContext context) : IKostRepository
         PublicationStatus status,
         Guid updatedByUserId,
         DateTime updatedAt,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var existing = await context.KostProperties
-            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+        var existing = await context.KostProperties.FirstOrDefaultAsync(
+            k => k.Id == id,
+            cancellationToken
+        );
 
         if (existing is null)
         {
@@ -366,7 +461,19 @@ public class KostRepository(AppDbContext context) : IKostRepository
             existing.Status = status;
             existing.UpdatedByUserId = updatedByUserId;
             existing.UpdatedAt = updatedAt;
-            await context.SaveChangesAsync(cancellationToken);
+            existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw new ConcurrencyConflictException(
+                    "The kost property has been modified by another user. Please reload and try again.",
+                    ex
+                );
+            }
         }
 
         return true;
@@ -376,10 +483,13 @@ public class KostRepository(AppDbContext context) : IKostRepository
         Guid id,
         Guid updatedByUserId,
         DateTime deletedAt,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var existing = await context.KostProperties
-            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+        var existing = await context.KostProperties.FirstOrDefaultAsync(
+            k => k.Id == id,
+            cancellationToken
+        );
 
         if (existing is null)
         {
@@ -396,14 +506,16 @@ public class KostRepository(AppDbContext context) : IKostRepository
 
     private static IQueryable<KostProperty> ApplyFilters(
         IQueryable<KostProperty> query,
-        KostFilterQueryDto filter)
+        KostFilterQueryDto filter
+    )
     {
         if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
         {
             var normalizedSearch = filter.SearchTerm.Trim().ToLowerInvariant();
             query = query.Where(k =>
                 k.Name.ToLower().Contains(normalizedSearch)
-                || k.Address.ToLower().Contains(normalizedSearch));
+                || k.Address.ToLower().Contains(normalizedSearch)
+            );
         }
 
         if (filter.Type.HasValue)
@@ -431,37 +543,48 @@ public class KostRepository(AppDbContext context) : IKostRepository
             if (filter.OfficeId.HasValue)
             {
                 var officeId = filter.OfficeId.Value;
-                query = query.Where(k => k.KostOfficeDistances.Any(d =>
-                    d.Office != null
-                    && d.Office.IsActive
-                    && d.OfficeId == officeId
-                    && d.DistanceMeters <= maxMeters));
+                query = query.Where(k =>
+                    k.KostOfficeDistances.Any(d =>
+                        d.Office != null
+                        && d.Office.IsActive
+                        && d.OfficeId == officeId
+                        && d.DistanceMeters <= maxMeters
+                    )
+                );
             }
             else
             {
-                query = query.Where(k => k.KostOfficeDistances.Any(d =>
-                    d.Office != null
-                    && d.Office.IsActive
-                    && d.DistanceMeters <= maxMeters));
+                query = query.Where(k =>
+                    k.KostOfficeDistances.Any(d =>
+                        d.Office != null && d.Office.IsActive && d.DistanceMeters <= maxMeters
+                    )
+                );
             }
         }
         else if (filter.OfficeId.HasValue)
         {
             var officeId = filter.OfficeId.Value;
-            query = query.Where(k => k.KostOfficeDistances.Any(d =>
-                d.Office != null
-                && d.Office.IsActive
-                && d.OfficeId == officeId));
+            query = query.Where(k =>
+                k.KostOfficeDistances.Any(d =>
+                    d.Office != null && d.Office.IsActive && d.OfficeId == officeId
+                )
+            );
         }
 
-        if (FacilityIdsParser.TryParse(filter.FacilityIds, out var facilityIds) && facilityIds.Count > 0)
+        if (
+            FacilityIdsParser.TryParse(filter.FacilityIds, out var facilityIds)
+            && facilityIds.Count > 0
+        )
         {
             foreach (var facilityId in facilityIds)
             {
                 var targetFacilityId = facilityId;
                 query = query.Where(k =>
                     k.KostFacilities.Any(kf => kf.FacilityId == targetFacilityId)
-                    || k.Rooms.Any(r => r.RoomFacilities.Any(rf => rf.FacilityId == targetFacilityId)));
+                    || k.Rooms.Any(r =>
+                        r.RoomFacilities.Any(rf => rf.FacilityId == targetFacilityId)
+                    )
+                );
             }
         }
 
@@ -475,7 +598,8 @@ public class KostRepository(AppDbContext context) : IKostRepository
 
     private static IQueryable<KostProperty> ApplySorting(
         IQueryable<KostProperty> query,
-        KostFilterQueryDto filter)
+        KostFilterQueryDto filter
+    )
     {
         var sortBy = filter.SortBy?.Trim().ToLowerInvariant() ?? "distance";
         var sortDirection = filter.SortDirection?.Trim().ToLowerInvariant() ?? "asc";
@@ -505,35 +629,47 @@ public class KostRepository(AppDbContext context) : IKostRepository
 
             ("distance", "desc") => targetOfficeId.HasValue
                 ? query
-                    .OrderByDescending(k => k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
-                        .Select(d => (int?)d.DistanceMeters)
-                        .Min() ?? int.MinValue)
+                    .OrderByDescending(k =>
+                        k.KostOfficeDistances.Where(d =>
+                                d.Office != null
+                                && d.Office.IsActive
+                                && d.OfficeId == targetOfficeId.Value
+                            )
+                            .Select(d => (int?)d.DistanceMeters)
+                            .Min() ?? int.MinValue
+                    )
                     .ThenBy(k => k.Name)
                     .ThenBy(k => k.Id)
                 : query
-                    .OrderByDescending(k => k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive)
-                        .Select(d => (int?)d.DistanceMeters)
-                        .Min() ?? int.MinValue)
+                    .OrderByDescending(k =>
+                        k.KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                            .Select(d => (int?)d.DistanceMeters)
+                            .Min() ?? int.MinValue
+                    )
                     .ThenBy(k => k.Name)
                     .ThenBy(k => k.Id),
 
             _ => targetOfficeId.HasValue
                 ? query
-                    .OrderBy(k => k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive && d.OfficeId == targetOfficeId.Value)
-                        .Select(d => (int?)d.DistanceMeters)
-                        .Min() ?? int.MaxValue)
+                    .OrderBy(k =>
+                        k.KostOfficeDistances.Where(d =>
+                                d.Office != null
+                                && d.Office.IsActive
+                                && d.OfficeId == targetOfficeId.Value
+                            )
+                            .Select(d => (int?)d.DistanceMeters)
+                            .Min() ?? int.MaxValue
+                    )
                     .ThenBy(k => k.Name)
                     .ThenBy(k => k.Id)
                 : query
-                    .OrderBy(k => k.KostOfficeDistances
-                        .Where(d => d.Office != null && d.Office.IsActive)
-                        .Select(d => (int?)d.DistanceMeters)
-                        .Min() ?? int.MaxValue)
+                    .OrderBy(k =>
+                        k.KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                            .Select(d => (int?)d.DistanceMeters)
+                            .Min() ?? int.MaxValue
+                    )
                     .ThenBy(k => k.Name)
-                    .ThenBy(k => k.Id)
+                    .ThenBy(k => k.Id),
         };
     }
 
@@ -548,8 +684,12 @@ public class KostRepository(AppDbContext context) : IKostRepository
             query = query.Where(k =>
                 k.Name.ToLower().Contains(normalizedSearch)
                 || k.Address.ToLower().Contains(normalizedSearch)
-                || (k.OwnerId.HasValue && context.Users.Any(u =>
-                    u.Id == k.OwnerId.Value && u.FullName.ToLower().Contains(normalizedSearch)))
+                || (
+                    k.OwnerId.HasValue
+                    && context.Users.Any(u =>
+                        u.Id == k.OwnerId.Value && u.FullName.ToLower().Contains(normalizedSearch)
+                    )
+                )
             );
         }
 
@@ -584,16 +724,9 @@ public class KostRepository(AppDbContext context) : IKostRepository
 
         return sortBy switch
         {
-            "oldest" => query
-                .OrderBy(k => k.CreatedAt)
-                .ThenBy(k => k.Name)
-                .ThenBy(k => k.Id),
-            "name_asc" => query
-                .OrderBy(k => k.Name)
-                .ThenBy(k => k.Id),
-            "name_desc" => query
-                .OrderByDescending(k => k.Name)
-                .ThenBy(k => k.Id),
+            "oldest" => query.OrderBy(k => k.CreatedAt).ThenBy(k => k.Name).ThenBy(k => k.Id),
+            "name_asc" => query.OrderBy(k => k.Name).ThenBy(k => k.Id),
+            "name_desc" => query.OrderByDescending(k => k.Name).ThenBy(k => k.Id),
             "price_asc" => query
                 .OrderBy(k => (double)k.BasePriceMonthly)
                 .ThenBy(k => k.Name)
@@ -606,10 +739,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                 .OrderByDescending(k => k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0)
                 .ThenBy(k => k.Name)
                 .ThenBy(k => k.Id),
-            _ => query
-                .OrderByDescending(k => k.CreatedAt)
-                .ThenBy(k => k.Name)
-                .ThenBy(k => k.Id)
+            _ => query.OrderByDescending(k => k.CreatedAt).ThenBy(k => k.Name).ThenBy(k => k.Id),
         };
     }
 }

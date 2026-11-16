@@ -22,6 +22,7 @@ public class KostProperty
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
+    public string ConcurrencyStamp { get; set; } = string.Empty;
 
     public ICollection<Room> Rooms { get; set; } = new List<Room>();
     public ICollection<KostImage> Images { get; set; } = new List<KostImage>();
