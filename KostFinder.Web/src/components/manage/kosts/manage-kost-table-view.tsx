@@ -22,6 +22,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import {
   Compass,
+  DoorOpen,
   Edit2,
   ExternalLink,
   MapPin,
@@ -37,7 +38,7 @@ export interface ManageKostTableViewProps {
   isLoading?: boolean;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
-  onToggleStatus?: (id: string, currentStatus: ManageListingStatus) => void;
+  onToggleStatus?: (id: string, currentStatus?: ManageListingStatus) => void;
 }
 
 export function ManageKostTableView({
@@ -56,13 +57,10 @@ export function ManageKostTableView({
   };
 
   const getStatusBadge = (status: ManageListingStatus) => {
-    if (status === "Published") {
-      return <Badge variant="default">Tayang</Badge>;
+    if (status === "Public") {
+      return <Badge variant="default">Publik</Badge>;
     }
-    if (status === "Draft") {
-      return <Badge variant="secondary">Draft</Badge>;
-    }
-    return <Badge variant="outline">Diarsipkan</Badge>;
+    return <Badge variant="secondary">Privat</Badge>;
   };
 
   const formatKostType = (type?: KostType) => {
@@ -140,19 +138,9 @@ export function ManageKostTableView({
                       className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                     />
                     <div className="flex flex-col min-w-0 max-w-xs">
-                      {kost.id ? (
-                        <Link
-                          to="/manage/kosts/$kostId/edit"
-                          params={{ kostId: kost.id }}
-                          className="font-semibold text-sm text-foreground hover:underline truncate"
-                        >
-                          {kost.name}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-sm text-foreground truncate">
-                          {kost.name}
-                        </span>
-                      )}
+                      <span className="font-semibold text-sm text-foreground truncate">
+                        {kost.name}
+                      </span>
                       <span className="flex items-center gap-1 text-xs text-muted-foreground truncate">
                         <MapPin className="size-3 shrink-0" />
                         {kost.address}
@@ -199,7 +187,7 @@ export function ManageKostTableView({
 
                 {/* Status Badge */}
                 <TableCell className="px-4 py-3 whitespace-nowrap">
-                  {getStatusBadge(kost.status ?? "Draft")}
+                  {getStatusBadge(kost.status ?? "Private")}
                 </TableCell>
 
                 {/* Actions Menu */}
@@ -220,6 +208,20 @@ export function ManageKostTableView({
                     <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuGroup>
                         <DropdownMenuLabel>Aksi Properti</DropdownMenuLabel>
+                        <DropdownMenuItem
+                          render={
+                            kost.id ? (
+                              <Link
+                                to="/manage/kosts/$kostId/rooms"
+                                params={{ kostId: kost.id }}
+                              />
+                            ) : undefined
+                          }
+                          className="cursor-pointer"
+                        >
+                          <DoorOpen />
+                          <span>Kelola Ruangan</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                           render={
                             kost.id ? (
@@ -247,17 +249,13 @@ export function ManageKostTableView({
                             kost.id &&
                             onToggleStatus?.(
                               kost.id,
-                              (kost.status as ManageListingStatus) ?? "Draft",
+                              kost.status ?? "Private",
                             )
                           }
                           className="cursor-pointer"
                         >
                           <Power />
-                          <span>
-                            {kost.status === "Published"
-                              ? "Jadikan Draft"
-                              : "Publikasikan"}
-                          </span>
+                          <span>Ubah Status</span>
                         </DropdownMenuItem>
                         {canAssignOwner && (
                           <DropdownMenuItem

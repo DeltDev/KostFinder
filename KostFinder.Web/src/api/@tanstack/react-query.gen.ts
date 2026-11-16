@@ -428,7 +428,7 @@ export const getApiKostsOptions = (options?: Options<GetApiKostsData>) => queryO
 });
 
 /**
- * Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),
+ * Create a new kost property in Private status (with BasePriceMonthly initialized to 0 until a room is added),
  * along with facilities, images, and computed distances to active Formulatrix offices.
  */
 export const postApiKostsMutation = (options?: Partial<Options<PostApiKostsData>>): UseMutationOptions<PostApiKostsResponse, PostApiKostsError, Options<PostApiKostsData>> => {
@@ -449,7 +449,7 @@ export const getApiKostsManageQueryKey = (options?: Options<GetApiKostsManageDat
 
 /**
  * Get a paginated, filtered, and sorted list of all kost properties for management
- * (Admin and HumanResources only), including Draft, Published, and Archived listings.
+ * (Admin and HumanResources only), including Private and Public listings.
  */
 export const getApiKostsManageOptions = (options?: Options<GetApiKostsManageData>) => queryOptions<GetApiKostsManageResponse, GetApiKostsManageError, GetApiKostsManageResponse, ReturnType<typeof getApiKostsManageQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -538,7 +538,7 @@ export const putApiKostsByIdMutation = (options?: Partial<Options<PutApiKostsByI
 };
 
 /**
- * Quickly update the publication status of a kost property (Draft, Published, or Archived).
+ * Quickly update the publication status of a kost property (Private or Public).
  */
 export const patchApiKostsByIdStatusMutation = (options?: Partial<Options<PatchApiKostsByIdStatusData>>): UseMutationOptions<PatchApiKostsByIdStatusResponse, PatchApiKostsByIdStatusError, Options<PatchApiKostsByIdStatusData>> => {
     const mutationOptions: UseMutationOptions<PatchApiKostsByIdStatusResponse, PatchApiKostsByIdStatusError, Options<PatchApiKostsByIdStatusData>> = {
@@ -660,7 +660,7 @@ export const postApiOfficesByIdRestoreMutation = (options?: Partial<Options<Post
 
 /**
  * Soft-delete a room tier and automatically sync or reset the parent kost property's base monthly price
- * (reverting a Published kost to Draft when its last active room is deleted).
+ * (reverting a Public kost to Private when its last active room is deleted).
  */
 export const deleteApiRoomsByIdMutation = (options?: Partial<Options<DeleteApiRoomsByIdData>>): UseMutationOptions<DeleteApiRoomsByIdResponse, DeleteApiRoomsByIdError, Options<DeleteApiRoomsByIdData>> => {
     const mutationOptions: UseMutationOptions<DeleteApiRoomsByIdResponse, DeleteApiRoomsByIdError, Options<DeleteApiRoomsByIdData>> = {

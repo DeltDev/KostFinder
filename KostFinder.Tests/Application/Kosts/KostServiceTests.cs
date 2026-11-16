@@ -30,7 +30,7 @@ public class KostServiceTests
     private Mock<IKostRepository> _kostRepositoryMock = null!;
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
     private Mock<IOfficeRepository> _officeRepositoryMock = null!;
-    private Mock<IUserLookupRepository> _userLookupRepositoryMock = null!;
+    private Mock<IUserRepository> _userRepositoryMock = null!;
     private Mock<ICurrentUserService> _currentUserServiceMock = null!;
     private Mock<IFileStorageService> _fileStorageServiceMock = null!;
     private IMapper _mapper = null!;
@@ -47,7 +47,7 @@ public class KostServiceTests
         _kostRepositoryMock = new Mock<IKostRepository>();
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
         _officeRepositoryMock = new Mock<IOfficeRepository>();
-        _userLookupRepositoryMock = new Mock<IUserLookupRepository>();
+        _userRepositoryMock = new Mock<IUserRepository>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
         _fileStorageServiceMock = new Mock<IFileStorageService>();
 
@@ -83,7 +83,7 @@ public class KostServiceTests
             _kostRepositoryMock.Object,
             _facilityRepositoryMock.Object,
             _officeRepositoryMock.Object,
-            _userLookupRepositoryMock.Object,
+            _userRepositoryMock.Object,
             _currentUserServiceMock.Object,
             _fileStorageServiceMock.Object,
             _mapper);
@@ -148,7 +148,7 @@ public class KostServiceTests
         result.Data!.OwnerId.Should().Be(ownerId);
         result.Data.CreatedByUserId.Should().Be(ownerId);
         result.Data.BasePriceMonthly.Should().Be(0m);
-        result.Data.Status.Should().Be(PublicationStatus.Draft);
+        result.Data.Status.Should().Be(PublicationStatus.Private);
         result.Data.ContactNumber.Should().Be("6281234567890");
         result.Data.Facilities.Should().HaveCount(3);
         result.Data.OfficeDistances.Should().HaveCount(2);
@@ -160,7 +160,7 @@ public class KostServiceTests
         persistedKost.Should().NotBeNull();
         persistedKost!.OwnerId.Should().Be(ownerId);
         persistedKost.BasePriceMonthly.Should().Be(0m);
-        persistedKost.Status.Should().Be(PublicationStatus.Draft);
+        persistedKost.Status.Should().Be(PublicationStatus.Private);
         persistedKost.KostFacilities.Should().HaveCount(3);
         persistedKost.KostOfficeDistances.Should().HaveCount(2);
         persistedKost.Images.Should().HaveCount(2);
@@ -195,8 +195,8 @@ public class KostServiceTests
         result.IsSuccess.Should().BeTrue();
         result.Data!.OwnerId.Should().BeNull();
         result.Data.CreatedByUserId.Should().Be(adminId);
-        _userLookupRepositoryMock.Verify(
-            r => r.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+        _userRepositoryMock.Verify(
+            r => r.ExistsByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -207,8 +207,8 @@ public class KostServiceTests
         var hrUserId = Guid.NewGuid();
         var targetOwnerId = Guid.NewGuid();
         SetupCurrentUser(hrUserId, nameof(UserRole.HumanResources));
-        _userLookupRepositoryMock
-            .Setup(r => r.ExistsAsync(targetOwnerId, It.IsAny<CancellationToken>()))
+        _userRepositoryMock
+            .Setup(r => r.ExistsByIdAsync(targetOwnerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _officeRepositoryMock
             .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
@@ -249,8 +249,8 @@ public class KostServiceTests
         // Arrange
         var missingOwnerId = Guid.NewGuid();
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
-        _userLookupRepositoryMock
-            .Setup(r => r.ExistsAsync(missingOwnerId, It.IsAny<CancellationToken>()))
+        _userRepositoryMock
+            .Setup(r => r.ExistsByIdAsync(missingOwnerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         var request = CreateValidRequest(ownerId: missingOwnerId);
@@ -418,7 +418,7 @@ public class KostServiceTests
         var kostId = Guid.NewGuid();
         SetupGuestUser();
 
-        var kost = CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Published);
+        var kost = CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Public);
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(kost);
@@ -452,14 +452,14 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Status.Should().Be(PublicationStatus.Draft);
+        result.Data!.Status.Should().Be(PublicationStatus.Private);
     }
 
     [Test]
@@ -470,7 +470,7 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
@@ -488,7 +488,7 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
@@ -506,7 +506,7 @@ public class KostServiceTests
         SetupGuestUser();
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
@@ -524,7 +524,7 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
@@ -543,7 +543,7 @@ public class KostServiceTests
         SetupCurrentUser(userId, nameof(UserRole.User));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: userId, PublicationStatus.Draft));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: userId, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
@@ -562,14 +562,14 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+        result.Data!.Status.Should().Be(PublicationStatus.Private);
     }
 
     [Test]
@@ -580,14 +580,14 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+        result.Data!.Status.Should().Be(PublicationStatus.Private);
     }
 
     [Test]
@@ -598,14 +598,14 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+        result.Data!.Status.Should().Be(PublicationStatus.Private);
     }
 
     [Test]
@@ -616,7 +616,7 @@ public class KostServiceTests
         SetupGuestUser();
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
@@ -634,7 +634,7 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Archived));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
         // Act
         var result = await _service.GetByIdAsync(kostId, CancellationToken.None);
@@ -835,8 +835,8 @@ public class KostServiceTests
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
 
-        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published);
-        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Published);
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Public);
         hydratedKost.Name = "Kost Melati Updated";
 
         var facilities = new List<Facility>
@@ -921,8 +921,8 @@ public class KostServiceTests
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
 
-        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Draft);
-        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Draft);
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Private);
 
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
@@ -969,14 +969,14 @@ public class KostServiceTests
         var kostId = Guid.NewGuid();
         SetupCurrentUser(adminId, nameof(UserRole.Admin));
 
-        var existingKost = CreateExistingKostForUpdate(kostId, oldOwnerId, PublicationStatus.Archived);
-        var hydratedKost = CreateDetailedKost(kostId, newOwnerId, PublicationStatus.Archived);
+        var existingKost = CreateExistingKostForUpdate(kostId, oldOwnerId, PublicationStatus.Private);
+        var hydratedKost = CreateDetailedKost(kostId, newOwnerId, PublicationStatus.Private);
 
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(existingKost);
-        _userLookupRepositoryMock
-            .Setup(r => r.ExistsAsync(newOwnerId, It.IsAny<CancellationToken>()))
+        _userRepositoryMock
+            .Setup(r => r.ExistsByIdAsync(newOwnerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _kostRepositoryMock
             .Setup(r => r.UpdateAsync(
@@ -1098,7 +1098,7 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Published));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Public));
 
         var request = CreateValidUpdateRequest();
 
@@ -1124,8 +1124,8 @@ public class KostServiceTests
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
 
-        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Archived);
-        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Archived);
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Private);
         hydratedKost.Name = "Kost Melati Updated";
 
         _kostRepositoryMock
@@ -1153,7 +1153,7 @@ public class KostServiceTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().NotBeNull();
-        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+        result.Data!.Status.Should().Be(PublicationStatus.Private);
         result.Data.Name.Should().Be("Kost Melati Updated");
         _kostRepositoryMock.Verify(
             r => r.UpdateAsync(
@@ -1172,7 +1172,7 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public));
 
         var request = CreateValidUpdateRequest(ownerId: Guid.NewGuid());
 
@@ -1193,9 +1193,9 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: null, PublicationStatus.Draft));
-        _userLookupRepositoryMock
-            .Setup(r => r.ExistsAsync(missingOwnerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: null, PublicationStatus.Private));
+        _userRepositoryMock
+            .Setup(r => r.ExistsByIdAsync(missingOwnerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         var request = CreateValidUpdateRequest(ownerId: missingOwnerId);
@@ -1217,7 +1217,7 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public));
         _facilityRepositoryMock
             .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Facility { Id = 1, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" }]);
@@ -1242,7 +1242,7 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public));
         _facilityRepositoryMock
             .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
@@ -1254,7 +1254,7 @@ public class KostServiceTests
             .ReturnsAsync(true);
         _kostRepositoryMock
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateDetailedKost(kostId, ownerId, PublicationStatus.Public));
 
         var request = CreateValidUpdateRequest(
             facilityIds: [],
@@ -1305,7 +1305,7 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public));
         _facilityRepositoryMock
             .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
@@ -1331,11 +1331,110 @@ public class KostServiceTests
             Times.Never);
     }
 
-    [TestCase(PublicationStatus.Draft, PublicationStatus.Published)]
-    [TestCase(PublicationStatus.Published, PublicationStatus.Draft)]
-    [TestCase(PublicationStatus.Draft, PublicationStatus.Archived)]
-    [TestCase(PublicationStatus.Archived, PublicationStatus.Published)]
-    [TestCase(PublicationStatus.Archived, PublicationStatus.Draft)]
+    [Test]
+    public async Task UpdateAsync_ConcurrentUpdateConflictOccurs_ReturnsConflictFailure()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // Simulate repository detecting concurrent edit conflict (concurrency exception or failure)
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Concurrency conflict: entity has been modified or deleted by another transaction."));
+
+        var request = CreateValidUpdateRequest(facilityIds: []);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Contain("modified by another user");
+    }
+
+    [Test]
+    public async Task UpdateAsync_ConcurrencyStampMismatch_ReturnsConflictFailure()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public);
+        existingKost.ConcurrencyStamp = "server-stamp-12345";
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+
+        var request = CreateValidUpdateRequest(facilityIds: []) with
+        {
+            ConcurrencyStamp = "stale-client-stamp-00000"
+        };
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Contain("modified by another user");
+        _kostRepositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<KostProperty>(), It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateAsync_KostOwnerOwnershipReassignedBeforePersist_ReturnsForbiddenFailure()
+    {
+        // Arrange
+        var originalOwnerId = Guid.NewGuid();
+        var newOwnerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(originalOwnerId, nameof(UserRole.KostOwner));
+
+        var existingKost = CreateExistingKostForUpdate(kostId, originalOwnerId, PublicationStatus.Public);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingKost);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // Simulate repository update detecting that the entity owner is no longer the caller
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.Is<KostProperty>(k => k.Id == kostId),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UnauthorizedAccessException("Ownership changed during transaction."));
+
+        var request = CreateValidUpdateRequest(facilityIds: []);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+    }
+
+    [TestCase(PublicationStatus.Private, PublicationStatus.Public)]
+    [TestCase(PublicationStatus.Public, PublicationStatus.Private)]
+    [TestCase(PublicationStatus.Private, PublicationStatus.Private)]
     public async Task UpdateStatusAsync_ValidRequestAsOwningKostOwner_UpdatesStatusAndReturnsDetail(
         PublicationStatus initialStatus,
         PublicationStatus targetStatus)
@@ -1390,8 +1489,8 @@ public class KostServiceTests
         var kostId = Guid.NewGuid();
         SetupCurrentUser(callerId, role.ToString());
 
-        var existingKost = CreateExistingKostForUpdate(kostId, ownerId: null, PublicationStatus.Draft);
-        var hydratedKost = CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Archived);
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId: null, PublicationStatus.Private);
+        var hydratedKost = CreateDetailedKost(kostId, ownerId: null, PublicationStatus.Private);
 
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
@@ -1399,7 +1498,7 @@ public class KostServiceTests
         _kostRepositoryMock
             .Setup(r => r.UpdateStatusAsync(
                 kostId,
-                PublicationStatus.Archived,
+                PublicationStatus.Private,
                 callerId,
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
@@ -1408,30 +1507,29 @@ public class KostServiceTests
             .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(hydratedKost);
 
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Archived };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Private };
 
         // Act
         var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Status.Should().Be(PublicationStatus.Archived);
+        result.Data!.Status.Should().Be(PublicationStatus.Private);
         _kostRepositoryMock.Verify(
             r => r.HasRoomsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
-    [TestCase(PublicationStatus.Draft)]
-    [TestCase(PublicationStatus.Archived)]
-    public async Task UpdateStatusAsync_KostWithoutRoomsSetToNonPublishedStatus_SucceedsWithoutRequiringRooms(
-        PublicationStatus targetStatus)
+    [Test]
+    public async Task UpdateStatusAsync_KostWithoutRoomsSetToNonPublishedStatus_SucceedsWithoutRequiringRooms()
     {
         // Arrange
+        var targetStatus = PublicationStatus.Private;
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
 
-        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Draft);
+        var existingKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private);
         var hydratedKost = CreateDetailedKost(kostId, ownerId, targetStatus);
 
         _kostRepositoryMock
@@ -1471,12 +1569,12 @@ public class KostServiceTests
 
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Draft));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private));
         _kostRepositoryMock
             .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
 
         // Act
         var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
@@ -1510,7 +1608,7 @@ public class KostServiceTests
     {
         // Arrange
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
 
         // Act
         var result = await _service.UpdateStatusAsync(Guid.Empty, request, CancellationToken.None);
@@ -1551,7 +1649,7 @@ public class KostServiceTests
     {
         // Arrange
         SetupGuestUser();
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
 
         // Act
         var result = await _service.UpdateStatusAsync(Guid.NewGuid(), request, CancellationToken.None);
@@ -1566,7 +1664,7 @@ public class KostServiceTests
     {
         // Arrange
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.User));
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
 
         // Act
         var result = await _service.UpdateStatusAsync(Guid.NewGuid(), request, CancellationToken.None);
@@ -1589,7 +1687,7 @@ public class KostServiceTests
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((KostProperty?)null);
 
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
 
         // Act
         var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
@@ -1607,9 +1705,9 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Private));
 
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
 
         // Act
         var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
@@ -1636,20 +1734,20 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Draft));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private));
         _kostRepositoryMock
             .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _kostRepositoryMock
             .Setup(r => r.UpdateStatusAsync(
                 kostId,
-                PublicationStatus.Published,
+                PublicationStatus.Public,
                 ownerId,
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
 
         // Act
         var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
@@ -1668,7 +1766,7 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public));
         _kostRepositoryMock
             .Setup(r => r.DeleteAsync(kostId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -1695,7 +1793,7 @@ public class KostServiceTests
         SetupCurrentUser(callerId, role.ToString());
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Draft));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Private));
         _kostRepositoryMock
             .Setup(r => r.DeleteAsync(kostId, callerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -1720,7 +1818,7 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Archived));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private));
         _kostRepositoryMock
             .Setup(r => r.DeleteAsync(kostId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -1813,7 +1911,7 @@ public class KostServiceTests
         SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Published));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId: Guid.NewGuid(), PublicationStatus.Public));
 
         // Act
         var result = await _service.DeleteAsync(kostId, CancellationToken.None);
@@ -1835,7 +1933,7 @@ public class KostServiceTests
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
         _kostRepositoryMock
             .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Published));
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public));
         _kostRepositoryMock
             .Setup(r => r.DeleteAsync(kostId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -2181,7 +2279,7 @@ public class KostServiceTests
                     "/images/kosts/thumb.webp",
                     3,
                     1,
-                    PublicationStatus.Draft,
+                    PublicationStatus.Private,
                     null,
                     null,
                     null,
@@ -2257,7 +2355,7 @@ public class KostServiceTests
         // Arrange
         var userId = Guid.NewGuid();
         SetupCurrentUser(userId, role);
-        var expectedSummary = new ManageKostSummaryDto(TotalKosts: 10, PublishedCount: 6);
+        var expectedSummary = new ManageKostSummaryDto(TotalKosts: 10, PublicCount: 6);
 
         _kostRepositoryMock
             .Setup(r => r.GetManageSummaryAsync(null, It.IsAny<CancellationToken>()))
@@ -2281,7 +2379,7 @@ public class KostServiceTests
         // Arrange
         var ownerId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
-        var expectedSummary = new ManageKostSummaryDto(TotalKosts: 3, PublishedCount: 2);
+        var expectedSummary = new ManageKostSummaryDto(TotalKosts: 3, PublicCount: 2);
 
         _kostRepositoryMock
             .Setup(r => r.GetManageSummaryAsync(ownerId, It.IsAny<CancellationToken>()))

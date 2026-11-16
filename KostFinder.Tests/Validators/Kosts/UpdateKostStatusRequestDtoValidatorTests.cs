@@ -16,9 +16,8 @@ public class UpdateKostStatusRequestDtoValidatorTests
         _validator = new UpdateKostStatusRequestDtoValidator();
     }
 
-    [TestCase(PublicationStatus.Draft)]
-    [TestCase(PublicationStatus.Published)]
-    [TestCase(PublicationStatus.Archived)]
+    [TestCase(PublicationStatus.Private)]
+    [TestCase(PublicationStatus.Public)]
     public void Validate_ValidPublicationStatus_ValidationSucceeds(PublicationStatus status)
     {
         // Arrange

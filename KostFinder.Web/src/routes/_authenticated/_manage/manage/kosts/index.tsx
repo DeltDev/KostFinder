@@ -2,20 +2,20 @@ import {
   getApiKostsManageOptions,
   getApiKostsManageQueryKey,
   getApiKostsManageSummaryQueryKey,
-  patchApiKostsByIdStatusMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { KostType, PublicationStatus } from "@/api/types.gen";
 import {
   AssignOwnerDialog,
   ManageKostList,
   ManageKostMetrics,
+  ToggleKostStatusDialog,
   type ManagedKost,
   type ManageListingStatus,
 } from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -31,7 +31,7 @@ const manageKostsSearchSchema = z.object({
     })
     .catch(undefined),
   status: z
-    .enum(["All", "Published", "Draft", "Archived"] as const)
+    .enum(["All", "Public", "Private"] as const)
     .optional()
     .transform((val) => (val === "All" ? undefined : val))
     .catch(undefined),
@@ -85,6 +85,8 @@ function ManageKostsPage() {
 
   const [selectedKostToAssign, setSelectedKostToAssign] =
     useState<ManagedKost | null>(null);
+  const [kostStatusToChange, setKostStatusToChange] =
+    useState<ManagedKost | null>(null);
 
   const {
     data: pagedData,
@@ -107,39 +109,10 @@ function ManageKostsPage() {
     enabled: canAssignOwner,
   });
 
-  const toggleStatusMutation = useMutation({
-    ...patchApiKostsByIdStatusMutation(),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
-      queryClient.invalidateQueries({
-        queryKey: getApiKostsManageSummaryQueryKey(),
-      });
-      toast.add({
-        title: "Status Listing Diubah",
-        description: `Status listing berhasil diubah menjadi ${variables.body?.status ?? "baru"}.`,
-        type: "success",
-      });
-    },
-    onError: () => {
-      toast.add({
-        title: "Gagal Mengubah Status",
-        description: "Terjadi kesalahan saat memperbarui status kost.",
-        type: "error",
-      });
-    },
-  });
-
-  const handleToggleStatus = (
-    id: string,
-    currentStatus: ManageListingStatus,
-  ) => {
-    const nextStatus: PublicationStatus =
-      currentStatus === "Published" ? "Draft" : "Published";
-
-    toggleStatusMutation.mutate({
-      path: { id },
-      body: { status: nextStatus },
-    });
+  const handleOpenStatusDialog = (id: string) => {
+    const targetKost = rawItems.find((k) => k.id === id);
+    if (!targetKost) return;
+    setKostStatusToChange(targetKost);
   };
 
   const handleAssignOwner = (
@@ -208,7 +181,7 @@ function ManageKostsPage() {
         totalPages={pagedData?.totalPages ?? 1}
         canAssignOwner={canAssignOwner}
         onAssignOwner={setSelectedKostToAssign}
-        onToggleStatus={handleToggleStatus}
+        onToggleStatus={handleOpenStatusDialog}
         isLoading={isLoading || isFetching}
       />
 
@@ -220,6 +193,15 @@ function ManageKostsPage() {
         }}
         kost={selectedKostToAssign}
         onAssign={handleAssignOwner}
+      />
+
+      {/* Change Publication Status Dialog */}
+      <ToggleKostStatusDialog
+        open={Boolean(kostStatusToChange)}
+        onOpenChange={(open) => {
+          if (!open) setKostStatusToChange(null);
+        }}
+        kost={kostStatusToChange}
       />
     </div>
   );

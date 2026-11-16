@@ -1,4 +1,4 @@
-﻿using KostFinder.Domain.Enums;
+using KostFinder.Domain.Enums;
 
 namespace KostFinder.Domain.Models;
 
@@ -16,12 +16,13 @@ public class KostProperty
     public decimal BasePriceMonthly { get; set; }
     public string ContactName { get; set; } = string.Empty;
     public string ContactNumber { get; set; } = string.Empty;
-    public PublicationStatus Status { get; set; } = PublicationStatus.Draft;
+    public PublicationStatus Status { get; set; } = PublicationStatus.Private;
     public Guid? CreatedByUserId { get; set; }
     public Guid? UpdatedByUserId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
+    public string ConcurrencyStamp { get; set; } = string.Empty;
 
     public ICollection<Room> Rooms { get; set; } = new List<Room>();
     public ICollection<KostImage> Images { get; set; } = new List<KostImage>();

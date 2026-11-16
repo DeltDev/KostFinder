@@ -112,7 +112,7 @@ public class RoomsController(
 
     /// <summary>
     ///     Soft-delete a room tier and automatically sync or reset the parent kost property's base monthly price
-    ///     (reverting a Published kost to Draft when its last active room is deleted).
+    ///     (reverting a Public kost to Private when its last active room is deleted).
     /// </summary>
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]

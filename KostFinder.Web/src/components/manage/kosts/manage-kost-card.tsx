@@ -21,6 +21,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import {
   Compass,
+  DoorOpen,
   Edit2,
   ExternalLink,
   MapPin,
@@ -33,7 +34,7 @@ import type { ManagedKost, ManageListingStatus } from "./types";
 
 export interface ManageKostCardProps {
   kost: ManagedKost;
-  onToggleStatus: (id: string, currentStatus: ManageListingStatus) => void;
+  onToggleStatus: (id: string, currentStatus?: ManageListingStatus) => void;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
   className?: string;
@@ -108,17 +109,7 @@ export function ManageKostCard({
 
         <CardHeader className="pt-4 px-4 pb-2">
           <CardTitle className="pt-0.5">
-            {kost.id ? (
-              <Link
-                to="/manage/kosts/$kostId/edit"
-                params={{ kostId: kost.id }}
-                className="hover:underline line-clamp-1"
-              >
-                {kostName}
-              </Link>
-            ) : (
-              <span className="line-clamp-1">{kostName}</span>
-            )}
+            <span className="line-clamp-1">{kostName}</span>
           </CardTitle>
 
           <CardDescription className="flex items-center gap-1.5 pt-1">
@@ -156,11 +147,7 @@ export function ManageKostCard({
             <div className="flex items-center justify-between gap-2">
               <span>Status:</span>
               <span className="font-medium text-foreground">
-                {status === "Published"
-                  ? "Tayang"
-                  : status === "Draft"
-                    ? "Draft"
-                    : "Diarsipkan"}
+                {status === "Public" ? "Publik" : "Privat"}
               </span>
             </div>
           </div>
@@ -206,6 +193,20 @@ export function ManageKostCard({
                 render={
                   kost.id ? (
                     <Link
+                      to="/manage/kosts/$kostId/rooms"
+                      params={{ kostId: kost.id }}
+                    />
+                  ) : undefined
+                }
+                className="cursor-pointer"
+              >
+                <DoorOpen />
+                <span>Kelola Ruangan</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                render={
+                  kost.id ? (
+                    <Link
                       to="/manage/kosts/$kostId/edit"
                       params={{ kostId: kost.id }}
                     />
@@ -229,17 +230,13 @@ export function ManageKostCard({
                   kost.id &&
                   onToggleStatus(
                     kost.id,
-                    (kost.status as ManageListingStatus) ?? "Draft",
+                    kost.status ?? "Private",
                   )
                 }
                 className="cursor-pointer"
               >
                 <Power />
-                <span>
-                  {status === "Published"
-                    ? "Jadikan Draft"
-                    : "Publikasikan"}
-                </span>
+                <span>Ubah Status</span>
               </DropdownMenuItem>
               {canAssignOwner && (
                 <DropdownMenuItem

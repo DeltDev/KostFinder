@@ -1428,7 +1428,7 @@
         "tags": [
           "Kosts"
         ],
-        "summary": "Create a new kost property in Draft status (with BasePriceMonthly initialized to 0 until a room is added),\r\nalong with facilities, images, and computed distances to active Formulatrix offices.",
+        "summary": "Create a new kost property in Private status (with BasePriceMonthly initialized to 0 until a room is added),\r\nalong with facilities, images, and computed distances to active Formulatrix offices.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1557,7 +1557,7 @@
         "tags": [
           "Kosts"
         ],
-        "summary": "Get a paginated, filtered, and sorted list of all kost properties for management\r\n(Admin and HumanResources only), including Draft, Published, and Archived listings.",
+        "summary": "Get a paginated, filtered, and sorted list of all kost properties for management\r\n(Admin and HumanResources only), including Private and Public listings.",
         "parameters": [
           {
             "name": "SearchTerm",
@@ -2159,7 +2159,7 @@
         "tags": [
           "Kosts"
         ],
-        "summary": "Quickly update the publication status of a kost property (Draft, Published, or Archived).",
+        "summary": "Quickly update the publication status of a kost property (Private or Public).",
         "parameters": [
           {
             "name": "id",
@@ -3416,7 +3416,7 @@
         "tags": [
           "Rooms"
         ],
-        "summary": "Soft-delete a room tier and automatically sync or reset the parent kost property's base monthly price\r\n(reverting a Published kost to Draft when its last active room is deleted).",
+        "summary": "Soft-delete a room tier and automatically sync or reset the parent kost property's base monthly price\r\n(reverting a Public kost to Private when its last active room is deleted).",
         "parameters": [
           {
             "name": "id",
@@ -5232,15 +5232,11 @@
             "type": "integer",
             "format": "int32"
           },
-          "publishedCount": {
+          "publicCount": {
             "type": "integer",
             "format": "int32"
           },
-          "draftCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "archivedCount": {
+          "privateCount": {
             "type": "integer",
             "format": "int32"
           },
@@ -5458,9 +5454,8 @@
       },
       "PublicationStatus": {
         "enum": [
-          "Draft",
-          "Published",
-          "Archived"
+          "Private",
+          "Public"
         ],
         "type": "string"
       },

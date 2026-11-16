@@ -241,16 +241,16 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
             return;
         }
 
-        var shouldRevertToDraft = revertPublishedToDraftIfNoRooms
+        var shouldRevertToPrivate = revertPublishedToDraftIfNoRooms
             && !hasRooms
-            && kost.Status == PublicationStatus.Published;
+            && kost.Status == PublicationStatus.Public;
 
-        if (kost.BasePriceMonthly != targetBasePrice || shouldRevertToDraft)
+        if (kost.BasePriceMonthly != targetBasePrice || shouldRevertToPrivate)
         {
             kost.BasePriceMonthly = targetBasePrice;
-            if (shouldRevertToDraft)
+            if (shouldRevertToPrivate)
             {
-                kost.Status = PublicationStatus.Draft;
+                kost.Status = PublicationStatus.Private;
             }
 
             kost.UpdatedAt = timestamp;

@@ -1,4 +1,4 @@
-﻿using KostFinder.Domain.Enums;
+using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -65,7 +65,7 @@ public class ReviewDataSeeder
                     ContactNumber = sample.ContactNumber,
                     BasePriceMonthly = sample.BasePriceMonthly,
                     Description = "Sample kost property seeded for review data.",
-                    Status = PublicationStatus.Published
+                    Status = PublicationStatus.Public
                 };
 
                 await _context.KostProperties.AddAsync(kost);

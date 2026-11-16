@@ -467,8 +467,8 @@ public class KostsControllerTests
     {
         // Arrange
         var kostId = Guid.NewGuid();
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
-        var responseDto = new KostDetailResponseDto { Id = kostId, Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
+        var responseDto = new KostDetailResponseDto { Id = kostId, Status = PublicationStatus.Public };
 
         _kostServiceMock
             .Setup(s => s.UpdateStatusAsync(kostId, request, It.IsAny<CancellationToken>()))
@@ -490,7 +490,7 @@ public class KostsControllerTests
     {
         // Arrange
         var kostId = Guid.NewGuid();
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
         _kostServiceMock
             .Setup(s => s.UpdateStatusAsync(kostId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
@@ -511,7 +511,7 @@ public class KostsControllerTests
     {
         // Arrange
         var kostId = Guid.NewGuid();
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
         _kostServiceMock
             .Setup(s => s.UpdateStatusAsync(kostId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
@@ -532,7 +532,7 @@ public class KostsControllerTests
     {
         // Arrange
         var kostId = Guid.NewGuid();
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
         _kostServiceMock
             .Setup(s => s.UpdateStatusAsync(kostId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
@@ -554,7 +554,7 @@ public class KostsControllerTests
     {
         // Arrange
         var kostId = Guid.NewGuid();
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Published };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
         _kostServiceMock
             .Setup(s => s.UpdateStatusAsync(kostId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
@@ -575,7 +575,7 @@ public class KostsControllerTests
     {
         // Arrange
         var kostId = Guid.NewGuid();
-        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Draft };
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Private };
         using var cancellationTokenSource = new CancellationTokenSource();
         _kostServiceMock
             .Setup(s => s.UpdateStatusAsync(kostId, request, It.IsAny<CancellationToken>()))
@@ -768,7 +768,7 @@ public class KostsControllerTests
                     "/images/kosts/thumb.webp",
                     4,
                     2,
-                    PublicationStatus.Draft,
+                    PublicationStatus.Private,
                     null,
                     null,
                     null,
@@ -869,9 +869,8 @@ public class KostsControllerTests
         // Arrange
         var expectedSummary = new ManageKostSummaryDto(
             TotalKosts: 5,
-            PublishedCount: 3,
-            DraftCount: 1,
-            ArchivedCount: 1,
+            PublicCount: 3,
+            PrivateCount: 2,
             UnassignedCount: 2,
             TotalRooms: 10,
             AvailableRooms: 4

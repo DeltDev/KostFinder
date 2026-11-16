@@ -193,9 +193,8 @@ export type LoginResponseDto = {
 
 export type ManageKostSummaryDto = {
     totalKosts?: number;
-    publishedCount?: number;
-    draftCount?: number;
-    archivedCount?: number;
+    publicCount?: number;
+    privateCount?: number;
     unassignedCount?: number;
     totalRooms?: number;
     availableRooms?: number;
@@ -257,7 +256,7 @@ export type ProblemDetails = {
     [key: string]: unknown;
 };
 
-export type PublicationStatus = 'Draft' | 'Published' | 'Archived';
+export type PublicationStatus = 'Private' | 'Public';
 
 export type RefreshTokenRequestDto = {
     refreshToken?: string | null;

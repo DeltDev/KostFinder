@@ -89,21 +89,21 @@ public class KostDataSeederTests
 
         var asri = kosts.Single(k => k.Name == "Kost Griya Formulatrix Asri");
         asri.OwnerId.Should().Be(kostOwner.Id);
-        asri.Status.Should().Be(PublicationStatus.Published);
+        asri.Status.Should().Be(PublicationStatus.Public);
         asri.Type.Should().Be(KostType.Mixed);
         asri.Rooms.Should().HaveCount(2);
         asri.Images.Should().HaveCount(2);
         asri.KostFacilities.Should().NotBeEmpty();
         asri.KostOfficeDistances.Should().HaveCount(4);
 
-        var draft = kosts.Single(k => k.Name == "Kost Cebongan Indah Draft");
+        var draft = kosts.Single(k => k.Name == "Kost Cebongan Indah Private");
         draft.OwnerId.Should().BeNull();
-        draft.Status.Should().Be(PublicationStatus.Draft);
+        draft.Status.Should().Be(PublicationStatus.Private);
         draft.Rooms.Should().HaveCount(1);
         draft.KostOfficeDistances.Should().HaveCount(4);
 
-        var archived = kosts.Single(k => k.Name == "Kost Lawas Cebongan Archived");
-        archived.Status.Should().Be(PublicationStatus.Archived);
+        var archived = kosts.Single(k => k.Name == "Kost Lawas Cebongan Nonaktif");
+        archived.Status.Should().Be(PublicationStatus.Private);
         archived.OwnerId.Should().Be(kostOwner.Id);
     }
 
@@ -132,7 +132,7 @@ public class KostDataSeederTests
         await _seeder.SeedAsync();
 
         var kostToDelete = await _context.KostProperties
-            .FirstAsync(k => k.Name == "Kost Lawas Cebongan Archived");
+            .FirstAsync(k => k.Name == "Kost Lawas Cebongan Nonaktif");
         kostToDelete.DeletedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();

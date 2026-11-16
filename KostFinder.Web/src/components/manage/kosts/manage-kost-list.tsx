@@ -1,4 +1,3 @@
-import type { KostType } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -57,7 +56,7 @@ export interface ManageKostListProps {
   totalPages?: number;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
-  onToggleStatus?: (id: string, currentStatus: ManageListingStatus) => void;
+  onToggleStatus?: (id: string, currentStatus?: ManageListingStatus) => void;
   isLoading?: boolean;
   className?: string;
 }
@@ -165,7 +164,7 @@ export function ManageKostList({
   };
 
   const handleTypeFilterChange = (val: string) => {
-    const nextType = val as KostType | "All";
+    const nextType = val as "Male" | "Female" | "Mixed" | "All";
     navigate({
       search: (prev) => ({
         ...prev,
@@ -263,11 +262,11 @@ export function ManageKostList({
                   <DropdownMenuRadioItem value="All">
                     Semua Status
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Published">
-                    Tayang
+                  <DropdownMenuRadioItem value="Public">
+                    Publik
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Draft">
-                    Draft
+                  <DropdownMenuRadioItem value="Private">
+                    Privat
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>

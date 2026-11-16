@@ -21,9 +21,9 @@ public class UserRepository(AppDbContext context) : IUserRepository
         {
             var term = query.Search.Trim().ToLower();
             queryable = queryable.Where(u =>
-                u.FullName.ToLower().Contains(term) ||
-                (u.Email != null && u.Email.ToLower().Contains(term)) ||
-                (u.PhoneNumber != null && u.PhoneNumber.Contains(term))
+                u.FullName.ToLower().Contains(term)
+                || (u.Email != null && u.Email.ToLower().Contains(term))
+                || (u.PhoneNumber != null && u.PhoneNumber.Contains(term))
             );
         }
 
@@ -32,27 +32,33 @@ public class UserRepository(AppDbContext context) : IUserRepository
             var targetRole = query.Role.Value;
             var targetRoleName = targetRole.ToString();
 
-            var roleId = await context.Roles.AsNoTracking()
+            var roleId = await context
+                .Roles.AsNoTracking()
                 .Where(r => r.Name == targetRoleName)
                 .Select(r => r.Id)
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (targetRole == UserRole.User)
             {
-                var userRoleUserIds = context.UserRoles.AsNoTracking()
+                var userRoleUserIds = context
+                    .UserRoles.AsNoTracking()
                     .Where(ur => ur.RoleId == roleId)
                     .Select(ur => ur.UserId);
 
-                var nonUserRoleUserIds = from ur in context.UserRoles.AsNoTracking()
+                var nonUserRoleUserIds =
+                    from ur in context.UserRoles.AsNoTracking()
                     join r in context.Roles.AsNoTracking() on ur.RoleId equals r.Id
                     where r.Name != nameof(UserRole.User)
                     select ur.UserId;
 
-                queryable = queryable.Where(u => userRoleUserIds.Contains(u.Id) || !nonUserRoleUserIds.Contains(u.Id));
+                queryable = queryable.Where(u =>
+                    userRoleUserIds.Contains(u.Id) || !nonUserRoleUserIds.Contains(u.Id)
+                );
             }
             else
             {
-                var roleUserIds = context.UserRoles.AsNoTracking()
+                var roleUserIds = context
+                    .UserRoles.AsNoTracking()
                     .Where(ur => ur.RoleId == roleId)
                     .Select(ur => ur.UserId);
 
@@ -85,48 +91,47 @@ public class UserRepository(AppDbContext context) : IUserRepository
             .GroupBy(ur => ur.UserId)
             .ToDictionary(g => g.Key, g => g.First().Name!);
 
-        var items = pagedUsers.Select(u =>
-        {
-            var roleName = roleMap.GetValueOrDefault(u.Id);
-            var role = Enum.TryParse<UserRole>(roleName, true, out var parsedRole)
-                ? parsedRole
-                : UserRole.User;
-
-            return new User
+        var items = pagedUsers
+            .Select(u =>
             {
-                Id = u.Id,
-                Email = u.Email ?? string.Empty,
-                FullName = u.FullName,
-                Role = role,
-                CreatedAt = u.CreatedAt,
-                UpdatedAt = u.UpdatedAt,
-                IsDeleted = u.IsDeleted,
-                DeletedAt = u.DeletedAt
-            };
-        }).ToList();
+                var roleName = roleMap.GetValueOrDefault(u.Id);
+                var role = Enum.TryParse<UserRole>(roleName, true, out var parsedRole)
+                    ? parsedRole
+                    : UserRole.User;
+
+                return new User
+                {
+                    Id = u.Id,
+                    Email = u.Email ?? string.Empty,
+                    FullName = u.FullName,
+                    Role = role,
+                    CreatedAt = u.CreatedAt,
+                    UpdatedAt = u.UpdatedAt,
+                    IsDeleted = u.IsDeleted,
+                    DeletedAt = u.DeletedAt,
+                };
+            })
+            .ToList();
 
         return new PagedResult<User>
         {
             Items = items,
             PageNumber = pageNumber,
             PageSize = pageSize,
-            TotalCount = totalCount
+            TotalCount = totalCount,
         };
     }
 
     public async Task<UserSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)
     {
-        var totalUsers = await context.Users
-            .AsNoTracking()
-            .CountAsync(cancellationToken);
+        var totalUsers = await context.Users.AsNoTracking().CountAsync(cancellationToken);
 
         var roleCounts = await (
             from ur in context.UserRoles.AsNoTracking()
             join u in context.Users.AsNoTracking() on ur.UserId equals u.Id
             join r in context.Roles.AsNoTracking() on ur.RoleId equals r.Id
             where !string.IsNullOrEmpty(r.Name)
-            group ur by r.Name
-            into g
+            group ur by r.Name into g
             select new { RoleName = g.Key!, Count = g.Count() }
         ).ToDictionaryAsync(x => x.RoleName, x => x.Count, cancellationToken);
 
@@ -135,13 +140,17 @@ public class UserRepository(AppDbContext context) : IUserRepository
         var ownerCount = roleCounts.GetValueOrDefault(nameof(UserRole.KostOwner), 0);
         var userCount = Math.Max(0, totalUsers - (adminCount + hrCount + ownerCount));
 
-        return new UserSummaryDto(
-            totalUsers,
-            userCount,
-            ownerCount,
-            hrCount,
-            adminCount
-        );
+        return new UserSummaryDto(totalUsers, userCount, ownerCount, hrCount, adminCount);
+    }
+
+    public async Task<bool> ExistsByIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context.Users
+            .AsNoTracking()
+            .AnyAsync(u => u.Id == userId, cancellationToken);
     }
 
     public async Task<bool> ExistsByEmailAsync(

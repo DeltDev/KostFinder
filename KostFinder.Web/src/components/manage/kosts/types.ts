@@ -1,11 +1,15 @@
-import type { ManagedKostItemDto, PublicationStatus } from "@/api/types.gen";
-import type { KostType } from "@/components/kosts";
+import type {
+  KostType,
+  ManagedKostItemDto,
+  PublicationStatus,
+} from "@/api/types.gen";
 
-export type ManageListingStatus = PublicationStatus | "Draft" | "Published" | "Archived";
+export type ManageListingStatus = PublicationStatus;
 
 export interface KostImageItem {
   id?: string;
   url: string;
+  thumbnailUrl?: string;
   caption?: string;
   displayOrder: number;
 }
@@ -25,9 +29,11 @@ export type ManagedKost = ManagedKostItemDto & {
   kostImages?: KostImageItem[];
   facilities?: string[];
   isOfficialPartner?: boolean;
+  distanceMeters?: number;
 };
 
 export interface KostFormData {
+  id?: string;
   name: string;
   type: KostType;
   address: string;
@@ -35,19 +41,20 @@ export interface KostFormData {
   longitude: number;
   gmapsUrl?: string;
   description: string;
-  basePriceMonthly: number;
-  electricityIncluded: boolean;
-  waterIncluded: boolean;
-  totalRooms: number;
-  availableRooms: number;
+  basePriceMonthly?: number;
+  electricityIncluded?: boolean;
+  waterIncluded?: boolean;
+  totalRooms?: number;
+  availableRooms?: number;
   contactName: string;
   contactNumber: string;
   contactWhatsApp?: string;
-  facilities: string[];
-  primaryImage: string;
+  facilities?: string[];
+  facilityIds?: number[];
+  primaryImage?: string;
   images?: string[];
   kostImages?: KostImageItem[];
   isOfficialPartner?: boolean;
-  status: ManageListingStatus;
+  status?: ManageListingStatus;
   area?: string;
 }

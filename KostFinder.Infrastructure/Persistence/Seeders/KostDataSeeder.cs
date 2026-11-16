@@ -60,7 +60,7 @@ public class KostDataSeeder(
             1250000m,
             "Budi Santoso",
             "081234567890",
-            PublicationStatus.Published,
+            PublicationStatus.Public,
             "kostowner@kostfinder.com",
             ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Lemari", "Parkir Mobil", "Akses 24 Jam"],
             [
@@ -93,7 +93,7 @@ public class KostDataSeeder(
             850000m,
             "Siti Rahayu",
             "082134567891",
-            PublicationStatus.Published,
+            PublicationStatus.Public,
             "kostowner@kostfinder.com",
             ["Kamar Mandi Dalam", "Wi-Fi", "Kasur", "Lemari", "Dapur Bersama", "CCTV"],
             [
@@ -119,7 +119,7 @@ public class KostDataSeeder(
             900000m,
             "Agus Pratama",
             "085234567892",
-            PublicationStatus.Published,
+            PublicationStatus.Public,
             "kostowner@kostfinder.com",
             ["Kamar Mandi Dalam", "Kasur", "Meja Kerja", "Wi-Fi", "Akses 24 Jam", "Parkir Motor"],
             [
@@ -145,7 +145,7 @@ public class KostDataSeeder(
             1500000m,
             "Hendro Wijaya",
             "081398765432",
-            PublicationStatus.Published,
+            PublicationStatus.Public,
             "admin@kostfinder.com",
             ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Lemari", "Meja Kerja", "Pemanas Air", "Parkir Mobil", "Keamanan 24 Jam"],
             [
@@ -171,7 +171,7 @@ public class KostDataSeeder(
             1750000m,
             "Rina Kusuma",
             "081122334455",
-            PublicationStatus.Published,
+            PublicationStatus.Public,
             "kostowner@kostfinder.com",
             ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Meja Kerja", "Dapur Bersama", "Kulkas", "Mesin Cuci", "Akses 24 Jam"],
             [
@@ -187,7 +187,7 @@ public class KostDataSeeder(
             ]
         ),
         new(
-            "Kost Cebongan Indah Draft",
+            "Kost Cebongan Indah Private",
             "Properti baru sedang dalam tahap penyelesaian renovasi kamar dan fasilitas umum di Cebongan Salatiga.",
             KostType.Mixed,
             "Jl. Cebongan Raya No. 5, Argomulyo, Salatiga",
@@ -197,7 +197,7 @@ public class KostDataSeeder(
             1100000m,
             "Tri Wahyuni",
             "087812345678",
-            PublicationStatus.Draft,
+            PublicationStatus.Private,
             null,
             ["Wi-Fi", "Parkir Motor"],
             [
@@ -213,8 +213,8 @@ public class KostDataSeeder(
             ]
         ),
         new(
-            "Kost Lawas Cebongan Archived",
-            "Properti ini telah diarsipkan dan tidak lagi menerima penghuni baru.",
+            "Kost Lawas Cebongan Nonaktif",
+            "Properti ini berada dalam status private dan tidak lagi menerima penghuni baru.",
             KostType.Male,
             "Jl. Soekarno Hatta No. 99, Argomulyo, Salatiga",
             -7.360000m,
@@ -223,7 +223,7 @@ public class KostDataSeeder(
             700000m,
             "Bambang Sudiro",
             "089912345678",
-            PublicationStatus.Archived,
+            PublicationStatus.Private,
             "kostowner@kostfinder.com",
             ["Kasur", "Lemari"],
             [
