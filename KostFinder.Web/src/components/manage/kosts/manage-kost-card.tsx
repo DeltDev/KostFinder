@@ -28,6 +28,7 @@ import {
   MoreVertical,
   Power,
   Sparkles,
+  Trash2,
   UserCheck,
 } from "lucide-react";
 import type { ManagedKost, ManageListingStatus } from "./types";
@@ -37,6 +38,8 @@ export interface ManageKostCardProps {
   onToggleStatus: (id: string, currentStatus?: ManageListingStatus) => void;
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
+  onDeleteKost?: (kost: ManagedKost) => void;
+  canDeleteKost?: (kost: ManagedKost) => boolean;
   className?: string;
 }
 
@@ -45,6 +48,8 @@ export function ManageKostCard({
   onToggleStatus,
   canAssignOwner,
   onAssignOwner,
+  onDeleteKost,
+  canDeleteKost,
   className,
 }: ManageKostCardProps) {
   const imageUrl =
@@ -248,6 +253,21 @@ export function ManageKostCard({
                     {kost.ownerId ? "Ganti Pemilik" : "Tautkan Pemilik"}
                   </span>
                 </DropdownMenuItem>
+              )}
+              {Boolean(
+                onDeleteKost &&
+                  (canDeleteKost ? canDeleteKost(kost) : canAssignOwner),
+              ) && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => onDeleteKost?.(kost)}
+                    className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+                  >
+                    <Trash2 />
+                    <span>Hapus Kost</span>
+                  </DropdownMenuItem>
+                </>
               )}
             </DropdownMenuGroup>
           </DropdownMenuContent>

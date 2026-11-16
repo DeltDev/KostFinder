@@ -1946,6 +1946,278 @@ public class KostServiceTests
         result.ErrorType.Should().Be(ServiceErrorType.NotFound);
     }
 
+    [Test]
+    public async Task RestoreAsync_ValidRequestAsOwningKostOwner_RestoresKostAndReturnsSuccess()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var deletedKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private);
+        deletedKost.DeletedAt = DateTime.UtcNow.AddDays(-1);
+
+        var detailedKost = CreateDetailedKost(kostId, ownerId, PublicationStatus.Private);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deletedKost);
+        _officeRepositoryMock
+            .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _kostRepositoryMock
+            .Setup(r => r.RestoreAsync(
+                kostId,
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(detailedKost);
+
+        // Act
+        var result = await _service.RestoreAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(kostId);
+        result.Message.Should().Be("Kost property restored successfully.");
+
+        _kostRepositoryMock.Verify(
+            r => r.RestoreAsync(
+                kostId,
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [TestCase(UserRole.Admin)]
+    [TestCase(UserRole.HumanResources)]
+    public async Task RestoreAsync_PrivilegedCallerForOtherOrUnownedKost_RestoresKostAndReturnsSuccess(
+        UserRole role)
+    {
+        // Arrange
+        var callerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var otherOwnerId = Guid.NewGuid();
+        SetupCurrentUser(callerId, role.ToString());
+
+        var deletedKost = CreateExistingKostForUpdate(kostId, otherOwnerId, PublicationStatus.Private);
+        deletedKost.DeletedAt = DateTime.UtcNow.AddDays(-1);
+
+        var detailedKost = CreateDetailedKost(kostId, otherOwnerId, PublicationStatus.Private);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deletedKost);
+        _officeRepositoryMock
+            .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _kostRepositoryMock
+            .Setup(r => r.RestoreAsync(
+                kostId,
+                callerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(detailedKost);
+
+        // Act
+        var result = await _service.RestoreAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(kostId);
+
+        _kostRepositoryMock.Verify(
+            r => r.RestoreAsync(
+                kostId,
+                callerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task RestoreAsync_EmptyKostId_ReturnsValidationFailureWithoutRestoring()
+    {
+        // Act
+        var result = await _service.RestoreAsync(Guid.Empty, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Be("Kost ID is required.");
+        _kostRepositoryMock.Verify(
+            r => r.RestoreAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task RestoreAsync_UnauthenticatedUser_ReturnsUnauthorizedWithoutRestoring()
+    {
+        // Arrange
+        SetupGuestUser();
+
+        // Act
+        var result = await _service.RestoreAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+        result.Message.Should().Be("Authentication is required to restore a kost property.");
+    }
+
+    [Test]
+    public async Task RestoreAsync_DisallowedRole_ReturnsForbiddenWithoutRestoring()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(userId, nameof(UserRole.User));
+
+        // Act
+        var result = await _service.RestoreAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        result.Message.Should().Be("You do not have permission to restore a kost property.");
+        _kostRepositoryMock.Verify(
+            r => r.RestoreAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task RestoreAsync_NonExistentKost_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((KostProperty?)null);
+
+        // Act
+        var result = await _service.RestoreAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Kost property '{kostId}' was not found.");
+    }
+
+    [Test]
+    public async Task RestoreAsync_KostNotDeleted_ReturnsConflict()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        var activeKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private);
+        activeKost.DeletedAt = null;
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(activeKost);
+
+        // Act
+        var result = await _service.RestoreAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be($"Kost property '{kostId}' is not deleted.");
+    }
+
+    [Test]
+    public async Task RestoreAsync_KostOwnerNotOwningKost_ReturnsForbiddenWithoutRestoring()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var differentOwnerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var deletedKost = CreateExistingKostForUpdate(kostId, differentOwnerId, PublicationStatus.Private);
+        deletedKost.DeletedAt = DateTime.UtcNow.AddDays(-1);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deletedKost);
+
+        // Act
+        var result = await _service.RestoreAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        result.Message.Should().Be("You do not have permission to restore this kost property.");
+        _kostRepositoryMock.Verify(
+            r => r.RestoreAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task RestoreAsync_RepositoryRestoreReturnsFalse_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+
+        var deletedKost = CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private);
+        deletedKost.DeletedAt = DateTime.UtcNow.AddDays(-1);
+
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deletedKost);
+        _officeRepositoryMock
+            .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _kostRepositoryMock
+            .Setup(r => r.RestoreAsync(
+                kostId,
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.RestoreAsync(kostId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
     private void SetupGuestUser()
     {
         _currentUserServiceMock.SetupGet(s => s.IsAuthenticated).Returns(false);

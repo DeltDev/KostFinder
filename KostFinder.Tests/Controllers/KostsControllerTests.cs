@@ -751,6 +751,108 @@ public class KostsControllerTests
     }
 
     [Test]
+    public async Task Restore_Success_ReturnsOkWithDetailDto()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var detailDto = new KostDetailResponseDto { Id = kostId, Name = "Kost Mawar" };
+        _kostServiceMock
+            .Setup(s => s.RestoreAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(detailDto, "Kost property restored successfully."));
+
+        // Act
+        var result = await _controller.Restore(kostId, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.Value.Should().BeEquivalentTo(detailDto);
+    }
+
+    [Test]
+    public async Task Restore_ServiceFailsNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostServiceMock
+            .Setup(s => s.RestoreAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Kost property not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.Restore(kostId, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost property not found.");
+    }
+
+    [Test]
+    public async Task Restore_ServiceFailsConflict_ReturnsConflict()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostServiceMock
+            .Setup(s => s.RestoreAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "Kost property is not deleted.",
+                ServiceErrorType.Conflict));
+
+        // Act
+        var result = await _controller.Restore(kostId, CancellationToken.None);
+
+        // Assert
+        var conflict = result.Should().BeOfType<ObjectResult>().Subject;
+        conflict.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        conflict.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost property is not deleted.");
+    }
+
+    [Test]
+    public async Task Restore_ServiceFailsForbidden_ReturnsForbidden()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _kostServiceMock
+            .Setup(s => s.RestoreAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
+                "You do not have permission to restore this kost property.",
+                ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.Restore(kostId, CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("You do not have permission to restore this kost property.");
+    }
+
+    [Test]
+    public void Restore_HttpPostAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.Restore));
+
+        // Act
+        var httpPostAttribute = method?.GetCustomAttributes(typeof(HttpPostAttribute), true)
+            .Cast<HttpPostAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpPostAttribute.Should().NotBeNull();
+        httpPostAttribute!.Template.Should().Be("{id:guid}/restore");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
+    }
+
+    [Test]
     public async Task GetManaged_ValidQuery_ReturnsOkWithPagedResult()
     {
         // Arrange

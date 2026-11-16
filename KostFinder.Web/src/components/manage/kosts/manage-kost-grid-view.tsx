@@ -15,6 +15,8 @@ export interface ManageKostGridViewProps {
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
   onToggleStatus?: (id: string, currentStatus?: ManageListingStatus) => void;
+  onDeleteKost?: (kost: ManagedKost) => void;
+  canDeleteKost?: (kost: ManagedKost) => boolean;
 }
 
 export function ManageKostGridView({
@@ -23,6 +25,8 @@ export function ManageKostGridView({
   canAssignOwner = false,
   onAssignOwner,
   onToggleStatus,
+  onDeleteKost,
+  canDeleteKost,
 }: ManageKostGridViewProps) {
   return (
     <div>
@@ -75,6 +79,8 @@ export function ManageKostGridView({
               }
               canAssignOwner={canAssignOwner}
               onAssignOwner={onAssignOwner}
+              onDeleteKost={onDeleteKost}
+              canDeleteKost={canDeleteKost}
             />
           ))}
         </div>

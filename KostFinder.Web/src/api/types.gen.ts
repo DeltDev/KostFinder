@@ -122,6 +122,7 @@ export type KostDetailResponseDto = {
     updatedByUserId?: string | null;
     createdAt?: string;
     updatedAt?: string | null;
+    concurrencyStamp?: string | null;
     images?: Array<KostImageDto> | null;
     facilities?: Array<KostFacilityItemDto> | null;
     officeDistances?: Array<KostOfficeDistanceDto> | null;
@@ -337,6 +338,7 @@ export type UpdateKostRequestDto = {
     contactNumber?: string | null;
     facilityIds?: Array<number> | null;
     images?: Array<CreateKostImageDto> | null;
+    concurrencyStamp?: string | null;
 };
 
 export type UpdateKostStatusRequestDto = {
@@ -1136,6 +1138,10 @@ export type PutApiKostsByIdErrors = {
      * Not Found
      */
     404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
 };
 
 export type PutApiKostsByIdError = PutApiKostsByIdErrors[keyof PutApiKostsByIdErrors];
@@ -1175,6 +1181,10 @@ export type PatchApiKostsByIdStatusErrors = {
      * Not Found
      */
     404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
 };
 
 export type PatchApiKostsByIdStatusError = PatchApiKostsByIdStatusErrors[keyof PatchApiKostsByIdStatusErrors];
@@ -1187,6 +1197,53 @@ export type PatchApiKostsByIdStatusResponses = {
 };
 
 export type PatchApiKostsByIdStatusResponse = PatchApiKostsByIdStatusResponses[keyof PatchApiKostsByIdStatusResponses];
+
+export type PostApiKostsByIdRestoreData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}/restore';
+};
+
+export type PostApiKostsByIdRestoreErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiKostsByIdRestoreError = PostApiKostsByIdRestoreErrors[keyof PostApiKostsByIdRestoreErrors];
+
+export type PostApiKostsByIdRestoreResponses = {
+    /**
+     * OK
+     */
+    200: KostDetailResponseDto;
+};
+
+export type PostApiKostsByIdRestoreResponse = PostApiKostsByIdRestoreResponses[keyof PostApiKostsByIdRestoreResponses];
 
 export type GetApiOfficesData = {
     body?: never;

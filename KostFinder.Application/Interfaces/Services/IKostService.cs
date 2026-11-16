@@ -8,11 +8,13 @@ public interface IKostService
 {
     Task<ServiceResult<KostDetailResponseDto>> CreateAsync(
         CreateKostRequestDto request,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<ServiceResult<KostDetailResponseDto>> GetByIdAsync(
         Guid id,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<ServiceResult<PagedResult<KostSummaryDto>>> GetAllAsync(
         KostFilterQueryDto query,
@@ -31,14 +33,19 @@ public interface IKostService
     Task<ServiceResult<KostDetailResponseDto>> UpdateAsync(
         Guid id,
         UpdateKostRequestDto request,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<ServiceResult<KostDetailResponseDto>> UpdateStatusAsync(
         Guid id,
         UpdateKostStatusRequestDto request,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
-    Task<ServiceResult<bool>> DeleteAsync(
+    Task<ServiceResult<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<KostDetailResponseDto>> RestoreAsync(
         Guid id,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }
