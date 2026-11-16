@@ -11,7 +11,7 @@ public class ServiceResultExtensionsTests
     public void ToErrorResponse_FailureResult_ReturnsErrorResponseWithMatchingMessageAndErrors()
     {
         // Arrange
-        var result = ServiceResult<string>.Failure("Invalid credentials.");
+        var result = ServiceResult<string>.Failure("Invalid credentials.", ServiceErrorType.Validation);
 
         // Act
         var errorResponse = result.ToErrorResponse();
@@ -27,7 +27,7 @@ public class ServiceResultExtensionsTests
     {
         // Arrange
         var errors = new[] { "Field A is required.", "Field B is invalid." };
-        var result = ServiceResult<string>.Failure(errors, "Validation failed.");
+        var result = ServiceResult<string>.Failure("Validation failed.", ServiceErrorType.Validation, errors);
 
         // Act
         var errorResponse = result.ToErrorResponse();

@@ -257,6 +257,27 @@ export type ProblemDetails = {
     [key: string]: unknown;
 };
 
+export type PublicReviewDto = {
+    id?: string;
+    userName?: string | null;
+    rating?: number;
+    cleanlinessRating?: number | null;
+    safetyRating?: number | null;
+    comment?: string | null;
+    images?: Array<ReviewImageDto> | null;
+    createdAt?: string;
+};
+
+export type PublicReviewDtoPagedResult = {
+    items?: Array<PublicReviewDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    readonly totalPages?: number;
+    readonly hasPreviousPage?: boolean;
+    readonly hasNextPage?: boolean;
+};
+
 export type PublicationStatus = 'Private' | 'Public';
 
 export type RefreshTokenRequestDto = {
@@ -267,6 +288,39 @@ export type RefreshTokenResponseDto = {
     accessToken?: string | null;
     refreshToken?: string | null;
     expiresIn?: number;
+};
+
+export type ReviewDto = {
+    id?: string;
+    kostId?: string;
+    kostName?: string | null;
+    kostOwnerId?: string | null;
+    userId?: string;
+    userName?: string | null;
+    userEmail?: string | null;
+    rating?: number;
+    cleanlinessRating?: number | null;
+    safetyRating?: number | null;
+    comment?: string | null;
+    images?: Array<ReviewImageDto> | null;
+    createdAt?: string;
+};
+
+export type ReviewDtoPagedResult = {
+    items?: Array<ReviewDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    readonly totalPages?: number;
+    readonly hasPreviousPage?: boolean;
+    readonly hasNextPage?: boolean;
+};
+
+export type ReviewImageDto = {
+    id?: string;
+    imagePath?: string | null;
+    thumbnailPath?: string | null;
+    caption?: string | null;
 };
 
 export type RevokeTokenRequestDto = {
@@ -435,6 +489,20 @@ export type KostSummaryDtoPagedResultWritable = {
 
 export type ManagedKostItemDtoPagedResultWritable = {
     items?: Array<ManagedKostItemDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+};
+
+export type PublicReviewDtoPagedResultWritable = {
+    items?: Array<PublicReviewDto> | null;
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+};
+
+export type ReviewDtoPagedResultWritable = {
+    items?: Array<ReviewDto> | null;
     pageNumber?: number;
     pageSize?: number;
     totalCount?: number;
@@ -1543,6 +1611,128 @@ export type PostApiOfficesByIdRestoreResponses = {
 };
 
 export type PostApiOfficesByIdRestoreResponse = PostApiOfficesByIdRestoreResponses[keyof PostApiOfficesByIdRestoreResponses];
+
+export type GetApiReviewsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        SearchTerm?: string;
+        KostId?: string;
+        Rating?: number;
+        MaxRating?: number;
+        PageNumber?: number;
+    };
+    url: '/api/reviews';
+};
+
+export type GetApiReviewsErrors = {
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not read reviews.
+     */
+    403: ErrorResponse;
+    /**
+     * The reviews could not be read.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiReviewsError = GetApiReviewsErrors[keyof GetApiReviewsErrors];
+
+export type GetApiReviewsResponses = {
+    /**
+     * One page of reviews with its pagination metadata.
+     */
+    200: ReviewDtoPagedResult;
+};
+
+export type GetApiReviewsResponse = GetApiReviewsResponses[keyof GetApiReviewsResponses];
+
+export type GetApiReviewsKostByKostIdData = {
+    body?: never;
+    path: {
+        /**
+         * Identifier of the kost whose reviews are requested.
+         */
+        kostId: string;
+    };
+    query?: {
+        SearchTerm?: string;
+        PageNumber?: number;
+    };
+    url: '/api/reviews/kost/{kostId}';
+};
+
+export type GetApiReviewsKostByKostIdErrors = {
+    /**
+     * No kost exists with the supplied id.
+     */
+    404: ErrorResponse;
+    /**
+     * The reviews could not be read.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiReviewsKostByKostIdError = GetApiReviewsKostByKostIdErrors[keyof GetApiReviewsKostByKostIdErrors];
+
+export type GetApiReviewsKostByKostIdResponses = {
+    /**
+     * One page of the kost's reviews with its pagination metadata.
+     */
+    200: PublicReviewDtoPagedResult;
+};
+
+export type GetApiReviewsKostByKostIdResponse = GetApiReviewsKostByKostIdResponses[keyof GetApiReviewsKostByKostIdResponses];
+
+export type DeleteApiReviewsByIdData = {
+    body?: never;
+    path: {
+        /**
+         * Identifier of the review to delete.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/reviews/{id}';
+};
+
+export type DeleteApiReviewsByIdErrors = {
+    /**
+     * The review could not be deleted.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not delete reviews.
+     */
+    403: ErrorResponse;
+    /**
+     * No review exists with the supplied id.
+     */
+    404: ErrorResponse;
+    /**
+     * The review could not be deleted.
+     */
+    500: ErrorResponse;
+};
+
+export type DeleteApiReviewsByIdError = DeleteApiReviewsByIdErrors[keyof DeleteApiReviewsByIdErrors];
+
+export type DeleteApiReviewsByIdResponses = {
+    /**
+     * The review was deleted; the response has no body.
+     */
+    204: void;
+};
+
+export type DeleteApiReviewsByIdResponse = DeleteApiReviewsByIdResponses[keyof DeleteApiReviewsByIdResponses];
 
 export type DeleteApiRoomsByIdData = {
     body?: never;

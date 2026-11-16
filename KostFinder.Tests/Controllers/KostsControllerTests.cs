@@ -59,9 +59,9 @@ public class KostsControllerTests
         _kostServiceMock
             .Setup(s => s.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Failure(
-                ["Page number must be at least 1."],
                 "Validation failed.",
-                ServiceErrorType.Validation));
+                ServiceErrorType.Validation,
+                ["Page number must be at least 1."]));
 
         // Act
         var result = await _controller.GetAll(query, CancellationToken.None);
@@ -227,9 +227,9 @@ public class KostsControllerTests
         _kostServiceMock
             .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
-                ["Kost name is required."],
                 "Validation failed.",
-                ServiceErrorType.Validation));
+                ServiceErrorType.Validation,
+                ["Kost name is required."]));
 
         // Act
         var result = await _controller.Create(request, CancellationToken.None);
@@ -348,9 +348,9 @@ public class KostsControllerTests
         _kostServiceMock
             .Setup(s => s.UpdateAsync(kostId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Failure(
-                ["Kost name is required."],
                 "Validation failed.",
-                ServiceErrorType.Validation));
+                ServiceErrorType.Validation,
+                ["Kost name is required."]));
 
         // Act
         var result = await _controller.Update(kostId, request, CancellationToken.None);
@@ -906,9 +906,9 @@ public class KostsControllerTests
         _kostServiceMock
             .Setup(s => s.GetManagedAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
-                ["Page number must be at least 1."],
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                ["Page number must be at least 1."]
             ));
 
         // Act

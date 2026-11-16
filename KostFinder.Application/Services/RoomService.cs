@@ -44,9 +44,9 @@ public class RoomService(
         if (!callerAccess.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
-                callerAccess.Errors,
-                callerAccess.Message,
-                callerAccess.ErrorType);
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors);
         }
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
@@ -55,9 +55,9 @@ public class RoomService(
         if (!accessValidation.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
-                accessValidation.Errors,
-                accessValidation.Message,
-                accessValidation.ErrorType);
+                accessValidation.Message ?? "Operation failed.",
+                accessValidation.ErrorType,
+                accessValidation.Errors);
         }
 
         var normalizedName = request.Name.Trim();
@@ -74,18 +74,18 @@ public class RoomService(
         if (!facilityValidation.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
-                facilityValidation.Errors,
-                facilityValidation.Message,
-                facilityValidation.ErrorType);
+                facilityValidation.Message ?? "Operation failed.",
+                facilityValidation.ErrorType,
+                facilityValidation.Errors);
         }
 
         var imagePromotion = await PromoteRoomImagesAsync(request.Images, cancellationToken);
         if (!imagePromotion.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
-                imagePromotion.Errors,
-                imagePromotion.Message,
-                imagePromotion.ErrorType);
+                imagePromotion.Message ?? "Operation failed.",
+                imagePromotion.ErrorType,
+                imagePromotion.Errors);
         }
 
         var now = DateTime.UtcNow;
@@ -152,9 +152,9 @@ public class RoomService(
         if (!access.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
-                access.Errors,
-                access.Message,
-                access.ErrorType);
+                access.Message ?? "Operation failed.",
+                access.ErrorType,
+                access.Errors);
         }
 
         var updated = await roomRepository.UpdateAvailabilityAsync(
@@ -212,9 +212,9 @@ public class RoomService(
         if (!access.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
-                access.Errors,
-                access.Message,
-                access.ErrorType);
+                access.Message ?? "Operation failed.",
+                access.ErrorType,
+                access.Errors);
         }
 
         var (existingRoom, currentUserId) = access.Data;
@@ -237,18 +237,18 @@ public class RoomService(
         if (!facilityValidation.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
-                facilityValidation.Errors,
-                facilityValidation.Message,
-                facilityValidation.ErrorType);
+                facilityValidation.Message ?? "Operation failed.",
+                facilityValidation.ErrorType,
+                facilityValidation.Errors);
         }
 
         var imagePromotion = await PromoteRoomImagesAsync(request.Images, cancellationToken);
         if (!imagePromotion.IsSuccess)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
-                imagePromotion.Errors,
-                imagePromotion.Message,
-                imagePromotion.ErrorType);
+                imagePromotion.Message ?? "Operation failed.",
+                imagePromotion.ErrorType,
+                imagePromotion.Errors);
         }
 
         var updatedRoom = mapper.Map<Room>(request);
@@ -298,9 +298,9 @@ public class RoomService(
         if (!access.IsSuccess)
         {
             return ServiceResult<bool>.Failure(
-                access.Errors,
-                access.Message,
-                access.ErrorType);
+                access.Message ?? "Operation failed.",
+                access.ErrorType,
+                access.Errors);
         }
 
         var (_, currentUserId) = access.Data;
@@ -350,9 +350,9 @@ public class RoomService(
         if (!callerAccess.IsSuccess)
         {
             return ServiceResult<(Room Room, Guid UserId)>.Failure(
-                callerAccess.Errors,
-                callerAccess.Message,
-                callerAccess.ErrorType);
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors);
         }
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
@@ -509,8 +509,8 @@ public class RoomService(
         return validationResult.IsValid
             ? null
             : ServiceResult<T>.Failure(
-                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct());
     }
 }

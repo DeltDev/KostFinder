@@ -1,0 +1,22 @@
+﻿using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Reviews;
+using KostFinder.Domain.Models;
+
+namespace KostFinder.Application.Interfaces.Repositories;
+
+public interface IReviewRepository
+{
+    Task<PagedResult<ReviewDto>> GetPagedAsync(
+        ReviewQueryDto query,
+        Guid? ownerId = null,
+        CancellationToken cancellationToken = default);
+
+    Task<PagedResult<PublicReviewDto>> GetKostReviewsAsync(
+        Guid kostId,
+        KostReviewQueryDto query,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> KostExistsAsync(Guid kostId, CancellationToken cancellationToken = default);
+    Task<Review?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Review review, CancellationToken cancellationToken = default);
+}

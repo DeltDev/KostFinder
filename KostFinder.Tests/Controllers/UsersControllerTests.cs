@@ -50,9 +50,9 @@ public class UsersControllerTests
         };
 
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
-            new[] { "Email is required.", "Password too short." },
             "Validation failed.",
-            ServiceErrorType.Validation);
+            ServiceErrorType.Validation,
+            new[] { "Email is required.", "Password too short." });
 
         _userServiceMock.Setup(s => s.CreateUserAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
@@ -421,9 +421,9 @@ public class UsersControllerTests
         };
 
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
-            new[] { "Full name is required." },
             "Validation failed.",
-            ServiceErrorType.Validation);
+            ServiceErrorType.Validation,
+            new[] { "Full name is required." });
 
         _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
@@ -560,9 +560,9 @@ public class UsersControllerTests
         var request = new UpdateUserRoleRequestDto((UserRole)999);
 
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
-            new[] { "A valid user role must be selected." },
             "Validation failed.",
-            ServiceErrorType.Validation);
+            ServiceErrorType.Validation,
+            new[] { "A valid user role must be selected." });
 
         _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);

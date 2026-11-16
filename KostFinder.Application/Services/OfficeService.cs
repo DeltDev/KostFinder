@@ -64,9 +64,9 @@ public class OfficeService(
         var validationResult = await createValidator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
             return ServiceResult<OfficeResponseDto>.Failure(
-                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         var trimmedName = request.Name.Trim();
@@ -120,9 +120,9 @@ public class OfficeService(
         var validationResult = await updateValidator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
             return ServiceResult<OfficeResponseDto>.Failure(
-                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         var existingOffice = await officeRepository.GetByIdAsync(id, cancellationToken);

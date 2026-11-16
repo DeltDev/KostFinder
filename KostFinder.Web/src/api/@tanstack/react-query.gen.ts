@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteApiFacilitiesById, deleteApiKostsById, deleteApiOfficesById, deleteApiRoomsById, deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiKostsManage, getApiKostsManageSummary, getApiOffices, getApiOfficesManage, getApiOfficesManageSummary, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesReviews, postApiImagesRooms, postApiKosts, postApiKostsByIdRestore, postApiOffices, postApiOfficesByIdRestore, postApiRooms, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiOfficesById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiKostsByIdData, DeleteApiKostsByIdError, DeleteApiKostsByIdResponse, DeleteApiOfficesByIdData, DeleteApiOfficesByIdError, DeleteApiOfficesByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsManageData, GetApiKostsManageError, GetApiKostsManageResponse, GetApiKostsManageSummaryData, GetApiKostsManageSummaryError, GetApiKostsManageSummaryResponse, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesManageData, GetApiOfficesManageError, GetApiOfficesManageResponse, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryError, GetApiOfficesManageSummaryResponse, GetApiOfficesResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesReviewsData, PostApiImagesReviewsError, PostApiImagesReviewsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreError, PostApiKostsByIdRestoreResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreError, PostApiOfficesByIdRestoreResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiRoomsData, PostApiRoomsError, PostApiRoomsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
+import { deleteApiFacilitiesById, deleteApiKostsById, deleteApiOfficesById, deleteApiReviewsById, deleteApiRoomsById, deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiKosts, getApiKostsById, getApiKostsManage, getApiKostsManageSummary, getApiOffices, getApiOfficesManage, getApiOfficesManageSummary, getApiReviews, getApiReviewsKostByKostId, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesReviews, postApiImagesRooms, postApiKosts, postApiKostsByIdRestore, postApiOffices, postApiOfficesByIdRestore, postApiRooms, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiOfficesById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiKostsByIdData, DeleteApiKostsByIdError, DeleteApiKostsByIdResponse, DeleteApiOfficesByIdData, DeleteApiOfficesByIdError, DeleteApiOfficesByIdResponse, DeleteApiReviewsByIdData, DeleteApiReviewsByIdError, DeleteApiReviewsByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsManageData, GetApiKostsManageError, GetApiKostsManageResponse, GetApiKostsManageSummaryData, GetApiKostsManageSummaryError, GetApiKostsManageSummaryResponse, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesManageData, GetApiOfficesManageError, GetApiOfficesManageResponse, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryError, GetApiOfficesManageSummaryResponse, GetApiOfficesResponse, GetApiReviewsData, GetApiReviewsError, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdError, GetApiReviewsKostByKostIdResponse, GetApiReviewsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesReviewsData, PostApiImagesReviewsError, PostApiImagesReviewsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreError, PostApiKostsByIdRestoreResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreError, PostApiOfficesByIdRestoreResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiRoomsData, PostApiRoomsError, PostApiRoomsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -683,6 +683,168 @@ export const postApiOfficesByIdRestoreMutation = (options?: Partial<Options<Post
     const mutationOptions: UseMutationOptions<PostApiOfficesByIdRestoreResponse, PostApiOfficesByIdRestoreError, Options<PostApiOfficesByIdRestoreData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiOfficesByIdRestore({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiReviewsQueryKey = (options?: Options<GetApiReviewsData>) => createQueryKey('getApiReviews', options);
+
+/**
+ * Get a page of reviews for the moderation screen, filtered by search text, rating and kost.
+ *
+ * Search and filtering run on the server, so the client only renders the page it receives.
+ *
+ * - `searchTerm` matches the reviewer's name and email, the kost name and the comment,
+ * case-insensitively and trimmed; an empty or omitted value returns every review.
+ * - `kostId` narrows the list to one property; omit it to return every property.
+ * - `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews
+ * rated at most that many stars, which is how the "low rating" filter is expressed.
+ * - `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first.
+ *
+ * Callers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources
+ * see every review. The response carries the page, its number and size, the total number of matches and
+ * the derived `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination
+ * without recounting.
+ *
+ * Sample request:
+ *
+ * GET /api/reviews?searchTerm=melati&maxRating=2&pageNumber=1
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "items": [
+ * {
+ * "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+ * "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+ * "kostName": "Kost Melati Salatiga",
+ * "kostOwnerId": null,
+ * "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+ * "userName": "Normal User Demo",
+ * "userEmail": "user@kostfinder.com",
+ * "rating": 5,
+ * "cleanlinessRating": 5,
+ * "safetyRating": 4,
+ * "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+ * "images": [
+ * {
+ * "id": "0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10",
+ * "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+ * "caption": "Kamar tidur setelah dirapikan"
+ * }
+ * ],
+ * "createdAt": "2026-11-13T02:59:31Z"
+ * }
+ * ],
+ * "pageNumber": 1,
+ * "pageSize": 5,
+ * "totalCount": 1,
+ * "totalPages": 1,
+ * "hasPreviousPage": false,
+ * "hasNextPage": false
+ * }
+ */
+export const getApiReviewsOptions = (options?: Options<GetApiReviewsData>) => queryOptions<GetApiReviewsResponse, GetApiReviewsError, GetApiReviewsResponse, ReturnType<typeof getApiReviewsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiReviews({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiReviewsQueryKey(options)
+});
+
+export const getApiReviewsKostByKostIdQueryKey = (options: Options<GetApiReviewsKostByKostIdData>) => createQueryKey('getApiReviewsKostByKostId', options);
+
+/**
+ * Get a page of the reviews of one kost, shaped for the public kost page.
+ *
+ * The endpoint is anonymous because the kost page is readable before sign-in, so it returns
+ * `PublicReviewDto`: the reviewer's display name, the ratings, the comment and the photos, but never the
+ * reviewer's account id or email.
+ *
+ * `searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.
+ * `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first, and the response
+ * carries the same pagination metadata as the moderation listing.
+ *
+ * Sample request:
+ *
+ * GET /api/reviews/kost/c5d1235e-3f7a-426e-a6ec-1be4d8b75db1?pageNumber=1
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "items": [
+ * {
+ * "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+ * "userName": "Normal User Demo",
+ * "rating": 5,
+ * "cleanlinessRating": 5,
+ * "safetyRating": 4,
+ * "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+ * "images": [],
+ * "createdAt": "2026-11-13T02:59:31Z"
+ * }
+ * ],
+ * "pageNumber": 1,
+ * "pageSize": 5,
+ * "totalCount": 1,
+ * "totalPages": 1,
+ * "hasPreviousPage": false,
+ * "hasNextPage": false
+ * }
+ */
+export const getApiReviewsKostByKostIdOptions = (options: Options<GetApiReviewsKostByKostIdData>) => queryOptions<GetApiReviewsKostByKostIdResponse, GetApiReviewsKostByKostIdError, GetApiReviewsKostByKostIdResponse, ReturnType<typeof getApiReviewsKostByKostIdQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiReviewsKostByKostId({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiReviewsKostByKostIdQueryKey(options)
+});
+
+/**
+ * Delete a review permanently.
+ *
+ * Deletion removes the review row and, through the database `ON DELETE CASCADE` on `ReviewImages.ReviewId`,
+ * every photo record that belongs to it. Nothing else in the database refers to those rows, so a deleted
+ * review leaves neither a review nor an image row behind.
+ *
+ * The stored image files are intentionally kept. Review photos live in `Storage/Images/temp/reviews` and are
+ * served by `GET /images/temp/{category}/{fileName}`, so deleting review rows never touches the filesystem:
+ * removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
+ * concern and is not performed here.
+ *
+ * Only Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but
+ * cannot remove them. A review that no longer exists answers 404, so deleting the same review twice is
+ * not silently accepted.
+ *
+ * Sample request:
+ *
+ * DELETE /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
+ *
+ * Sample response (204 No Content):
+ *
+ * (empty body)
+ */
+export const deleteApiReviewsByIdMutation = (options?: Partial<Options<DeleteApiReviewsByIdData>>): UseMutationOptions<DeleteApiReviewsByIdResponse, DeleteApiReviewsByIdError, Options<DeleteApiReviewsByIdData>> => {
+    const mutationOptions: UseMutationOptions<DeleteApiReviewsByIdResponse, DeleteApiReviewsByIdError, Options<DeleteApiReviewsByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteApiReviewsById({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

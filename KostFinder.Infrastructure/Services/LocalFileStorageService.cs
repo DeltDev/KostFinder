@@ -1,4 +1,4 @@
-﻿using System.Buffers;
+using System.Buffers;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
@@ -222,8 +222,8 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
     }
 
-    private static ServiceResult<StoredFileDto> Failure(string message) =>
-        ServiceResult<StoredFileDto>.Failure(message);
+    private static ServiceResult<StoredFileDto> Failure(string message, ServiceErrorType errorType = ServiceErrorType.Validation) =>
+        ServiceResult<StoredFileDto>.Failure(message, errorType);
 
     public async Task<ServiceResult<StoredImageDto>> GetImageAsync(
         string category,
@@ -233,14 +233,15 @@ public sealed class LocalFileStorageService : IFileStorageService
         var resolvedCategory = ResolveCategory(category);
         if (!resolvedCategory.IsSuccess)
         {
-            return ServiceResult<StoredImageDto>.Failure(resolvedCategory.Message!);
+            return ServiceResult<StoredImageDto>.Failure(resolvedCategory.Message!, ServiceErrorType.Validation);
         }
 
         var imageName = Path.GetFileName(fileName ?? string.Empty);
         if (!ImagePathValidatorHelper.IsStrictStoredWebpFileName(imageName))
         {
             return ServiceResult<StoredImageDto>.Failure(
-                $"'{fileName}' is not a valid image name.");
+                $"'{fileName}' is not a valid image name.",
+                ServiceErrorType.Validation);
         }
 
         var storedPath = Path.Combine(
@@ -251,14 +252,17 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         if (!File.Exists(storedPath))
         {
-            return ServiceResult<StoredImageDto>.Failure($"The image '{imageName}' was not found.");
+            return ServiceResult<StoredImageDto>.Failure(
+                $"The image '{imageName}' was not found.",
+                ServiceErrorType.NotFound);
         }
 
         var content = await ReadWebpAsync(storedPath, cancellationToken);
         if (content is null)
         {
             return ServiceResult<StoredImageDto>.Failure(
-                "The stored image is not a readable WebP file.");
+                "The stored image is not a readable WebP file.",
+                ServiceErrorType.Validation);
         }
 
         return ServiceResult<StoredImageDto>.Success(new StoredImageDto(content, "image/webp"));
@@ -454,7 +458,8 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         return ServiceResult<string>.Failure(
-            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms.");
+            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms.",
+            ServiceErrorType.Validation);
     }
 
     private ServiceResult<ImageFormat> ResolveFormat(string? originalFileName, string? contentType)
@@ -464,19 +469,23 @@ public sealed class LocalFileStorageService : IFileStorageService
         if (string.IsNullOrEmpty(extension))
         {
             return ServiceResult<ImageFormat>.Failure(
-                "The uploaded file must have a .jpg, .jpeg, .png or .webp extension.");
+                "The uploaded file must have a .jpg, .jpeg, .png or .webp extension.",
+                ServiceErrorType.Validation);
         }
 
         if (!_allowedExtensions.Contains(extension))
         {
             return ServiceResult<ImageFormat>.Failure(
                 $"File extension '{extension}' is not allowed. Allowed extensions: "
-                + string.Join(", ", _allowedExtensions.OrderBy(ext => ext, StringComparer.OrdinalIgnoreCase)) + ".");
+                + string.Join(", ", _allowedExtensions.OrderBy(ext => ext, StringComparer.OrdinalIgnoreCase)) + ".",
+                ServiceErrorType.Validation);
         }
 
         if (!FormatsByExtension.TryGetValue(extension, out var formatByExtension))
         {
-            return ServiceResult<ImageFormat>.Failure("Only JPG, PNG and WebP images are supported.");
+            return ServiceResult<ImageFormat>.Failure(
+                "Only JPG, PNG and WebP images are supported.",
+                ServiceErrorType.Validation);
         }
 
         if (!string.IsNullOrWhiteSpace(contentType)
@@ -484,7 +493,8 @@ public sealed class LocalFileStorageService : IFileStorageService
                 || formatByContentType != formatByExtension))
         {
             return ServiceResult<ImageFormat>.Failure(
-                "The file extension does not match the declared content type.");
+                "The file extension does not match the declared content type.",
+                ServiceErrorType.Validation);
         }
 
         return ServiceResult<ImageFormat>.Success(formatByExtension);
@@ -567,27 +577,33 @@ public sealed class LocalFileStorageService : IFileStorageService
         using var codec = SKCodec.Create(source);
         if (codec is null)
         {
-            return ServiceResult<EncodedSizes>.Failure("The file content is not a valid image.");
+            return ServiceResult<EncodedSizes>.Failure(
+                "The file content is not a valid image.",
+                ServiceErrorType.Validation);
         }
 
         if (!FormatsByEncodedFormat.TryGetValue(codec.EncodedFormat, out var detectedFormat)
             || detectedFormat != format)
         {
             return ServiceResult<EncodedSizes>.Failure(
-                $"The file content is not a valid {format.ToString().ToUpperInvariant()} image.");
+                $"The file content is not a valid {format.ToString().ToUpperInvariant()} image.",
+                ServiceErrorType.Validation);
         }
 
         var sourceInfo = codec.Info;
         if (sourceInfo.Width > maxSourceDimension || sourceInfo.Height > maxSourceDimension)
         {
             return ServiceResult<EncodedSizes>.Failure(
-                $"The image dimensions exceed the maximum allowed size of {maxSourceDimension} pixels per side.");
+                $"The image dimensions exceed the maximum allowed size of {maxSourceDimension} pixels per side.",
+                ServiceErrorType.Validation);
         }
 
         using var decoded = SKBitmap.Decode(codec);
         if (decoded is null)
         {
-            return ServiceResult<EncodedSizes>.Failure("The file content could not be decoded as an image.");
+            return ServiceResult<EncodedSizes>.Failure(
+                "The file content could not be decoded as an image.",
+                ServiceErrorType.Validation);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -602,7 +618,8 @@ public sealed class LocalFileStorageService : IFileStorageService
         if (sizeBytes is null)
         {
             return ServiceResult<EncodedSizes>.Failure(
-                "The uploaded image could not be converted to a valid WebP file.");
+                "The uploaded image could not be converted to a valid WebP file.",
+                ServiceErrorType.Validation);
         }
 
         var thumbnailSizeBytes = await WriteWebpAsync(
@@ -615,7 +632,8 @@ public sealed class LocalFileStorageService : IFileStorageService
         if (thumbnailSizeBytes is null)
         {
             return ServiceResult<EncodedSizes>.Failure(
-                "The thumbnail could not be generated as a valid WebP file.");
+                "The thumbnail could not be generated as a valid WebP file.",
+                ServiceErrorType.Validation);
         }
 
         return ServiceResult<EncodedSizes>.Success(
