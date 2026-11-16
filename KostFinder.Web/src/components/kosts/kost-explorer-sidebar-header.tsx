@@ -19,14 +19,24 @@ import {
 } from "@/components/ui/input-group";
 import { SidebarHeader, SidebarTrigger } from "@/components/ui/sidebar";
 import { ArrowUpDown, Filter, Search } from "lucide-react";
-import type { KostExplorerFilterState, KostSortOption } from "./types";
+import type {
+  KostExplorerFilterState,
+  KostSortBy,
+  KostSortDirection,
+} from "./types";
 import { formatDistance, formatPrice } from "./utils";
 
-const SORT_LABELS: Record<KostSortOption, string> = {
-  "distance-asc": "Jarak Terdekat",
-  "price-asc": "Harga Terendah",
-  "price-desc": "Harga Tertinggi",
-  "available-desc": "Kamar Terbanyak",
+const getSortLabel = (
+  sortBy: KostSortBy,
+  sortDirection: KostSortDirection
+): string => {
+  if (sortBy === "price") {
+    return sortDirection === "desc" ? "Harga Tertinggi" : "Harga Terendah";
+  }
+  if (sortBy === "available") {
+    return "Kamar Terbanyak";
+  }
+  return "Jarak Terdekat";
 };
 
 export interface KostExplorerSidebarHeaderProps {
@@ -43,7 +53,8 @@ export interface KostExplorerSidebarHeaderProps {
   facilityMap: Record<string, string>;
   onOpenSortDialog: () => void;
   onOpenFilterDialog: () => void;
-  sortBy: KostSortOption;
+  sortBy: KostSortBy;
+  sortDirection: KostSortDirection;
   onRemoveSort: () => void;
   onRemoveTypeFilter: () => void;
   onRemoveOnlyAvailableFilter: () => void;
@@ -68,6 +79,7 @@ export function KostExplorerSidebarHeader({
   onOpenSortDialog,
   onOpenFilterDialog,
   sortBy,
+  sortDirection,
   onRemoveSort,
   onRemoveTypeFilter,
   onRemoveOnlyAvailableFilter,
@@ -76,7 +88,7 @@ export function KostExplorerSidebarHeader({
   onRemoveFacilityFilter,
   onResetFilters,
 }: KostExplorerSidebarHeaderProps) {
-  const isSorted = sortBy !== "distance-asc";
+  const isSorted = sortBy !== "distance" || sortDirection !== "asc";
   const hasActiveModifiers = activeFilterCount > 0 || isSorted;
   return (
     <SidebarHeader className="border-b bg-card/60 p-4 space-y-3">
@@ -197,7 +209,7 @@ export function KostExplorerSidebarHeader({
               className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
               onClick={onRemoveSort}
             >
-              <span>Urutan: {SORT_LABELS[sortBy]}</span>
+              <span>Urutan: {getSortLabel(sortBy, sortDirection)}</span>
               <span>✕</span>
             </Badge>
           )}

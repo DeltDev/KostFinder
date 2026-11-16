@@ -91,7 +91,8 @@ const INITIAL_FILTER: KostExplorerFilterState = {
   maxDistanceMeters: 5000,
   onlyAvailable: false,
   facilities: [],
-  sortBy: "distance-asc",
+  sortBy: "distance",
+  sortDirection: "asc",
 };
 
 export function KostFilterDialog({
@@ -171,6 +172,7 @@ export function KostFilterDialog({
       ...INITIAL_FILTER,
       search: draftFilter.search,
       sortBy: draftFilter.sortBy,
+      sortDirection: draftFilter.sortDirection,
     });
     setDistanceMode("5000");
     setCustomDistanceKm("5");

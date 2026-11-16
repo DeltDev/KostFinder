@@ -12,7 +12,8 @@ import {
   KostFilterDialog,
   KostSortDialog,
   type KostExplorerFilterState,
-  type KostSortOption,
+  type KostSortBy,
+  type KostSortDirection,
 } from "@/components/kosts";
 import { Button } from "@/components/ui/button";
 import type { MapRef } from "@/components/ui/map";
@@ -49,7 +50,11 @@ const kostsSearchSchema = z.object({
     .catch(false),
   facilities: z.string().optional().catch(undefined),
   sortBy: z
-    .enum(["distance-asc", "price-asc", "price-desc", "available-desc"])
+    .enum(["distance", "price", "available"])
+    .optional()
+    .catch(undefined),
+  sortDirection: z
+    .enum(["asc", "desc"])
     .optional()
     .catch(undefined),
 });
@@ -97,7 +102,8 @@ function KostsExplorerContent() {
       facilities: searchParams.facilities
         ? searchParams.facilities.split(",").filter(Boolean)
         : [],
-      sortBy: searchParams.sortBy ?? "distance-asc",
+      sortBy: searchParams.sortBy ?? "distance",
+      sortDirection: searchParams.sortDirection ?? "asc",
     }),
     [searchParams],
   );
@@ -183,8 +189,12 @@ function KostsExplorerContent() {
             ? activeFilter.facilities.join(",")
             : undefined,
         AvailableOnly: activeFilter.onlyAvailable ? true : undefined,
-        SortBy: activeFilter.sortBy.startsWith("price") ? "price" : "distance",
-        SortDirection: activeFilter.sortBy === "price-desc" ? "desc" : "asc",
+        SortBy:
+          activeFilter.sortBy !== "available" ? activeFilter.sortBy : undefined,
+        SortDirection:
+          activeFilter.sortBy !== "available"
+            ? activeFilter.sortDirection
+            : undefined,
         PageNumber: 1,
         PageSize: 50,
       },
@@ -192,16 +202,18 @@ function KostsExplorerContent() {
     enabled: !!selectedOffice?.id,
   });
 
-  // Client-side sort fallback for "available-desc" (rooms available)
+  // Client-side sort fallback for "available" (rooms available)
   const kostList = useMemo(() => {
     const items = kostsPaged?.items ?? [];
-    if (activeFilter.sortBy === "available-desc") {
-      return [...items].sort(
-        (a, b) => (b.availableRooms ?? 0) - (a.availableRooms ?? 0),
+    if (activeFilter.sortBy === "available") {
+      return [...items].sort((a, b) =>
+        activeFilter.sortDirection === "asc"
+          ? (a.availableRooms ?? 0) - (b.availableRooms ?? 0)
+          : (b.availableRooms ?? 0) - (a.availableRooms ?? 0)
       );
     }
     return items;
-  }, [kostsPaged?.items, activeFilter.sortBy]);
+  }, [kostsPaged?.items, activeFilter.sortBy, activeFilter.sortDirection]);
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -230,11 +242,16 @@ function KostsExplorerContent() {
     return count;
   }, [activeFilter]);
 
-  const handleApplySort = (newSort: KostSortOption) => {
+  const handleApplySort = (
+    newSortBy: KostSortBy,
+    newSortDirection: KostSortDirection
+  ) => {
+    const isDefault = newSortBy === "distance" && newSortDirection === "asc";
     navigate({
       search: (prev) => ({
         ...prev,
-        sortBy: newSort === "distance-asc" ? undefined : newSort,
+        sortBy: isDefault ? undefined : newSortBy,
+        sortDirection: isDefault ? undefined : newSortDirection,
       }),
       replace: true,
     });
@@ -276,8 +293,6 @@ function KostsExplorerContent() {
           newFilter.facilities.length > 0
             ? newFilter.facilities.join(",")
             : undefined,
-        sortBy:
-          newFilter.sortBy === "distance-asc" ? undefined : newFilter.sortBy,
       }),
       replace: true,
     });
@@ -396,7 +411,8 @@ function KostsExplorerContent() {
           onOpenSortDialog={() => setShowSortModal(true)}
           onOpenFilterDialog={() => setShowFiltersModal(true)}
           sortBy={activeFilter.sortBy}
-          onRemoveSort={() => handleApplySort("distance-asc")}
+          sortDirection={activeFilter.sortDirection}
+          onRemoveSort={() => handleApplySort("distance", "asc")}
           onRemoveTypeFilter={() =>
             navigate({
               search: (prev) => ({ ...prev, type: undefined }),
@@ -481,7 +497,8 @@ function KostsExplorerContent() {
       <KostSortDialog
         open={showSortModal}
         onOpenChange={setShowSortModal}
-        value={activeFilter.sortBy}
+        sortBy={activeFilter.sortBy}
+        sortDirection={activeFilter.sortDirection}
         onApply={handleApplySort}
       />
     </>
