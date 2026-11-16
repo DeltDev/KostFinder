@@ -8,23 +8,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Edit2, Image as ImageIcon, Layers, MoreVertical, Trash2 } from "lucide-react";
-import { RoomAvailabilityStepper } from "./room-availability-stepper";
+import { Edit2, Image as ImageIcon, Layers, MoreVertical, SlidersHorizontal, Trash2 } from "lucide-react";
 
 export interface RoomCardProps {
   room: RoomDetailResponseDto;
   onEdit: (room: RoomDetailResponseDto) => void;
   onDelete: (room: RoomDetailResponseDto) => void;
-  onUpdateAvailability: (roomId: string, count: number) => void;
-  isUpdatingAvailability?: boolean;
+  onUpdateAvailabilityClick: (room: RoomDetailResponseDto) => void;
 }
 
 export function RoomCard({
   room,
   onEdit,
   onDelete,
-  onUpdateAvailability,
-  isUpdatingAvailability = false,
+  onUpdateAvailabilityClick,
 }: RoomCardProps) {
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -76,17 +73,24 @@ export function RoomCard({
               >
                 <MoreVertical className="size-3.5" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="text-xs">
+              <DropdownMenuContent align="end" className="text-xs min-w-[170px]">
+                <DropdownMenuItem
+                  onClick={() => onUpdateAvailabilityClick(room)}
+                  className="cursor-pointer gap-2 whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="size-3.5" />
+                  <span>Ubah Ketersediaan</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onEdit(room)}
-                  className="cursor-pointer gap-2"
+                  className="cursor-pointer gap-2 whitespace-nowrap"
                 >
                   <Edit2 className="size-3.5" />
                   <span>Ubah Tipe Kamar</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onDelete(room)}
-                  className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                  className="cursor-pointer gap-2 text-destructive focus:text-destructive whitespace-nowrap"
                 >
                   <Trash2 className="size-3.5" />
                   <span>Hapus Tipe Kamar</span>
@@ -165,16 +169,21 @@ export function RoomCard({
         </CardContent>
       </div>
 
-      {/* Stepper Footer */}
+      {/* Availability Footer */}
       <div className="p-3.5 pt-0 border-t border-border/40 mt-2 flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           Kamar Kosong:
         </span>
-        <RoomAvailabilityStepper
-          value={room.availableRooms ?? 0}
-          onChange={(newVal) => onUpdateAvailability(room.id ?? "", newVal)}
-          disabled={isUpdatingAvailability}
-        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onUpdateAvailabilityClick(room)}
+          className="h-7 text-xs gap-1.5"
+        >
+          <SlidersHorizontal className="size-3" />
+          <span>{room.availableRooms ?? 0} Unit</span>
+        </Button>
       </div>
     </Card>
   );
