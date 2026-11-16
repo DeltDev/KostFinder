@@ -7,6 +7,7 @@ import type { KostSummaryDto, OfficeResponseDto } from "@/api/types.gen";
 import {
   calculateDistanceMeters,
   KostExplorerMap,
+  KostExplorerSidebarDetail,
   KostExplorerSidebarHeader,
   KostExplorerSidebarList,
   KostFilterDialog,
@@ -30,6 +31,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 const kostsSearchSchema = z.object({
+  kostId: z.string().optional().catch(undefined),
   search: z
     .string()
     .optional()
@@ -109,7 +111,6 @@ function KostsExplorerContent() {
   );
 
   const [searchInput, setSearchInput] = useState<string>(activeFilter.search);
-  const [selectedKost, setSelectedKost] = useState<KostSummaryDto | null>(null);
   const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [showSortModal, setShowSortModal] = useState(false);
 
@@ -214,6 +215,52 @@ function KostsExplorerContent() {
     }
     return items;
   }, [kostsPaged?.items, activeFilter.sortBy, activeFilter.sortDirection]);
+
+  // Selected kost derived from URL search parameter (e.g. ?kostId=...)
+  const selectedKost = useMemo<KostSummaryDto | null>(() => {
+    if (!searchParams.kostId) return null;
+    return kostList.find((k) => k.id === searchParams.kostId) ?? null;
+  }, [kostList, searchParams.kostId]);
+
+  // Center camera and fit bounds when selected kost changes
+  useEffect(() => {
+    if (
+      selectedKost &&
+      selectedOffice?.longitude != null &&
+      selectedOffice?.latitude != null &&
+      mapRef.current &&
+      selectedKost.longitude != null &&
+      selectedKost.latitude != null
+    ) {
+      const minLng = Math.min(selectedOffice.longitude, selectedKost.longitude);
+      const maxLng = Math.max(selectedOffice.longitude, selectedKost.longitude);
+      const minLat = Math.min(selectedOffice.latitude, selectedKost.latitude);
+      const maxLat = Math.max(selectedOffice.latitude, selectedKost.latitude);
+
+      if (
+        Math.abs(maxLng - minLng) < 0.0001 &&
+        Math.abs(maxLat - minLat) < 0.0001
+      ) {
+        mapRef.current.flyTo({
+          center: [selectedKost.longitude, selectedKost.latitude],
+          zoom: 15.5,
+          duration: 800,
+        });
+      } else {
+        mapRef.current.fitBounds(
+          [
+            [minLng, minLat],
+            [maxLng, maxLat],
+          ],
+          {
+            padding: { top: 120, bottom: 120, left: 100, right: 100 },
+            maxZoom: 16,
+            duration: 800,
+          },
+        );
+      }
+    }
+  }, [selectedKost, selectedOffice]);
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -341,45 +388,14 @@ function KostsExplorerContent() {
   };
 
   const handleSelectKost = (kost: KostSummaryDto | null) => {
-    setSelectedKost(kost);
-    if (isMobile) {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        kostId: kost?.id ?? undefined,
+      }),
+    });
+    if (isMobile && kost) {
       setOpenMobile(false);
-    }
-    if (
-      kost &&
-      selectedOffice?.longitude != null &&
-      selectedOffice?.latitude != null &&
-      mapRef.current &&
-      kost.longitude != null &&
-      kost.latitude != null
-    ) {
-      const minLng = Math.min(selectedOffice.longitude, kost.longitude);
-      const maxLng = Math.max(selectedOffice.longitude, kost.longitude);
-      const minLat = Math.min(selectedOffice.latitude, kost.latitude);
-      const maxLat = Math.max(selectedOffice.latitude, kost.latitude);
-
-      if (
-        Math.abs(maxLng - minLng) < 0.0001 &&
-        Math.abs(maxLat - minLat) < 0.0001
-      ) {
-        mapRef.current.flyTo({
-          center: [kost.longitude, kost.latitude],
-          zoom: 15.5,
-          duration: 800,
-        });
-      } else {
-        mapRef.current.fitBounds(
-          [
-            [minLng, minLat],
-            [maxLng, maxLat],
-          ],
-          {
-            padding: { top: 120, bottom: 120, left: 100, right: 100 },
-            maxZoom: 16,
-            duration: 800,
-          },
-        );
-      }
     }
   };
 
@@ -390,68 +406,79 @@ function KostsExplorerContent() {
         collapsible="offcanvas"
         className="top-14 bottom-0 h-[calc(100vh-3.5rem)] border-r bg-background z-20"
       >
-        <KostExplorerSidebarHeader
-          offices={offices}
-          isLoadingOffices={isLoadingOffices}
-          selectedOffice={selectedOffice}
-          onOfficeChange={handleOfficeChange}
-          searchInput={searchInput}
-          onSearchInputChange={setSearchInput}
-          onClearSearch={() => {
-            setSearchInput("");
-            navigate({
-              search: (prev) => ({ ...prev, search: undefined }),
-              replace: true,
-            });
-          }}
-          activeFilter={activeFilter}
-          activeFilterCount={activeFilterCount}
-          totalKosts={kostList.length}
-          facilityMap={facilityMap}
-          onOpenSortDialog={() => setShowSortModal(true)}
-          onOpenFilterDialog={() => setShowFiltersModal(true)}
-          sortBy={activeFilter.sortBy}
-          sortDirection={activeFilter.sortDirection}
-          onRemoveSort={() => handleApplySort("distance", "asc")}
-          onRemoveTypeFilter={() =>
-            navigate({
-              search: (prev) => ({ ...prev, type: undefined }),
-              replace: true,
-            })
-          }
-          onRemoveOnlyAvailableFilter={() =>
-            navigate({
-              search: (prev) => ({ ...prev, onlyAvailable: undefined }),
-              replace: true,
-            })
-          }
-          onRemoveMaxDistanceFilter={() =>
-            navigate({
-              search: (prev) => ({ ...prev, maxDistance: undefined }),
-              replace: true,
-            })
-          }
-          onRemoveMaxPriceFilter={() =>
-            navigate({
-              search: (prev) => ({ ...prev, maxPrice: undefined }),
-              replace: true,
-            })
-          }
-          onRemoveFacilityFilter={handleRemoveFacility}
-          onResetFilters={handleResetFilter}
-        />
+        {selectedKost ? (
+          <KostExplorerSidebarDetail
+            kost={selectedKost}
+            selectedOffice={selectedOffice}
+            distanceMeters={getDistanceMeters(selectedKost)}
+            onBack={() => handleSelectKost(null)}
+          />
+        ) : (
+          <>
+            <KostExplorerSidebarHeader
+              offices={offices}
+              isLoadingOffices={isLoadingOffices}
+              selectedOffice={selectedOffice}
+              onOfficeChange={handleOfficeChange}
+              searchInput={searchInput}
+              onSearchInputChange={setSearchInput}
+              onClearSearch={() => {
+                setSearchInput("");
+                navigate({
+                  search: (prev) => ({ ...prev, search: undefined }),
+                  replace: true,
+                });
+              }}
+              activeFilter={activeFilter}
+              activeFilterCount={activeFilterCount}
+              totalKosts={kostList.length}
+              facilityMap={facilityMap}
+              onOpenSortDialog={() => setShowSortModal(true)}
+              onOpenFilterDialog={() => setShowFiltersModal(true)}
+              sortBy={activeFilter.sortBy}
+              sortDirection={activeFilter.sortDirection}
+              onRemoveSort={() => handleApplySort("distance", "asc")}
+              onRemoveTypeFilter={() =>
+                navigate({
+                  search: (prev) => ({ ...prev, type: undefined }),
+                  replace: true,
+                })
+              }
+              onRemoveOnlyAvailableFilter={() =>
+                navigate({
+                  search: (prev) => ({ ...prev, onlyAvailable: undefined }),
+                  replace: true,
+                })
+              }
+              onRemoveMaxDistanceFilter={() =>
+                navigate({
+                  search: (prev) => ({ ...prev, maxDistance: undefined }),
+                  replace: true,
+                })
+              }
+              onRemoveMaxPriceFilter={() =>
+                navigate({
+                  search: (prev) => ({ ...prev, maxPrice: undefined }),
+                  replace: true,
+                })
+              }
+              onRemoveFacilityFilter={handleRemoveFacility}
+              onResetFilters={handleResetFilter}
+            />
 
-        <KostExplorerSidebarList
-          kosts={kostList}
-          isLoading={isLoadingKosts}
-          isError={isErrorKosts}
-          selectedKost={selectedKost}
-          selectedOffice={selectedOffice}
-          onSelectKost={handleSelectKost}
-          onRetry={() => refetchKosts()}
-          onResetFilters={handleResetFilter}
-          getDistanceMeters={getDistanceMeters}
-        />
+            <KostExplorerSidebarList
+              kosts={kostList}
+              isLoading={isLoadingKosts}
+              isError={isErrorKosts}
+              selectedKost={selectedKost}
+              selectedOffice={selectedOffice}
+              onSelectKost={handleSelectKost}
+              onRetry={() => refetchKosts()}
+              onResetFilters={handleResetFilter}
+              getDistanceMeters={getDistanceMeters}
+            />
+          </>
+        )}
 
         <SidebarRail />
       </Sidebar>
@@ -468,7 +495,7 @@ function KostsExplorerContent() {
         onToggleSidebar={toggleSidebar}
         onSelectOffice={handleOfficeChange}
         onSelectKost={handleSelectKost}
-        onClearSelectedKost={() => setSelectedKost(null)}
+        onClearSelectedKost={() => handleSelectKost(null)}
         getDistanceMeters={getDistanceMeters}
       />
 

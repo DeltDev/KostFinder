@@ -7,7 +7,7 @@ export const Route = createFileRoute("/_public")({
 
 function PublicLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isMapExplorer = pathname.startsWith("/kosts");
+  const isMapExplorer = pathname === "/kosts" || pathname === "/kosts/";
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">

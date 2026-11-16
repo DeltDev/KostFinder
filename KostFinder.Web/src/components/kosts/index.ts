@@ -10,4 +10,5 @@ export * from "./kost-sort-dialog";
 export * from "./kost-explorer-sidebar-header";
 export * from "./kost-explorer-item-card";
 export * from "./kost-explorer-sidebar-list";
+export * from "./kost-explorer-sidebar-detail";
 export * from "./kost-explorer-map";
