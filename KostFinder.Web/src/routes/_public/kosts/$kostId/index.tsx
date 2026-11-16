@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
-  Heart,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -36,7 +35,6 @@ export const Route = createFileRoute("/_public/kosts/$kostId/")({
 
 function KostDetailPage() {
   const { kostId } = Route.useParams();
-  const [isSaved, setIsSaved] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
 
   // Use matching mock kost or fallback to first
@@ -101,18 +99,6 @@ function KostDetailPage() {
                 <span>Bagikan</span>
               </>
             )}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsSaved(!isSaved)}
-            className="gap-1.5 cursor-pointer text-xs"
-          >
-            <Heart
-              className={`size-3.5 ${isSaved ? "fill-rose-500 text-rose-500" : ""}`}
-            />
-            <span>{isSaved ? "Tersimpan" : "Simpan"}</span>
           </Button>
         </div>
       </div>

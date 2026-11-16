@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Building2,
   ExternalLink,
-  Heart,
   Maximize2,
   Navigation,
   ShieldCheck,
@@ -29,6 +28,8 @@ export interface KostExplorerSidebarDetailProps {
   kost: KostSummaryDto;
   selectedOffice: OfficeResponseDto | null;
   distanceMeters: number;
+  activeTab?: "rooms" | "reviews";
+  onTabChange?: (tab: "rooms" | "reviews") => void;
   onBack: () => void;
 }
 
@@ -36,10 +37,18 @@ export function KostExplorerSidebarDetail({
   kost,
   selectedOffice,
   distanceMeters,
+  activeTab: controlledActiveTab,
+  onTabChange,
   onBack,
 }: KostExplorerSidebarDetailProps) {
-  const [isSaved, setIsSaved] = useState(false);
-  const [activeTab, setActiveTab] = useState<"rooms" | "reviews">("rooms");
+  const [internalTab, setInternalTab] = useState<"rooms" | "reviews">("rooms");
+  const activeTab = controlledActiveTab ?? internalTab;
+
+  const handleTabClick = (tab: "rooms" | "reviews") => {
+    setInternalTab(tab);
+    onTabChange?.(tab);
+  };
+
   const rooms = getMockRoomsForKost(kost.id);
   const reviews = getMockReviewsForKost(kost.id);
   const reviewSummary = getMockReviewSummary(kost.id);
@@ -52,9 +61,9 @@ export function KostExplorerSidebarDetail({
         : "Campur";
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-background">
+    <div className="flex flex-col h-full overflow-hidden bg-sidebar">
       {/* Top Sticky Navigation */}
-      <SidebarHeader className="p-3 border-b border-border/80 bg-background/95 backdrop-blur-md shrink-0">
+      <SidebarHeader className="p-3 border-b bg-card/60 backdrop-blur-md shrink-0">
         <div className="flex items-center justify-between gap-2">
           <Button
             variant="ghost"
@@ -65,20 +74,6 @@ export function KostExplorerSidebarDetail({
             <ArrowLeft className="size-4" />
             <span>Kembali ke daftar</span>
           </Button>
-
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setIsSaved(!isSaved)}
-              className="size-8 text-muted-foreground hover:text-rose-500 cursor-pointer"
-              title={isSaved ? "Hapus dari favorit" : "Simpan ke favorit"}
-            >
-              <Heart
-                className={`size-4 ${isSaved ? "fill-rose-500 text-rose-500" : ""}`}
-              />
-            </Button>
-          </div>
         </div>
       </SidebarHeader>
 
@@ -201,25 +196,25 @@ export function KostExplorerSidebarDetail({
         <div className="w-full grid grid-cols-2 p-1 rounded-xl bg-muted text-muted-foreground">
           <button
             type="button"
-            onClick={() => setActiveTab("rooms")}
+            onClick={() => handleTabClick("rooms")}
             className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "rooms"
                 ? "bg-background text-foreground shadow-sm"
                 : "hover:text-foreground"
             }`}
           >
-            Pilihan Kamar ({rooms.length})
+            Pilihan Kamar
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("reviews")}
+            onClick={() => handleTabClick("reviews")}
             className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "reviews"
                 ? "bg-background text-foreground shadow-sm"
                 : "hover:text-foreground"
             }`}
           >
-            Ulasan ({reviews.length})
+            Ulasan
           </button>
         </div>
 

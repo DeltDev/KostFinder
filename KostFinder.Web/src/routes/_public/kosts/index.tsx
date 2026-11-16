@@ -32,6 +32,7 @@ import { z } from "zod";
 
 const kostsSearchSchema = z.object({
   kostId: z.string().optional().catch(undefined),
+  tab: z.enum(["rooms", "reviews"]).optional().catch(undefined),
   search: z
     .string()
     .optional()
@@ -48,17 +49,14 @@ const kostsSearchSchema = z.object({
   onlyAvailable: z
     .union([z.boolean(), z.enum(["true", "false"])])
     .optional()
-    .transform((val) => val === true || val === "true")
-    .catch(false),
+    .transform((val) => (val === true || val === "true" ? true : undefined))
+    .catch(undefined),
   facilities: z.string().optional().catch(undefined),
   sortBy: z
     .enum(["distance", "price", "available"])
     .optional()
     .catch(undefined),
-  sortDirection: z
-    .enum(["asc", "desc"])
-    .optional()
-    .catch(undefined),
+  sortDirection: z.enum(["asc", "desc"]).optional().catch(undefined),
 });
 
 export type KostsSearchParams = z.infer<typeof kostsSearchSchema>;
@@ -77,7 +75,7 @@ function KostsMapExplorerPage() {
           "--sidebar-width": "480px",
         } as React.CSSProperties
       }
-      className="h-[calc(100vh-3.5rem)] min-h-0 w-full overflow-hidden flex flex-row relative bg-background"
+      className="h-screen min-h-0 w-full overflow-hidden flex flex-row relative bg-background"
     >
       <KostsExplorerContent />
     </SidebarProvider>
@@ -210,7 +208,7 @@ function KostsExplorerContent() {
       return [...items].sort((a, b) =>
         activeFilter.sortDirection === "asc"
           ? (a.availableRooms ?? 0) - (b.availableRooms ?? 0)
-          : (b.availableRooms ?? 0) - (a.availableRooms ?? 0)
+          : (b.availableRooms ?? 0) - (a.availableRooms ?? 0),
       );
     }
     return items;
@@ -291,7 +289,7 @@ function KostsExplorerContent() {
 
   const handleApplySort = (
     newSortBy: KostSortBy,
-    newSortDirection: KostSortDirection
+    newSortDirection: KostSortDirection,
   ) => {
     const isDefault = newSortBy === "distance" && newSortDirection === "asc";
     navigate({
@@ -310,10 +308,11 @@ function KostsExplorerContent() {
       search: (prev) => ({
         ...prev,
         officeId: office.id,
+        kostId: undefined,
+        tab: undefined,
       }),
       replace: true,
     });
-    setSelectedKost(null);
     if (office.longitude != null && office.latitude != null) {
       mapRef.current?.flyTo({
         center: [office.longitude, office.latitude],
@@ -381,7 +380,7 @@ function KostsExplorerContent() {
         selectedOffice.latitude,
         selectedOffice.longitude,
         kost.latitude,
-        kost.longitude
+        kost.longitude,
       );
     }
     return 0;
@@ -392,6 +391,7 @@ function KostsExplorerContent() {
       search: (prev) => ({
         ...prev,
         kostId: kost?.id ?? undefined,
+        tab: undefined,
       }),
     });
     if (isMobile && kost) {
@@ -399,18 +399,30 @@ function KostsExplorerContent() {
     }
   };
 
+  const handleTabChange = (tab: "rooms" | "reviews") => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        tab: tab === "rooms" ? undefined : tab,
+      }),
+      replace: true,
+    });
+  };
+
   return (
     <>
       {/* SHADCN SIDEBAR: Kost Search & List */}
       <Sidebar
         collapsible="offcanvas"
-        className="top-14 bottom-0 h-[calc(100vh-3.5rem)] border-r bg-background z-20"
+        className="top-0 bottom-0 h-screen border-r bg-background z-20"
       >
         {selectedKost ? (
           <KostExplorerSidebarDetail
             kost={selectedKost}
             selectedOffice={selectedOffice}
             distanceMeters={getDistanceMeters(selectedKost)}
+            activeTab={searchParams.tab ?? "rooms"}
+            onTabChange={handleTabChange}
             onBack={() => handleSelectKost(null)}
           />
         ) : (

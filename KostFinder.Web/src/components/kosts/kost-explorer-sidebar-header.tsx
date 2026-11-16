@@ -1,4 +1,5 @@
 import type { OfficeResponseDto } from "@/api/types.gen";
+import { ThemeToggle } from "@/components/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +19,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { SidebarHeader, SidebarTrigger } from "@/components/ui/sidebar";
+import { Link } from "@tanstack/react-router";
 import { ArrowUpDown, Filter, Search } from "lucide-react";
 import type {
   KostExplorerFilterState,
@@ -92,24 +94,22 @@ export function KostExplorerSidebarHeader({
   const hasActiveModifiers = activeFilterCount > 0 || isSorted;
   return (
     <SidebarHeader className="border-b bg-card/60 p-4 space-y-3">
-      {/* Title & Count */}
+      {/* Brand & Quick Home Navigation */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h1 className="text-sm font-semibold text-foreground">
-            Daftar Hunian Kost
-          </h1>
-          <span className="text-xs text-muted-foreground">
-            <strong className="text-foreground font-semibold">
-              {totalKosts}
-            </strong>{" "}
-            kost
-          </span>
-        </div>
+        <Link
+          to="/"
+          className="font-semibold text-base tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer"
+        >
+          KostFinder
+        </Link>
 
-        <SidebarTrigger
-          className="size-8 cursor-pointer text-muted-foreground hover:text-foreground"
-          title="Tutup Sidebar (Ctrl+B)"
-        />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <SidebarTrigger
+            className="size-8 cursor-pointer text-muted-foreground hover:text-foreground"
+            title="Tutup Sidebar (Ctrl+B)"
+          />
+        </div>
       </div>
 
       {/* Office Reference Combobox */}
