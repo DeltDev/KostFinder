@@ -10,10 +10,10 @@ import {
 import { Check, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AVAILABLE_FACILITIES } from "./mock-kosts";
+import type { OfficeResponseDto } from "@/api/types.gen";
 import type {
   KostExplorerFilterState,
   KostType,
-  OfficeLocation,
 } from "./types";
 
 export interface KostFilterDialogProps {
@@ -21,7 +21,7 @@ export interface KostFilterDialogProps {
   onOpenChange: (open: boolean) => void;
   filter: KostExplorerFilterState;
   onApply: (filter: KostExplorerFilterState) => void;
-  selectedOffice: OfficeLocation;
+  selectedOffice?: OfficeResponseDto | null;
 }
 
 const INITIAL_FILTER: KostExplorerFilterState = {
@@ -82,7 +82,8 @@ export function KostFilterDialog({
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-muted-foreground">
-            Sesuaikan kriteria pencarian di sekitar {selectedOffice.shortName}
+            Sesuaikan kriteria pencarian di sekitar{" "}
+            {selectedOffice?.name ?? "kantor"}
           </DialogDescription>
         </DialogHeader>
 
@@ -161,7 +162,8 @@ export function KostFilterDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="font-semibold text-foreground text-xs">
-                Maksimal Jarak ke {selectedOffice.shortName}
+                Maksimal Jarak ke{" "}
+                {selectedOffice?.name ?? "Kantor"}
               </label>
               <span className="text-muted-foreground font-medium text-[11px]">
                 {draftFilter.maxDistanceMeters >= 10000

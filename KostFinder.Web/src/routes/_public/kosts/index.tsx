@@ -1,12 +1,13 @@
 import {
   calculateDistanceMeters,
-  FORMULATRIX_OFFICES,
   KostFilterDialog,
   MOCK_KOSTS,
   type KostExplorerFilterState,
   type KostItem,
-  type OfficeLocation,
 } from "@/components/kosts";
+import { getApiOfficesOptions } from "@/api/@tanstack/react-query.gen";
+import type { OfficeResponseDto } from "@/api/types.gen";
+import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,9 +105,20 @@ function KostsExplorerContent() {
   const [filter, setFilter] = useState<KostExplorerFilterState>(INITIAL_FILTER);
   const [selectedKost, setSelectedKost] = useState<KostItem | null>(null);
   const [showFiltersModal, setShowFiltersModal] = useState(false);
-  const [selectedOffice, setSelectedOffice] = useState<OfficeLocation>(
-    FORMULATRIX_OFFICES[0]
-  );
+
+  const { data: offices = [], isLoading: isLoadingOffices } = useQuery({
+    ...getApiOfficesOptions(),
+  });
+  const [selectedOfficeId, setSelectedOfficeId] = useState<string | null>(null);
+
+  const selectedOffice = useMemo<OfficeResponseDto | null>(() => {
+    if (offices.length === 0) return null;
+    if (selectedOfficeId) {
+      const found = offices.find((o) => o.id === selectedOfficeId);
+      if (found) return found;
+    }
+    return offices[0];
+  }, [offices, selectedOfficeId]);
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -135,29 +147,30 @@ function KostsExplorerContent() {
     return count;
   }, [filter]);
 
-  const officeOptions: OfficeOption[] = useMemo(
+  const officeOptions = useMemo<OfficeOption[]>(
     () =>
-      FORMULATRIX_OFFICES.map((office) => ({
+      offices.map((office) => ({
         value: office.id,
-        label: office.shortName,
+        label: office.name,
         city: office.city,
         address: office.address,
       })),
-    []
+    [offices]
   );
 
   const selectedOfficeOption = useMemo(
     () =>
-      officeOptions.find((opt) => opt.value === selectedOffice.id) ??
-      officeOptions[0],
-    [selectedOffice.id, officeOptions]
+      officeOptions.find((opt) => opt.value === selectedOffice?.id) ??
+      officeOptions[0] ??
+      null,
+    [selectedOffice?.id, officeOptions]
   );
 
   const handleOfficeChange = (option: OfficeOption | null) => {
     if (!option) return;
-    const office = FORMULATRIX_OFFICES.find((o) => o.id === option.value);
+    const office = offices.find((o) => o.id === option.value);
     if (office) {
-      setSelectedOffice(office);
+      setSelectedOfficeId(office.id);
       setSelectedKost(null);
       mapRef.current?.flyTo({
         center: [office.longitude, office.latitude],
@@ -177,12 +190,14 @@ function KostsExplorerContent() {
   // Filter & sort logic relative to selectedOffice
   const filteredKosts = useMemo(() => {
     return MOCK_KOSTS.map((kost) => {
-      const distanceMeters = calculateDistanceMeters(
-        selectedOffice.latitude,
-        selectedOffice.longitude,
-        kost.latitude,
-        kost.longitude
-      );
+      const distanceMeters = selectedOffice
+        ? calculateDistanceMeters(
+            selectedOffice.latitude,
+            selectedOffice.longitude,
+            kost.latitude,
+            kost.longitude
+          )
+        : 0;
       return {
         ...kost,
         distanceMeters,
@@ -214,7 +229,7 @@ function KostsExplorerContent() {
         }
 
         // Max Distance relative to selected office
-        if (kost.distanceMeters > filter.maxDistanceMeters) {
+        if (selectedOffice && kost.distanceMeters > filter.maxDistanceMeters) {
           return false;
         }
 
@@ -266,7 +281,7 @@ function KostsExplorerContent() {
   };
 
   const routeCoordinates: [number, number][] = useMemo(() => {
-    if (!selectedKost) return [];
+    if (!selectedKost || !selectedOffice) return [];
     return [
       [selectedOffice.longitude, selectedOffice.latitude],
       [selectedKost.longitude, selectedKost.latitude],
@@ -278,7 +293,7 @@ function KostsExplorerContent() {
     if (isMobile) {
       setOpenMobile(false);
     }
-    if (kost && mapRef.current) {
+    if (kost && selectedOffice && mapRef.current) {
       const minLng = Math.min(selectedOffice.longitude, kost.longitude);
       const maxLng = Math.max(selectedOffice.longitude, kost.longitude);
       const minLat = Math.min(selectedOffice.latitude, kost.latitude);
@@ -349,7 +364,11 @@ function KostsExplorerContent() {
             itemToStringLabel={(item) => item?.label ?? ""}
             isItemEqualToValue={(a, b) => a?.value === b?.value}
           >
-            <ComboboxInput placeholder="Pilih kantor acuan..." />
+            <ComboboxInput
+              placeholder={
+                isLoadingOffices ? "Memuat kantor..." : "Pilih kantor..."
+              }
+            />
             <ComboboxContent>
               <ComboboxEmpty>Kantor tidak ditemukan.</ComboboxEmpty>
               <ComboboxList>
@@ -559,7 +578,9 @@ function KostsExplorerContent() {
                           <div className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Compass className="size-3 text-muted-foreground shrink-0" />
                             <span className="truncate">
-                              {formatDistance(kost.distanceMeters)} ke {selectedOffice.shortName}
+                              {selectedOffice
+                                ? `${formatDistance(kost.distanceMeters)} ke ${selectedOffice.name}`
+                                : "-"}
                             </span>
                           </div>
 
@@ -656,11 +677,15 @@ function KostsExplorerContent() {
               <span className="text-muted-foreground">
                 {filteredKosts.length} kost aktif
               </span>
-              <span className="text-muted-foreground hidden sm:inline">•</span>
-              <span className="hidden sm:inline-flex items-center gap-1 text-foreground font-medium">
-                <Building2 className="size-3 text-primary" />
-                <span>{selectedOffice.shortName}</span>
-              </span>
+              {selectedOffice && (
+                <>
+                  <span className="text-muted-foreground hidden sm:inline">•</span>
+                  <span className="hidden sm:inline-flex items-center gap-1 text-foreground font-medium">
+                    <Building2 className="size-3 text-primary" />
+                    <span className="truncate max-w-[200px]">{selectedOffice.name}</span>
+                  </span>
+                </>
+              )}
             </div>
 
             {selectedKost && (
@@ -684,7 +709,9 @@ function KostsExplorerContent() {
             <Button
               size="sm"
               variant="outline"
+              disabled={!selectedOffice}
               onClick={() => {
+                if (!selectedOffice) return;
                 setSelectedKost(null);
                 mapRef.current?.flyTo({
                   center: [
@@ -696,27 +723,36 @@ function KostsExplorerContent() {
                 });
               }}
               className="h-8 text-xs px-2.5 gap-1.5 shadow-md bg-background/95 backdrop-blur-md hover:bg-background cursor-pointer"
-              title={`Pusatkan ke ${selectedOffice.shortName}`}
+              title={
+                selectedOffice
+                  ? `Pusatkan ke ${selectedOffice.name}`
+                  : "Pusatkan ke Kantor"
+              }
             >
               <RotateCcw className="size-3" />
-              <span className="hidden sm:inline">Pusatkan ke Kantor Acuan</span>
+              <span className="hidden sm:inline">Pusatkan ke Kantor</span>
             </Button>
 
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${selectedOffice.latitude},${selectedOffice.longitude}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden xl:inline-flex items-center gap-1 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            >
-              <span>Google Maps</span>
-              <ExternalLink className="size-3" />
-            </a>
+            {selectedOffice && (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${selectedOffice.latitude},${selectedOffice.longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden xl:inline-flex items-center gap-1 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                <ExternalLink className="size-3" />
+                <span>Buka di Google Maps</span>
+              </a>
+            )}
           </div>
 
           {/* mapcn Map Component */}
           <Map
             ref={mapRef}
-            center={[selectedOffice.longitude, selectedOffice.latitude]}
+            center={[
+              selectedOffice?.longitude ?? 110.5186,
+              selectedOffice?.latitude ?? -7.3482,
+            ]}
             zoom={14}
             className="h-full w-full"
           >
@@ -741,15 +777,15 @@ function KostsExplorerContent() {
             )}
 
           {/* Formulatrix Offices Markers */}
-          {FORMULATRIX_OFFICES.map((office) => {
-            const isSelectedOffice = office.id === selectedOffice.id;
+          {offices.map((office) => {
+            const isSelectedOffice = office.id === selectedOffice?.id;
             return (
               <MapMarker
                 key={office.id}
                 longitude={office.longitude}
                 latitude={office.latitude}
                 onClick={() => {
-                  setSelectedOffice(office);
+                  setSelectedOfficeId(office.id);
                   setSelectedKost(null);
                   mapRef.current?.flyTo({
                     center: [office.longitude, office.latitude],
@@ -767,12 +803,7 @@ function KostsExplorerContent() {
                     }`}
                   >
                     <Building2 className="size-3.5 shrink-0" />
-                    <span>{office.shortName}</span>
-                    {isSelectedOffice && (
-                      <span className="ml-1 rounded-full bg-background/20 px-1 py-0.5 text-[9px] uppercase tracking-wider">
-                        Acuan
-                      </span>
-                    )}
+                    <span className="truncate max-w-[160px]">{office.name}</span>
                   </div>
                 </MarkerContent>
                 <MarkerPopup className="w-64 max-w-none space-y-1.5 rounded-2xl shadow-xl">
@@ -785,8 +816,8 @@ function KostsExplorerContent() {
                   </div>
                   <div className="text-[10px] text-muted-foreground pt-1.5 border-t border-border/50">
                     {isSelectedOffice
-                      ? "Titik acuan radius & perhitungan estimasi jarak saat ini"
-                      : "Klik untuk memilih kantor ini sebagai acuan perhitungan jarak"}
+                      ? "Kantor terpilih untuk perhitungan jarak hunian"
+                      : "Klik untuk memilih kantor ini"}
                   </div>
                 </MarkerPopup>
               </MapMarker>
@@ -841,8 +872,9 @@ function KostsExplorerContent() {
                       <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
                         <Compass className="size-3 shrink-0 text-primary" />
                         <span>
-                          {formatDistance(kost.distanceMeters)} ke{" "}
-                          {selectedOffice.shortName}
+                          {selectedOffice
+                            ? `${formatDistance(kost.distanceMeters)} ke ${selectedOffice.name}`
+                            : "-"}
                         </span>
                       </div>
                       <div className="text-xs font-bold text-primary mt-1">

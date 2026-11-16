@@ -51,5 +51,3 @@ export interface KostExplorerFilterState {
   sortBy: "distance-asc" | "price-asc" | "price-desc" | "available-desc";
 }
 
-export type { OfficeLocation } from "./mock-kosts";
-
