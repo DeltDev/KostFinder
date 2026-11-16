@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Persistence.Seeders;
@@ -68,12 +68,12 @@ public class ReviewDataSeederTests
         // Assert
         var reviews = await _context.Reviews.Include(r => r.Images).ToListAsync();
 
-        reviews.Should().HaveCount(4);
-        reviews.Select(r => r.Rating).Should().BeEquivalentTo(new[] { 5, 4, 3, 4 });
+        reviews.Should().HaveCount(12);
+        reviews.Select(r => r.Rating).Should().BeEquivalentTo(new[] { 5, 4, 3, 5, 4, 2, 3, 2, 1, 4, 4, 5 });
         reviews.Should().OnlyContain(r => r.Rating >= 1 && r.Rating <= 5);
-        reviews.SelectMany(r => r.Images).Should().HaveCount(3);
+        reviews.SelectMany(r => r.Images).Should().HaveCount(7);
         reviews.SelectMany(r => r.Images).Should().OnlyContain(i =>
-            i.ImagePath.StartsWith("/images/temp/reviews/") &&
+            i.ImagePath.StartsWith("/images/reviews/") &&
             i.ThumbnailPath.EndsWith("_thumb.webp"));
         reviews.Should().OnlyContain(r => r.KostId != Guid.Empty && r.UserId != Guid.Empty);
         reviews.Should().OnlyContain(r => r.Comment.Length <= 1000);
@@ -107,8 +107,8 @@ public class ReviewDataSeederTests
         await _seeder.SeedAsync();
 
         // Assert
-        (await _context.Reviews.CountAsync()).Should().Be(4);
-        (await _context.ReviewImages.CountAsync()).Should().Be(3);
+        (await _context.Reviews.CountAsync()).Should().Be(12);
+        (await _context.ReviewImages.CountAsync()).Should().Be(7);
         (await _context.KostProperties.CountAsync()).Should().Be(2);
     }
 

@@ -2048,6 +2048,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -2273,6 +2293,26 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3133,6 +3173,362 @@
           },
           "500": {
             "description": "An unexpected error occurred while restoring the office.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get a page of reviews for the moderation screen, filtered by search text, rating and kost.",
+        "description": "Search and filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the reviewer's name and email, the kost name and the comment,\r\n  case-insensitively and trimmed; an empty or omitted value returns every review.\r\n- `kostId` narrows the list to one property; omit it to return every property.\r\n- `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews\r\n  rated at most that many stars, which is how the \"low rating\" filter is expressed.\r\n- `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first.\r\n            \r\nCallers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources\r\nsee every review. The response carries the page, its number and size, the total number of matches and\r\nthe derived `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination\r\nwithout recounting.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews?searchTerm=melati&maxRating=2&pageNumber=1\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        {\r\n          \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n          \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n          \"kostName\": \"Kost Melati Salatiga\",\r\n          \"kostOwnerId\": null,\r\n          \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n          \"userName\": \"Normal User Demo\",\r\n          \"userEmail\": \"user@kostfinder.com\",\r\n          \"rating\": 5,\r\n          \"cleanlinessRating\": 5,\r\n          \"safetyRating\": 4,\r\n          \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n          \"images\": [\r\n            {\r\n              \"id\": \"0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10\",\r\n              \"imagePath\": \"/images/reviews/review-1.webp\",\r\n              \"thumbnailPath\": \"/images/reviews/review-1_thumb.webp\",\r\n              \"caption\": \"Kamar tidur setelah dirapikan\"\r\n            }\r\n          ],\r\n          \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n        }\r\n      ],\r\n      \"pageNumber\": 1,\r\n      \"pageSize\": 5,\r\n      \"totalCount\": 1,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": false,\r\n      \"hasNextPage\": false\r\n    }",
+        "parameters": [
+          {
+            "name": "SearchTerm",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "KostId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Rating",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxRating",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "PageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of reviews with its pagination metadata.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDtoPagedResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller's role may not read reviews.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The reviews could not be read.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/kost/{kostId}": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get a page of the reviews of one kost, shaped for the public kost page.",
+        "description": "The endpoint is anonymous because the kost page is readable before sign-in, so it returns\r\n`PublicReviewDto`: the reviewer's display name, the ratings, the comment and the photos, but never the\r\nreviewer's account id or email.\r\n            \r\n`searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.\r\n`pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first, and the response\r\ncarries the same pagination metadata as the moderation listing.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews/kost/c5d1235e-3f7a-426e-a6ec-1be4d8b75db1?pageNumber=1\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        {\r\n          \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n          \"userName\": \"Normal User Demo\",\r\n          \"rating\": 5,\r\n          \"cleanlinessRating\": 5,\r\n          \"safetyRating\": 4,\r\n          \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n          \"images\": [],\r\n          \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n        }\r\n      ],\r\n      \"pageNumber\": 1,\r\n      \"pageSize\": 5,\r\n      \"totalCount\": 1,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": false,\r\n      \"hasNextPage\": false\r\n    }",
+        "parameters": [
+          {
+            "name": "kostId",
+            "in": "path",
+            "description": "Identifier of the kost whose reviews are requested.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SearchTerm",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the kost's reviews with its pagination metadata.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReviewDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReviewDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReviewDtoPagedResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No kost exists with the supplied id.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The reviews could not be read.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/{id}": {
+      "delete": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Delete a review permanently.",
+        "description": "The review is selected by the id in the route and removed together with its `ReviewImages` rows, which\r\nthe database cascades. The stored image files themselves are left on disk: review photos are handled\r\nseparately from the review record, so deleting a review does not clean up `Storage/Images`.\r\n            \r\nOnly Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but\r\ncannot remove them. A review that no longer exists answers 404, so deleting the same review twice is\r\nnot silently accepted.\r\n            \r\nSample request:\r\n            \r\n    DELETE /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4\r\n            \r\nSample response (204 No Content):\r\n            \r\n    (empty body)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the review to delete.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The review was deleted; the response has no body."
+          },
+          "400": {
+            "description": "The review could not be deleted.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller's role may not delete reviews.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No review exists with the supplied id.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The review could not be deleted.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4980,6 +5376,10 @@
             "format": "date-time",
             "nullable": true
           },
+          "concurrencyStamp": {
+            "type": "string",
+            "nullable": true
+          },
           "images": {
             "type": "array",
             "items": {
@@ -5452,6 +5852,87 @@
         },
         "additionalProperties": { }
       },
+      "PublicReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cleanlinessRating": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "safetyRating": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewImageDto"
+            },
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicReviewDtoPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicReviewDto"
+            },
+            "nullable": true
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicationStatus": {
         "enum": [
           "Private",
@@ -5483,6 +5964,130 @@
           "expiresIn": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kostId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kostName": {
+            "type": "string",
+            "nullable": true
+          },
+          "kostOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "userEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cleanlinessRating": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "safetyRating": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewImageDto"
+            },
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewDtoPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewDto"
+            },
+            "nullable": true
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewImageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "imagePath": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumbnailPath": {
+            "type": "string",
+            "nullable": true
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -5732,6 +6337,10 @@
             "items": {
               "$ref": "#/components/schemas/CreateKostImageDto"
             },
+            "nullable": true
+          },
+          "concurrencyStamp": {
+            "type": "string",
             "nullable": true
           }
         },

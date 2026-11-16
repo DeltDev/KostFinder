@@ -1,0 +1,189 @@
+﻿using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Reviews;
+using KostFinder.Application.Interfaces.Repositories;
+using KostFinder.Domain.Models;
+using KostFinder.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace KostFinder.Infrastructure.Repositories;
+
+public class ReviewRepository(AppDbContext context) : IReviewRepository
+{
+    public async Task<PagedResult<ReviewDto>> GetPagedAsync(
+        ReviewQueryDto query,
+        Guid? ownerId = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var reviews = ApplyFilters(context.Reviews.AsNoTracking(), query, ownerId);
+        var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
+        var totalCount = await reviews.CountAsync(cancellationToken);
+
+        var items = await reviews
+            .OrderByDescending(review => review.CreatedAt)
+            .ThenBy(review => review.Id)
+            .Skip((pageNumber - 1) * ReviewQueryDto.PageSize)
+            .Take(ReviewQueryDto.PageSize)
+            .Select(review => new ReviewDto
+            {
+                Id = review.Id,
+                KostId = review.KostId,
+                KostName = review.Kost != null ? review.Kost.Name : string.Empty,
+                KostOwnerId = review.Kost != null ? review.Kost.OwnerId : null,
+                UserId = review.UserId,
+                UserName = context.Users
+                    .Where(user => user.Id == review.UserId)
+                    .Select(user => user.FullName)
+                    .FirstOrDefault() ?? string.Empty,
+                UserEmail = context.Users
+                    .Where(user => user.Id == review.UserId)
+                    .Select(user => user.Email)
+                    .FirstOrDefault() ?? string.Empty,
+                Rating = review.Rating,
+                CleanlinessRating = review.CleanlinessRating,
+                SafetyRating = review.SafetyRating,
+                Comment = review.Comment,
+                Images = review.Images
+                    .OrderBy(image => image.Id)
+                    .Select(image => new ReviewImageDto
+                    {
+                        Id = image.Id,
+                        ImagePath = image.ImagePath,
+                        ThumbnailPath = image.ThumbnailPath,
+                        Caption = image.Caption
+                    })
+                    .ToList(),
+                CreatedAt = review.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<ReviewDto>
+        {
+            Items = items,
+            PageNumber = pageNumber,
+            PageSize = ReviewQueryDto.PageSize,
+            TotalCount = totalCount
+        };
+    }
+
+    public async Task<PagedResult<PublicReviewDto>> GetKostReviewsAsync(
+        Guid kostId,
+        KostReviewQueryDto query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var reviews = ApplySearch(
+            context.Reviews.AsNoTracking().Where(review => review.KostId == kostId),
+            query.SearchTerm);
+
+        var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
+        var totalCount = await reviews.CountAsync(cancellationToken);
+
+        var items = await reviews
+            .OrderByDescending(review => review.CreatedAt)
+            .ThenBy(review => review.Id)
+            .Skip((pageNumber - 1) * ReviewQueryDto.PageSize)
+            .Take(ReviewQueryDto.PageSize)
+            .Select(review => new PublicReviewDto
+            {
+                Id = review.Id,
+                UserName = context.Users
+                    .Where(user => user.Id == review.UserId)
+                    .Select(user => user.FullName)
+                    .FirstOrDefault() ?? string.Empty,
+                Rating = review.Rating,
+                CleanlinessRating = review.CleanlinessRating,
+                SafetyRating = review.SafetyRating,
+                Comment = review.Comment,
+                Images = review.Images
+                    .OrderBy(image => image.Id)
+                    .Select(image => new ReviewImageDto
+                    {
+                        Id = image.Id,
+                        ImagePath = image.ImagePath,
+                        ThumbnailPath = image.ThumbnailPath,
+                        Caption = image.Caption
+                    })
+                    .ToList(),
+                CreatedAt = review.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<PublicReviewDto>
+        {
+            Items = items,
+            PageNumber = pageNumber,
+            PageSize = ReviewQueryDto.PageSize,
+            TotalCount = totalCount
+        };
+    }
+
+    public async Task<bool> KostExistsAsync(Guid kostId, CancellationToken cancellationToken = default)
+    {
+        return await context.KostProperties
+            .AsNoTracking()
+            .AnyAsync(kost => kost.Id == kostId, cancellationToken);
+    }
+
+    public async Task<Review?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await context.Reviews.FirstOrDefaultAsync(review => review.Id == id, cancellationToken);
+    }
+
+    public async Task DeleteAsync(Review review, CancellationToken cancellationToken = default)
+    {
+        context.Reviews.Remove(review);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private IQueryable<Review> ApplyFilters(
+        IQueryable<Review> reviews,
+        ReviewQueryDto query,
+        Guid? ownerId)
+    {
+        reviews = ApplySearch(reviews, query.SearchTerm);
+
+        if (query.KostId is not null)
+        {
+            reviews = reviews.Where(review => review.KostId == query.KostId);
+        }
+
+        if (ownerId is not null)
+        {
+            reviews = reviews.Where(review => review.Kost != null && review.Kost.OwnerId == ownerId);
+        }
+
+        if (query.Rating is not null)
+        {
+            reviews = reviews.Where(review => review.Rating == query.Rating);
+        }
+
+        if (query.MaxRating is not null)
+        {
+            reviews = reviews.Where(review => review.Rating <= query.MaxRating);
+        }
+
+        return reviews;
+    }
+
+    private IQueryable<Review> ApplySearch(IQueryable<Review> reviews, string? searchTerm)
+    {
+        var term = searchTerm?.Trim();
+        if (string.IsNullOrEmpty(term))
+        {
+            return reviews;
+        }
+
+        var pattern = $"%{term.ToLower()}%";
+
+        return reviews.Where(review =>
+            EF.Functions.Like(review.Comment.ToLower(), pattern)
+            || (review.Kost != null && EF.Functions.Like(review.Kost.Name.ToLower(), pattern))
+            || context.Users.Any(user =>
+                user.Id == review.UserId
+                && (EF.Functions.Like(user.FullName.ToLower(), pattern)
+                    || (user.Email != null && EF.Functions.Like(user.Email.ToLower(), pattern)))));
+    }
+}
