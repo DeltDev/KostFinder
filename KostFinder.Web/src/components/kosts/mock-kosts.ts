@@ -108,9 +108,9 @@ export const MOCK_KOSTS: KostItem[] = [
     availableRooms: 4,
     contactWhatsApp: "6285234567892",
     primaryImage:
-      "https://images.unsplash.com/photo-1540518614846-7ede433c4ef3?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80",
     images: [
-      "https://images.unsplash.com/photo-1540518614846-7ede433c4ef3?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80",
     ],
     facilities: [
       "Kamar Mandi Dalam",

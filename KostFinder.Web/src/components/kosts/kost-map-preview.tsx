@@ -16,6 +16,7 @@ export interface KostMapPreviewProps {
   selectedKost: KostItem | null;
   onSelectKost: (kost: KostItem | null) => void;
   className?: string;
+  mapHeightClassName?: string;
 }
 
 export function KostMapPreview({
@@ -23,6 +24,7 @@ export function KostMapPreview({
   selectedKost,
   onSelectKost,
   className,
+  mapHeightClassName,
 }: KostMapPreviewProps) {
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -41,9 +43,9 @@ export function KostMapPreview({
       {/* Map Control Bar */}
       <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5 text-xs">
         <div className="flex items-center gap-2">
-          <span className="flex size-2 rounded-full bg-emerald-500 animate-pulse" />
+          <MapPin className="size-3.5 text-muted-foreground" />
           <span className="font-semibold text-foreground">
-            Peta Lokasi Interaktif Sekitar Formulatrix
+            Peta Sebaran Kost Sekitar Formulatrix
           </span>
           <Badge variant="outline" className="text-[10px] py-0 px-1.5">
             Salatiga
@@ -64,7 +66,11 @@ export function KostMapPreview({
       </div>
 
       {/* Visual Map Canvas / OpenStreetMap Mock Representation */}
-      <div className="relative h-[420px] w-full overflow-hidden bg-slate-900 select-none">
+      <div
+        className={`relative ${
+          mapHeightClassName ?? "h-[420px]"
+        } w-full overflow-hidden bg-slate-900 select-none`}
+      >
         {/* Subtle Map Grid lines */}
         <div
           className="absolute inset-0 opacity-20"
@@ -125,14 +131,10 @@ export function KostMapPreview({
               className="absolute -translate-x-1/2 -translate-y-1/2 z-10 cursor-pointer group transition-transform duration-200 hover:scale-110"
             >
               <div
-                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold shadow-md transition-all ${
+                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition-all shadow-md ${
                   isSelected
-                    ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 scale-105"
-                    : kost.type === "Male"
-                    ? "bg-sky-600 text-white hover:bg-sky-700"
-                    : kost.type === "Female"
-                    ? "bg-rose-600 text-white hover:bg-rose-700"
-                    : "bg-purple-600 text-white hover:bg-purple-700"
+                    ? "bg-foreground text-background ring-2 ring-primary scale-110 z-30"
+                    : "bg-background/95 text-foreground border border-border/80 hover:bg-foreground hover:text-background hover:scale-105"
                 }`}
               >
                 <MapPin className="size-3 shrink-0" />
@@ -190,8 +192,7 @@ export function KostMapPreview({
                 </span>
                 <Button
                   size="sm"
-                  variant="default"
-                  className="h-7 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="h-7 text-xs gap-1.5"
                   onClick={() => {
                     const msg = encodeURIComponent(
                       `Halo, saya ingin menanyakan info kamar di ${selectedKost.name} dari Formulatrix Kost Finder.`
@@ -214,20 +215,14 @@ export function KostMapPreview({
       {/* Map Legend */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/20 px-4 py-2 border-t text-[11px] text-muted-foreground">
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            <span className="size-2.5 rounded-full bg-primary" /> Kantor FMLX
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-primary" /> Kantor Formulatrix (Titik Acuan)
           </span>
-          <span className="flex items-center gap-1">
-            <span className="size-2.5 rounded-full bg-sky-600" /> Putra
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="size-2.5 rounded-full bg-rose-600" /> Putri
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="size-2.5 rounded-full bg-purple-600" /> Campur
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-foreground" /> Pin Lokasi Kost
           </span>
         </div>
-        <span>Klik pin harga untuk melihat detail dan estimasi rute</span>
+        <span>Klik pin harga untuk melihat detail dan rute riil</span>
       </div>
     </div>
   );
