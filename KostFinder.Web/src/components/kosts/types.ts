@@ -1,4 +1,6 @@
-export type KostType = "Male" | "Female" | "Mixed";
+import type { KostType } from "@/api/types.gen";
+
+export type { KostType };
 
 export interface KostFacility {
   id: string;
@@ -51,9 +53,9 @@ export interface KostSortOption {
 export interface KostExplorerFilterState {
   search: string;
   type: KostType | "All";
-  minPrice: number;
-  maxPrice: number;
-  maxDistanceMeters: number;
+  minPrice?: number;
+  maxPrice?: number;
+  maxDistanceMeters?: number;
   onlyAvailable: boolean;
   facilities: string[];
   sortBy: KostSortBy;

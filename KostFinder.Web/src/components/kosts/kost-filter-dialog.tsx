@@ -46,32 +46,31 @@ const TYPE_OPTIONS: Record<KostType | "All", string> = {
 };
 
 const DISTANCE_OPTIONS: Record<string, string> = {
+  all: "Semua Jarak (Bebas)",
   "1000": "≤ 1 km",
   "2000": "≤ 2 km",
   "3000": "≤ 3 km",
   "5000": "≤ 5 km",
-  "50000": "Semua Jarak (Bebas)",
   custom: "Kustom",
 };
 
 const PRICE_OPTIONS: Record<string, string> = {
+  all: "Bebas",
   "1000000": "≤ Rp 1.000.000",
   "1500000": "≤ Rp 1.500.000",
   "2000000": "≤ Rp 2.000.000",
   "2500000": "≤ Rp 2.500.000",
   "3000000": "≤ Rp 3.000.000",
-  "10000000": "Bebas",
   custom: "Kustom",
 };
 
-const PRESET_DISTANCES = ["1000", "2000", "3000", "5000", "50000"];
+const PRESET_DISTANCES = ["1000", "2000", "3000", "5000"];
 const PRESET_PRICES = [
   "1000000",
   "1500000",
   "2000000",
   "2500000",
   "3000000",
-  "10000000",
 ];
 
 const CATEGORY_ORDER = ["Room", "Shared", "Environment", "Policy"];
@@ -86,9 +85,9 @@ const CATEGORY_TITLES: Record<string, string> = {
 const INITIAL_FILTER: KostExplorerFilterState = {
   search: "",
   type: "All",
-  minPrice: 0,
-  maxPrice: 3000000,
-  maxDistanceMeters: 5000,
+  minPrice: undefined,
+  maxPrice: undefined,
+  maxDistanceMeters: undefined,
   onlyAvailable: false,
   facilities: [],
   sortBy: "distance",
@@ -105,22 +104,24 @@ export function KostFilterDialog({
   const [draftFilter, setDraftFilter] =
     useState<KostExplorerFilterState>(filter);
 
-  const [distanceMode, setDistanceMode] = useState<string>(() =>
-    PRESET_DISTANCES.includes(String(filter.maxDistanceMeters))
-      ? String(filter.maxDistanceMeters)
-      : "custom"
-  );
+  const [distanceMode, setDistanceMode] = useState<string>(() => {
+    if (filter.maxDistanceMeters == null) return "all";
+    const str = String(filter.maxDistanceMeters);
+    return PRESET_DISTANCES.includes(str) ? str : "custom";
+  });
   const [customDistanceKm, setCustomDistanceKm] = useState<string>(() =>
-    (filter.maxDistanceMeters / 1000).toString()
+    filter.maxDistanceMeters != null
+      ? (filter.maxDistanceMeters / 1000).toString()
+      : ""
   );
 
-  const [priceMode, setPriceMode] = useState<string>(() =>
-    PRESET_PRICES.includes(String(filter.maxPrice))
-      ? String(filter.maxPrice)
-      : "custom"
-  );
+  const [priceMode, setPriceMode] = useState<string>(() => {
+    if (filter.maxPrice == null) return "all";
+    const str = String(filter.maxPrice);
+    return PRESET_PRICES.includes(str) ? str : "custom";
+  });
   const [customPriceInput, setCustomPriceInput] = useState<string>(() =>
-    filter.maxPrice.toString()
+    filter.maxPrice != null ? filter.maxPrice.toString() : ""
   );
 
   const { data: facilitiesData, isLoading: isLoadingFacilities } = useQuery({
@@ -153,17 +154,27 @@ export function KostFilterDialog({
     if (open) {
       setDraftFilter(filter);
 
-      const isPresetDist = PRESET_DISTANCES.includes(
-        String(filter.maxDistanceMeters)
-      );
-      setDistanceMode(
-        isPresetDist ? String(filter.maxDistanceMeters) : "custom"
-      );
-      setCustomDistanceKm((filter.maxDistanceMeters / 1000).toString());
+      if (filter.maxDistanceMeters == null) {
+        setDistanceMode("all");
+        setCustomDistanceKm("");
+      } else if (PRESET_DISTANCES.includes(String(filter.maxDistanceMeters))) {
+        setDistanceMode(String(filter.maxDistanceMeters));
+        setCustomDistanceKm((filter.maxDistanceMeters / 1000).toString());
+      } else {
+        setDistanceMode("custom");
+        setCustomDistanceKm((filter.maxDistanceMeters / 1000).toString());
+      }
 
-      const isPresetPr = PRESET_PRICES.includes(String(filter.maxPrice));
-      setPriceMode(isPresetPr ? String(filter.maxPrice) : "custom");
-      setCustomPriceInput(filter.maxPrice.toString());
+      if (filter.maxPrice == null) {
+        setPriceMode("all");
+        setCustomPriceInput("");
+      } else if (PRESET_PRICES.includes(String(filter.maxPrice))) {
+        setPriceMode(String(filter.maxPrice));
+        setCustomPriceInput(filter.maxPrice.toString());
+      } else {
+        setPriceMode("custom");
+        setCustomPriceInput(filter.maxPrice.toString());
+      }
     }
   }, [open, filter]);
 
@@ -174,10 +185,10 @@ export function KostFilterDialog({
       sortBy: draftFilter.sortBy,
       sortDirection: draftFilter.sortDirection,
     });
-    setDistanceMode("5000");
-    setCustomDistanceKm("5");
-    setPriceMode("3000000");
-    setCustomPriceInput("3000000");
+    setDistanceMode("all");
+    setCustomDistanceKm("");
+    setPriceMode("all");
+    setCustomPriceInput("");
   };
 
   const handleApply = () => {
@@ -237,19 +248,23 @@ export function KostFilterDialog({
               onValueChange={(val) => {
                 if (!val) return;
                 setDistanceMode(val);
-                if (val !== "custom") {
+                if (val === "all") {
+                  setDraftFilter((prev) => ({
+                    ...prev,
+                    maxDistanceMeters: undefined,
+                  }));
+                } else if (val !== "custom") {
                   setDraftFilter((prev) => ({
                     ...prev,
                     maxDistanceMeters: Number(val),
                   }));
                 } else {
                   const km = parseFloat(customDistanceKm);
-                  if (!isNaN(km) && km > 0) {
-                    setDraftFilter((prev) => ({
-                      ...prev,
-                      maxDistanceMeters: Math.round(km * 1000),
-                    }));
-                  }
+                  setDraftFilter((prev) => ({
+                    ...prev,
+                    maxDistanceMeters:
+                      !isNaN(km) && km > 0 ? Math.round(km * 1000) : undefined,
+                  }));
                 }
               }}
             >
@@ -261,11 +276,11 @@ export function KostFilterDialog({
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="all">Semua Jarak (Bebas)</SelectItem>
                 <SelectItem value="1000">≤ 1 km</SelectItem>
                 <SelectItem value="2000">≤ 2 km</SelectItem>
                 <SelectItem value="3000">≤ 3 km</SelectItem>
                 <SelectItem value="5000">≤ 5 km</SelectItem>
-                <SelectItem value="50000">Semua Jarak (Bebas)</SelectItem>
                 <SelectItem value="custom">Kustom</SelectItem>
               </SelectContent>
             </Select>
@@ -283,12 +298,11 @@ export function KostFilterDialog({
                     const val = e.target.value;
                     setCustomDistanceKm(val);
                     const km = parseFloat(val);
-                    if (!isNaN(km) && km > 0) {
-                      setDraftFilter((prev) => ({
-                        ...prev,
-                        maxDistanceMeters: Math.round(km * 1000),
-                      }));
-                    }
+                    setDraftFilter((prev) => ({
+                      ...prev,
+                      maxDistanceMeters:
+                        !isNaN(km) && km > 0 ? Math.round(km * 1000) : undefined,
+                    }));
                   }}
                 />
                 <InputGroupAddon align="inline-end">
@@ -308,19 +322,22 @@ export function KostFilterDialog({
               onValueChange={(val) => {
                 if (!val) return;
                 setPriceMode(val);
-                if (val !== "custom") {
+                if (val === "all") {
+                  setDraftFilter((prev) => ({
+                    ...prev,
+                    maxPrice: undefined,
+                  }));
+                } else if (val !== "custom") {
                   setDraftFilter((prev) => ({
                     ...prev,
                     maxPrice: Number(val),
                   }));
                 } else {
                   const num = parseInt(customPriceInput, 10);
-                  if (!isNaN(num) && num >= 0) {
-                    setDraftFilter((prev) => ({
-                      ...prev,
-                      maxPrice: num,
-                    }));
-                  }
+                  setDraftFilter((prev) => ({
+                    ...prev,
+                    maxPrice: !isNaN(num) && num > 0 ? num : undefined,
+                  }));
                 }
               }}
             >
@@ -332,12 +349,12 @@ export function KostFilterDialog({
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="all">Bebas</SelectItem>
                 <SelectItem value="1000000">≤ Rp 1.000.000</SelectItem>
                 <SelectItem value="1500000">≤ Rp 1.500.000</SelectItem>
                 <SelectItem value="2000000">≤ Rp 2.000.000</SelectItem>
                 <SelectItem value="2500000">≤ Rp 2.500.000</SelectItem>
                 <SelectItem value="3000000">≤ Rp 3.000.000</SelectItem>
-                <SelectItem value="10000000">Bebas</SelectItem>
                 <SelectItem value="custom">Kustom</SelectItem>
               </SelectContent>
             </Select>
@@ -358,12 +375,10 @@ export function KostFilterDialog({
                     const val = e.target.value;
                     setCustomPriceInput(val);
                     const num = parseInt(val, 10);
-                    if (!isNaN(num) && num >= 0) {
-                      setDraftFilter((prev) => ({
-                        ...prev,
-                        maxPrice: num,
-                      }));
-                    }
+                    setDraftFilter((prev) => ({
+                      ...prev,
+                      maxPrice: !isNaN(num) && num > 0 ? num : undefined,
+                    }));
                   }}
                 />
               </InputGroup>

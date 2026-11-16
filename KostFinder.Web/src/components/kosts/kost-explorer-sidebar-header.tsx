@@ -233,7 +233,7 @@ export function KostExplorerSidebarHeader({
               <span>✕</span>
             </Badge>
           )}
-          {activeFilter.maxDistanceMeters < 5000 && (
+          {activeFilter.maxDistanceMeters != null && (
             <Badge
               variant="secondary"
               className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
@@ -243,7 +243,7 @@ export function KostExplorerSidebarHeader({
               <span>✕</span>
             </Badge>
           )}
-          {activeFilter.maxPrice < 3000000 && (
+          {activeFilter.maxPrice != null && (
             <Badge
               variant="secondary"
               className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"

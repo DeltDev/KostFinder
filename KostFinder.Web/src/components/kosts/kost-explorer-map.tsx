@@ -34,7 +34,6 @@ export interface KostExplorerMapProps {
   onSelectOffice: (office: OfficeResponseDto) => void;
   onSelectKost: (kost: KostSummaryDto | null) => void;
   onClearSelectedKost: () => void;
-  getDistanceMeters: (kost: KostSummaryDto) => number;
 }
 
 export function KostExplorerMap({
@@ -49,7 +48,6 @@ export function KostExplorerMap({
   onSelectOffice,
   onSelectKost,
   onClearSelectedKost,
-  getDistanceMeters,
 }: KostExplorerMapProps) {
   const routeCoordinates: [number, number][] = useMemo(() => {
     if (
@@ -124,7 +122,7 @@ export function KostExplorerMap({
               <span className="size-2 rounded-full bg-primary animate-pulse" />
               <span className="text-foreground font-medium truncate max-w-[160px] sm:max-w-xs">
                 Rute: <strong>{selectedKost.name}</strong> (
-                {formatDistance(getDistanceMeters(selectedKost))})
+                {formatDistance(selectedKost.distanceToOfficeMeters ?? 0)})
               </span>
               <button
                 type="button"
@@ -270,7 +268,7 @@ export function KostExplorerMap({
               return null;
             }
             const isSelected = selectedKost?.id === kost.id;
-            const distanceMeters = getDistanceMeters(kost);
+            const distanceMeters = kost.distanceToOfficeMeters ?? 0;
             return (
               <MapMarker
                 key={kost.id}

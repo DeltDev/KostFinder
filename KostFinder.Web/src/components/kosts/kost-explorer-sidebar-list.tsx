@@ -13,7 +13,6 @@ export interface KostExplorerSidebarListProps {
   onSelectKost: (kost: KostSummaryDto) => void;
   onRetry: () => void;
   onResetFilters: () => void;
-  getDistanceMeters: (kost: KostSummaryDto) => number;
 }
 
 export function KostExplorerSidebarList({
@@ -25,7 +24,6 @@ export function KostExplorerSidebarList({
   onSelectKost,
   onRetry,
   onResetFilters,
-  getDistanceMeters,
 }: KostExplorerSidebarListProps) {
   return (
     <SidebarContent className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
@@ -95,7 +93,7 @@ export function KostExplorerSidebarList({
             key={kost.id}
             kost={kost}
             isSelected={selectedKost?.id === kost.id}
-            distanceMeters={getDistanceMeters(kost)}
+            distanceMeters={kost.distanceToOfficeMeters ?? 0}
             selectedOfficeName={selectedOffice?.name}
             onSelect={onSelectKost}
           />

@@ -5,7 +5,6 @@ import {
 } from "@/api/@tanstack/react-query.gen";
 import type { KostSummaryDto, OfficeResponseDto } from "@/api/types.gen";
 import {
-  calculateDistanceMeters,
   KostExplorerMap,
   KostExplorerSidebarDetail,
   KostExplorerSidebarHeader,
@@ -61,6 +60,8 @@ const kostsSearchSchema = z.object({
 
 export type KostsSearchParams = z.infer<typeof kostsSearchSchema>;
 
+const EXPLORER_PAGE_SIZE = 50;
+
 export const Route = createFileRoute("/_public/kosts/")({
   validateSearch: kostsSearchSchema,
   component: KostsMapExplorerPage,
@@ -95,9 +96,9 @@ function KostsExplorerContent() {
     () => ({
       search: searchParams.search ?? "",
       type: searchParams.type ?? "All",
-      minPrice: searchParams.minPrice ?? 0,
-      maxPrice: searchParams.maxPrice ?? 3000000,
-      maxDistanceMeters: searchParams.maxDistance ?? 5000,
+      minPrice: searchParams.minPrice,
+      maxPrice: searchParams.maxPrice,
+      maxDistanceMeters: searchParams.maxDistance,
       onlyAvailable: searchParams.onlyAvailable ?? false,
       facilities: searchParams.facilities
         ? searchParams.facilities.split(",").filter(Boolean)
@@ -176,11 +177,10 @@ function KostsExplorerContent() {
         OfficeId: selectedOffice?.id,
         SearchTerm: activeFilter.search.trim() || undefined,
         Type: activeFilter.type !== "All" ? activeFilter.type : undefined,
-        MinPrice: activeFilter.minPrice > 0 ? activeFilter.minPrice : undefined,
-        MaxPrice:
-          activeFilter.maxPrice < 10000000 ? activeFilter.maxPrice : undefined,
+        MinPrice: activeFilter.minPrice,
+        MaxPrice: activeFilter.maxPrice,
         MaxDistanceKm:
-          activeFilter.maxDistanceMeters < 50000
+          activeFilter.maxDistanceMeters != null
             ? Math.ceil(activeFilter.maxDistanceMeters / 1000)
             : undefined,
         FacilityIds:
@@ -195,7 +195,7 @@ function KostsExplorerContent() {
             ? activeFilter.sortDirection
             : undefined,
         PageNumber: 1,
-        PageSize: 50,
+        PageSize: EXPLORER_PAGE_SIZE,
       },
     }),
     enabled: !!selectedOffice?.id,
@@ -280,8 +280,8 @@ function KostsExplorerContent() {
     let count = 0;
     if (activeFilter.type !== "All") count++;
     if (activeFilter.onlyAvailable) count++;
-    if (activeFilter.maxDistanceMeters < 5000) count++;
-    if (activeFilter.maxPrice < 3000000) count++;
+    if (activeFilter.maxDistanceMeters != null) count++;
+    if (activeFilter.maxPrice != null) count++;
     if (activeFilter.facilities.length > 0)
       count += activeFilter.facilities.length;
     return count;
@@ -327,13 +327,9 @@ function KostsExplorerContent() {
       search: (prev) => ({
         ...prev,
         type: newFilter.type === "All" ? undefined : newFilter.type,
-        minPrice: newFilter.minPrice === 0 ? undefined : newFilter.minPrice,
-        maxPrice:
-          newFilter.maxPrice === 3000000 ? undefined : newFilter.maxPrice,
-        maxDistance:
-          newFilter.maxDistanceMeters === 5000
-            ? undefined
-            : newFilter.maxDistanceMeters,
+        minPrice: newFilter.minPrice,
+        maxPrice: newFilter.maxPrice,
+        maxDistance: newFilter.maxDistanceMeters,
         onlyAvailable: newFilter.onlyAvailable ? true : undefined,
         facilities:
           newFilter.facilities.length > 0
@@ -364,26 +360,6 @@ function KostsExplorerContent() {
       replace: true,
     });
     setSearchInput("");
-  };
-
-  const getDistanceMeters = (kost: KostSummaryDto) => {
-    if (kost.distanceToOfficeMeters != null) {
-      return kost.distanceToOfficeMeters;
-    }
-    if (
-      selectedOffice?.latitude != null &&
-      selectedOffice?.longitude != null &&
-      kost.latitude != null &&
-      kost.longitude != null
-    ) {
-      return calculateDistanceMeters(
-        selectedOffice.latitude,
-        selectedOffice.longitude,
-        kost.latitude,
-        kost.longitude,
-      );
-    }
-    return 0;
   };
 
   const handleSelectKost = (kost: KostSummaryDto | null) => {
@@ -420,7 +396,7 @@ function KostsExplorerContent() {
           <KostExplorerSidebarDetail
             kost={selectedKost}
             selectedOffice={selectedOffice}
-            distanceMeters={getDistanceMeters(selectedKost)}
+            distanceMeters={selectedKost.distanceToOfficeMeters ?? 0}
             activeTab={searchParams.tab ?? "rooms"}
             onTabChange={handleTabChange}
             onBack={() => handleSelectKost(null)}
@@ -487,7 +463,6 @@ function KostsExplorerContent() {
               onSelectKost={handleSelectKost}
               onRetry={() => refetchKosts()}
               onResetFilters={handleResetFilter}
-              getDistanceMeters={getDistanceMeters}
             />
           </>
         )}
@@ -508,7 +483,6 @@ function KostsExplorerContent() {
         onSelectOffice={handleOfficeChange}
         onSelectKost={handleSelectKost}
         onClearSelectedKost={() => handleSelectKost(null)}
-        getDistanceMeters={getDistanceMeters}
       />
 
       {/* Mobile Floating Button to open kost list Sheet */}
