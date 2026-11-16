@@ -1,11 +1,75 @@
 import type { KostItem } from "./types";
 
-export const OFFICE_COORDINATES = {
-  name: "PT Formulatrix Indonesia",
-  address: "Jl. Soekarno Hatta No.25, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah",
-  latitude: -7.3482,
-  longitude: 110.5186,
-};
+export interface OfficeLocation {
+  id: string;
+  name: string;
+  shortName: string;
+  address: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+}
+
+export const FORMULATRIX_OFFICES: OfficeLocation[] = [
+  {
+    id: "fmlx-salatiga-1",
+    name: "PT. Formulatrix Indonesia Salatiga",
+    shortName: "Formulatrix Salatiga (Gedung Utama)",
+    address: "Jl. Soekarno Hatta No. 25, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
+    city: "Salatiga",
+    latitude: -7.3482,
+    longitude: 110.5186,
+  },
+  {
+    id: "fmlx-salatiga-2",
+    name: "Formulatrix New Building (PT Promanufacture Indonesia)",
+    shortName: "Formulatrix New Building (Argomulyo)",
+    address: "Jl. Soekarno Hatta No. 14, Cebongan, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
+    city: "Salatiga",
+    latitude: -7.35457,
+    longitude: 110.51237,
+  },
+  {
+    id: "fmlx-semarang",
+    name: "PT. Promanufacture Indonesia Semarang",
+    shortName: "Promanufacture Semarang",
+    address: "Jl. Tugu Wijaya III No. 5, Randu Garut, Kec. Tugu, Kota Semarang, Jawa Tengah 50181",
+    city: "Semarang",
+    latitude: -6.96528,
+    longitude: 110.33266,
+  },
+  {
+    id: "fmlx-bandung",
+    name: "Formulatrix Bandung Innovation Lab",
+    shortName: "Formulatrix Bandung",
+    address: "Jl. Dr. Djunjunan No. 2, Sukawarna, Kec. Sukajadi, Kota Bandung, Jawa Barat 40164",
+    city: "Bandung",
+    latitude: -6.89182,
+    longitude: 107.58088,
+  },
+];
+
+export const OFFICE_COORDINATES = FORMULATRIX_OFFICES[0];
+
+export function calculateDistanceMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const R = 6371000;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c);
+}
 
 export const AVAILABLE_FACILITIES = [
   "Kamar Mandi Dalam",
@@ -220,5 +284,76 @@ export const MOCK_KOSTS: KostItem[] = [
     longitude: 110.495,
     description:
       "Kost putra dekat jalur utama Salatiga - Semarang. Akses transportasi mudah, dekat dengan berbagai pusat kuliner malam.",
+  },
+  {
+    id: "kost-7",
+    name: "Kost Mahkota Semarang Tugu",
+    slug: "kost-mahkota-semarang-tugu",
+    type: "Mixed",
+    address: "Jl. Walisongo No. 88, Randu Garut, Tugu, Kota Semarang",
+    area: "Tugu Semarang",
+    distanceMeters: 400,
+    basePriceMonthly: 1500000,
+    electricityIncluded: false,
+    waterIncluded: true,
+    totalRooms: 10,
+    availableRooms: 2,
+    contactWhatsApp: "6281398765432",
+    primaryImage:
+      "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80",
+    images: [
+      "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80",
+    ],
+    facilities: [
+      "Kamar Mandi Dalam",
+      "AC",
+      "Wi-Fi Cepat",
+      "Kasur & Bantal",
+      "Lemari Pakaian",
+      "Meja Belajar",
+      "Water Heater",
+      "Parkir Mobil",
+      "Akses 24 Jam",
+    ],
+    latitude: -6.9685,
+    longitude: 110.3342,
+    description:
+      "Kost eksklusif dekat kawasan industri Tugu Wijaya Semarang. Fasilitas setara hotel dengan AC, smart TV, dan parkir mobil terlindung kanopi.",
+    isRecommended: true,
+  },
+  {
+    id: "kost-8",
+    name: "Kost Pasteur Inovasi Bandung",
+    slug: "kost-pasteur-inovasi-bandung",
+    type: "Mixed",
+    address: "Jl. Djunjunan Dalam No. 15, Sukawarna, Sukajadi, Kota Bandung",
+    area: "Pasteur Bandung",
+    distanceMeters: 350,
+    basePriceMonthly: 1750000,
+    electricityIncluded: false,
+    waterIncluded: true,
+    totalRooms: 12,
+    availableRooms: 3,
+    contactWhatsApp: "6281122334455",
+    primaryImage:
+      "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80",
+    images: [
+      "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80",
+    ],
+    facilities: [
+      "Kamar Mandi Dalam",
+      "AC",
+      "Wi-Fi Cepat",
+      "Kasur & Bantal",
+      "Meja Belajar",
+      "Dapur Bersama",
+      "Kulkas Bersama",
+      "Akses 24 Jam",
+    ],
+    latitude: -6.8942,
+    longitude: 107.5835,
+    description:
+      "Hunian strategis di kawasan Pasteur Bandung, hanya beberapa menit jalan kaki ke Formulatrix Bandung Innovation Lab.",
+    isRecommended: true,
   },
 ];

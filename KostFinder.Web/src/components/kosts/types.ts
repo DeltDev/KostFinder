@@ -40,3 +40,14 @@ export interface KostFilterState {
   sortBy: "distance-asc" | "price-asc" | "price-desc";
 }
 
+export interface KostExplorerFilterState {
+  search: string;
+  type: KostType | "ALL";
+  minPrice: number;
+  maxPrice: number;
+  maxDistanceMeters: number;
+  onlyAvailable: boolean;
+  facilities: string[];
+  sortBy: "distance-asc" | "price-asc" | "price-desc" | "available-desc";
+}
+

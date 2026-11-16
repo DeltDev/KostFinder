@@ -4,3 +4,4 @@ export * from "./kost-card";
 export * from "./kost-filter";
 export * from "./kost-map-preview";
 export * from "./kost-list";
+export * from "./kost-filter-dialog";
