@@ -1,8 +1,9 @@
 import {
   deleteApiOfficesByIdMutation,
   getApiKostsQueryKey,
+  getApiOfficesManageQueryKey,
+  getApiOfficesManageSummaryQueryKey,
   getApiOfficesQueryKey,
-  getApiOfficesSummaryQueryKey,
   postApiOfficesByIdRestoreMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { OfficeResponseDto } from "@/api/types.gen";
@@ -35,10 +36,11 @@ export function DeleteOfficeDialog({
   const queryClient = useQueryClient();
 
   const invalidateOfficeQueries = () => {
-    queryClient.invalidateQueries({ queryKey: getApiOfficesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getApiOfficesManageQueryKey() });
     queryClient.invalidateQueries({
-      queryKey: getApiOfficesSummaryQueryKey(),
+      queryKey: getApiOfficesManageSummaryQueryKey(),
     });
+    queryClient.invalidateQueries({ queryKey: getApiOfficesQueryKey() });
     queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
   };
 

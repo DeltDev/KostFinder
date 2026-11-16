@@ -1,6 +1,6 @@
 import {
-  getApiOfficesOptions,
-  getApiOfficesSummaryQueryKey,
+  getApiOfficesManageOptions,
+  getApiOfficesManageSummaryQueryKey,
 } from "@/api/@tanstack/react-query.gen";
 import type { OfficeResponseDto } from "@/api/types.gen";
 import {
@@ -57,7 +57,7 @@ function AdminOfficePage() {
     refetch,
     isFetching,
   } = useQuery({
-    ...getApiOfficesOptions(
+    ...getApiOfficesManageOptions(
       hasActiveFilter
         ? {
             query: {
@@ -76,7 +76,9 @@ function AdminOfficePage() {
 
   const handleRefresh = () => {
     refetch();
-    queryClient.invalidateQueries({ queryKey: getApiOfficesSummaryQueryKey() });
+    queryClient.invalidateQueries({
+      queryKey: getApiOfficesManageSummaryQueryKey(),
+    });
   };
 
   return (

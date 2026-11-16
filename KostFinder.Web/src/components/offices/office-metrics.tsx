@@ -1,4 +1,4 @@
-import { getApiOfficesSummaryOptions } from "@/api/@tanstack/react-query.gen";
+import { getApiOfficesManageSummaryOptions } from "@/api/@tanstack/react-query.gen";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ export interface OfficeMetricsProps {
 
 export function OfficeMetrics({ className }: OfficeMetricsProps = {}) {
   const { data: summary, isLoading } = useQuery({
-    ...getApiOfficesSummaryOptions(),
+    ...getApiOfficesManageSummaryOptions(),
   });
 
   const totalCount = summary?.totalOffices ?? 0;
