@@ -12,3 +12,4 @@ export * from "./kost-explorer-item-card";
 export * from "./kost-explorer-sidebar-list";
 export * from "./kost-explorer-sidebar-detail";
 export * from "./kost-explorer-map";
+export * from "./use-osrm-route";

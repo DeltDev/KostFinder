@@ -20,7 +20,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useMemo } from "react";
-import { formatDistance, formatPrice } from "./utils";
+import { formatDistance, formatDuration, formatPrice } from "./utils";
+import { useOsrmRoute } from "./use-osrm-route";
 
 export interface KostExplorerMapProps {
   mapRef: React.RefObject<MapRef | null>;
@@ -49,22 +50,11 @@ export function KostExplorerMap({
   onSelectKost,
   onClearSelectedKost,
 }: KostExplorerMapProps) {
-  const routeCoordinates: [number, number][] = useMemo(() => {
-    if (
-      !selectedKost ||
-      !selectedOffice ||
-      selectedKost.longitude == null ||
-      selectedKost.latitude == null ||
-      selectedOffice.longitude == null ||
-      selectedOffice.latitude == null
-    ) {
-      return [];
-    }
-    return [
-      [selectedOffice.longitude, selectedOffice.latitude],
-      [selectedKost.longitude, selectedKost.latitude],
-    ];
-  }, [selectedOffice, selectedKost]);
+  const {
+    coordinates: routeCoordinates,
+    durationSeconds: routeDurationSeconds,
+    isFallback: isRouteFallback,
+  } = useOsrmRoute(selectedOffice, selectedKost);
 
   return (
     <SidebarInset className="relative flex-1 h-full overflow-hidden bg-muted/20">
@@ -122,7 +112,11 @@ export function KostExplorerMap({
               <span className="size-2 rounded-full bg-primary animate-pulse" />
               <span className="text-foreground font-medium truncate max-w-[160px] sm:max-w-xs">
                 Rute: <strong>{selectedKost.name}</strong> (
-                {formatDistance(selectedKost.distanceToOfficeMeters ?? 0)})
+                {formatDistance(selectedKost.distanceToOfficeMeters ?? 0)}
+                {routeDurationSeconds != null && !isRouteFallback
+                  ? ` • ~${formatDuration(routeDurationSeconds)}`
+                  : ""}
+                )
               </span>
               <button
                 type="button"
@@ -200,15 +194,15 @@ export function KostExplorerMap({
             showLocate
           />
 
-          {/* Direct Route Line between Selected Kost and Selected Office */}
-          {routeCoordinates.length === 2 && (
+          {/* Route Line between Selected Kost and Selected Office (OSRM or straight-line fallback) */}
+          {routeCoordinates.length >= 2 && (
             <MapRoute
-              id="selected-kost-direct-route"
+              id="selected-kost-route"
               coordinates={routeCoordinates}
               color="#2563eb"
-              width={3.5}
+              width={isRouteFallback ? 3.5 : 4}
               opacity={0.9}
-              dashArray={[3, 2]}
+              dashArray={isRouteFallback ? [3, 2] : undefined}
             />
           )}
 

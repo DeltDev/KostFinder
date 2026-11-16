@@ -13,4 +13,17 @@ export function formatPrice(price: number): string {
   }).format(price);
 }
 
+export function formatDuration(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 1) return "< 1 mnt";
+  if (minutes >= 60) {
+    const hours = Math.floor(minutes / 60);
+    const remainingMins = minutes % 60;
+    return remainingMins > 0
+      ? `${hours} jam ${remainingMins} mnt`
+      : `${hours} jam`;
+  }
+  return `${minutes} mnt`;
+}
+
 
