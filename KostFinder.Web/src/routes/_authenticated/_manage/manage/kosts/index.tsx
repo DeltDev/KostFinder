@@ -6,6 +6,7 @@ import {
 import type { KostType, PublicationStatus } from "@/api/types.gen";
 import {
   AssignOwnerDialog,
+  DeleteKostDialog,
   ManageKostList,
   ManageKostMetrics,
   ToggleKostStatusDialog,
@@ -81,12 +82,23 @@ function ManageKostsPage() {
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
   const isAdmin = roles.includes("admin") || roles.length === 0;
   const isHr = roles.includes("humanresources") || roles.includes("hr");
+  const isKostOwner = roles.includes("kostowner");
   const canAssignOwner = isAdmin || isHr;
 
   const [selectedKostToAssign, setSelectedKostToAssign] =
     useState<ManagedKost | null>(null);
   const [kostStatusToChange, setKostStatusToChange] =
     useState<ManagedKost | null>(null);
+  const [selectedKostToDelete, setSelectedKostToDelete] =
+    useState<ManagedKost | null>(null);
+
+  const canDeleteKost = (targetKost: ManagedKost) => {
+    if (isAdmin || isHr) return true;
+    if (isKostOwner && targetKost.ownerId && targetKost.ownerId === user?.id) {
+      return true;
+    }
+    return false;
+  };
 
   const {
     data: pagedData,
@@ -182,6 +194,8 @@ function ManageKostsPage() {
         canAssignOwner={canAssignOwner}
         onAssignOwner={setSelectedKostToAssign}
         onToggleStatus={handleOpenStatusDialog}
+        onDeleteKost={setSelectedKostToDelete}
+        canDeleteKost={canDeleteKost}
         isLoading={isLoading || isFetching}
       />
 
@@ -202,6 +216,15 @@ function ManageKostsPage() {
           if (!open) setKostStatusToChange(null);
         }}
         kost={kostStatusToChange}
+      />
+
+      {/* Delete Kost Confirmation Dialog */}
+      <DeleteKostDialog
+        open={Boolean(selectedKostToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedKostToDelete(null);
+        }}
+        kost={selectedKostToDelete}
       />
     </div>
   );

@@ -57,6 +57,8 @@ export interface ManageKostListProps {
   canAssignOwner?: boolean;
   onAssignOwner?: (kost: ManagedKost) => void;
   onToggleStatus?: (id: string, currentStatus?: ManageListingStatus) => void;
+  onDeleteKost?: (kost: ManagedKost) => void;
+  canDeleteKost?: (kost: ManagedKost) => boolean;
   isLoading?: boolean;
   className?: string;
 }
@@ -68,6 +70,8 @@ export function ManageKostList({
   canAssignOwner = false,
   onAssignOwner,
   onToggleStatus,
+  onDeleteKost,
+  canDeleteKost,
   isLoading = false,
   className,
 }: ManageKostListProps) {
@@ -380,6 +384,8 @@ export function ManageKostList({
           canAssignOwner={canAssignOwner}
           onAssignOwner={onAssignOwner}
           onToggleStatus={onToggleStatus}
+          onDeleteKost={onDeleteKost}
+          canDeleteKost={canDeleteKost}
         />
       ) : (
         <ManageKostGridView
@@ -388,6 +394,8 @@ export function ManageKostList({
           canAssignOwner={canAssignOwner}
           onAssignOwner={onAssignOwner}
           onToggleStatus={onToggleStatus}
+          onDeleteKost={onDeleteKost}
+          canDeleteKost={canDeleteKost}
         />
       )}
 
