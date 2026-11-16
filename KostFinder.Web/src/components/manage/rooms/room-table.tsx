@@ -37,11 +37,11 @@ import {
   MoreVertical,
   Plus,
   Search,
+  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { RoomAvailabilityStepper } from "./room-availability-stepper";
 import type { RoomDetailResponseDto } from "@/api/types.gen";
 import { RoomCard } from "./room-card";
 
@@ -50,8 +50,7 @@ export interface RoomTableProps {
   onAddRoom: () => void;
   onEditRoom: (room: RoomDetailResponseDto) => void;
   onDeleteRoom: (room: RoomDetailResponseDto) => void;
-  onUpdateAvailability: (roomId: string, count: number) => void;
-  isUpdatingAvailability?: boolean;
+  onUpdateAvailabilityClick: (room: RoomDetailResponseDto) => void;
   className?: string;
 }
 
@@ -60,8 +59,7 @@ export function RoomTable({
   onAddRoom,
   onEditRoom,
   onDeleteRoom,
-  onUpdateAvailability,
-  isUpdatingAvailability = false,
+  onUpdateAvailabilityClick,
   className = "",
 }: RoomTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -265,22 +263,30 @@ export function RoomTable({
               room={room}
               onEdit={onEditRoom}
               onDelete={onDeleteRoom}
-              onUpdateAvailability={onUpdateAvailability}
-              isUpdatingAvailability={isUpdatingAvailability}
+              onUpdateAvailabilityClick={onUpdateAvailabilityClick}
             />
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border bg-card overflow-hidden">
+        <Card className="p-0 gap-0 overflow-hidden">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40 text-[11px]">
-                <TableHead className="w-20">Foto</TableHead>
-                <TableHead>Tipe Kamar</TableHead>
-                <TableHead>Fasilitas</TableHead>
-                <TableHead>Tarif Sewa</TableHead>
-                <TableHead className="text-center">Ketersediaan Unit</TableHead>
-                <TableHead className="w-12 text-right">Aksi</TableHead>
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Tipe Kamar
+                </TableHead>
+                <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Fasilitas
+                </TableHead>
+                <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Tarif Sewa
+                </TableHead>
+                <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Ketersediaan
+                </TableHead>
+                <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Aksi
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -289,56 +295,51 @@ export function RoomTable({
                   room.images?.[0]?.thumbnailPath || room.images?.[0]?.imagePath;
 
                 return (
-                  <TableRow key={room.id} className="text-xs">
-                    {/* Thumbnail */}
-                    <TableCell>
-                      <div className="relative size-12 rounded-md bg-muted overflow-hidden flex items-center justify-center border shrink-0">
+                  <TableRow
+                    key={room.id}
+                    className="hover:bg-muted/30 transition-colors"
+                  >
+                    {/* Room Info with Thumbnail */}
+                    <TableCell className="px-4 py-3">
+                      <div className="flex items-center gap-3">
                         {primaryImage ? (
                           <img
                             src={primaryImage}
                             alt={room.name ?? "Foto kamar"}
-                            className="size-full object-cover"
+                            className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                           />
                         ) : (
-                          <ImageIcon className="size-5 text-muted-foreground/60" />
-                        )}
-                      </div>
-                    </TableCell>
-
-                    {/* Room Name & Dimensions */}
-                    <TableCell>
-                      <div className="flex flex-col gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => onEditRoom(room)}
-                          className="font-semibold text-foreground hover:text-primary hover:underline text-left cursor-pointer transition-colors"
-                        >
-                          {room.name}
-                        </button>
-                        {(room.length || room.width) && (
-                          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                            <Layers className="size-3" />
-                            <span>
-                              {room.length ?? "-"} x {room.width ?? "-"} m
-                            </span>
+                          <div className="h-10 w-14 rounded-md border shrink-0 bg-muted flex items-center justify-center text-muted-foreground/60">
+                            <ImageIcon className="size-5" />
                           </div>
                         )}
-                        {room.description && (
-                          <span className="text-[11px] text-muted-foreground line-clamp-1 max-w-xs">
-                            {room.description}
+                        <div className="flex flex-col min-w-0 max-w-xs">
+                          <span className="font-semibold text-sm text-foreground truncate">
+                            {room.name}
                           </span>
-                        )}
+                          {(room.length || room.width) && (
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground truncate">
+                              <Layers className="size-3 shrink-0" />
+                              {room.length ?? "-"} x {room.width ?? "-"} m
+                            </span>
+                          )}
+                          {room.description && (
+                            <span className="text-[11px] text-muted-foreground line-clamp-1 truncate">
+                              {room.description}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </TableCell>
 
                     {/* Facilities */}
-                    <TableCell>
+                    <TableCell className="px-4 py-3">
                       <div className="flex flex-wrap gap-1 max-w-xs">
                         {(room.facilities ?? []).slice(0, 3).map((f) => (
                           <Badge
                             key={f.id}
                             variant="secondary"
-                            className="text-[10px] font-normal px-1.5 py-0.2"
+                            className="text-[10px] font-normal px-1.5 py-0.5"
                           >
                             {f.name}
                           </Badge>
@@ -346,7 +347,7 @@ export function RoomTable({
                         {(room.facilities?.length ?? 0) > 3 && (
                           <Badge
                             variant="outline"
-                            className="text-[10px] font-normal px-1 py-0.2 text-muted-foreground"
+                            className="text-[10px] font-normal px-1.5 py-0.5 text-muted-foreground"
                           >
                             +{(room.facilities?.length ?? 0) - 3}
                           </Badge>
@@ -355,57 +356,61 @@ export function RoomTable({
                     </TableCell>
 
                     {/* Monthly Price */}
-                    <TableCell>
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-foreground">
-                          {formatPrice(room.priceMonthly ?? 0)}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">
-                          per bulan
-                        </span>
-                      </div>
+                    <TableCell className="px-4 py-3 whitespace-nowrap">
+                      <span className="text-sm font-semibold text-foreground">
+                        {formatPrice(room.priceMonthly ?? 0)}
+                      </span>
+                      <span className="text-xs text-muted-foreground"> / bln</span>
                     </TableCell>
 
-                    {/* Availability Stepper */}
-                    <TableCell>
-                      <div className="flex items-center justify-center">
-                        <RoomAvailabilityStepper
-                          value={room.availableRooms ?? 0}
-                          onChange={(newVal) => onUpdateAvailability(room.id ?? "", newVal)}
-                          disabled={isUpdatingAvailability}
-                        />
-                      </div>
+                    {/* Availability Unit Text */}
+                    <TableCell className="px-4 py-3 whitespace-nowrap">
+                      <span className="text-sm font-medium text-foreground">
+                        {room.availableRooms ?? 0} Unit
+                      </span>
                     </TableCell>
 
-                    {/* Actions */}
-                    <TableCell className="text-right">
+                    {/* Actions Menu */}
+                    <TableCell className="px-4 py-3 text-right whitespace-nowrap">
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="size-7"
+                              className="size-8"
                             />
                           }
                         >
-                          <MoreVertical className="size-3.5" />
+                          <MoreVertical className="size-4" />
+                          <span className="sr-only">Menu Aksi</span>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="text-xs">
-                          <DropdownMenuItem
-                            onClick={() => onEditRoom(room)}
-                            className="cursor-pointer gap-2"
-                          >
-                            <Edit2 className="size-3.5" />
-                            <span>Ubah Tipe Kamar</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => onDeleteRoom(room)}
-                            className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="size-3.5" />
-                            <span>Hapus Tipe Kamar</span>
-                          </DropdownMenuItem>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel>Aksi Kamar</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              onClick={() => onUpdateAvailabilityClick(room)}
+                              className="cursor-pointer gap-2 whitespace-nowrap"
+                            >
+                              <SlidersHorizontal className="size-4" />
+                              <span>Ubah Ketersediaan</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => onEditRoom(room)}
+                              className="cursor-pointer gap-2 whitespace-nowrap"
+                            >
+                              <Edit2 className="size-4" />
+                              <span>Ubah Tipe Kamar</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => onDeleteRoom(room)}
+                              className="cursor-pointer gap-2 text-destructive focus:text-destructive whitespace-nowrap"
+                            >
+                              <Trash2 className="size-4" />
+                              <span>Hapus Tipe Kamar</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -414,7 +419,7 @@ export function RoomTable({
               })}
             </TableBody>
           </Table>
-        </div>
+        </Card>
       )}
     </div>
   );

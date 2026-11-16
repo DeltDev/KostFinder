@@ -1,21 +1,18 @@
 import {
   getApiKostsByIdOptions,
-  getApiKostsByIdQueryKey,
-  getApiKostsQueryKey,
-  patchApiRoomsByIdAvailabilityMutation,
 } from "@/api/@tanstack/react-query.gen";
-import type { KostDetailResponseDto, RoomDetailResponseDto } from "@/api/types.gen";
+import type { RoomDetailResponseDto } from "@/api/types.gen";
 import {
   DeleteRoomDialog,
   RoomTable,
+  UpdateRoomAvailabilityDialog,
 } from "@/components/manage/rooms";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, ArrowLeft, Plus, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -29,7 +26,6 @@ export const Route = createFileRoute(
 function ManageKostRoomsPage() {
   const { kostId } = Route.useParams();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   // Query: Fetch Parent Kost with Rooms
   const {
@@ -50,6 +46,8 @@ function ManageKostRoomsPage() {
   // Modal states
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingRoom, setDeletingRoom] = useState<RoomDetailResponseDto | null>(null);
+  const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
+  const [availabilityRoom, setAvailabilityRoom] = useState<RoomDetailResponseDto | null>(null);
 
   // Computed metrics
   const totalAvailableRooms = useMemo(
@@ -69,68 +67,6 @@ function ManageKostRoomsPage() {
       maximumFractionDigits: 0,
     }).format(price);
   };
-
-  // Mutation: Quick availability update with optimistic update
-  const updateAvailabilityMutation = useMutation({
-    ...patchApiRoomsByIdAvailabilityMutation(),
-    onMutate: async ({ path, body }) => {
-      await queryClient.cancelQueries({
-        queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
-      });
-
-      const previousKost = queryClient.getQueryData<KostDetailResponseDto>(
-        getApiKostsByIdQueryKey({ path: { id: kostId } })
-      );
-
-      queryClient.setQueryData<KostDetailResponseDto>(
-        getApiKostsByIdQueryKey({ path: { id: kostId } }),
-        (old) => {
-          if (!old || !old.rooms) return old;
-          return {
-            ...old,
-            rooms: old.rooms.map((r) =>
-              r.id === path.id
-                ? { ...r, availableRooms: body?.availableRooms }
-                : r
-            ),
-          };
-        }
-      );
-
-      return { previousKost };
-    },
-    onError: (err, _vars, context) => {
-      if (context?.previousKost) {
-        queryClient.setQueryData(
-          getApiKostsByIdQueryKey({ path: { id: kostId } }),
-          context.previousKost
-        );
-      }
-      toast.add({
-        title: "Gagal Memperbarui Ketersediaan",
-        description: getErrorMessage(
-          err,
-          "Terjadi kesalahan saat memperbarui ketersediaan kamar."
-        ),
-        type: "error",
-      });
-    },
-    onSuccess: (_data, vars) => {
-      toast.add({
-        title: "Ketersediaan Diperbarui",
-        description: `Kamar kosong disesuaikan menjadi ${vars.body?.availableRooms} unit.`,
-        type: "success",
-      });
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
-      });
-      queryClient.invalidateQueries({
-        queryKey: getApiKostsQueryKey(),
-      });
-    },
-  });
 
   // Handlers
   const handleOpenAdd = () => {
@@ -153,11 +89,9 @@ function ManageKostRoomsPage() {
     setIsDeleteOpen(true);
   };
 
-  const handleUpdateAvailability = (roomId: string, count: number) => {
-    updateAvailabilityMutation.mutate({
-      path: { id: roomId },
-      body: { availableRooms: count },
-    });
+  const handleOpenAvailabilityModal = (room: RoomDetailResponseDto) => {
+    setAvailabilityRoom(room);
+    setIsAvailabilityOpen(true);
   };
 
   if (isKostLoading) {
@@ -303,11 +237,18 @@ function ManageKostRoomsPage() {
           onAddRoom={handleOpenAdd}
           onEditRoom={handleOpenEdit}
           onDeleteRoom={handleOpenDelete}
-          onUpdateAvailability={handleUpdateAvailability}
+          onUpdateAvailabilityClick={handleOpenAvailabilityModal}
         />
       </div>
 
       {/* Dialogs */}
+      <UpdateRoomAvailabilityDialog
+        open={isAvailabilityOpen}
+        onOpenChange={setIsAvailabilityOpen}
+        room={availabilityRoom}
+        kostId={kostId}
+      />
+
       <DeleteRoomDialog
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
