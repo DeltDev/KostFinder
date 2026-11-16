@@ -33,6 +33,17 @@ public class KostRepository(AppDbContext context) : IKostRepository
             .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
     }
 
+    public async Task<KostProperty?> GetByIdIncludingDeletedAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context
+            .KostProperties.IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<KostCoordinateDto>> GetAllCoordinatesAsync(
         CancellationToken cancellationToken = default
     )
@@ -499,6 +510,66 @@ public class KostRepository(AppDbContext context) : IKostRepository
         existing.DeletedAt = deletedAt;
         existing.UpdatedAt = deletedAt;
         existing.UpdatedByUserId = updatedByUserId;
+
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> RestoreAsync(
+        Guid id,
+        Guid updatedByUserId,
+        DateTime restoredAt,
+        IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var existing = await context
+            .KostProperties.IgnoreQueryFilters()
+            .Include(k => k.KostOfficeDistances)
+            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+
+        if (existing?.DeletedAt is null)
+        {
+            return false;
+        }
+
+        existing.DeletedAt = null;
+        existing.UpdatedAt = restoredAt;
+        existing.UpdatedByUserId = updatedByUserId;
+
+        if (recalculatedDistances is not null)
+        {
+            var targetOfficeIds = recalculatedDistances.Select(d => d.OfficeId).ToHashSet();
+            var distancesToRemove = existing
+                .KostOfficeDistances.Where(d => !targetOfficeIds.Contains(d.OfficeId))
+                .ToList();
+            if (distancesToRemove.Count > 0)
+            {
+                context.KostOfficeDistances.RemoveRange(distancesToRemove);
+            }
+
+            var existingDistancesByOfficeId = existing.KostOfficeDistances.ToDictionary(d =>
+                d.OfficeId
+            );
+
+            foreach (var distance in recalculatedDistances)
+            {
+                if (
+                    existingDistancesByOfficeId.TryGetValue(
+                        distance.OfficeId,
+                        out var existingDistance
+                    )
+                )
+                {
+                    existingDistance.DistanceMeters = distance.DistanceMeters;
+                    existingDistance.UpdatedAt = restoredAt;
+                }
+                else
+                {
+                    existing.KostOfficeDistances.Add(distance);
+                }
+            }
+        }
 
         await context.SaveChangesAsync(cancellationToken);
         return true;

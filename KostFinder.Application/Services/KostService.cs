@@ -198,8 +198,14 @@ public class KostService(
                 ServiceErrorType.Forbidden
             );
 
-        if (!string.IsNullOrEmpty(request.ConcurrencyStamp) &&
-            !string.Equals(existingKost.ConcurrencyStamp, request.ConcurrencyStamp, StringComparison.Ordinal))
+        if (
+            !string.IsNullOrEmpty(request.ConcurrencyStamp)
+            && !string.Equals(
+                existingKost.ConcurrencyStamp,
+                request.ConcurrencyStamp,
+                StringComparison.Ordinal
+            )
+        )
         {
             return ServiceResult<KostDetailResponseDto>.Failure(
                 "The kost property was modified by another user. Please reload and try again.",
@@ -282,7 +288,8 @@ public class KostService(
                 ServiceErrorType.Conflict
             );
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("concurrency", StringComparison.OrdinalIgnoreCase))
+        catch (InvalidOperationException ex)
+            when (ex.Message.Contains("concurrency", StringComparison.OrdinalIgnoreCase))
         {
             return ServiceResult<KostDetailResponseDto>.Failure(
                 "The kost property was modified by another user. Please reload and try again.",
@@ -396,7 +403,8 @@ public class KostService(
                 ServiceErrorType.Conflict
             );
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("concurrency", StringComparison.OrdinalIgnoreCase))
+        catch (InvalidOperationException ex)
+            when (ex.Message.Contains("concurrency", StringComparison.OrdinalIgnoreCase))
         {
             return ServiceResult<KostDetailResponseDto>.Failure(
                 "The kost property was modified by another user. Please reload and try again.",
@@ -477,6 +485,85 @@ public class KostService(
             );
 
         return ServiceResult<bool>.Success(true, "Kost property deleted successfully.");
+    }
+
+    public async Task<ServiceResult<KostDetailResponseDto>> RestoreAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (id == Guid.Empty)
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation
+            );
+
+        var callerAccess = ValidateCaller(
+            "Authentication is required to restore a kost property.",
+            "You do not have permission to restore a kost property."
+        );
+        if (!callerAccess.IsSuccess)
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                callerAccess.Errors,
+                callerAccess.Message,
+                callerAccess.ErrorType
+            );
+
+        var (currentUserId, isPrivileged) = callerAccess.Data;
+
+        var existingKost = await kostRepository.GetByIdIncludingDeletedAsync(id, cancellationToken);
+        if (existingKost is null)
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        if (existingKost.DeletedAt is null)
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{id}' is not deleted.",
+                ServiceErrorType.Conflict
+            );
+
+        if (!isPrivileged && existingKost.OwnerId != currentUserId)
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                "You do not have permission to restore this kost property.",
+                ServiceErrorType.Forbidden
+            );
+
+        var now = DateTime.UtcNow;
+        var activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
+        var recalculatedDistances = KostOfficeDistanceHelper.BuildForKost(
+            id,
+            existingKost.Latitude,
+            existingKost.Longitude,
+            activeOffices,
+            now
+        );
+
+        var restored = await kostRepository.RestoreAsync(
+            id,
+            currentUserId,
+            now,
+            recalculatedDistances,
+            cancellationToken
+        );
+        if (!restored)
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var hydratedKost = await kostRepository.GetByIdWithDetailsAsync(id, cancellationToken);
+        if (hydratedKost is null)
+            return ServiceResult<KostDetailResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        return ServiceResult<KostDetailResponseDto>.Success(
+            mapper.Map<KostDetailResponseDto>(hydratedKost),
+            "Kost property restored successfully."
+        );
     }
 
     public async Task<ServiceResult<KostDetailResponseDto>> GetByIdAsync(
