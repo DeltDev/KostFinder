@@ -68,7 +68,7 @@ public class AuthControllerTests
             Email = "admin@kostfinder.com",
             Password = "WrongPassword"
         };
-        var failureResult = ServiceResult<LoginResponseDto>.Failure("Invalid email or password.");
+        var failureResult = ServiceResult<LoginResponseDto>.Failure("Invalid email or password.", ServiceErrorType.Unauthorized);
 
         _authServiceMock.Setup(s => s.LoginAsync(request))
             .ReturnsAsync(failureResult);
@@ -120,7 +120,7 @@ public class AuthControllerTests
         {
             RefreshToken = "invalid-refresh-token"
         };
-        var failureResult = ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.");
+        var failureResult = ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.", ServiceErrorType.Validation);
 
         _authServiceMock.Setup(s => s.RefreshTokenAsync(request))
             .ReturnsAsync(failureResult);
@@ -164,7 +164,7 @@ public class AuthControllerTests
         {
             RefreshToken = "nonexistent-token"
         };
-        var failureResult = ServiceResult<bool>.Failure("Refresh token not found.");
+        var failureResult = ServiceResult<bool>.Failure("Refresh token not found.", ServiceErrorType.Validation);
 
         _authServiceMock.Setup(s => s.RevokeTokenAsync(request))
             .ReturnsAsync(failureResult);

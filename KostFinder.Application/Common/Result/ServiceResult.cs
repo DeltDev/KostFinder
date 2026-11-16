@@ -13,7 +13,7 @@ public class ServiceResult<T>
         IsSuccess = isSuccess;
         Data = data;
         Message = message;
-        Errors = errors?.ToList() ?? [];
+        Errors = errors?.ToList() ?? (message is not null ? [message] : []);
         ErrorType = errorType;
     }
 
@@ -36,45 +36,16 @@ public class ServiceResult<T>
     }
 
     public static ServiceResult<T> Failure(
-        string errorMessage
-    )
-    {
-        return Failure(errorMessage, ServiceErrorType.Validation);
-    }
-
-    public static ServiceResult<T> Failure(
-        string errorMessage,
-        ServiceErrorType errorType
-    )
-    {
-        return new ServiceResult<T>(
-            false,
-            default,
-            errorMessage,
-            [errorMessage],
-            errorType
-        );
-    }
-
-    public static ServiceResult<T> Failure(
-        IEnumerable<string> errors,
-        string? message = null
-    )
-    {
-        return Failure(errors, message, ServiceErrorType.Validation);
-    }
-
-    public static ServiceResult<T> Failure(
-        IEnumerable<string> errors,
-        string? message,
-        ServiceErrorType errorType
+        string message,
+        ServiceErrorType errorType,
+        IEnumerable<string>? errors = null
     )
     {
         return new ServiceResult<T>(
             false,
             default,
             message,
-            errors,
+            errors ?? (message is not null ? [message] : []),
             errorType
         );
     }

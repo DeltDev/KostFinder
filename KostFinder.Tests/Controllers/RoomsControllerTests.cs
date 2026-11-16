@@ -164,9 +164,9 @@ public class RoomsControllerTests
         _roomServiceMock
             .Setup(s => s.CreateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
-                ["Room name is required."],
                 "Validation failed.",
-                ServiceErrorType.Validation));
+                ServiceErrorType.Validation,
+                ["Room name is required."]));
 
         // Act
         var result = await _controller.Create(request, CancellationToken.None);
@@ -319,9 +319,9 @@ public class RoomsControllerTests
         _roomServiceMock
             .Setup(s => s.UpdateAvailabilityAsync(roomId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
-                ["Available rooms cannot be negative."],
                 "Validation failed.",
-                ServiceErrorType.Validation));
+                ServiceErrorType.Validation,
+                ["Available rooms cannot be negative."]));
 
         // Act
         var result = await _controller.UpdateAvailability(roomId, request, CancellationToken.None);
@@ -468,9 +468,9 @@ public class RoomsControllerTests
         _roomServiceMock
             .Setup(s => s.UpdateAsync(roomId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Failure(
-                ["Room name is required."],
                 "Validation failed.",
-                ServiceErrorType.Validation));
+                ServiceErrorType.Validation,
+                ["Room name is required."]));
 
         // Act
         var result = await _controller.Update(roomId, request, CancellationToken.None);

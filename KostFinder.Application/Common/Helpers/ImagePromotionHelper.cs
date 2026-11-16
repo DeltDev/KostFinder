@@ -30,9 +30,9 @@ internal static class ImagePromotionHelper
         if (!promotionResult.IsSuccess)
         {
             return ServiceResult<IReadOnlyList<TImage>>.Failure(
-                promotionResult.Errors,
-                promotionResult.Message,
-                promotionResult.ErrorType);
+                promotionResult.Message ?? "Failed to promote images.",
+                promotionResult.ErrorType,
+                promotionResult.Errors);
         }
 
         var promotedImages = images
