@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using FluentAssertions;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
@@ -31,141 +32,85 @@ public class FacilityServiceTests
     }
 
     [Test]
-    public async Task GetFacilitiesAsync_FacilitiesExist_ReturnsSuccessWithGroupPerCategory()
+    public async Task GetFacilitiesAsync_FacilitiesExist_ReturnsMappedPage()
     {
         // Arrange
         SetupFacilities(
-            CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"),
-            CreateFacility(2, "Kasur", FacilityCategory.Room, "bed-double"),
-            CreateFacility(3, "Wi-Fi", FacilityCategory.Shared, "wifi"));
+            [
+                CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"),
+                CreateFacility(3, "Wi-Fi", FacilityCategory.Shared, "wifi")
+            ],
+            totalCount: 12,
+            pageNumber: 2);
 
         // Act
-        var result = await _service.GetFacilitiesAsync();
+        var result = await _service.GetFacilitiesAsync(new FacilityQueryDto { PageNumber = 2 });
 
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().NotBeNull();
-        result.Data!.Should().HaveCount(2);
-        result.Data?.Select(g => g.Category).Should().BeEquivalentTo("Room", "Shared");
+        result.Data!.Items.Should().HaveCount(2);
+        result.Data.PageNumber.Should().Be(2);
+        result.Data.PageSize.Should().Be(5);
+        result.Data.TotalCount.Should().Be(12);
+        result.Data.TotalPages.Should().Be(3);
+        result.Data.HasPreviousPage.Should().BeTrue();
+        result.Data.HasNextPage.Should().BeTrue();
     }
 
     [Test]
-    public async Task GetFacilitiesAsync_FacilitiesExist_GroupsOnlyContainOwnFacilities()
-    {
-        // Arrange
-        SetupFacilities(
-            CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"),
-            CreateFacility(3, "Wi-Fi", FacilityCategory.Shared, "wifi"));
-
-        // Act
-        var result = await _service.GetFacilitiesAsync();
-
-        // Assert
-        var roomGroup = result.Data!.Single(g => g.Category == "Room");
-        var sharedGroup = result.Data!.Single(g => g.Category == "Shared");
-
-        roomGroup.Facilities.Select(f => f.Name).Should().BeEquivalentTo("AC");
-        sharedGroup.Facilities.Select(f => f.Name).Should().BeEquivalentTo("Wi-Fi");
-    }
-
-    [Test]
-    public async Task GetFacilitiesAsync_FacilitiesExist_OrdersGroupsByCategoryValue()
-    {
-        // Arrange
-        SetupFacilities(
-            CreateFacility(17, "Jam Malam", FacilityCategory.Policy, "moon"),
-            CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"),
-            CreateFacility(14, "CCTV", FacilityCategory.Environment, "cctv"),
-            CreateFacility(3, "Wi-Fi", FacilityCategory.Shared, "wifi"));
-
-        // Act
-        var result = await _service.GetFacilitiesAsync();
-
-        // Assert
-        result.Data!.Select(g => g.Category).Should().ContainInOrder("Room", "Shared", "Environment", "Policy");
-    }
-
-    [Test]
-    public async Task GetFacilitiesAsync_AllCategoriesRepresented_ReturnsFourGroups()
-    {
-        // Arrange
-        SetupFacilities(
-            CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"),
-            CreateFacility(3, "Wi-Fi", FacilityCategory.Shared, "wifi"),
-            CreateFacility(14, "CCTV", FacilityCategory.Environment, "cctv"),
-            CreateFacility(17, "Jam Malam", FacilityCategory.Policy, "moon"));
-
-        // Act
-        var result = await _service.GetFacilitiesAsync();
-
-        // Assert
-        result.Data!.Should().HaveCount(4);
-    }
-
-    [Test]
-    public async Task GetFacilitiesAsync_CategoryWithoutFacilities_OmitsEmptyCategory()
-    {
-        // Arrange
-        SetupFacilities(
-            CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"),
-            CreateFacility(17, "Jam Malam", FacilityCategory.Policy, "moon"));
-
-        // Act
-        var result = await _service.GetFacilitiesAsync();
-
-        // Assert
-        result.Data!.Should().HaveCount(2);
-        if (result.Data != null)
-        {
-            result.Data.Select(g => g.Category).Should().NotContain(["Shared", "Environment"]);
-            result.Data.Should().OnlyContain(g => g.Facilities.Count > 0);
-        }
-    }
-
-    [Test]
-    public async Task GetFacilitiesAsync_NoFacilitiesExist_ReturnsSuccessWithEmptyList()
-    {
-        // Arrange
-        SetupFacilities();
-
-        // Act
-        var result = await _service.GetFacilitiesAsync();
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        result.Message.Should().BeNull();
-        result.Data.Should().NotBeNull();
-        result.Data!.Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task GetFacilitiesAsync_FacilityExists_MapsFacilityFields()
+    public async Task GetFacilitiesAsync_FacilityExists_MapsFacilityFieldsIncludingCategory()
     {
         // Arrange
         SetupFacilities(CreateFacility(6, "Meja Kerja", FacilityCategory.Room, "desk"));
 
         // Act
-        var result = await _service.GetFacilitiesAsync();
+        var result = await _service.GetFacilitiesAsync(new FacilityQueryDto());
 
         // Assert
-        var facility = result.Data!.Single().Facilities.Single();
+        var facility = result.Data!.Items.Single();
         facility.Id.Should().Be(6);
         facility.Name.Should().Be("Meja Kerja");
         facility.IconName.Should().Be("desk");
+        facility.FacilityCategory.Should().Be("Room");
     }
 
     [Test]
-    public async Task GetFacilitiesAsync_RepositoryReturnsFacilities_QueriesRepositoryOnce()
+    public async Task GetFacilitiesAsync_NoFacilitiesMatch_ReturnsEmptyPageWithZeroTotal()
     {
         // Arrange
+        SetupFacilities([], totalCount: 0);
+
+        // Act
+        var result = await _service.GetFacilitiesAsync(new FacilityQueryDto { SearchTerm = "kolam" });
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Items.Should().BeEmpty();
+        result.Data.TotalCount.Should().Be(0);
+        result.Data.TotalPages.Should().Be(0);
+    }
+
+    [Test]
+    public async Task GetFacilitiesAsync_QueryProvided_PassesQueryToRepository()
+    {
+        // Arrange
+        var query = new FacilityQueryDto
+        {
+            SearchTerm = "ac",
+            Category = FacilityCategory.Room,
+            PageNumber = 3
+        };
+
         SetupFacilities(CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"));
 
         // Act
-        await _service.GetFacilitiesAsync();
+        await _service.GetFacilitiesAsync(query);
 
         // Assert
         _facilityRepositoryMock.Verify(
-            repository => repository.GetAllAsync(It.IsAny<CancellationToken>()),
+            repository => repository.GetPagedAsync(query, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -177,12 +122,22 @@ public class FacilityServiceTests
         SetupFacilities(CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"));
 
         // Act
-        await _service.GetFacilitiesAsync(cancellationTokenSource.Token);
+        await _service.GetFacilitiesAsync(new FacilityQueryDto(), cancellationTokenSource.Token);
 
         // Assert
         _facilityRepositoryMock.Verify(
-            repository => repository.GetAllAsync(cancellationTokenSource.Token),
+            repository => repository.GetPagedAsync(It.IsAny<FacilityQueryDto>(), cancellationTokenSource.Token),
             Times.Once);
+    }
+
+    [Test]
+    public void GetFacilitiesAsync_NullQuery_ThrowsArgumentNullException()
+    {
+        // Act
+        Func<Task> act = () => _service.GetFacilitiesAsync(null!);
+
+        // Assert
+        act.Should().ThrowAsync<ArgumentNullException>();
     }
 
     [Test]
@@ -190,11 +145,11 @@ public class FacilityServiceTests
     {
         // Arrange
         _facilityRepositoryMock
-            .Setup(repository => repository.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Setup(repository => repository.GetPagedAsync(It.IsAny<FacilityQueryDto>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("database unavailable"));
 
         // Act
-        Func<Task> act = () => _service.GetFacilitiesAsync();
+        Func<Task> act = () => _service.GetFacilitiesAsync(new FacilityQueryDto());
 
         // Assert
         act.Should().ThrowAsync<InvalidOperationException>()
@@ -512,12 +467,26 @@ public class FacilityServiceTests
         };
     }
 
-    private void SetupFacilities(params Facility[] facilities)
+    private void SetupFacilities(
+        Facility[] facilities,
+        int? totalCount = null,
+        int pageNumber = 1,
+        int pageSize = FacilityQueryDto.PageSize)
     {
         _facilityRepositoryMock
-            .Setup(repository => repository.GetAllAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(facilities);
+            .Setup(repository => repository.GetPagedAsync(
+                It.IsAny<FacilityQueryDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PagedResult<Facility>
+            {
+                Items = facilities,
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = totalCount ?? facilities.Length
+            });
     }
+
+    private void SetupFacilities(params Facility[] facilities) => SetupFacilities(facilities, null);
 
     private static Facility CreateFacility(int id, string name, FacilityCategory category, string iconName)
     {

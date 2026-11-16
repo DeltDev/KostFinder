@@ -46,39 +46,45 @@ public class FacilityControllerTests
     }
 
     [Test]
-    public async Task GetAllFacilitiesAsync_ServiceSucceeds_ReturnsOkWithGroups()
+    public async Task GetAllFacilitiesAsync_ServiceSucceeds_ReturnsOkWithPage()
     {
         // Arrange
-        var groups = CreateGroups();
+        var page = CreatePage();
         _facilityServiceMock
-            .Setup(service => service.GetFacilitiesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>.Success(groups));
+            .Setup(service => service.GetFacilitiesAsync(
+                It.IsAny<FacilityQueryDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<FacilityDto>>.Success(page));
 
         // Act
-        var result = await _controller.GetAllFacilitiesAsync(CancellationToken.None);
+        var result = await _controller.GetAllFacilitiesAsync(new FacilityQueryDto(), CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
         okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
-        okResult.Value.Should().BeSameAs(groups);
+        okResult.Value.Should().BeSameAs(page);
     }
 
     [Test]
-    public async Task GetAllFacilitiesAsync_NoFacilitiesExist_ReturnsOkWithEmptyList()
+    public async Task GetAllFacilitiesAsync_NoFacilitiesMatch_ReturnsOkWithEmptyItems()
     {
         // Arrange
-        var groups = Array.Empty<FacilityCategoryGroupDto>();
+        var page = new PagedResult<FacilityDto> { PageNumber = 1, PageSize = 5, TotalCount = 0 };
         _facilityServiceMock
-            .Setup(service => service.GetFacilitiesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>.Success(groups));
+            .Setup(service => service.GetFacilitiesAsync(
+                It.IsAny<FacilityQueryDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<FacilityDto>>.Success(page));
 
         // Act
-        var result = await _controller.GetAllFacilitiesAsync(CancellationToken.None);
+        var result = await _controller.GetAllFacilitiesAsync(
+            new FacilityQueryDto { SearchTerm = "kolam" },
+            CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
-        okResult.Value.Should().BeAssignableTo<IReadOnlyList<FacilityCategoryGroupDto>>()
-            .Which.Should().BeEmpty();
+        okResult.Value.Should().BeOfType<PagedResult<FacilityDto>>()
+            .Which.Items.Should().BeEmpty();
     }
 
     [Test]
@@ -86,11 +92,13 @@ public class FacilityControllerTests
     {
         // Arrange
         _facilityServiceMock
-            .Setup(service => service.GetFacilitiesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>.Failure("Facilities unavailable."));
+            .Setup(service => service.GetFacilitiesAsync(
+                It.IsAny<FacilityQueryDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<FacilityDto>>.Failure("Facilities unavailable."));
 
         // Act
-        var result = await _controller.GetAllFacilitiesAsync(CancellationToken.None);
+        var result = await _controller.GetAllFacilitiesAsync(new FacilityQueryDto(), CancellationToken.None);
 
         // Assert
         var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
@@ -100,20 +108,29 @@ public class FacilityControllerTests
     }
 
     [Test]
-    public async Task GetAllFacilitiesAsync_CancellationTokenProvided_PassesTokenToService()
+    public async Task GetAllFacilitiesAsync_QueryProvided_PassesQueryAndTokenToService()
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var query = new FacilityQueryDto
+        {
+            SearchTerm = "ac",
+            Category = FacilityCategory.Room,
+            PageNumber = 2
+        };
+
         _facilityServiceMock
-            .Setup(service => service.GetFacilitiesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<IReadOnlyList<FacilityCategoryGroupDto>>.Success(CreateGroups()));
+            .Setup(service => service.GetFacilitiesAsync(
+                It.IsAny<FacilityQueryDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<PagedResult<FacilityDto>>.Success(CreatePage()));
 
         // Act
-        await _controller.GetAllFacilitiesAsync(cancellationTokenSource.Token);
+        await _controller.GetAllFacilitiesAsync(query, cancellationTokenSource.Token);
 
         // Assert
         _facilityServiceMock.Verify(
-            service => service.GetFacilitiesAsync(cancellationTokenSource.Token),
+            service => service.GetFacilitiesAsync(query, cancellationTokenSource.Token),
             Times.Once);
     }
 
@@ -567,26 +584,30 @@ public class FacilityControllerTests
         };
     }
 
-    private static IReadOnlyList<FacilityCategoryGroupDto> CreateGroups()
+    private static PagedResult<FacilityDto> CreatePage()
     {
-        return
-        [
-            new FacilityCategoryGroupDto
-            {
-                Category = "Room",
-                Facilities =
-                [
-                    new FacilityDto { Id = 1, Name = "AC", IconName = "air-vent" }
-                ]
-            },
-            new FacilityCategoryGroupDto
-            {
-                Category = "Shared",
-                Facilities =
-                [
-                    new FacilityDto { Id = 3, Name = "Wi-Fi", IconName = "wifi" }
-                ]
-            }
-        ];
+        return new PagedResult<FacilityDto>
+        {
+            Items =
+            [
+                new FacilityDto
+                {
+                    Id = 1,
+                    Name = "AC",
+                    IconName = "air-vent",
+                    FacilityCategory = "Room"
+                },
+                new FacilityDto
+                {
+                    Id = 3,
+                    Name = "Wi-Fi",
+                    IconName = "wifi",
+                    FacilityCategory = "Shared"
+                }
+            ],
+            PageNumber = 1,
+            PageSize = 5,
+            TotalCount = 2
+        };
     }
 }

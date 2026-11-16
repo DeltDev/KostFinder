@@ -1,4 +1,4 @@
-﻿import {
+import {
   deleteApiFacilitiesByIdMutation,
   getApiFacilitiesOptions,
   getApiFacilitiesQueryKey,
@@ -7,12 +7,17 @@
 } from "@/api/@tanstack/react-query.gen";
 import type { CreateFacilityDto, UpdateFacilityDto } from "@/api/types.gen";
 import { AdminFacilityTable } from "@/components/admin";
-import type { AdminFacility } from "@/components/admin";
+import type { AdminFacility, AdminFacilityCategoryFilter } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -23,17 +28,50 @@ export const Route = createFileRoute(
   component: AdminFacilitiesPage,
 });
 
+/** Search is debounced so typing does not fire a request per keystroke. */
+const SEARCH_DEBOUNCE_MS = 300;
+
 function AdminFacilitiesPage() {
   const queryClient = useQueryClient();
 
+  // Search, category and page live here because they are sent to the backend, which owns
+  // the filtering and the pagination.
+  const [searchInput, setSearchInput] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] =
+    useState<AdminFacilityCategoryFilter>("all");
+  const [pageNumber, setPageNumber] = useState(1);
+
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    const timeout = setTimeout(() => {
+      if (trimmed !== searchTerm) {
+        setSearchTerm(trimmed);
+        setPageNumber(1);
+      }
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(timeout);
+  }, [searchInput, searchTerm]);
+
   const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
-    ...getApiFacilitiesOptions(),
+    ...getApiFacilitiesOptions({
+      query: {
+        SearchTerm: searchTerm || undefined,
+        Category: categoryFilter === "all" ? undefined : categoryFilter,
+        PageNumber: pageNumber,
+      },
+    }),
+    placeholderData: keepPreviousData,
   });
+
+  const invalidateFacilities = () =>
+    queryClient.invalidateQueries({ queryKey: getApiFacilitiesQueryKey() });
 
   const createFacilityMutation = useMutation({
     ...postApiFacilitiesMutation(),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: getApiFacilitiesQueryKey() });
+      invalidateFacilities();
 
       toast.add({
         title: "Fasilitas Ditambahkan",
@@ -56,7 +94,7 @@ function AdminFacilitiesPage() {
   const updateFacilityMutation = useMutation({
     ...putApiFacilitiesByIdMutation(),
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: getApiFacilitiesQueryKey() });
+      invalidateFacilities();
 
       toast.add({
         title: "Fasilitas Diperbarui",
@@ -87,7 +125,7 @@ function AdminFacilitiesPage() {
   const deleteFacilityMutation = useMutation({
     ...deleteApiFacilitiesByIdMutation(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: getApiFacilitiesQueryKey() });
+      invalidateFacilities();
 
       toast.add({
         title: "Fasilitas Dihapus",
@@ -109,34 +147,37 @@ function AdminFacilitiesPage() {
 
   const handleDelete = async (id: number) => {
     await deleteFacilityMutation.mutateAsync({ path: { id } });
+
+    // Removing the last row of a page leaves it empty; step back to the previous page.
+    if ((data?.items?.length ?? 0) === 1 && pageNumber > 1) {
+      setPageNumber(pageNumber - 1);
+    }
   };
 
-  // GET /api/facilities returns the master data grouped by category; the table works on a flat list.
-  const apiFacilities = useMemo<AdminFacility[]>(
+  const handleCategoryChange = (value: AdminFacilityCategoryFilter) => {
+    setCategoryFilter(value);
+    setPageNumber(1);
+  };
+
+  const handlePageChange = (page: number) => {
+    setPageNumber(page);
+  };
+
+  const facilities = useMemo<AdminFacility[]>(
     () =>
-      (data ?? []).flatMap((group) =>
-        (group.facilities ?? []).map((facility) => ({
-          id: facility.id ?? 0,
-          name: facility.name ?? "",
-          category: (group.category ?? "Room") as AdminFacility["category"],
-          iconName: facility.iconName ?? "sparkles",
-        })),
-      ),
+      (data?.items ?? []).map((facility) => ({
+        id: facility.id ?? 0,
+        name: facility.name ?? "",
+        category: (facility.facilityCategory ??
+          "Room") as AdminFacility["category"],
+        iconName: facility.iconName ?? "sparkles",
+      })),
     [data],
   );
 
-  // The table still edits a local list; reset it to the server data whenever the GET completes.
-  const [facilities, setFacilities] = useState<AdminFacility[]>([]);
-  useEffect(() => {
-    if (data) setFacilities(apiFacilities);
-  }, [data, apiFacilities]);
-
-  const roomCount = facilities.filter((f) => f.category === "Room").length;
-  const sharedCount = facilities.filter((f) => f.category === "Shared").length;
-  const envCount = facilities.filter(
-    (f) => f.category === "Environment"
-  ).length;
-  const policyCount = facilities.filter((f) => f.category === "Policy").length;
+  const totalCount = data?.totalCount ?? 0;
+  const pageSize = data?.pageSize ?? 0;
+  const totalPages = data?.totalPages ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -171,60 +212,49 @@ function AdminFacilitiesPage() {
         </div>
       )}
 
-      {/* Category Summary KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {/* Summary KPIs (counts come from the backend, so they follow the active search) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
               Total Fasilitas
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {facilities.length}
+              {totalCount}
             </div>
+            <span className="text-[11px] text-muted-foreground">
+              {searchTerm || categoryFilter !== "all"
+                ? "Sesuai pencarian dan filter"
+                : "Seluruh master data"}
+            </span>
           </CardContent>
         </Card>
 
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Kamar Pribadi
+              Halaman
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {roomCount}
+              {totalPages === 0 ? 0 : pageNumber} / {totalPages}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Fasilitas Bersama
+            <span className="text-[11px] text-muted-foreground">
+              {pageSize > 0 ? `${pageSize} fasilitas per halaman` : "—"}
             </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {sharedCount}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Keamanan Sekitar
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {envCount}
-            </div>
           </CardContent>
         </Card>
 
         <Card className="p-4 col-span-2 sm:col-span-1">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Aturan & Akses
+              Filter Kategori
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {policyCount}
+              {categoryFilter === "all" ? "Semua" : categoryFilter}
             </div>
+            <span className="text-[11px] text-muted-foreground">
+              Diterapkan oleh server
+            </span>
           </CardContent>
         </Card>
       </div>
@@ -233,6 +263,14 @@ function AdminFacilitiesPage() {
       <AdminFacilityTable
         facilities={facilities}
         isLoading={isLoading}
+        searchQuery={searchInput}
+        categoryFilter={categoryFilter}
+        pageNumber={pageNumber}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        onSearchChange={setSearchInput}
+        onCategoryChange={handleCategoryChange}
+        onPageChange={handlePageChange}
         onCreate={handleCreate}
         onUpdate={handleUpdate}
         onDelete={handleDelete}

@@ -271,54 +271,69 @@
         "tags": [
           "Facility"
         ],
-        "summary": "Get the public facility master data, grouped by category.",
-        "description": "Sample response:\r\n            \r\n    [\r\n      {\r\n        \"category\": \"Room\",\r\n        \"facilities\": [ { \"id\": 1, \"name\": \"AC\", \"iconName\": \"air-vent\" } ]\r\n      },\r\n      {\r\n        \"category\": \"Shared\",\r\n        \"facilities\": [ { \"id\": 3, \"name\": \"Wi-Fi\", \"iconName\": \"wifi\" } ]\r\n      }\r\n    ]\r\n            \r\nGroups are ordered Room, Shared, Environment, Policy; a category with no facility is omitted.\r\nThe endpoint is anonymous because catalog filters are shown before the user signs in.",
+        "summary": "Get a page of the public facility master data, filtered by search text and category.",
+        "description": "Search and category filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the facility name, case-insensitively and trimmed; an empty or omitted value\r\n  returns every facility.\r\n- `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send \"All categories\"\r\n  from the UI) to return every category.\r\n- `pageNumber` is one-based and defaults to 1; a value below 1 is treated as page 1. Every page holds\r\n  5 facilities, ordered by name.\r\n            \r\nThe response carries the page, its number and size, the total number of matches and the derived\r\n`totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without\r\nrecounting. The endpoint is anonymous because catalog filters are shown before the user signs in.\r\n            \r\nSample request:\r\n            \r\n    GET /api/facilities?searchTerm=ac&category=Room&pageNumber=2\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        { \"id\": 17, \"name\": \"AC\", \"iconName\": \"air-vent\", \"facilityCategory\": \"Room\" }\r\n      ],\r\n      \"pageNumber\": 2,\r\n      \"pageSize\": 5,\r\n      \"totalCount\": 6,\r\n      \"totalPages\": 2,\r\n      \"hasPreviousPage\": true,\r\n      \"hasNextPage\": false\r\n    }",
+        "parameters": [
+          {
+            "name": "SearchTerm",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Category",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FacilityCategory"
+            }
+          },
+          {
+            "name": "PageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "The facility master data, grouped by category.",
+            "description": "One page of facility master data with its pagination metadata.",
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FacilityCategoryGroupDto"
-                  }
+                  "$ref": "#/components/schemas/FacilityDtoPagedResult"
                 }
               },
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FacilityCategoryGroupDto"
-                  }
+                  "$ref": "#/components/schemas/FacilityDtoPagedResult"
                 }
               },
               "text/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FacilityCategoryGroupDto"
-                  }
+                  "$ref": "#/components/schemas/FacilityDtoPagedResult"
                 }
               }
             }
           },
           "400": {
-            "description": "The facility list could not be produced.",
+            "description": "The query could not be applied, e.g. an unknown category value.",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -4832,23 +4847,6 @@
         ],
         "type": "string"
       },
-      "FacilityCategoryGroupDto": {
-        "type": "object",
-        "properties": {
-          "category": {
-            "type": "string",
-            "nullable": true
-          },
-          "facilities": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FacilityDto"
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "FacilityDto": {
         "type": "object",
         "properties": {
@@ -4863,6 +4861,48 @@
           "iconName": {
             "type": "string",
             "nullable": true
+          },
+          "facilityCategory": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FacilityDtoPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacilityDto"
+            },
+            "nullable": true
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
           }
         },
         "additionalProperties": false
