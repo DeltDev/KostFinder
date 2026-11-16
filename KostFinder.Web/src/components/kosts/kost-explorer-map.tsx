@@ -55,8 +55,10 @@ export function KostExplorerMap({
     if (
       !selectedKost ||
       !selectedOffice ||
-      selectedKost.longitude === undefined ||
-      selectedKost.latitude === undefined
+      selectedKost.longitude == null ||
+      selectedKost.latitude == null ||
+      selectedOffice.longitude == null ||
+      selectedOffice.latitude == null
     ) {
       return [];
     }
@@ -139,9 +141,18 @@ export function KostExplorerMap({
           <Button
             size="sm"
             variant="outline"
-            disabled={!selectedOffice}
+            disabled={
+              !selectedOffice ||
+              selectedOffice.longitude == null ||
+              selectedOffice.latitude == null
+            }
             onClick={() => {
-              if (!selectedOffice) return;
+              if (
+                !selectedOffice ||
+                selectedOffice.longitude == null ||
+                selectedOffice.latitude == null
+              )
+                return;
               onSelectKost(null);
               mapRef.current?.flyTo({
                 center: [selectedOffice.longitude, selectedOffice.latitude],
@@ -204,7 +215,17 @@ export function KostExplorerMap({
           )}
 
           {/* Formulatrix Offices Markers */}
-          {offices.map((office) => {
+          {offices
+            .filter(
+              (
+                o
+              ): o is typeof o & {
+                id: string;
+                longitude: number;
+                latitude: number;
+              } => o.id != null && o.longitude != null && o.latitude != null
+            )
+            .map((office) => {
             const isSelectedOffice = office.id === selectedOffice?.id;
             return (
               <MapMarker

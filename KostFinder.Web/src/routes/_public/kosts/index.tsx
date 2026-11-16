@@ -46,7 +46,7 @@ const kostsSearchSchema = z.object({
     .union([z.boolean(), z.enum(["true", "false"])])
     .optional()
     .transform((val) => val === true || val === "true")
-    .catch(undefined),
+    .catch(false),
   facilities: z.string().optional().catch(undefined),
   sortBy: z
     .enum(["distance-asc", "price-asc", "price-desc", "available-desc"])
@@ -145,7 +145,7 @@ function KostsExplorerContent() {
 
   // 2. Fetch Master Facilities (for active filter badge labels)
   const { data: facilitiesData } = useQuery({
-    ...getApiFacilitiesOptions({ query: { PageSize: 50 } }),
+    ...getApiFacilitiesOptions(),
     staleTime: 10 * 60 * 1000,
   });
 
@@ -250,11 +250,13 @@ function KostsExplorerContent() {
       replace: true,
     });
     setSelectedKost(null);
-    mapRef.current?.flyTo({
-      center: [office.longitude, office.latitude],
-      zoom: 14,
-      duration: 800,
-    });
+    if (office.longitude != null && office.latitude != null) {
+      mapRef.current?.flyTo({
+        center: [office.longitude, office.latitude],
+        zoom: 14,
+        duration: 800,
+      });
+    }
   };
 
   const handleApplyFilter = (newFilter: KostExplorerFilterState) => {
@@ -308,15 +310,16 @@ function KostsExplorerContent() {
       return kost.distanceToOfficeMeters;
     }
     if (
-      selectedOffice &&
-      kost.latitude !== undefined &&
-      kost.longitude !== undefined
+      selectedOffice?.latitude != null &&
+      selectedOffice?.longitude != null &&
+      kost.latitude != null &&
+      kost.longitude != null
     ) {
       return calculateDistanceMeters(
         selectedOffice.latitude,
         selectedOffice.longitude,
         kost.latitude,
-        kost.longitude,
+        kost.longitude
       );
     }
     return 0;
@@ -329,10 +332,11 @@ function KostsExplorerContent() {
     }
     if (
       kost &&
-      selectedOffice &&
+      selectedOffice?.longitude != null &&
+      selectedOffice?.latitude != null &&
       mapRef.current &&
-      kost.longitude !== undefined &&
-      kost.latitude !== undefined
+      kost.longitude != null &&
+      kost.latitude != null
     ) {
       const minLng = Math.min(selectedOffice.longitude, kost.longitude);
       const maxLng = Math.max(selectedOffice.longitude, kost.longitude);

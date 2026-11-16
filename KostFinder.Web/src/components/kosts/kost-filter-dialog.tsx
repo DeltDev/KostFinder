@@ -123,7 +123,7 @@ export function KostFilterDialog({
   );
 
   const { data: facilitiesData, isLoading: isLoadingFacilities } = useQuery({
-    ...getApiFacilitiesOptions({ query: { PageSize: 50 } }),
+    ...getApiFacilitiesOptions(),
     staleTime: 10 * 60 * 1000,
   });
   const availableFacilities = facilitiesData?.items ?? [];

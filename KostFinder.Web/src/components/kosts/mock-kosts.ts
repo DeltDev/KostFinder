@@ -1,5 +1,4 @@
 import type { KostItem } from "./types";
-import { calculateDistanceMeters } from "./utils";
 
 export interface OfficeLocation {
   id: string;
