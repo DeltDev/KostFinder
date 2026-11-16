@@ -68,9 +68,9 @@ public class UserService(
             var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
 
             return ServiceResult<UserResponseDto>.Failure(
-                errors,
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                errors
             );
         }
 
@@ -106,9 +106,9 @@ public class UserService(
             var errors = createResult.Errors.Select(e => e.Description).ToList();
 
             return ServiceResult<UserResponseDto>.Failure(
-                errors,
                 "Failed to create user.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                errors
             );
         }
 
@@ -119,9 +119,9 @@ public class UserService(
             var errors = roleResult.Errors.Select(e => e.Description).ToList();
 
             return ServiceResult<UserResponseDto>.Failure(
-                errors,
                 "Failed to assign role to user.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                errors
             );
         }
 
@@ -152,9 +152,9 @@ public class UserService(
         {
             var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
             return ServiceResult<UserResponseDto>.Failure(
-                errors,
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                errors
             );
         }
 
@@ -187,9 +187,9 @@ public class UserService(
         {
             var errors = updateResult.Errors.Select(e => e.Description).ToList();
             return ServiceResult<UserResponseDto>.Failure(
-                errors,
                 "Failed to update user.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                errors
             );
         }
 
@@ -225,9 +225,9 @@ public class UserService(
         {
             var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
             return ServiceResult<UserResponseDto>.Failure(
-                errors,
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                errors
             );
         }
 
@@ -271,9 +271,9 @@ public class UserService(
                 {
                     var errors = removeResult.Errors.Select(e => e.Description).ToList();
                     return ServiceResult<UserResponseDto>.Failure(
-                        errors,
                         "Failed to update user roles.",
-                        ServiceErrorType.Validation
+                        ServiceErrorType.Validation,
+                        errors
                     );
                 }
             }
@@ -283,9 +283,9 @@ public class UserService(
             {
                 var errors = addResult.Errors.Select(e => e.Description).ToList();
                 return ServiceResult<UserResponseDto>.Failure(
-                    errors,
                     "Failed to assign new role to user.",
-                    ServiceErrorType.Validation
+                    ServiceErrorType.Validation,
+                    errors
                 );
             }
 
@@ -295,9 +295,9 @@ public class UserService(
             {
                 var errors = updateResult.Errors.Select(e => e.Description).ToList();
                 return ServiceResult<UserResponseDto>.Failure(
-                    errors,
                     "Failed to update user.",
-                    ServiceErrorType.Validation
+                    ServiceErrorType.Validation,
+                    errors
                 );
             }
         }
@@ -359,9 +359,9 @@ public class UserService(
             var errors = updateResult.Errors.Select(e => e.Description).ToList();
 
             return ServiceResult<bool>.Failure(
-                errors,
                 "Failed to delete user.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                errors
             );
         }
 

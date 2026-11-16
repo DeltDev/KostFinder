@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -91,7 +91,7 @@ public class ImagesControllerTests
     {
         // Arrange
         var file = CreateFormFile();
-        var failureResult = ServiceResult<StoredFileDto>.Failure("The file content is not a valid image.");
+        var failureResult = ServiceResult<StoredFileDto>.Failure("The file content is not a valid image.", ServiceErrorType.Validation);
 
         _fileStorageServiceMock
             .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
@@ -252,7 +252,7 @@ public class ImagesControllerTests
         // Arrange
         _fileStorageServiceMock
             .Setup(service => service.GetImageAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<StoredImageDto>.Failure("The image 'abc.webp' was not found."));
+            .ReturnsAsync(ServiceResult<StoredImageDto>.Failure("The image 'abc.webp' was not found.", ServiceErrorType.NotFound));
 
         // Act
         var result = await _controller.GetImageAsync("kosts", "abc.webp", CancellationToken.None);
@@ -345,7 +345,7 @@ public class ImagesControllerTests
         // Arrange
         _fileStorageServiceMock
             .Setup(s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<StoredFileDto>.Failure("The file content is not a valid image."));
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Failure("The file content is not a valid image.", ServiceErrorType.Validation));
 
         // Act
         var result = await _controller.UploadReviewImageAsync(CreateFormFile(), CancellationToken.None);

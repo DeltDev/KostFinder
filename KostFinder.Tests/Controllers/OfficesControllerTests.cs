@@ -96,7 +96,7 @@ public class OfficesControllerTests
         var query = new OfficeFilterQueryDto();
         _officeServiceMock
             .Setup(s => s.GetAllOfficesAsync(query, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Failure("Failed to retrieve offices."));
+            .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Failure("Failed to retrieve offices.", ServiceErrorType.Validation));
 
         // Act
         var result = await _controller.GetAll(query, CancellationToken.None);
@@ -151,7 +151,7 @@ public class OfficesControllerTests
         // Arrange
         _officeServiceMock
             .Setup(s => s.GetOfficeSummaryAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<OfficeSummaryDto>.Failure("Failed to retrieve office summary."));
+            .ReturnsAsync(ServiceResult<OfficeSummaryDto>.Failure("Failed to retrieve office summary.", ServiceErrorType.Validation));
 
         // Act
         var result = await _controller.GetSummary(CancellationToken.None);
@@ -225,9 +225,9 @@ public class OfficesControllerTests
         _officeServiceMock
             .Setup(s => s.CreateOfficeAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
-                new[] { "Office name is required." },
                 "Validation failed.",
-                ServiceErrorType.Validation));
+                ServiceErrorType.Validation,
+                new[] { "Office name is required." }));
 
         // Act
         var result = await _controller.Create(request, CancellationToken.None);
@@ -365,9 +365,9 @@ public class OfficesControllerTests
         _officeServiceMock
             .Setup(s => s.UpdateOfficeAsync(officeId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
-                new[] { "IsActive status is required." },
                 "Validation failed.",
-                ServiceErrorType.Validation));
+                ServiceErrorType.Validation,
+                new[] { "IsActive status is required." }));
 
         // Act
         var result = await _controller.Update(officeId, request, CancellationToken.None);

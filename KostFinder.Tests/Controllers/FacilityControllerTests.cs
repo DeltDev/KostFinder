@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using KostFinder.API.Controllers;
@@ -95,7 +95,7 @@ public class FacilityControllerTests
             .Setup(service => service.GetFacilitiesAsync(
                 It.IsAny<FacilityQueryDto>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<PagedResult<FacilityDto>>.Failure("Facilities unavailable."));
+            .ReturnsAsync(ServiceResult<PagedResult<FacilityDto>>.Failure("Facilities unavailable.", ServiceErrorType.Validation));
 
         // Act
         var result = await _controller.GetAllFacilitiesAsync(new FacilityQueryDto(), CancellationToken.None);
@@ -238,7 +238,7 @@ public class FacilityControllerTests
         // Arrange
         _facilityServiceMock
             .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<CreateFacilityDtoResponse>.Failure("Facility could not be saved."));
+            .ReturnsAsync(ServiceResult<CreateFacilityDtoResponse>.Failure("Facility could not be saved.", ServiceErrorType.Validation));
 
         // Act
         var result = await _controller.CreateFacilityAsync(CreateFacilityRequest(), CancellationToken.None);
@@ -490,7 +490,7 @@ public class FacilityControllerTests
         // Arrange
         _facilityServiceMock
             .Setup(service => service.DeleteFacilityAsync(21, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ServiceResult<bool>.Failure("Facility could not be deleted."));
+            .ReturnsAsync(ServiceResult<bool>.Failure("Facility could not be deleted.", ServiceErrorType.Validation));
 
         // Act
         var result = await _controller.DeleteFacilityAsync(21, CancellationToken.None);

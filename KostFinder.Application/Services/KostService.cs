@@ -40,9 +40,9 @@ public class KostService(
         var validationResult = await createValidator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         var callerAccess = ValidateCaller(
@@ -51,9 +51,9 @@ public class KostService(
         );
         if (!callerAccess.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                callerAccess.Errors,
-                callerAccess.Message,
-                callerAccess.ErrorType
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors
             );
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
@@ -66,9 +66,9 @@ public class KostService(
         );
         if (!ownerResolution.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                ownerResolution.Errors,
-                ownerResolution.Message,
-                ownerResolution.ErrorType
+                ownerResolution.Message ?? "Operation failed.",
+                ownerResolution.ErrorType,
+                ownerResolution.Errors
             );
 
         var distinctFacilityIds = request.FacilityIds.Distinct().ToList();
@@ -78,17 +78,17 @@ public class KostService(
         );
         if (!facilityValidation.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                facilityValidation.Errors,
-                facilityValidation.Message,
-                facilityValidation.ErrorType
+                facilityValidation.Message ?? "Operation failed.",
+                facilityValidation.ErrorType,
+                facilityValidation.Errors
             );
 
         var imagePromotion = await PromoteKostImagesAsync(request.Images, cancellationToken);
         if (!imagePromotion.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                imagePromotion.Errors,
-                imagePromotion.Message,
-                imagePromotion.ErrorType
+                imagePromotion.Message ?? "Operation failed.",
+                imagePromotion.ErrorType,
+                imagePromotion.Errors
             );
 
         var activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
@@ -167,9 +167,9 @@ public class KostService(
         var validationResult = await updateValidator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         var callerAccess = ValidateCaller(
@@ -178,9 +178,9 @@ public class KostService(
         );
         if (!callerAccess.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                callerAccess.Errors,
-                callerAccess.Message,
-                callerAccess.ErrorType
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors
             );
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
@@ -221,9 +221,9 @@ public class KostService(
         );
         if (!ownerResolution.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                ownerResolution.Errors,
-                ownerResolution.Message,
-                ownerResolution.ErrorType
+                ownerResolution.Message ?? "Operation failed.",
+                ownerResolution.ErrorType,
+                ownerResolution.Errors
             );
 
         var distinctFacilityIds = request.FacilityIds.Distinct().ToList();
@@ -233,17 +233,17 @@ public class KostService(
         );
         if (!facilityValidation.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                facilityValidation.Errors,
-                facilityValidation.Message,
-                facilityValidation.ErrorType
+                facilityValidation.Message ?? "Operation failed.",
+                facilityValidation.ErrorType,
+                facilityValidation.Errors
             );
 
         var imagePromotion = await PromoteKostImagesAsync(request.Images, cancellationToken);
         if (!imagePromotion.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                imagePromotion.Errors,
-                imagePromotion.Message,
-                imagePromotion.ErrorType
+                imagePromotion.Message ?? "Operation failed.",
+                imagePromotion.ErrorType,
+                imagePromotion.Errors
             );
 
         var now = DateTime.UtcNow;
@@ -344,9 +344,9 @@ public class KostService(
         );
         if (!validationResult.IsValid)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         var callerAccess = ValidateCaller(
@@ -355,9 +355,9 @@ public class KostService(
         );
         if (!callerAccess.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                callerAccess.Errors,
-                callerAccess.Message,
-                callerAccess.ErrorType
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors
             );
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
@@ -452,9 +452,9 @@ public class KostService(
         );
         if (!callerAccess.IsSuccess)
             return ServiceResult<bool>.Failure(
-                callerAccess.Errors,
-                callerAccess.Message,
-                callerAccess.ErrorType
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors
             );
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
@@ -504,9 +504,9 @@ public class KostService(
         );
         if (!callerAccess.IsSuccess)
             return ServiceResult<KostDetailResponseDto>.Failure(
-                callerAccess.Errors,
-                callerAccess.Message,
-                callerAccess.ErrorType
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors
             );
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
@@ -598,9 +598,9 @@ public class KostService(
         var validationResult = await filterValidator.ValidateAsync(query, cancellationToken);
         if (!validationResult.IsValid)
             return ServiceResult<PagedResult<KostSummaryDto>>.Failure(
-                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         var sortBy = string.IsNullOrWhiteSpace(query.SortBy)
@@ -647,9 +647,9 @@ public class KostService(
         var validationResult = await manageFilterValidator.ValidateAsync(query, cancellationToken);
         if (!validationResult.IsValid)
             return ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
-                validationResult.Errors.Select(e => e.ErrorMessage).Distinct(),
                 "Validation failed.",
-                ServiceErrorType.Validation
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
@@ -688,9 +688,9 @@ public class KostService(
         );
         if (!callerAccess.IsSuccess)
             return ServiceResult<ManageKostSummaryDto>.Failure(
-                callerAccess.Errors,
-                callerAccess.Message,
-                callerAccess.ErrorType
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors
             );
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
