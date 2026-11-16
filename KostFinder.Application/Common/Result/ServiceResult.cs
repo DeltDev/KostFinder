@@ -13,7 +13,7 @@ public class ServiceResult<T>
         IsSuccess = isSuccess;
         Data = data;
         Message = message;
-        Errors = errors?.ToList() ?? (message is not null ? [message] : []);
+        Errors = errors?.ToList() ?? [];
         ErrorType = errorType;
     }
 
@@ -45,7 +45,7 @@ public class ServiceResult<T>
             false,
             default,
             message,
-            errors ?? (message is not null ? [message] : []),
+            errors ?? [message],
             errorType
         );
     }
