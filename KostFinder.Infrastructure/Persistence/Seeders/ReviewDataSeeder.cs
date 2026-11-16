@@ -7,7 +7,7 @@ namespace KostFinder.Infrastructure.Persistence.Seeders;
 
 public class ReviewDataSeeder
 {
-    private const string ReviewImageFolder = "/images/reviews/";
+    private const string ReviewImageFolder = "/images/temp/reviews/";
 
     private static readonly (string Name, string Address, KostType Type, decimal Latitude, decimal Longitude,
         string ContactName, string ContactNumber, decimal BasePriceMonthly)[] SampleKosts =
@@ -29,25 +29,25 @@ public class ReviewDataSeeder
     [
         ("Kost Melati Salatiga", "user@kostfinder.com", 5, 5, 4,
             "Kamar bersih, air panas lancar, dan pemiliknya ramah. Jarak ke kantor cuma lima menit naik motor.",
-            2, [("Kamar tidur setelah dirapikan", "review-1.webp")]),
+            2, [("Kamar tidur setelah dirapikan", "79fd14bd8b384e67beaeca3693a964e3.webp")]),
         ("Kost Melati Salatiga", "hr@kostfinder.com", 4, 4, 5,
             "Lokasi aman, parkir motor luas, dan lingkungan tenang. Cocok untuk karyawan baru Formulatrix.",
-            3, [("Area parkir dan halaman depan", "review-2.webp")]),
+            3, [("Area parkir dan halaman depan", "27b95c51119a4c16a42b3e99847b28f3.webp")]),
         ("Kost Anggrek Salatiga", "user@kostfinder.com", 3, 3, null,
             "Harga sesuai fasilitas. Wi-Fi agak lambat saat jam sibuk, sisanya nyaman.",
             4, []),
         ("Kost Melati Salatiga", "admin@kostfinder.com", 5, 4, 5,
             "Pengelola responsif, keluhan lampu kamar mandi selesai di hari yang sama.",
-            5, [("Kamar mandi dalam", "review-3.webp")]),
+            5, [("Kamar mandi dalam", "c79aecf7b5694f57aa15388ee5b81fd5.webp")]),
         ("Kost Anggrek Salatiga", "admin@kostfinder.com", 4, null, 5,
             "Akses 24 jam berjalan baik dan keamanan lingkungan terjaga.",
-            7, [("Gerbang akses 24 jam", "review-4.webp")]),
+            7, [("Gerbang akses 24 jam", "387c53ee292449afba48bacef659ae80.webp")]),
         ("Kost Melati Salatiga", "user@kostfinder.com", 2, 2, 3,
             "Wi-Fi sering putus saat malam. Untuk kerja remote perlu siapkan hotspot sendiri.",
             8, []),
         ("Kost Melati Salatiga", "hr@kostfinder.com", 3, 3, 3,
             "Air panas kadang mati pagi hari, tapi kamar cukup luas untuk dua orang.",
-            9, [("Ruang utama dan meja kerja", "review-5.webp")]),
+            9, [("Ruang utama dan meja kerja", "db58270ae79c4ae89f39dd614f91acf7.webp")]),
         ("Kost Anggrek Salatiga", "hr@kostfinder.com", 2, 2, 2,
             "Suasana malam cukup bising karena dekat jalan utama, sebaiknya bawa penutup telinga.",
             10, []),
@@ -56,16 +56,16 @@ public class ReviewDataSeeder
             11, []),
         ("Kost Melati Salatiga", "user@kostfinder.com", 4, 5, 4,
             "Parkir luas dan dapur bersama bersih. Harga masih masuk akal untuk area Salatiga.",
-            12, [("Dapur bersama", "review-6.webp")]),
+            12, [("Dapur bersama", "987d083aa1be440588208eecf878bef1.webp")]),
         ("Kost Anggrek Salatiga", "user@kostfinder.com", 4, 4, 4,
             "Dapur dan ruang tamu terawat, cocok untuk penghuni yang suka masak sendiri.",
-            13, [("Ruang tamu bersama", "review-7.webp")]),
+            13, [("Ruang tamu bersama", "485ea98e3fb94ea8ad3a7855ac845314.webp")]),
         ("Kost Melati Salatiga", "hr@kostfinder.com", 5, 5, 5,
             "Rekomendasi untuk karyawan baru: dekat kantor, aman, dan pemiliknya cepat merespons WhatsApp.",
             15, []),
         ("Kost Griya Formulatrix Asri", "user@kostfinder.com", 5, 5, 4,
             "Kamar mandi dalam dan AC berfungsi baik. Jarak ke kantor kurang dari sepuluh menit jalan kaki.",
-            6, [("Kamar dengan AC dan kasur", "review-8.webp")]),
+            6, [("Kamar dengan AC dan kasur", "deb057f937fd43dbb3f45db6dcc91499.webp")]),
         ("Kost Putri Melati Cantika", "hr@kostfinder.com", 4, 4, 4,
             "Lingkungan putri yang tenang dan bersih, ada Wi-Fi cepat untuk kerja.",
             14, [])

@@ -73,7 +73,7 @@ public class ReviewDataSeederTests
         reviews.Should().OnlyContain(r => r.Rating >= 1 && r.Rating <= 5);
         reviews.SelectMany(r => r.Images).Should().HaveCount(7);
         reviews.SelectMany(r => r.Images).Should().OnlyContain(i =>
-            i.ImagePath.StartsWith("/images/reviews/") &&
+            i.ImagePath.StartsWith("/images/temp/reviews/") &&
             i.ThumbnailPath.EndsWith("_thumb.webp"));
         reviews.Should().OnlyContain(r => r.KostId != Guid.Empty && r.UserId != Guid.Empty);
         reviews.Should().OnlyContain(r => r.Comment.Length <= 1000);

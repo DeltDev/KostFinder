@@ -248,6 +248,83 @@ public class ReviewRepositoryTests
         (await _context.ReviewImages.CountAsync()).Should().Be(0);
     }
 
+    [Test]
+    public async Task DeleteAsync_ImagesNotTracked_CascadesReviewImageRows()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih.", DateTime.UtcNow);
+        _context.ReviewImages.AddRange(
+            new ReviewImage
+            {
+                ReviewId = review.Id,
+                ImagePath = "/images/reviews/kamar.webp",
+                ThumbnailPath = "/images/reviews/kamar_thumb.webp",
+                Caption = "Kamar tidur setelah dirapikan"
+            },
+            new ReviewImage
+            {
+                ReviewId = review.Id,
+                ImagePath = "/images/reviews/dapur.webp",
+                ThumbnailPath = "/images/reviews/dapur_thumb.webp",
+                Caption = "Dapur bersama"
+            });
+        await _context.SaveChangesAsync();
+
+        // The images are stored but no longer tracked, so removing the review can only
+        // take them with it through the database cascade.
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var untrackedReview = await _repository.GetByIdAsync(review.Id);
+        await _repository.DeleteAsync(untrackedReview!);
+
+        // Assert
+        (await _context.Reviews.CountAsync()).Should().Be(0);
+        (await _context.ReviewImages.IgnoreQueryFilters().CountAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task DeleteAsync_ReviewWithImageFiles_LeavesImageFilesOnDisk()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih.", DateTime.UtcNow);
+
+        var imageFolder = Path.Combine(Path.GetTempPath(), $"kostfinder-review-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(imageFolder);
+        var imageFile = Path.Combine(imageFolder, "kamar.webp");
+        var thumbnailFile = Path.Combine(imageFolder, "kamar_thumb.webp");
+        await File.WriteAllBytesAsync(imageFile, [1, 2, 3]);
+        await File.WriteAllBytesAsync(thumbnailFile, [4, 5, 6]);
+
+        _context.ReviewImages.Add(new ReviewImage
+        {
+            ReviewId = review.Id,
+            ImagePath = imageFile,
+            ThumbnailPath = thumbnailFile,
+            Caption = "Kamar tidur setelah dirapikan"
+        });
+        await _context.SaveChangesAsync();
+
+        try
+        {
+            // Act
+            await _repository.DeleteAsync(review);
+
+            // Assert
+            (await _context.ReviewImages.CountAsync()).Should().Be(0);
+            File.Exists(imageFile).Should().BeTrue();
+            File.Exists(thumbnailFile).Should().BeTrue();
+        }
+        finally
+        {
+            Directory.Delete(imageFolder, true);
+        }
+    }
+
     private void SeedOwner(Guid id, string fullName, string email)
     {
         _context.Users.Add(new ApplicationUser
