@@ -17,9 +17,23 @@ public class OfficeService(
     IMapper mapper
 ) : IOfficeService
 {
+    public async Task<ServiceResult<IReadOnlyList<OfficeResponseDto>>> GetActiveOfficesAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var offices = await officeRepository.GetActiveAsync(cancellationToken);
+        var mappedOffices = mapper.Map<IReadOnlyList<OfficeResponseDto>>(offices);
+
+        return ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(
+            mappedOffices,
+            "Active offices retrieved successfully."
+        );
+    }
+
     public async Task<ServiceResult<IReadOnlyList<OfficeResponseDto>>> GetAllOfficesAsync(
         OfficeFilterQueryDto? query = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var offices = await officeRepository.GetAllAsync(query, cancellationToken);
         var mappedOffices = mapper.Map<IReadOnlyList<OfficeResponseDto>>(offices);
@@ -31,7 +45,8 @@ public class OfficeService(
     }
 
     public async Task<ServiceResult<OfficeSummaryDto>> GetOfficeSummaryAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var summary = await officeRepository.GetSummaryAsync(cancellationToken);
 
@@ -78,7 +93,8 @@ public class OfficeService(
             office.Latitude,
             office.Longitude,
             now,
-            cancellationToken);
+            cancellationToken
+        );
 
         foreach (var distance in distances)
             office.KostOfficeDistances.Add(distance);
@@ -86,10 +102,7 @@ public class OfficeService(
         await officeRepository.AddAsync(office, cancellationToken);
 
         var response = mapper.Map<OfficeResponseDto>(office);
-        return ServiceResult<OfficeResponseDto>.Success(
-            response,
-            "Office created successfully."
-        );
+        return ServiceResult<OfficeResponseDto>.Success(response, "Office created successfully.");
     }
 
     public async Task<ServiceResult<OfficeResponseDto>> UpdateOfficeAsync(
@@ -123,7 +136,8 @@ public class OfficeService(
         var nameChanged = !string.Equals(
             existingOffice.Name.Trim(),
             trimmedName,
-            StringComparison.OrdinalIgnoreCase);
+            StringComparison.OrdinalIgnoreCase
+        );
 
         if (nameChanged && await officeRepository.ExistsByNameAsync(trimmedName, cancellationToken))
             return ServiceResult<OfficeResponseDto>.Failure(
@@ -133,8 +147,9 @@ public class OfficeService(
 
         var now = DateTime.UtcNow;
         var targetIsActive = request.IsActive!.Value;
-        var coordinatesChanged = existingOffice.Latitude != request.Latitude ||
-                                 existingOffice.Longitude != request.Longitude;
+        var coordinatesChanged =
+            existingOffice.Latitude != request.Latitude
+            || existingOffice.Longitude != request.Longitude;
         var activatedToTrue = !existingOffice.IsActive && targetIsActive;
 
         IReadOnlyList<KostOfficeDistance>? recalculatedDistances = null;
@@ -169,10 +184,7 @@ public class OfficeService(
 
         var response = mapper.Map<OfficeResponseDto>(updatedOffice);
 
-        return ServiceResult<OfficeResponseDto>.Success(
-            response,
-            "Office updated successfully."
-        );
+        return ServiceResult<OfficeResponseDto>.Success(response, "Office updated successfully.");
     }
 
     public async Task<ServiceResult<bool>> DeleteOfficeAsync(
@@ -208,7 +220,10 @@ public class OfficeService(
                 ServiceErrorType.Validation
             );
 
-        var existingOffice = await officeRepository.GetByIdIncludingDeletedAsync(id, cancellationToken);
+        var existingOffice = await officeRepository.GetByIdIncludingDeletedAsync(
+            id,
+            cancellationToken
+        );
         if (existingOffice is null)
             return ServiceResult<OfficeResponseDto>.Failure(
                 $"Office '{id}' was not found.",
@@ -255,10 +270,7 @@ public class OfficeService(
 
         var response = mapper.Map<OfficeResponseDto>(existingOffice);
 
-        return ServiceResult<OfficeResponseDto>.Success(
-            response,
-            "Office restored successfully."
-        );
+        return ServiceResult<OfficeResponseDto>.Success(response, "Office restored successfully.");
     }
 
     private async Task<IReadOnlyList<KostOfficeDistance>> BuildDistancesForOfficeAsync(

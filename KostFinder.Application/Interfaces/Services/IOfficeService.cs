@@ -5,6 +5,10 @@ namespace KostFinder.Application.Interfaces.Services;
 
 public interface IOfficeService
 {
+    Task<ServiceResult<IReadOnlyList<OfficeResponseDto>>> GetActiveOfficesAsync(
+        CancellationToken cancellationToken = default
+    );
+
     Task<ServiceResult<IReadOnlyList<OfficeResponseDto>>> GetAllOfficesAsync(
         OfficeFilterQueryDto? query = null,
         CancellationToken cancellationToken = default
