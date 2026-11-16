@@ -4,6 +4,7 @@ import {
   getApiKostsManageQueryKey,
   getApiKostsManageSummaryQueryKey,
   getApiKostsQueryKey,
+  postApiKostsByIdRestoreMutation,
 } from "@/api/@tanstack/react-query.gen";
 import {
   AlertDialog,
@@ -34,24 +35,64 @@ export function DeleteKostDialog({
 }: DeleteKostDialogProps) {
   const queryClient = useQueryClient();
 
-  const deleteKostMutation = useMutation({
-    ...deleteApiKostsByIdMutation(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+  const invalidateKostQueries = (kostId?: string) => {
+    queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+    queryClient.invalidateQueries({
+      queryKey: getApiKostsManageSummaryQueryKey(),
+    });
+    queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
+    if (kostId) {
       queryClient.invalidateQueries({
-        queryKey: getApiKostsManageSummaryQueryKey(),
+        queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
       });
-      queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
-      if (kost?.id) {
-        queryClient.invalidateQueries({
-          queryKey: getApiKostsByIdQueryKey({ path: { id: kost.id } }),
-        });
-      }
+    }
+  };
+
+  const restoreKostMutation = useMutation({
+    ...postApiKostsByIdRestoreMutation(),
+    onSuccess: (restoredKost) => {
+      invalidateKostQueries(restoredKost?.id);
 
       toast.add({
-        title: "Kost Berhasil Dihapus",
-        description: `Properti kost "${kost?.name || "kost"}" berhasil dihapus.`,
+        title: "Kost Dipulihkan",
+        description: `Properti kost "${restoredKost?.name || "kost"}" berhasil dipulihkan.`,
         type: "success",
+      });
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Memulihkan Kost",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat memulihkan properti kost.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  const deleteKostMutation = useMutation({
+    ...deleteApiKostsByIdMutation(),
+    onSuccess: (_data, variables) => {
+      const deletedId = variables.path.id;
+      const deletedName = kost?.name || "kost";
+
+      invalidateKostQueries(deletedId);
+
+      const toastId = toast.add({
+        title: "Kost Dihapus",
+        description: `Properti kost "${deletedName}" berhasil dihapus.`,
+        type: "success",
+        timeout: 8000,
+        actionProps: {
+          children: "Urungkan",
+          onClick: () => {
+            toast.close(toastId);
+            restoreKostMutation.mutate({
+              path: { id: deletedId },
+            });
+          },
+        },
       });
 
       onOpenChange(false);
