@@ -1,13 +1,28 @@
 import {
-  MOCK_KOST_REVIEWS,
+  deleteApiReviewsByIdMutation,
+  getApiKostsOptions,
+  getApiReviewsOptions,
+  getApiReviewsQueryKey,
+} from "@/api/@tanstack/react-query.gen";
+import {
   ManageReviewTable,
   type KostReview,
+  type ManageReviewRatingFilter,
 } from "@/components/manage/reviews";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
+import { getErrorMessage } from "@/lib/error";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/_manage/manage/reviews/")(
   {
@@ -15,70 +30,120 @@ export const Route = createFileRoute("/_authenticated/_manage/manage/reviews/")(
   },
 );
 
+/** Search is debounced so typing does not fire a request per keystroke. */
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** The public kost listing caps a page at 50, which is enough for the filter dropdown. */
+const KOST_FILTER_PAGE_SIZE = 50;
+
 function ManageReviewsPage() {
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
   const isAdmin = roles.includes("admin") || roles.length === 0;
   const isHr = roles.includes("humanresources") || roles.includes("hr");
   const canModerate = isAdmin || isHr;
 
-  const [reviews, setReviews] = useState<KostReview[]>(MOCK_KOST_REVIEWS);
+  // Search, filters and the page are sent to the backend, which owns the filtering and the pagination.
+  const [searchInput, setSearchInput] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [ratingFilter, setRatingFilter] =
+    useState<ManageReviewRatingFilter>("all");
+  const [kostFilter, setKostFilter] = useState("all");
+  const [pageNumber, setPageNumber] = useState(1);
 
-  // Scoped reviews based on role:
-  // Admin & HR see all reviews. Kost Owner sees reviews for their properties.
-  const scopedReviews = useMemo(() => {
-    if (canModerate) {
-      return reviews;
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    const timeout = setTimeout(() => {
+      if (trimmed !== searchTerm) {
+        setSearchTerm(trimmed);
+        setPageNumber(1);
+      }
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(timeout);
+  }, [searchInput, searchTerm]);
+
+  const ratingQuery =
+    ratingFilter === "all"
+      ? {}
+      : ratingFilter === "low"
+        ? { MaxRating: 2 }
+        : { Rating: Number(ratingFilter) };
+
+  const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
+    ...getApiReviewsOptions({
+      query: {
+        SearchTerm: searchTerm || undefined,
+        KostId: kostFilter === "all" ? undefined : kostFilter,
+        PageNumber: pageNumber,
+        ...ratingQuery,
+      },
+    }),
+    placeholderData: keepPreviousData,
+  });
+
+  const { data: kostOptionsData } = useQuery({
+    ...getApiKostsOptions({
+      query: { PageNumber: 1, PageSize: KOST_FILTER_PAGE_SIZE },
+    }),
+  });
+
+  const deleteReviewMutation = useMutation({
+    ...deleteApiReviewsByIdMutation(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: getApiReviewsQueryKey() });
+
+      toast.add({
+        title: "Ulasan Dihapus",
+        description: "Ulasan berhasil dihapus dari sistem.",
+        type: "success",
+      });
+    },
+    onError: (mutationError) => {
+      toast.add({
+        title: "Gagal Menghapus Ulasan",
+        description: getErrorMessage(
+          mutationError,
+          "Terjadi kesalahan saat menghapus ulasan.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  const handleDeleteReview = async (id: string) => {
+    await deleteReviewMutation.mutateAsync({ path: { id } });
+
+    // Removing the last row of a page leaves it empty; step back to the previous page.
+    if ((data?.items?.length ?? 0) === 1 && pageNumber > 1) {
+      setPageNumber(pageNumber - 1);
     }
-    return reviews.filter(
-      (r) => r.kostOwnerId === user?.id,
-    );
-  }, [reviews, canModerate, user]);
-
-  // Available unique kosts for filter dropdown
-  const availableKosts = useMemo(() => {
-    const map = new Map<string, string>();
-    scopedReviews.forEach((r) => {
-      map.set(r.kostId, r.kostName);
-    });
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, [scopedReviews]);
-
-  // Metrics calculation
-  const totalReviews = scopedReviews.length;
-  const averageRating =
-    totalReviews > 0
-      ? (
-          scopedReviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews
-        ).toFixed(1)
-      : "0.0";
-  const averageCleanliness =
-    totalReviews > 0
-      ? (
-          scopedReviews.reduce((sum, r) => sum + r.cleanlinessRating, 0) /
-          totalReviews
-        ).toFixed(1)
-      : "0.0";
-  const averageSafety =
-    totalReviews > 0
-      ? (
-          scopedReviews.reduce((sum, r) => sum + r.safetyRating, 0) /
-          totalReviews
-        ).toFixed(1)
-      : "0.0";
-  const lowRatingCount = scopedReviews.filter((r) => r.rating <= 2).length;
-
-  const handleDeleteReview = (id: string) => {
-    const target = reviews.find((r) => r.id === id);
-    setReviews((prev) => prev.filter((r) => r.id !== id));
-    toast.add({
-      title: "Ulasan Dihapus",
-      description: target
-        ? `Ulasan dari ${target.userName} berhasil dihapus dari ${target.kostName}.`
-        : "Ulasan telah berhasil dihapus dari sistem.",
-      type: "success",
-    });
   };
+
+  const handleRatingFilterChange = (value: ManageReviewRatingFilter) => {
+    setRatingFilter(value);
+    setPageNumber(1);
+  };
+
+  const handleKostFilterChange = (value: string) => {
+    setKostFilter(value);
+    setPageNumber(1);
+  };
+
+  const reviews: KostReview[] = data?.items ?? [];
+
+  const availableKosts = useMemo(
+    () =>
+      (kostOptionsData?.items ?? [])
+        .filter((kost) => kost.id && kost.name)
+        .map((kost) => ({ id: kost.id as string, name: kost.name as string })),
+    [kostOptionsData],
+  );
+
+  const totalCount = data?.totalCount ?? 0;
+  const pageSize = data?.pageSize ?? 0;
+  const totalPages = data?.totalPages ?? 0;
 
   return (
     <div className="container mx-auto flex flex-col gap-6 p-4 py-6 md:p-8">
@@ -94,67 +159,92 @@ function ManageReviewsPage() {
         </p>
       </div>
 
-      {/* Quick Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {/* Error Banner */}
+      {isError && (
+        <div className="flex items-center justify-between p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="size-4 shrink-0" />
+            <span>
+              Gagal memuat data ulasan:{" "}
+              {getErrorMessage(error, "Terjadi kesalahan saat memuat data.")}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            Coba Lagi
+          </Button>
+        </div>
+      )}
+
+      {/* Summary KPIs (counts come from the backend, so they follow the active search) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
               Total Ulasan
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {totalReviews}
+              {totalCount}
             </div>
+            <span className="text-[11px] text-muted-foreground">
+              {searchTerm || ratingFilter !== "all" || kostFilter !== "all"
+                ? "Sesuai pencarian dan filter"
+                : "Seluruh ulasan"}
+            </span>
           </CardContent>
         </Card>
 
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Rating Rata-rata
+              Halaman
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {averageRating}
+              {totalPages === 0 ? 0 : pageNumber} / {totalPages}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Kebersihan
+            <span className="text-[11px] text-muted-foreground">
+              {pageSize > 0 ? `${pageSize} ulasan per halaman` : "—"}
             </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {averageCleanliness}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Keamanan
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {averageSafety}
-            </div>
           </CardContent>
         </Card>
 
         <Card className="p-4 col-span-2 sm:col-span-1">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Perlu Moderasi (≤2★)
+              Filter Aktif
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {lowRatingCount}
+              {ratingFilter === "all"
+                ? "Semua"
+                : ratingFilter === "low"
+                  ? "≤ 2★"
+                  : `${ratingFilter}★`}
             </div>
+            <span className="text-[11px] text-muted-foreground">
+              Diterapkan oleh server
+            </span>
           </CardContent>
         </Card>
       </div>
 
       {/* Main Reviews Table */}
       <ManageReviewTable
-        reviews={scopedReviews}
+        reviews={reviews}
+        isLoading={isLoading}
+        searchQuery={searchInput}
+        ratingFilter={ratingFilter}
+        kostFilter={kostFilter}
+        pageNumber={pageNumber}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        onSearchChange={setSearchInput}
+        onRatingFilterChange={handleRatingFilterChange}
+        onKostFilterChange={handleKostFilterChange}
+        onPageChange={setPageNumber}
         onDeleteReview={canModerate ? handleDeleteReview : undefined}
         canModerate={canModerate}
         availableKosts={availableKosts}

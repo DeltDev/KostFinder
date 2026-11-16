@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -66,6 +66,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getImageUrl } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import {
   Building2,
@@ -80,11 +81,24 @@ import {
   User,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { KostReview } from "./types";
+
+export type ManageReviewRatingFilter = "all" | "5" | "4" | "3" | "low";
 
 export interface ManageReviewTableProps {
   reviews: KostReview[];
+  searchQuery: string;
+  ratingFilter: ManageReviewRatingFilter;
+  kostFilter: string;
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  isLoading?: boolean;
+  onSearchChange: (value: string) => void;
+  onRatingFilterChange: (value: ManageReviewRatingFilter) => void;
+  onKostFilterChange: (value: string) => void;
+  onPageChange: (page: number) => void;
   onDeleteReview?: (id: string) => void;
   canModerate?: boolean; // Admin and HR can delete; Kost Owner is read-only
   availableKosts?: { id: string; name: string }[];
@@ -106,25 +120,27 @@ const RATING_FILTER_LABELS: Record<string, string> = {
 
 export function ManageReviewTable({
   reviews,
+  searchQuery,
+  ratingFilter,
+  kostFilter,
+  pageNumber,
+  pageSize,
+  totalCount,
+  isLoading = false,
+  onSearchChange,
+  onRatingFilterChange,
+  onKostFilterChange,
+  onPageChange,
   onDeleteReview,
   canModerate = false,
   availableKosts = [],
   className,
 }: ManageReviewTableProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [ratingFilter, setRatingFilter] = useState<
-    "all" | "5" | "4" | "3" | "low"
-  >("all");
-  const [kostFilter, setKostFilter] = useState<string>("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
-
   // Filter Dialog States
   const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
-  const [draftRating, setDraftRating] = useState<
-    "all" | "5" | "4" | "3" | "low"
-  >("all");
-  const [draftKost, setDraftKost] = useState<string>("all");
+  const [draftRating, setDraftRating] =
+    useState<ManageReviewRatingFilter>(ratingFilter);
+  const [draftKost, setDraftKost] = useState<string>(kostFilter);
 
   // Review Detail and Delete States
   const [selectedReviewForDetail, setSelectedReviewForDetail] =
@@ -132,6 +148,9 @@ export function ManageReviewTable({
   const [reviewToDelete, setReviewToDelete] = useState<KostReview | null>(null);
 
   const isFilterActive = ratingFilter !== "all" || kostFilter !== "all";
+
+  const totalPages =
+    pageSize > 0 ? Math.max(1, Math.ceil(totalCount / pageSize)) : 1;
 
   // Available kost options for Combobox in { value, label } shape for Base UI
   const kostOptions: KostOption[] = useMemo(
@@ -153,56 +172,21 @@ export function ManageReviewTable({
   };
 
   const handleApplyFilter = () => {
-    setRatingFilter(draftRating);
-    setKostFilter(draftKost);
+    onRatingFilterChange(draftRating);
+    onKostFilterChange(draftKost);
     setIsFilterDialogOpen(false);
   };
 
   const handleResetFilter = () => {
     setDraftRating("all");
     setDraftKost("all");
-    setRatingFilter("all");
-    setKostFilter("all");
+    onRatingFilterChange("all");
+    onKostFilterChange("all");
     setIsFilterDialogOpen(false);
   };
 
-  const filteredReviews = useMemo(() => {
-    return reviews.filter((r) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchSearch =
-        q === "" ||
-        r.userName.toLowerCase().includes(q) ||
-        r.userEmail.toLowerCase().includes(q) ||
-        r.kostName.toLowerCase().includes(q) ||
-        r.comment.toLowerCase().includes(q);
-
-      const matchKost = kostFilter === "all" || r.kostId === kostFilter;
-
-      let matchRating = true;
-      if (ratingFilter === "5") matchRating = r.rating === 5;
-      else if (ratingFilter === "4") matchRating = r.rating === 4;
-      else if (ratingFilter === "3") matchRating = r.rating === 3;
-      else if (ratingFilter === "low") matchRating = r.rating <= 2;
-
-      return matchSearch && matchKost && matchRating;
-    });
-  }, [reviews, searchQuery, kostFilter, ratingFilter]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredReviews.length / itemsPerPage),
-  );
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, kostFilter, ratingFilter]);
-
-  const paginatedReviews = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredReviews.slice(start, start + itemsPerPage);
-  }, [filteredReviews, currentPage, itemsPerPage]);
-
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return "—";
     try {
       return new Intl.DateTimeFormat("id-ID", {
         day: "numeric",
@@ -215,7 +199,7 @@ export function ManageReviewTable({
   };
 
   const handleConfirmDelete = () => {
-    if (!reviewToDelete || !onDeleteReview) return;
+    if (!reviewToDelete?.id || !onDeleteReview) return;
     onDeleteReview(reviewToDelete.id);
     setReviewToDelete(null);
   };
@@ -232,14 +216,14 @@ export function ManageReviewTable({
             </InputGroupAddon>
             <InputGroupInput
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Cari berdasarkan nama, kost, atau ulasan..."
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   size="icon-xs"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => onSearchChange("")}
                 >
                   <X />
                   <span className="sr-only">Hapus pencarian</span>
@@ -304,17 +288,19 @@ export function ManageReviewTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedReviews.length === 0 ? (
+            {reviews.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={6}
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
-                  Tidak ada ulasan yang cocok dengan kriteria.
+                  {isLoading
+                    ? "Memuat ulasan..."
+                    : "Tidak ada ulasan yang cocok dengan kriteria."}
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedReviews.map((review) => (
+              reviews.map((review) => (
                 <TableRow
                   key={review.id}
                   className="hover:bg-muted/30 transition-colors"
@@ -349,7 +335,7 @@ export function ManageReviewTable({
                               key={star}
                               className={cn(
                                 "size-3",
-                                star <= review.rating
+                                star <= (review.rating ?? 0)
                                   ? "fill-foreground text-foreground"
                                   : "text-muted-foreground/25",
                               )}
@@ -357,13 +343,13 @@ export function ManageReviewTable({
                           ))}
                         </div>
                         <span className="text-xs font-semibold text-foreground">
-                          {review.rating}.0
+                          {(review.rating ?? 0).toFixed(1)}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                        <span>Bersih {review.cleanlinessRating}/5</span>
+                        <span>Bersih {review.cleanlinessRating ?? "—"}/5</span>
                         <span className="text-muted-foreground/40">•</span>
-                        <span>Aman {review.safetyRating}/5</span>
+                        <span>Aman {review.safetyRating ?? "—"}/5</span>
                       </div>
                     </div>
                   </TableCell>
@@ -444,18 +430,14 @@ export function ManageReviewTable({
         <div>
           Menampilkan{" "}
           <span className="font-medium text-foreground">
-            {filteredReviews.length === 0
-              ? 0
-              : (currentPage - 1) * itemsPerPage + 1}
+            {totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1}
           </span>
           {" - "}
           <span className="font-medium text-foreground">
-            {Math.min(currentPage * itemsPerPage, filteredReviews.length)}
+            {(pageNumber - 1) * pageSize + reviews.length}
           </span>
           {" dari "}
-          <span className="font-medium text-foreground">
-            {filteredReviews.length}
-          </span>{" "}
+          <span className="font-medium text-foreground">{totalCount}</span>{" "}
           ulasan
         </div>
 
@@ -466,10 +448,10 @@ export function ManageReviewTable({
                 <PaginationPrevious
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage > 1) setCurrentPage((p) => p - 1);
+                    if (pageNumber > 1) onPageChange(pageNumber - 1);
                   }}
                   className={
-                    currentPage === 1
+                    pageNumber === 1
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }
@@ -480,10 +462,10 @@ export function ManageReviewTable({
                 (page) => (
                   <PaginationItem key={page}>
                     <PaginationLink
-                      isActive={currentPage === page}
+                      isActive={pageNumber === page}
                       onClick={(e) => {
                         e.preventDefault();
-                        setCurrentPage(page);
+                        onPageChange(page);
                       }}
                       className="cursor-pointer"
                     >
@@ -497,10 +479,10 @@ export function ManageReviewTable({
                 <PaginationNext
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage < totalPages) setCurrentPage((p) => p + 1);
+                    if (pageNumber < totalPages) onPageChange(pageNumber + 1);
                   }}
                   className={
-                    currentPage === totalPages
+                    pageNumber === totalPages
                       ? "pointer-events-none opacity-50"
                       : "cursor-pointer"
                   }
@@ -530,7 +512,7 @@ export function ManageReviewTable({
                 value={draftRating}
                 onValueChange={(val) => {
                   if (val) {
-                    setDraftRating(val as "all" | "5" | "4" | "3" | "low");
+                    setDraftRating(val as ManageReviewRatingFilter);
                   }
                 }}
               >
@@ -556,7 +538,7 @@ export function ManageReviewTable({
             </Field>
 
             {/* Kost Filter via Official Shadcn Base UI Combobox */}
-            {availableKosts.length > 1 && (
+            {availableKosts.length > 0 && (
               <Field>
                 <FieldLabel htmlFor="kost-filter">Properti Kost</FieldLabel>
                 <Combobox
@@ -643,7 +625,7 @@ export function ManageReviewTable({
                   </span>
                   <div className="flex items-center gap-1 font-bold text-sm text-foreground">
                     <Star className="size-3.5 fill-current" />
-                    {selectedReviewForDetail.rating}.0 / 5
+                    {(selectedReviewForDetail.rating ?? 0).toFixed(1)} / 5
                   </div>
                 </div>
                 <div className="flex flex-col items-center justify-center p-2.5 rounded-lg border bg-card">
@@ -651,7 +633,7 @@ export function ManageReviewTable({
                     Kebersihan
                   </span>
                   <div className="font-bold text-sm text-foreground">
-                    {selectedReviewForDetail.cleanlinessRating} / 5
+                    {selectedReviewForDetail.cleanlinessRating ?? "—"} / 5
                   </div>
                 </div>
                 <div className="flex flex-col items-center justify-center p-2.5 rounded-lg border bg-card">
@@ -659,7 +641,7 @@ export function ManageReviewTable({
                     Keamanan
                   </span>
                   <div className="font-bold text-sm text-foreground">
-                    {selectedReviewForDetail.safetyRating} / 5
+                    {selectedReviewForDetail.safetyRating ?? "—"} / 5
                   </div>
                 </div>
               </div>
@@ -682,13 +664,22 @@ export function ManageReviewTable({
                       Foto Lampiran ({selectedReviewForDetail.images.length})
                     </span>
                     <div className="grid grid-cols-2 gap-2">
-                      {selectedReviewForDetail.images.map((img, idx) => (
-                        <img
-                          key={idx}
-                          src={img}
-                          alt={`Foto lampiran ${idx + 1}`}
-                          className="h-28 w-full rounded-md object-cover border bg-muted"
-                        />
+                      {selectedReviewForDetail.images.map((image) => (
+                        <figure
+                          key={image.id ?? image.imagePath}
+                          className="flex flex-col gap-1"
+                        >
+                          <img
+                            src={getImageUrl(image.imagePath)}
+                            alt={image.caption || "Foto lampiran ulasan"}
+                            className="h-28 w-full rounded-md object-cover border bg-muted"
+                          />
+                          {image.caption && (
+                            <figcaption className="text-[10px] text-muted-foreground">
+                              {image.caption}
+                            </figcaption>
+                          )}
+                        </figure>
                       ))}
                     </div>
                   </div>

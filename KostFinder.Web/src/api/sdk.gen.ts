@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesResponses, GetApiOfficesSummaryData, GetApiOfficesSummaryErrors, GetApiOfficesSummaryResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesReviewsData, PostApiImagesReviewsErrors, PostApiImagesReviewsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreErrors, PostApiKostsByIdRestoreResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiReviewsByIdData, DeleteApiReviewsByIdErrors, DeleteApiReviewsByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesResponses, GetApiOfficesSummaryData, GetApiOfficesSummaryErrors, GetApiOfficesSummaryResponses, GetApiReviewsData, GetApiReviewsErrors, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdErrors, GetApiReviewsKostByKostIdResponses, GetApiReviewsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesReviewsData, PostApiImagesReviewsErrors, PostApiImagesReviewsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreErrors, PostApiKostsByIdRestoreResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -481,6 +481,142 @@ export const putApiOfficesById = <ThrowOnError extends boolean = false>(options:
 export const postApiOfficesByIdRestore = <ThrowOnError extends boolean = false>(options: Options<PostApiOfficesByIdRestoreData, ThrowOnError>): RequestResult<PostApiOfficesByIdRestoreResponses, PostApiOfficesByIdRestoreErrors, ThrowOnError> => (options.client ?? client).post<PostApiOfficesByIdRestoreResponses, PostApiOfficesByIdRestoreErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Offices/{id}/restore',
+    ...options
+});
+
+/**
+ * Get a page of reviews for the moderation screen, filtered by search text, rating and kost.
+ *
+ * Search and filtering run on the server, so the client only renders the page it receives.
+ *
+ * - `searchTerm` matches the reviewer's name and email, the kost name and the comment,
+ * case-insensitively and trimmed; an empty or omitted value returns every review.
+ * - `kostId` narrows the list to one property; omit it to return every property.
+ * - `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews
+ * rated at most that many stars, which is how the "low rating" filter is expressed.
+ * - `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first.
+ *
+ * Callers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources
+ * see every review. The response carries the page, its number and size, the total number of matches and
+ * the derived `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination
+ * without recounting.
+ *
+ * Sample request:
+ *
+ * GET /api/reviews?searchTerm=melati&maxRating=2&pageNumber=1
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "items": [
+ * {
+ * "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+ * "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+ * "kostName": "Kost Melati Salatiga",
+ * "kostOwnerId": null,
+ * "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+ * "userName": "Normal User Demo",
+ * "userEmail": "user@kostfinder.com",
+ * "rating": 5,
+ * "cleanlinessRating": 5,
+ * "safetyRating": 4,
+ * "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+ * "images": [
+ * {
+ * "id": "0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10",
+ * "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+ * "caption": "Kamar tidur setelah dirapikan"
+ * }
+ * ],
+ * "createdAt": "2026-11-13T02:59:31Z"
+ * }
+ * ],
+ * "pageNumber": 1,
+ * "pageSize": 5,
+ * "totalCount": 1,
+ * "totalPages": 1,
+ * "hasPreviousPage": false,
+ * "hasNextPage": false
+ * }
+ */
+export const getApiReviews = <ThrowOnError extends boolean = false>(options?: Options<GetApiReviewsData, ThrowOnError>): RequestResult<GetApiReviewsResponses, GetApiReviewsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiReviewsResponses, GetApiReviewsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/reviews',
+    ...options
+});
+
+/**
+ * Get a page of the reviews of one kost, shaped for the public kost page.
+ *
+ * The endpoint is anonymous because the kost page is readable before sign-in, so it returns
+ * `PublicReviewDto`: the reviewer's display name, the ratings, the comment and the photos, but never the
+ * reviewer's account id or email.
+ *
+ * `searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.
+ * `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first, and the response
+ * carries the same pagination metadata as the moderation listing.
+ *
+ * Sample request:
+ *
+ * GET /api/reviews/kost/c5d1235e-3f7a-426e-a6ec-1be4d8b75db1?pageNumber=1
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "items": [
+ * {
+ * "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+ * "userName": "Normal User Demo",
+ * "rating": 5,
+ * "cleanlinessRating": 5,
+ * "safetyRating": 4,
+ * "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+ * "images": [],
+ * "createdAt": "2026-11-13T02:59:31Z"
+ * }
+ * ],
+ * "pageNumber": 1,
+ * "pageSize": 5,
+ * "totalCount": 1,
+ * "totalPages": 1,
+ * "hasPreviousPage": false,
+ * "hasNextPage": false
+ * }
+ */
+export const getApiReviewsKostByKostId = <ThrowOnError extends boolean = false>(options: Options<GetApiReviewsKostByKostIdData, ThrowOnError>): RequestResult<GetApiReviewsKostByKostIdResponses, GetApiReviewsKostByKostIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiReviewsKostByKostIdResponses, GetApiReviewsKostByKostIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/reviews/kost/{kostId}',
+    ...options
+});
+
+/**
+ * Delete a review permanently.
+ *
+ * Deletion removes the review row and, through the database `ON DELETE CASCADE` on `ReviewImages.ReviewId`,
+ * every photo record that belongs to it. Nothing else in the database refers to those rows, so a deleted
+ * review leaves neither a review nor an image row behind.
+ *
+ * The stored image files are intentionally kept. Review photos live in `Storage/Images/temp/reviews` and are
+ * served by `GET /images/temp/{category}/{fileName}`, so deleting review rows never touches the filesystem:
+ * removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
+ * concern and is not performed here.
+ *
+ * Only Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but
+ * cannot remove them. A review that no longer exists answers 404, so deleting the same review twice is
+ * not silently accepted.
+ *
+ * Sample request:
+ *
+ * DELETE /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
+ *
+ * Sample response (204 No Content):
+ *
+ * (empty body)
+ */
+export const deleteApiReviewsById = <ThrowOnError extends boolean = false>(options: Options<DeleteApiReviewsByIdData, ThrowOnError>): RequestResult<DeleteApiReviewsByIdResponses, DeleteApiReviewsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiReviewsByIdResponses, DeleteApiReviewsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/reviews/{id}',
     ...options
 });
 
