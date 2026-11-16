@@ -4,16 +4,24 @@ import {
   type KostFilterState,
   type KostItem,
 } from "@/components/kosts";
-import { KostMapPreview } from "@/components/kosts/kost-map-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Map,
+  MapControls,
+  MapMarker,
+  MarkerContent,
+  MarkerPopup,
+  type MapRef,
+} from "@/components/ui/map";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Building2,
   Check,
   Compass,
+  ExternalLink,
   Filter,
   List,
   MapPin,
@@ -24,7 +32,7 @@ import {
   Sparkles,
   SlidersHorizontal,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 export const Route = createFileRoute("/_public/kosts/")({
   component: KostsMapExplorerPage,
@@ -42,6 +50,7 @@ const INITIAL_FILTER: KostFilterState = {
 };
 
 function KostsMapExplorerPage() {
+  const mapRef = useRef<MapRef | null>(null);
   const [filter, setFilter] = useState<KostFilterState>(INITIAL_FILTER);
   const [selectedKost, setSelectedKost] = useState<KostItem | null>(null);
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
@@ -122,8 +131,12 @@ function KostsMapExplorerPage() {
 
   const handleSelectKost = (kost: KostItem | null) => {
     setSelectedKost(kost);
-    if (kost) {
-      // On mobile, if card clicked, switch view to map or keep preview visible
+    if (kost && mapRef.current) {
+      mapRef.current.flyTo({
+        center: [kost.longitude, kost.latitude],
+        zoom: 15.5,
+        duration: 800,
+      });
     }
   };
 
@@ -374,19 +387,184 @@ function KostsMapExplorerPage() {
         </div>
       </div>
 
-      {/* RIGHT PANEL: Full Interactive Map */}
+      {/* RIGHT PANEL: Full Interactive Map with mapcn */}
       <div
-        className={`flex-1 h-full relative overflow-hidden bg-slate-900 ${
+        className={`flex-1 h-full relative overflow-hidden bg-muted/20 ${
           mobileView === "list" ? "hidden lg:flex" : "flex"
         }`}
       >
-        <KostMapPreview
-          kosts={filteredKosts}
-          selectedKost={selectedKost}
-          onSelectKost={handleSelectKost}
-          className="h-full w-full rounded-none border-0 shadow-none"
-          mapHeightClassName="h-full min-h-[350px]"
-        />
+        {/* Floating Top Control Bar */}
+        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 max-w-[calc(100%-4rem)] pointer-events-auto">
+          <div className="flex items-center gap-2 rounded-lg border bg-background/95 px-3 py-1.5 shadow-md backdrop-blur-md text-xs">
+            <span className="font-semibold text-foreground flex items-center gap-1.5">
+              <MapPin className="size-3.5 text-primary" />
+              <span>Peta Sebaran Kost Salatiga</span>
+            </span>
+            <span className="text-muted-foreground">•</span>
+            <span className="text-muted-foreground">
+              {filteredKosts.length} kost aktif
+            </span>
+          </div>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setSelectedKost(null);
+              mapRef.current?.flyTo({
+                center: [OFFICE_COORDINATES.longitude, OFFICE_COORDINATES.latitude],
+                zoom: 14,
+                duration: 700,
+              });
+            }}
+            className="h-8 text-xs px-2.5 gap-1.5 shadow-md bg-background/95 backdrop-blur-md hover:bg-background cursor-pointer"
+          >
+            <RotateCcw className="size-3" />
+            <span className="hidden sm:inline">Pusatkan Kantor</span>
+          </Button>
+
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${OFFICE_COORDINATES.latitude},${OFFICE_COORDINATES.longitude}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden xl:inline-flex items-center gap-1 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            <span>Google Maps</span>
+            <ExternalLink className="size-3" />
+          </a>
+        </div>
+
+        {/* mapcn Map Component */}
+        <Map
+          ref={mapRef}
+          center={[OFFICE_COORDINATES.longitude, OFFICE_COORDINATES.latitude]}
+          zoom={14}
+          className="h-full w-full"
+        >
+          <MapControls
+            position="top-right"
+            showZoom
+            showCompass
+            showFullscreen
+            showLocate
+          />
+
+          {/* Formulatrix Office Anchor Marker */}
+          <MapMarker
+            longitude={OFFICE_COORDINATES.longitude}
+            latitude={OFFICE_COORDINATES.latitude}
+          >
+            <MarkerContent>
+              <div className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-xl ring-2 ring-background cursor-pointer select-none">
+                <Building2 className="size-3.5 shrink-0" />
+                <span>PT Formulatrix</span>
+              </div>
+            </MarkerContent>
+            <MarkerPopup>
+              <div className="w-64 rounded-xl border bg-popover p-3 text-popover-foreground shadow-xl space-y-1.5">
+                <div className="font-bold text-xs text-primary flex items-center gap-1.5">
+                  <Building2 className="size-4 shrink-0" />
+                  <span>PT Formulatrix Indonesia</span>
+                </div>
+                <div className="text-[11px] text-muted-foreground leading-relaxed">
+                  {OFFICE_COORDINATES.address}
+                </div>
+                <div className="text-[10px] text-muted-foreground pt-1.5 border-t border-border/50">
+                  Titik acuan radius & perhitungan estimasi jarak kost
+                </div>
+              </div>
+            </MarkerPopup>
+          </MapMarker>
+
+          {/* Kost Markers */}
+          {filteredKosts.map((kost) => {
+            const isSelected = selectedKost?.id === kost.id;
+            return (
+              <MapMarker
+                key={kost.id}
+                longitude={kost.longitude}
+                latitude={kost.latitude}
+                onClick={() => handleSelectKost(kost)}
+              >
+                <MarkerContent>
+                  <button
+                    type="button"
+                    className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition-all shadow-md cursor-pointer ${
+                      isSelected
+                        ? "bg-foreground text-background ring-2 ring-primary scale-110 z-30"
+                        : "bg-background/95 text-foreground border border-border/80 hover:bg-foreground hover:text-background hover:scale-105"
+                    }`}
+                  >
+                    <MapPin className="size-3 shrink-0" />
+                    <span>{formatPrice(kost.basePriceMonthly)}</span>
+                  </button>
+                </MarkerContent>
+                <MarkerPopup>
+                  <div className="w-72 rounded-xl border bg-popover p-3 text-popover-foreground shadow-xl space-y-2.5">
+                    <div className="flex gap-2.5 items-start">
+                      <img
+                        src={kost.primaryImage}
+                        alt={kost.name}
+                        className="size-16 rounded-lg object-cover shrink-0 border"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1">
+                          <Badge
+                            variant="secondary"
+                            className="text-[9px] py-0 px-1 font-semibold"
+                          >
+                            {kost.type}
+                          </Badge>
+                          <span className="text-[10px] text-muted-foreground truncate">
+                            {kost.area}
+                          </span>
+                        </div>
+                        <div className="font-bold text-xs text-foreground truncate mt-0.5">
+                          {kost.name}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                          <Compass className="size-3 shrink-0 text-primary" />
+                          <span>{kost.distanceMeters} m ke kantor</span>
+                        </div>
+                        <div className="text-xs font-bold text-primary mt-1">
+                          {formatPrice(kost.basePriceMonthly)}
+                          <span className="text-[10px] font-normal text-muted-foreground">
+                            {" "}/ bulan
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px]">
+                      <span className="text-muted-foreground font-medium">
+                        {kost.availableRooms > 0
+                          ? `${kost.availableRooms} kamar kosong`
+                          : "Kamar Penuh"}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="default"
+                        className="h-7 text-xs px-2.5 gap-1.5"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const msg = encodeURIComponent(
+                            `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`
+                          );
+                          window.open(
+                            `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
+                            "_blank"
+                          );
+                        }}
+                      >
+                        <MessageCircle className="size-3" />
+                        <span>Chat WA</span>
+                      </Button>
+                    </div>
+                  </div>
+                </MarkerPopup>
+              </MapMarker>
+            );
+          })}
+        </Map>
       </div>
 
       {/* Mobile Floating View Switcher Toggle Button */}
