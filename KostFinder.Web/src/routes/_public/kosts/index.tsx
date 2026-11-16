@@ -19,29 +19,45 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import {
   Map,
   MapControls,
   MapMarker,
+  MapRoute,
   MarkerContent,
   MarkerPopup,
   type MapRef,
 } from "@/components/ui/map";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Building2,
   Compass,
   ExternalLink,
   List,
-  Map as MapIcon,
   MapPin,
   MessageCircle,
+  PanelLeft,
   RotateCcw,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export const Route = createFileRoute("/_public/kosts/")({
   component: KostsMapExplorerPage,
@@ -66,14 +82,47 @@ interface OfficeOption {
 }
 
 function KostsMapExplorerPage() {
+  return (
+    <SidebarProvider
+      defaultOpen={true}
+      style={
+        {
+          "--sidebar-width": "480px",
+        } as React.CSSProperties
+      }
+      className="h-[calc(100vh-3.5rem)] min-h-0 w-full overflow-hidden flex flex-row relative bg-background"
+    >
+      <KostsExplorerContent />
+    </SidebarProvider>
+  );
+}
+
+function KostsExplorerContent() {
+  const { isMobile, setOpenMobile, open, toggleSidebar } = useSidebar();
   const mapRef = useRef<MapRef | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState<KostExplorerFilterState>(INITIAL_FILTER);
   const [selectedKost, setSelectedKost] = useState<KostItem | null>(null);
-  const [mobileView, setMobileView] = useState<"list" | "map">("list");
   const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [selectedOffice, setSelectedOffice] = useState<OfficeLocation>(
     FORMULATRIX_OFFICES[0]
   );
+
+  useEffect(() => {
+    if (!mapContainerRef.current) return;
+    const resizeObserver = new ResizeObserver(() => {
+      mapRef.current?.resize();
+    });
+    resizeObserver.observe(mapContainerRef.current);
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      mapRef.current?.resize();
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [open]);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -216,14 +265,47 @@ function KostsMapExplorerPage() {
     }).format(price);
   };
 
+  const routeCoordinates: [number, number][] = useMemo(() => {
+    if (!selectedKost) return [];
+    return [
+      [selectedOffice.longitude, selectedOffice.latitude],
+      [selectedKost.longitude, selectedKost.latitude],
+    ];
+  }, [selectedOffice, selectedKost]);
+
   const handleSelectKost = (kost: KostItem | null) => {
     setSelectedKost(kost);
+    if (isMobile) {
+      setOpenMobile(false);
+    }
     if (kost && mapRef.current) {
-      mapRef.current.flyTo({
-        center: [kost.longitude, kost.latitude],
-        zoom: 15.5,
-        duration: 800,
-      });
+      const minLng = Math.min(selectedOffice.longitude, kost.longitude);
+      const maxLng = Math.max(selectedOffice.longitude, kost.longitude);
+      const minLat = Math.min(selectedOffice.latitude, kost.latitude);
+      const maxLat = Math.max(selectedOffice.latitude, kost.latitude);
+
+      if (
+        Math.abs(maxLng - minLng) < 0.0001 &&
+        Math.abs(maxLat - minLat) < 0.0001
+      ) {
+        mapRef.current.flyTo({
+          center: [kost.longitude, kost.latitude],
+          zoom: 15.5,
+          duration: 800,
+        });
+      } else {
+        mapRef.current.fitBounds(
+          [
+            [minLng, minLat],
+            [maxLng, maxLat],
+          ],
+          {
+            padding: { top: 120, bottom: 120, left: 100, right: 100 },
+            maxZoom: 16,
+            duration: 800,
+          }
+        );
+      }
     }
   };
 
@@ -231,34 +313,32 @@ function KostsMapExplorerPage() {
     setFilter(INITIAL_FILTER);
   };
 
-  const isFilterActive =
-    filter.search.trim() !== "" ||
-    filter.type !== "ALL" ||
-    filter.sortBy !== "distance-asc" ||
-    filter.onlyAvailable ||
-    filter.facilities.length > 0;
-
   return (
-    <div className="h-[calc(100vh-3.5rem)] w-full overflow-hidden flex flex-col lg:flex-row relative bg-background">
-      {/* LEFT PANEL: Search & Kost List */}
-      <div
-        className={`w-full lg:w-[480px] xl:w-[520px] shrink-0 border-r bg-background flex flex-col h-full overflow-hidden ${
-          mobileView === "map" ? "hidden lg:flex" : "flex"
-        }`}
+    <>
+      {/* SHADCN SIDEBAR: Kost Search & List */}
+      <Sidebar
+        collapsible="offcanvas"
+        className="top-14 bottom-0 h-[calc(100vh-3.5rem)] border-r bg-background z-20"
       >
         {/* Header / Search Controls */}
-        <div className="border-b bg-card/60 p-4 space-y-3">
+        <SidebarHeader className="border-b bg-card/60 p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h1 className="text-sm font-semibold text-foreground">
-              Daftar Hunian Kost
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm font-semibold text-foreground">
+                Daftar Hunian Kost
+              </h1>
+              <span className="text-xs text-muted-foreground">
+                <strong className="text-foreground font-semibold">
+                  {filteredKosts.length}
+                </strong>{" "}
+                kost
+              </span>
+            </div>
 
-            <span className="text-xs text-muted-foreground">
-              <strong className="text-foreground font-semibold">
-                {filteredKosts.length}
-              </strong>{" "}
-              kost ditemukan
-            </span>
+            <SidebarTrigger
+              className="size-8 cursor-pointer text-muted-foreground hover:text-foreground"
+              title="Tutup Sidebar (Ctrl+B)"
+            />
           </div>
 
           {/* Office Reference Combobox */}
@@ -285,29 +365,35 @@ function KostsMapExplorerPage() {
             </ComboboxContent>
           </Combobox>
 
-          {/* Search Input Bar + Filter Modal Icon Button */}
+          {/* Search Input Group + Filter Modal Icon Button */}
           <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <Input
+            <InputGroup className="h-9 bg-background flex-1">
+              <InputGroupAddon align="inline-start">
+                <Search className="size-4 text-muted-foreground" />
+              </InputGroupAddon>
+              <InputGroupInput
                 type="text"
                 placeholder="Cari nama kost, fasilitas, atau jalan..."
                 value={filter.search}
                 onChange={(e) =>
                   setFilter((prev) => ({ ...prev, search: e.target.value }))
                 }
-                className="pl-9 pr-8 text-xs h-9 bg-background"
+                className="text-xs"
               />
               {filter.search && (
-                <button
-                  type="button"
-                  onClick={() => setFilter((prev) => ({ ...prev, search: "" }))}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  ✕
-                </button>
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={() => setFilter((prev) => ({ ...prev, search: "" }))}
+                    title="Hapus pencarian"
+                    aria-label="Hapus pencarian"
+                  >
+                    ✕
+                  </InputGroupButton>
+                </InputGroupAddon>
               )}
-            </div>
+            </InputGroup>
 
             <Button
               type="button"
@@ -403,10 +489,10 @@ function KostsMapExplorerPage() {
               </Button>
             </div>
           )}
-        </div>
+        </SidebarHeader>
 
         {/* Kost Items Scroll List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 divide-y divide-border/30">
+        <SidebarContent className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
           {filteredKosts.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-64 text-center p-6 space-y-3">
               <div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
@@ -431,8 +517,8 @@ function KostsMapExplorerPage() {
               return (
                 <div
                   key={kost.id}
-                  onClick={() => setSelectedKost(kost)}
-                  className={`pt-3.5 first:pt-0 cursor-pointer group transition-all`}
+                  onClick={() => handleSelectKost(kost)}
+                  className="cursor-pointer group transition-all"
                 >
                   <div
                     className={`p-3 rounded-2xl border transition-all ${
@@ -526,78 +612,133 @@ function KostsMapExplorerPage() {
               );
             })
           )}
-        </div>
-      </div>
+        </SidebarContent>
 
-      {/* RIGHT PANEL: Full Interactive Map with mapcn */}
-      <div
-        className={`flex-1 h-full relative overflow-hidden bg-muted/20 ${
-          mobileView === "list" ? "hidden lg:flex" : "flex"
-        }`}
-      >
-        {/* Floating Top Control Bar */}
-        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 max-w-[calc(100%-4rem)] pointer-events-auto">
-          <div className="flex items-center gap-2 rounded-lg border bg-background/95 px-3 py-1.5 shadow-md backdrop-blur-md text-xs">
-            <span className="font-semibold text-foreground flex items-center gap-1.5">
-              <MapPin className="size-3.5 text-primary" />
-              <span>Peta Kost</span>
-            </span>
-            <span className="text-muted-foreground">•</span>
-            <span className="text-muted-foreground">
-              {filteredKosts.length} kost aktif
-            </span>
-            <span className="text-muted-foreground hidden sm:inline">•</span>
-            <span className="hidden sm:inline-flex items-center gap-1 text-foreground font-medium">
-              <Building2 className="size-3 text-primary" />
-              <span>{selectedOffice.shortName}</span>
-            </span>
+        {/* Edge rail for dragging / clicking */}
+        <SidebarRail />
+      </Sidebar>
+
+      {/* MAIN INSET: Full Interactive Map with mapcn */}
+      <SidebarInset className="relative flex-1 h-full overflow-hidden bg-muted/20">
+        <div
+          ref={mapContainerRef}
+          className="relative w-full h-full overflow-hidden"
+        >
+          {/* Floating Top Control Bar */}
+          <div className="absolute top-4 left-4 z-20 flex items-center gap-2 max-w-[calc(100%-2rem)] pointer-events-auto flex-wrap">
+            {/* Quick Toggle Button for Sidebar */}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={toggleSidebar}
+              className="h-8 text-xs px-2.5 gap-1.5 shadow-md bg-background/95 backdrop-blur-md hover:bg-background cursor-pointer"
+              title={
+                open
+                  ? "Sembunyikan Daftar Kost (Ctrl+B)"
+                  : "Buka Daftar Kost (Ctrl+B)"
+              }
+              aria-label={
+                open ? "Sembunyikan Daftar Kost" : "Buka Daftar Kost"
+              }
+            >
+              <PanelLeft className="size-3.5 text-primary" />
+              <span>
+                {open ? "Tutup Panel" : `Daftar Kost (${filteredKosts.length})`}
+              </span>
+            </Button>
+
+            <div className="flex items-center gap-2 rounded-lg border bg-background/95 px-3 py-1.5 shadow-md backdrop-blur-md text-xs">
+              <span className="font-semibold text-foreground flex items-center gap-1.5">
+                <MapPin className="size-3.5 text-primary" />
+                <span>Peta Kost</span>
+              </span>
+              <span className="text-muted-foreground">•</span>
+              <span className="text-muted-foreground">
+                {filteredKosts.length} kost aktif
+              </span>
+              <span className="text-muted-foreground hidden sm:inline">•</span>
+              <span className="hidden sm:inline-flex items-center gap-1 text-foreground font-medium">
+                <Building2 className="size-3 text-primary" />
+                <span>{selectedOffice.shortName}</span>
+              </span>
+            </div>
+
+            {selectedKost && (
+              <div className="flex items-center gap-1.5 rounded-lg border border-primary/40 bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs">
+                <span className="size-2 rounded-full bg-primary animate-pulse" />
+                <span className="text-foreground font-medium truncate max-w-[160px] sm:max-w-xs">
+                  Rute: <strong>{selectedKost.name}</strong> ({formatDistance(selectedKost.distanceMeters)})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedKost(null)}
+                  className="ml-1 text-muted-foreground hover:text-destructive cursor-pointer text-xs font-bold"
+                  title="Hapus Rute"
+                  aria-label="Hapus Rute"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setSelectedKost(null);
+                mapRef.current?.flyTo({
+                  center: [
+                    selectedOffice.longitude,
+                    selectedOffice.latitude,
+                  ],
+                  zoom: 14,
+                  duration: 700,
+                });
+              }}
+              className="h-8 text-xs px-2.5 gap-1.5 shadow-md bg-background/95 backdrop-blur-md hover:bg-background cursor-pointer"
+              title={`Pusatkan ke ${selectedOffice.shortName}`}
+            >
+              <RotateCcw className="size-3" />
+              <span className="hidden sm:inline">Pusatkan ke Kantor Acuan</span>
+            </Button>
+
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${selectedOffice.latitude},${selectedOffice.longitude}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden xl:inline-flex items-center gap-1 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              <span>Google Maps</span>
+              <ExternalLink className="size-3" />
+            </a>
           </div>
 
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setSelectedKost(null);
-              mapRef.current?.flyTo({
-                center: [
-                  selectedOffice.longitude,
-                  selectedOffice.latitude,
-                ],
-                zoom: 14,
-                duration: 700,
-              });
-            }}
-            className="h-8 text-xs px-2.5 gap-1.5 shadow-md bg-background/95 backdrop-blur-md hover:bg-background cursor-pointer"
+          {/* mapcn Map Component */}
+          <Map
+            ref={mapRef}
+            center={[selectedOffice.longitude, selectedOffice.latitude]}
+            zoom={14}
+            className="h-full w-full"
           >
-            <RotateCcw className="size-3" />
-            <span className="hidden sm:inline">Pusatkan ke {selectedOffice.city}</span>
-          </Button>
+            <MapControls
+              position="top-right"
+              showZoom
+              showCompass
+              showFullscreen
+              showLocate
+            />
 
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${selectedOffice.latitude},${selectedOffice.longitude}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden xl:inline-flex items-center gap-1 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-          >
-            <span>Google Maps</span>
-            <ExternalLink className="size-3" />
-          </a>
-        </div>
-
-        {/* mapcn Map Component */}
-        <Map
-          ref={mapRef}
-          center={[selectedOffice.longitude, selectedOffice.latitude]}
-          zoom={14}
-          className="h-full w-full"
-        >
-          <MapControls
-            position="top-right"
-            showZoom
-            showCompass
-            showFullscreen
-            showLocate
-          />
+            {/* Direct Route Line between Selected Kost and Selected Office */}
+            {routeCoordinates.length === 2 && (
+              <MapRoute
+                id="selected-kost-direct-route"
+                coordinates={routeCoordinates}
+                color="#2563eb"
+                width={3.5}
+                opacity={0.9}
+                dashArray={[3, 2]}
+              />
+            )}
 
           {/* Formulatrix Offices Markers */}
           {FORMULATRIX_OFFICES.map((office) => {
@@ -634,20 +775,18 @@ function KostsMapExplorerPage() {
                     )}
                   </div>
                 </MarkerContent>
-                <MarkerPopup>
-                  <div className="w-64 rounded-xl border bg-popover p-3 text-popover-foreground shadow-xl space-y-1.5">
-                    <div className="font-bold text-xs text-primary flex items-center gap-1.5">
-                      <Building2 className="size-4 shrink-0" />
-                      <span>{office.name}</span>
-                    </div>
-                    <div className="text-[11px] text-muted-foreground leading-relaxed">
-                      {office.address}
-                    </div>
-                    <div className="text-[10px] text-muted-foreground pt-1.5 border-t border-border/50">
-                      {isSelectedOffice
-                        ? "Titik acuan radius & perhitungan estimasi jarak saat ini"
-                        : "Klik untuk memilih kantor ini sebagai acuan perhitungan jarak"}
-                    </div>
+                <MarkerPopup className="w-64 max-w-none space-y-1.5 rounded-2xl shadow-xl">
+                  <div className="font-bold text-xs text-primary flex items-center gap-1.5">
+                    <Building2 className="size-4 shrink-0" />
+                    <span>{office.name}</span>
+                  </div>
+                  <div className="text-[11px] text-muted-foreground leading-relaxed">
+                    {office.address}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground pt-1.5 border-t border-border/50">
+                    {isSelectedOffice
+                      ? "Titik acuan radius & perhitungan estimasi jarak saat ini"
+                      : "Klik untuk memilih kantor ini sebagai acuan perhitungan jarak"}
                   </div>
                 </MarkerPopup>
               </MapMarker>
@@ -677,98 +816,86 @@ function KostsMapExplorerPage() {
                     <span>{formatPrice(kost.basePriceMonthly)}</span>
                   </button>
                 </MarkerContent>
-                <MarkerPopup>
-                  <div className="w-72 rounded-xl border bg-popover p-3 text-popover-foreground shadow-xl space-y-2.5">
-                    <div className="flex gap-2.5 items-start">
-                      <img
-                        src={kost.primaryImage}
-                        alt={kost.name}
-                        className="size-16 rounded-lg object-cover shrink-0 border"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1">
-                          <Badge
-                            variant="secondary"
-                            className="text-[9px] py-0 px-1 font-semibold"
-                          >
-                            {kost.type}
-                          </Badge>
-                          <span className="text-[10px] text-muted-foreground truncate">
-                            {kost.area}
-                          </span>
-                        </div>
-                        <div className="font-bold text-xs text-foreground truncate mt-0.5">
-                          {kost.name}
-                        </div>
-                        <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
-                          <Compass className="size-3 shrink-0 text-primary" />
-                          <span>
-                            {formatDistance(kost.distanceMeters)} ke{" "}
-                            {selectedOffice.shortName}
-                          </span>
-                        </div>
-                        <div className="text-xs font-bold text-primary mt-1">
-                          {formatPrice(kost.basePriceMonthly)}
-                          <span className="text-[10px] font-normal text-muted-foreground">
-                            {" "}
-                            / bulan
-                          </span>
-                        </div>
+                <MarkerPopup className="w-72 max-w-none space-y-2.5 rounded-2xl shadow-xl">
+                  <div className="flex gap-2.5 items-start">
+                    <img
+                      src={kost.primaryImage}
+                      alt={kost.name}
+                      className="size-16 rounded-lg object-cover shrink-0 border"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <Badge
+                          variant="secondary"
+                          className="text-[9px] py-0 px-1 font-semibold"
+                        >
+                          {kost.type}
+                        </Badge>
+                        <span className="text-[10px] text-muted-foreground truncate">
+                          {kost.area}
+                        </span>
+                      </div>
+                      <div className="font-bold text-xs text-foreground truncate mt-0.5">
+                        {kost.name}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <Compass className="size-3 shrink-0 text-primary" />
+                        <span>
+                          {formatDistance(kost.distanceMeters)} ke{" "}
+                          {selectedOffice.shortName}
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-primary mt-1">
+                        {formatPrice(kost.basePriceMonthly)}
+                        <span className="text-[10px] font-normal text-muted-foreground">
+                          {" "}
+                          / bulan
+                        </span>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px]">
-                      <span className="text-muted-foreground font-medium">
-                        {kost.availableRooms > 0
-                          ? `${kost.availableRooms} kamar kosong`
-                          : "Kamar Penuh"}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="default"
-                        className="h-7 text-xs px-2.5 gap-1.5"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const msg = encodeURIComponent(
-                            `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`,
-                          );
-                          window.open(
-                            `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
-                            "_blank",
-                          );
-                        }}
-                      >
-                        <MessageCircle className="size-3" />
-                        <span>Chat WA</span>
-                      </Button>
-                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px]">
+                    <span className="text-muted-foreground font-medium">
+                      {kost.availableRooms > 0
+                        ? `${kost.availableRooms} kamar kosong`
+                        : "Kamar Penuh"}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className="h-7 text-xs px-2.5 gap-1.5"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const msg = encodeURIComponent(
+                          `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`
+                        );
+                        window.open(
+                          `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
+                          "_blank"
+                        );
+                      }}
+                    >
+                      <MessageCircle className="size-3" />
+                      <span>Chat WA</span>
+                    </Button>
                   </div>
                 </MarkerPopup>
               </MapMarker>
             );
           })}
-        </Map>
-      </div>
+          </Map>
+        </div>
+      </SidebarInset>
 
-      {/* Mobile Floating View Switcher Toggle Button */}
-      <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
+      {/* Mobile Floating Button to open kost list Sheet */}
+      <div className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
         <Button
           size="default"
-          onClick={() =>
-            setMobileView((prev) => (prev === "list" ? "map" : "list"))
-          }
-          className="shadow-xl bg-foreground text-background hover:bg-foreground/90 font-medium text-xs px-4 py-2 gap-2"
+          onClick={() => setOpenMobile(true)}
+          className="shadow-xl bg-foreground text-background hover:bg-foreground/90 font-medium text-xs px-4 py-2 gap-2 cursor-pointer"
         >
-          {mobileView === "list" ? (
-            <>
-              <MapIcon className="size-4" />
-              <span>Lihat di Peta ({filteredKosts.length})</span>
-            </>
-          ) : (
-            <>
-              <List className="size-4" />
-              <span>Lihat Daftar Kost ({filteredKosts.length})</span>
-            </>
-          )}
+          <List className="size-4" />
+          <span>Lihat Daftar Kost ({filteredKosts.length})</span>
         </Button>
       </div>
 
@@ -780,6 +907,6 @@ function KostsMapExplorerPage() {
         onApply={setFilter}
         selectedOffice={selectedOffice}
       />
-    </div>
+    </>
   );
 }
