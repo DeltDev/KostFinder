@@ -1,4 +1,8 @@
+import type { OfficeResponseDto } from "@/api/types.gen";
+import { getApiFacilitiesOptions } from "@/api/@tanstack/react-query.gen";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -7,14 +11,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Check, RotateCcw, SlidersHorizontal } from "lucide-react";
-import { useEffect, useState } from "react";
-import { AVAILABLE_FACILITIES } from "./mock-kosts";
-import type { OfficeResponseDto } from "@/api/types.gen";
-import type {
-  KostExplorerFilterState,
-  KostType,
-} from "./types";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import type { KostExplorerFilterState, KostType } from "./types";
 
 export interface KostFilterDialogProps {
   open: boolean;
@@ -24,9 +38,54 @@ export interface KostFilterDialogProps {
   selectedOffice?: OfficeResponseDto | null;
 }
 
+const TYPE_OPTIONS: Record<KostType | "All", string> = {
+  All: "Semua Tipe",
+  Male: "Putra",
+  Female: "Putri",
+  Mixed: "Campur",
+};
+
+const DISTANCE_OPTIONS: Record<string, string> = {
+  "1000": "≤ 1 km",
+  "2000": "≤ 2 km",
+  "3000": "≤ 3 km",
+  "5000": "≤ 5 km",
+  "50000": "Semua Jarak (Bebas)",
+  custom: "Kustom",
+};
+
+const PRICE_OPTIONS: Record<string, string> = {
+  "1000000": "≤ Rp 1.000.000",
+  "1500000": "≤ Rp 1.500.000",
+  "2000000": "≤ Rp 2.000.000",
+  "2500000": "≤ Rp 2.500.000",
+  "3000000": "≤ Rp 3.000.000",
+  "10000000": "Bebas",
+  custom: "Kustom",
+};
+
+const PRESET_DISTANCES = ["1000", "2000", "3000", "5000", "50000"];
+const PRESET_PRICES = [
+  "1000000",
+  "1500000",
+  "2000000",
+  "2500000",
+  "3000000",
+  "10000000",
+];
+
+const CATEGORY_ORDER = ["Room", "Shared", "Environment", "Policy"];
+
+const CATEGORY_TITLES: Record<string, string> = {
+  Room: "Fasilitas Kamar",
+  Shared: "Fasilitas Bersama",
+  Environment: "Keamanan & Lingkungan",
+  Policy: "Peraturan & Ketentuan",
+};
+
 const INITIAL_FILTER: KostExplorerFilterState = {
   search: "",
-  type: "ALL",
+  type: "All",
   minPrice: 0,
   maxPrice: 3000000,
   maxDistanceMeters: 5000,
@@ -45,25 +104,78 @@ export function KostFilterDialog({
   const [draftFilter, setDraftFilter] =
     useState<KostExplorerFilterState>(filter);
 
-  // Sync draft filter when modal opens
+  const [distanceMode, setDistanceMode] = useState<string>(() =>
+    PRESET_DISTANCES.includes(String(filter.maxDistanceMeters))
+      ? String(filter.maxDistanceMeters)
+      : "custom"
+  );
+  const [customDistanceKm, setCustomDistanceKm] = useState<string>(() =>
+    (filter.maxDistanceMeters / 1000).toString()
+  );
+
+  const [priceMode, setPriceMode] = useState<string>(() =>
+    PRESET_PRICES.includes(String(filter.maxPrice))
+      ? String(filter.maxPrice)
+      : "custom"
+  );
+  const [customPriceInput, setCustomPriceInput] = useState<string>(() =>
+    filter.maxPrice.toString()
+  );
+
+  const { data: facilitiesData, isLoading: isLoadingFacilities } = useQuery({
+    ...getApiFacilitiesOptions({ query: { PageSize: 50 } }),
+    staleTime: 10 * 60 * 1000,
+  });
+  const availableFacilities = facilitiesData?.items ?? [];
+
+  const groupedFacilities = useMemo(() => {
+    const groups: Record<string, typeof availableFacilities> = {};
+    for (const fac of availableFacilities) {
+      const cat = fac.facilityCategory || "Shared";
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(fac);
+    }
+    return groups;
+  }, [availableFacilities]);
+
+  const sortedCategories = useMemo(() => {
+    const keys = Object.keys(groupedFacilities);
+    return keys.sort((a, b) => {
+      const idxA = CATEGORY_ORDER.indexOf(a);
+      const idxB = CATEGORY_ORDER.indexOf(b);
+      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+    });
+  }, [groupedFacilities]);
+
+  // Sync draft filter when dialog opens
   useEffect(() => {
     if (open) {
       setDraftFilter(filter);
+
+      const isPresetDist = PRESET_DISTANCES.includes(
+        String(filter.maxDistanceMeters)
+      );
+      setDistanceMode(
+        isPresetDist ? String(filter.maxDistanceMeters) : "custom"
+      );
+      setCustomDistanceKm((filter.maxDistanceMeters / 1000).toString());
+
+      const isPresetPr = PRESET_PRICES.includes(String(filter.maxPrice));
+      setPriceMode(isPresetPr ? String(filter.maxPrice) : "custom");
+      setCustomPriceInput(filter.maxPrice.toString());
     }
   }, [open, filter]);
-
-  const formatDistance = (meters: number) => {
-    if (meters >= 1000) {
-      return `${(meters / 1000).toFixed(1)} km`;
-    }
-    return `${meters} m`;
-  };
 
   const handleReset = () => {
     setDraftFilter({
       ...INITIAL_FILTER,
       search: draftFilter.search,
+      sortBy: draftFilter.sortBy,
     });
+    setDistanceMode("5000");
+    setCustomDistanceKm("5");
+    setPriceMode("3000000");
+    setCustomPriceInput("3000000");
   };
 
   const handleApply = () => {
@@ -73,278 +185,278 @@ export function KostFilterDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] flex flex-col p-0 gap-0 overflow-hidden">
-        <DialogHeader className="p-4 pb-3 border-b">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="size-4 text-primary" />
-            <DialogTitle className="text-base font-semibold">
-              Filter Hunian Kost
-            </DialogTitle>
-          </div>
-          <DialogDescription className="text-xs text-muted-foreground">
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Filter Hunian Kost</DialogTitle>
+          <DialogDescription>
             Sesuaikan kriteria pencarian di sekitar{" "}
-            {selectedOffice?.name ?? "kantor"}
+            {selectedOffice?.name ?? "kantor"}.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+        <FieldGroup className="gap-4 py-2">
           {/* 1. Tipe Penghuni */}
-          <div className="space-y-2">
-            <label className="font-semibold text-foreground text-xs block">
-              Tipe Penghuni
-            </label>
-            <div className="grid grid-cols-4 gap-1.5">
-              {(
-                [
-                  { label: "Semua", value: "ALL" },
-                  { label: "Putra", value: "Male" },
-                  { label: "Putri", value: "Female" },
-                  { label: "Campur", value: "Mixed" },
-                ] as const
-              ).map((opt) => {
-                const active = draftFilter.type === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() =>
-                      setDraftFilter((prev) => ({
-                        ...prev,
-                        type: opt.value as KostType | "ALL",
-                      }))
-                    }
-                    className={`py-2 px-2 rounded-lg text-xs font-medium border text-center transition-all cursor-pointer ${
-                      active
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted/50"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 2. Ketersediaan Kamar */}
-          <div className="space-y-2">
-            <label className="font-semibold text-foreground text-xs block">
-              Status Kamar
-            </label>
-            <button
-              type="button"
-              onClick={() =>
+          <Field>
+            <FieldLabel htmlFor="filter-kost-type">Tipe Penghuni</FieldLabel>
+            <Select
+              value={draftFilter.type}
+              onValueChange={(val) =>
                 setDraftFilter((prev) => ({
                   ...prev,
-                  onlyAvailable: !prev.onlyAvailable,
+                  type: (val as KostType | "All") ?? "All",
                 }))
               }
-              className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                draftFilter.onlyAvailable
-                  ? "bg-primary/10 border-primary text-foreground"
-                  : "bg-background text-muted-foreground border-border hover:bg-muted/50"
-              }`}
             >
-              <span>Hanya tampilkan kamar yang tersedia</span>
-              <span
-                className={`flex size-4 items-center justify-center rounded border ${
-                  draftFilter.onlyAvailable
-                    ? "bg-primary border-primary text-primary-foreground"
-                    : "border-muted-foreground/40 bg-background"
-                }`}
-              >
-                {draftFilter.onlyAvailable && <Check className="size-3" />}
-              </span>
-            </button>
-          </div>
+              <SelectTrigger id="filter-kost-type" className="w-full">
+                <SelectValue placeholder="Pilih tipe penghuni">
+                  {(val: string | null) =>
+                    val
+                      ? (TYPE_OPTIONS[val as KostType | "All"] ?? val)
+                      : "Pilih tipe penghuni"
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">Semua Tipe</SelectItem>
+                <SelectItem value="Male">Putra</SelectItem>
+                <SelectItem value="Female">Putri</SelectItem>
+                <SelectItem value="Mixed">Campur</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
 
-          {/* 3. Radius Jarak Maksimal */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="font-semibold text-foreground text-xs">
-                Maksimal Jarak ke{" "}
-                {selectedOffice?.name ?? "Kantor"}
-              </label>
-              <span className="text-muted-foreground font-medium text-[11px]">
-                {draftFilter.maxDistanceMeters >= 10000
-                  ? "Semua Jarak"
-                  : formatDistance(draftFilter.maxDistanceMeters)}
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {[
-                { label: "1 km", value: 1000 },
-                { label: "2 km", value: 2000 },
-                { label: "3 km", value: 3000 },
-                { label: "5 km", value: 5000 },
-              ].map((d) => {
-                const active = draftFilter.maxDistanceMeters === d.value;
-                return (
-                  <button
-                    key={d.value}
-                    type="button"
-                    onClick={() =>
+          {/* 2. Maksimal Jarak ke Kantor */}
+          <Field>
+            <FieldLabel htmlFor="filter-max-distance">
+              Maksimal Jarak ke {selectedOffice?.name ?? "Kantor"}
+            </FieldLabel>
+            <Select
+              value={distanceMode}
+              onValueChange={(val) => {
+                if (!val) return;
+                setDistanceMode(val);
+                if (val !== "custom") {
+                  setDraftFilter((prev) => ({
+                    ...prev,
+                    maxDistanceMeters: Number(val),
+                  }));
+                } else {
+                  const km = parseFloat(customDistanceKm);
+                  if (!isNaN(km) && km > 0) {
+                    setDraftFilter((prev) => ({
+                      ...prev,
+                      maxDistanceMeters: Math.round(km * 1000),
+                    }));
+                  }
+                }
+              }}
+            >
+              <SelectTrigger id="filter-max-distance" className="w-full">
+                <SelectValue placeholder="Pilih batas jarak">
+                  {(val: string | null) =>
+                    val ? (DISTANCE_OPTIONS[val] ?? val) : "Pilih batas jarak"
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1000">≤ 1 km</SelectItem>
+                <SelectItem value="2000">≤ 2 km</SelectItem>
+                <SelectItem value="3000">≤ 3 km</SelectItem>
+                <SelectItem value="5000">≤ 5 km</SelectItem>
+                <SelectItem value="50000">Semua Jarak (Bebas)</SelectItem>
+                <SelectItem value="custom">Kustom</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {distanceMode === "custom" && (
+              <InputGroup className="mt-2">
+                <InputGroupInput
+                  id="filter-custom-distance-input"
+                  type="number"
+                  min="0.1"
+                  step="0.5"
+                  placeholder="Masukkan batas jarak"
+                  value={customDistanceKm}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCustomDistanceKm(val);
+                    const km = parseFloat(val);
+                    if (!isNaN(km) && km > 0) {
                       setDraftFilter((prev) => ({
                         ...prev,
-                        maxDistanceMeters: d.value,
-                      }))
-                    }
-                    className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all cursor-pointer ${
-                      active
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted/50"
-                    }`}
-                  >
-                    ≤ {d.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 4. Rentang Harga */}
-          <div className="space-y-2">
-            <label className="font-semibold text-foreground text-xs block">
-              Maksimal Harga Sewa per Bulan
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
-                { label: "≤ 1 Juta", value: 1000000 },
-                { label: "≤ 1.5 Juta", value: 1500000 },
-                { label: "≤ 2 Juta", value: 2000000 },
-                { label: "≤ 2.5 Juta", value: 2500000 },
-                { label: "≤ 3 Juta", value: 3000000 },
-                { label: "Bebas", value: 10000000 },
-              ].map((p) => {
-                const active = draftFilter.maxPrice === p.value;
-                return (
-                  <button
-                    key={p.value}
-                    type="button"
-                    onClick={() =>
-                      setDraftFilter((prev) => ({
-                        ...prev,
-                        maxPrice: p.value,
-                      }))
-                    }
-                    className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all cursor-pointer ${
-                      active
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted/50"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 5. Urutan Tampilan */}
-          <div className="space-y-2">
-            <label className="font-semibold text-foreground text-xs block">
-              Urutkan Berdasarkan
-            </label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(
-                [
-                  { label: "Jarak Terdekat", value: "distance-asc" },
-                  { label: "Harga Terendah", value: "price-asc" },
-                  { label: "Harga Tertinggi", value: "price-desc" },
-                  { label: "Kamar Terbanyak", value: "available-desc" },
-                ] as const
-              ).map((s) => {
-                const active = draftFilter.sortBy === s.value;
-                return (
-                  <button
-                    key={s.value}
-                    type="button"
-                    onClick={() =>
-                      setDraftFilter((prev) => ({
-                        ...prev,
-                        sortBy: s.value,
-                      }))
-                    }
-                    className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all cursor-pointer ${
-                      active
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted/50"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 6. Fasilitas Kost */}
-          <div className="space-y-2">
-            <label className="font-semibold text-foreground text-xs block">
-              Fasilitas Kost
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {AVAILABLE_FACILITIES.map((facility) => {
-                const checked = draftFilter.facilities.includes(facility);
-                return (
-                  <button
-                    key={facility}
-                    type="button"
-                    onClick={() => {
-                      setDraftFilter((prev) => ({
-                        ...prev,
-                        facilities: checked
-                          ? prev.facilities.filter((f) => f !== facility)
-                          : [...prev.facilities, facility],
+                        maxDistanceMeters: Math.round(km * 1000),
                       }));
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                      checked
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted/50"
-                    }`}
-                  >
-                    {checked && <Check className="size-3" />}
-                    <span>{facility}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+                    }
+                  }}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>km</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+            )}
+          </Field>
 
-        <DialogFooter className="p-3 border-t bg-muted/30 flex items-center justify-between sm:justify-between gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleReset}
-            className="text-xs h-8 text-muted-foreground hover:text-destructive cursor-pointer"
-          >
-            <RotateCcw className="size-3 mr-1" />
-            <span>Reset</span>
+          {/* 3. Maksimal Harga Sewa */}
+          <Field>
+            <FieldLabel htmlFor="filter-max-price">
+              Maksimal Harga Sewa per Bulan
+            </FieldLabel>
+            <Select
+              value={priceMode}
+              onValueChange={(val) => {
+                if (!val) return;
+                setPriceMode(val);
+                if (val !== "custom") {
+                  setDraftFilter((prev) => ({
+                    ...prev,
+                    maxPrice: Number(val),
+                  }));
+                } else {
+                  const num = parseInt(customPriceInput, 10);
+                  if (!isNaN(num) && num >= 0) {
+                    setDraftFilter((prev) => ({
+                      ...prev,
+                      maxPrice: num,
+                    }));
+                  }
+                }
+              }}
+            >
+              <SelectTrigger id="filter-max-price" className="w-full">
+                <SelectValue placeholder="Pilih batas harga">
+                  {(val: string | null) =>
+                    val ? (PRICE_OPTIONS[val] ?? val) : "Pilih batas harga"
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1000000">≤ Rp 1.000.000</SelectItem>
+                <SelectItem value="1500000">≤ Rp 1.500.000</SelectItem>
+                <SelectItem value="2000000">≤ Rp 2.000.000</SelectItem>
+                <SelectItem value="2500000">≤ Rp 2.500.000</SelectItem>
+                <SelectItem value="3000000">≤ Rp 3.000.000</SelectItem>
+                <SelectItem value="10000000">Bebas</SelectItem>
+                <SelectItem value="custom">Kustom</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {priceMode === "custom" && (
+              <InputGroup className="mt-2">
+                <InputGroupAddon align="inline-start">
+                  <InputGroupText>Rp</InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="filter-custom-price-input"
+                  type="number"
+                  min="0"
+                  step="100000"
+                  placeholder="Masukkan batas harga"
+                  value={customPriceInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCustomPriceInput(val);
+                    const num = parseInt(val, 10);
+                    if (!isNaN(num) && num >= 0) {
+                      setDraftFilter((prev) => ({
+                        ...prev,
+                        maxPrice: num,
+                      }));
+                    }
+                  }}
+                />
+              </InputGroup>
+            )}
+          </Field>
+
+          {/* 4. Status Kamar */}
+          <div className="flex items-center space-x-2 pt-1">
+            <Checkbox
+              id="only-available"
+              checked={draftFilter.onlyAvailable}
+              onCheckedChange={(checked) =>
+                setDraftFilter((prev) => ({
+                  ...prev,
+                  onlyAvailable: checked === true,
+                }))
+              }
+            />
+            <Label
+              htmlFor="only-available"
+              className="text-sm font-normal cursor-pointer"
+            >
+              Hanya tampilkan kost dengan kamar kosong
+            </Label>
+          </div>
+
+          {/* 5. Fasilitas (Dikelompokkan per Kategori) */}
+          <div className="space-y-3 pt-2 border-t">
+            <FieldLabel className="text-sm font-semibold">Fasilitas</FieldLabel>
+            {isLoadingFacilities ? (
+              <div className="flex gap-2 flex-wrap">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-7 w-20 bg-muted rounded-md animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : availableFacilities.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Tidak ada fasilitas ditemukan.
+              </p>
+            ) : (
+              <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
+                {sortedCategories.map((category) => {
+                  const items = groupedFacilities[category];
+                  if (!items || items.length === 0) return null;
+                  const title = CATEGORY_TITLES[category] ?? category;
+
+                  return (
+                    <div key={category} className="space-y-1.5">
+                      <span className="text-xs font-medium text-muted-foreground block">
+                        {title}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {items.map((facility) => {
+                          const facIdStr = String(facility.id);
+                          const checked =
+                            draftFilter.facilities.includes(facIdStr);
+                          return (
+                            <Badge
+                              key={facility.id}
+                              variant={checked ? "default" : "outline"}
+                              className="cursor-pointer select-none text-xs"
+                              onClick={() => {
+                                setDraftFilter((prev) => ({
+                                  ...prev,
+                                  facilities: checked
+                                    ? prev.facilities.filter(
+                                        (f) => f !== facIdStr
+                                      )
+                                    : [...prev.facilities, facIdStr],
+                                }));
+                              }}
+                            >
+                              {facility.name}
+                            </Badge>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </FieldGroup>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={handleReset}>
+            Reset
           </Button>
-
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              className="text-xs h-8 cursor-pointer"
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={handleApply}
-              className="text-xs h-8 px-4 cursor-pointer"
-            >
-              Terapkan Filter
-            </Button>
-          </div>
+          <Button type="button" variant="default" onClick={handleApply}>
+            Terapkan Filter
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
