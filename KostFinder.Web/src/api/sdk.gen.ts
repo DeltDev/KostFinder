@@ -524,8 +524,8 @@ export const postApiOfficesByIdRestore = <ThrowOnError extends boolean = false>(
  * "images": [
  * {
  * "id": "0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10",
- * "imagePath": "/images/reviews/review-1.webp",
- * "thumbnailPath": "/images/reviews/review-1_thumb.webp",
+ * "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+ * "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
  * "caption": "Kamar tidur setelah dirapikan"
  * }
  * ],
@@ -593,9 +593,14 @@ export const getApiReviewsKostByKostId = <ThrowOnError extends boolean = false>(
 /**
  * Delete a review permanently.
  *
- * The review is selected by the id in the route and removed together with its `ReviewImages` rows, which
- * the database cascades. The stored image files themselves are left on disk: review photos are handled
- * separately from the review record, so deleting a review does not clean up `Storage/Images`.
+ * Deletion removes the review row and, through the database `ON DELETE CASCADE` on `ReviewImages.ReviewId`,
+ * every photo record that belongs to it. Nothing else in the database refers to those rows, so a deleted
+ * review leaves neither a review nor an image row behind.
+ *
+ * The stored image files are intentionally kept. Review photos live in `Storage/Images/temp/reviews` and are
+ * served by `GET /images/temp/{category}/{fileName}`, so deleting review rows never touches the filesystem:
+ * removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
+ * concern and is not performed here.
  *
  * Only Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but
  * cannot remove them. A review that no longer exists answers 404, so deleting the same review twice is
