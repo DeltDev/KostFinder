@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatPrice } from "@/lib/format";
 import { Link } from "@tanstack/react-router";
 import {
   Compass,
@@ -53,14 +54,6 @@ export function ManageKostTableView({
   onDeleteKost,
   canDeleteKost,
 }: ManageKostTableViewProps) {
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
-
   const getStatusBadge = (status: ManageListingStatus) => {
     if (status === "Public") {
       return <Badge variant="default">Publik</Badge>;

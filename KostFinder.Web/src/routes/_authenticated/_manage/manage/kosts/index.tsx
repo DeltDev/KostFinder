@@ -20,54 +20,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { z } from "zod";
+import { manageKostsSearchSchema } from "@/lib/route-search";
 
-const manageKostsSearchSchema = z.object({
-  search: z
-    .string()
-    .optional()
-    .transform((val) => {
-      const trimmed = val?.trim();
-      return trimmed ? trimmed : undefined;
-    })
-    .catch(undefined),
-  status: z
-    .enum(["All", "Public", "Private"] as const)
-    .optional()
-    .transform((val) => (val === "All" ? undefined : val))
-    .catch(undefined),
-  type: z
-    .enum(["All", "Male", "Female", "Mixed"] as const)
-    .optional()
-    .transform((val) => (val === "All" ? undefined : val))
-    .catch(undefined),
-  assigned: z
-    .enum(["All", "Assigned", "Unassigned"] as const)
-    .optional()
-    .transform((val) => (val === "All" ? undefined : val))
-    .catch(undefined),
-  page: z
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .transform((val) => (val && val > 1 ? val : undefined))
-    .catch(undefined),
-  pageSize: z
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .transform((val) => (val && val !== 6 ? val : undefined))
-    .catch(undefined),
-  view: z
-    .enum(["table", "grid"] as const)
-    .optional()
-    .transform((val) => (val === "table" ? undefined : val))
-    .catch(undefined),
-});
-
-export type ManageKostsSearch = z.infer<typeof manageKostsSearchSchema>;
+export type { ManageKostsSearch } from "@/lib/route-search";
 
 export const Route = createFileRoute("/_authenticated/_manage/manage/kosts/")({
   validateSearch: manageKostsSearchSchema,
