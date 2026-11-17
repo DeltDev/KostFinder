@@ -1,4 +1,4 @@
-﻿using KostFinder.Application.Configurations;
+using KostFinder.Application.Configurations;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Infrastructure.Repositories;
@@ -12,12 +12,15 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration
+    )
     {
         services.Configure<FileStorageOptions>(
-            configuration.GetSection(FileStorageOptions.SectionName));
+            configuration.GetSection(FileStorageOptions.SectionName)
+        );
 
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<ICleanupTemporaryStorageJob, CleanupTemporaryStorageJob>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IFacilityRepository, FacilityRepository>();
         services.AddScoped<IFacilityService, FacilityService>();

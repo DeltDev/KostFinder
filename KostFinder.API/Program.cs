@@ -1,9 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
-using Hangfire;
-using Hangfire.Storage.SQLite;
-using KostFinder.API.Filters;
+using KostFinder.API.Extensions;
 using KostFinder.API.Middlewares;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
@@ -212,23 +210,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddInfrastructure(builder.Configuration);
-
-// 5. Hangfire Background Job Processing (dedicated SQLite DB to prevent database file locks)
-var hangfireConnectionString =
-    builder.Configuration.GetConnectionString("HangfireConnection") ?? "Data Source=hangfire.db";
-
-builder.Services.AddHangfire(configuration =>
-    configuration
-        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-        .UseSimpleAssemblyNameTypeSerializer()
-        .UseRecommendedSerializerSettings()
-        .UseSQLiteStorage(hangfireConnectionString)
-);
-
-builder.Services.AddHangfireServer(options =>
-{
-    options.WorkerCount = 2;
-});
+builder.Services.AddHangfireServices(builder.Configuration);
 
 var app = builder.Build();
 
@@ -290,44 +272,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Hangfire Dashboard (secured via authorization filter)
-app.UseHangfireDashboard(
-    "/hangfire",
-    new DashboardOptions
-    {
-        Authorization = [new HangfireDashboardAuthorizationFilter(app.Environment)],
-    }
-);
-
-// Schedule recurring cron jobs
-var tempCleanupCron =
-    builder.Configuration.GetValue<string>(
-        $"{FileStorageOptions.SectionName}:TempCleanupCronExpression"
-    ) ?? FileStorageOptions.DefaultTempCleanupCronExpression;
-
-TimeZoneInfo cleanupTimeZone;
-try
-{
-    cleanupTimeZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
-}
-catch (TimeZoneNotFoundException)
-{
-    try
-    {
-        cleanupTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jakarta");
-    }
-    catch (TimeZoneNotFoundException)
-    {
-        cleanupTimeZone = TimeZoneInfo.Utc;
-    }
-}
-
-RecurringJob.AddOrUpdate<IFileStorageService>(
-    recurringJobId: "cleanup-temporary-storage",
-    methodCall: service => service.CleanupExpiredTempFilesAsync(null, CancellationToken.None),
-    cronExpression: tempCleanupCron,
-    options: new RecurringJobOptions { TimeZone = cleanupTimeZone }
-);
+app.UseHangfireWithRecurringJobs();
 
 app.Run();
 
