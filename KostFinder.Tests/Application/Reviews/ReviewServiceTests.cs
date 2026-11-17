@@ -4,10 +4,10 @@ using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Models;
-using KostFinder.Infrastructure.Services;
+using KostFinder.Application.Services;
 using Moq;
 
-namespace KostFinder.Tests.Infrastructure.Services;
+namespace KostFinder.Tests.Application.Reviews;
 
 [TestFixture]
 public class ReviewServiceTests

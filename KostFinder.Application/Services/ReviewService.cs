@@ -4,7 +4,7 @@ using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 
-namespace KostFinder.Infrastructure.Services;
+namespace KostFinder.Application.Services;
 
 public class ReviewService(IReviewRepository reviewRepository) : IReviewService
 {
