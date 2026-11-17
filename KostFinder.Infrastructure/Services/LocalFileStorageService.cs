@@ -1,4 +1,4 @@
-using System.Buffers;
+﻿using System.Buffers;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
@@ -266,6 +266,34 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         return ServiceResult<StoredImageDto>.Success(new StoredImageDto(content, "image/webp"));
+    }
+
+    public Task<bool> ImageExistsAsync(
+        string category,
+        string fileName,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var resolvedCategory = ResolveCategory(category);
+        if (!resolvedCategory.IsSuccess)
+        {
+            return Task.FromResult(false);
+        }
+
+        var imageName = Path.GetFileName(fileName ?? string.Empty);
+        if (!ImagePathValidatorHelper.IsStrictStoredWebpFileName(imageName))
+        {
+            return Task.FromResult(false);
+        }
+
+        var storedPath = Path.Combine(
+            _rootPath,
+            StorageSubfolderName,
+            resolvedCategory.Data!,
+            imageName);
+
+        return Task.FromResult(File.Exists(storedPath));
     }
 
     public Task<ServiceResult<IReadOnlyList<ImagePathPairDto>>> PromoteTempImagesAsync(

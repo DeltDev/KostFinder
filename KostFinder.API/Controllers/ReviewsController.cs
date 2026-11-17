@@ -236,6 +236,11 @@ public class ReviewsController(
     ///     `.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is
     ///     required up to 255 characters.
     ///
+    ///     A photo path is not trusted on its shape alone: both files must already exist in storage, so a path
+    ///     that was never uploaded answers 400 instead of leaving a review with a broken photo. The kost must also
+    ///     be visible to the caller — a `Private` property is reviewable only by Admin, HumanResources and its own
+    ///     owner, and answers 404 to everyone else, exactly like a kost that does not exist.
+    ///
     ///     Sample request:
     ///
     ///         POST /api/reviews
@@ -284,10 +289,10 @@ public class ReviewsController(
     /// <param name="idempotencyKey">Optional client-generated key, up to 64 characters, that makes retries idempotent.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <response code="201">The review and its photos were stored; the Location header points at the kost's reviews.</response>
-    /// <response code="400">The request failed validation, for example a missing caption or an out-of-range rating.</response>
+    /// <response code="400">The request failed validation, for example a missing caption, an out-of-range rating or a photo that is not in storage.</response>
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="403">The caller's role may not write reviews.</response>
-    /// <response code="404">No kost exists with the supplied id.</response>
+    /// <response code="404">The kost does not exist or is not visible to the caller.</response>
     /// <response code="500">The review could not be created.</response>
     [HttpPost]
     [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]

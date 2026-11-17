@@ -34,10 +34,18 @@ public class CreateReviewRequestDtoValidator : AbstractValidator<CreateReviewReq
         RuleFor(x => x.Images)
             .NotNull().WithMessage("Images cannot be null.")
             .Must(images => images is null || images.Count <= MaxImages)
-            .WithMessage($"A review may carry at most {MaxImages} photos.");
+            .WithMessage($"A review may carry at most {MaxImages} photos.")
+            .Must(images => images is null || HasDistinctImagePaths(images))
+            .WithMessage("The same photo cannot be included twice in one review.");
 
         RuleForEach(x => x.Images)
             .SetValidator(new CreateReviewImageDtoValidator())
             .When(x => x.Images is not null);
     }
+
+    private static bool HasDistinctImagePaths(IReadOnlyList<CreateReviewImageDto> images) =>
+        images
+            .Select(image => image.ImagePath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count() == images.Count;
 }

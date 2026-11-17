@@ -130,6 +130,36 @@ public class CreateReviewRequestDtoValidatorTests
     }
 
     [Test]
+    public void Validate_DuplicateImagePath_HasValidationError()
+    {
+        // Arrange
+        var dto = CreateValidDto(images:
+        [
+            new CreateReviewImageDto
+            {
+                ImagePath = ValidImagePath,
+                ThumbnailPath = ValidThumbnailPath,
+                Caption = "Kamar tidur"
+            },
+            new CreateReviewImageDto
+            {
+                ImagePath = ValidImagePath,
+                ThumbnailPath = ValidThumbnailPath,
+                Caption = "Kamar tidur dari sudut lain"
+            }
+        ]);
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(error =>
+            error.PropertyName == nameof(CreateReviewRequestDto.Images)
+            && error.ErrorMessage == "The same photo cannot be included twice in one review.");
+    }
+
+    [Test]
     public void Validate_MissingCaption_HasValidationError()
     {
         // Arrange

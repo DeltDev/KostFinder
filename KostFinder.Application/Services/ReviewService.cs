@@ -1,18 +1,23 @@
 ﻿using FluentValidation;
+using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Application.Validators.Reviews;
 using KostFinder.Domain.Models;
 
 namespace KostFinder.Application.Services;
 
 public class ReviewService(
     IReviewRepository reviewRepository,
+    IFileStorageService fileStorageService,
     IValidator<CreateReviewRequestDto> createValidator,
     ICurrentUserService currentUserService) : IReviewService
 {
+    private const string ReviewImageStorageCategory = "reviews";
+
     public async Task<ServiceResult<PagedResult<ReviewDto>>> GetReviewsAsync(
         ReviewQueryDto query,
         Guid? ownerId = null,
@@ -88,11 +93,22 @@ public class ReviewService(
             }
         }
 
-        if (!await reviewRepository.KostExistsAsync(request.KostId, cancellationToken))
+        var kost = await reviewRepository.GetKostAsync(request.KostId, cancellationToken);
+        if (kost is null || !KostVisibilityHelper.CanView(kost, currentUserService))
         {
+            // A kost the caller cannot see answers exactly like a missing one, so private
+            // properties are not disclosed by the status code.
             return ServiceResult<ReviewDto>.Failure(
                 $"Kost with id '{request.KostId}' was not found.",
                 ServiceErrorType.NotFound);
+        }
+
+        var missingImage = await FindMissingImageAsync(request.Images, cancellationToken);
+        if (missingImage is not null)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                $"The image '{missingImage}' has not been uploaded or no longer exists.",
+                ServiceErrorType.Validation);
         }
 
         var review = new Review
@@ -161,5 +177,40 @@ public class ReviewService(
         await reviewRepository.DeleteAsync(review, cancellationToken);
 
         return ServiceResult<bool>.Success(true);
+    }
+
+    /// <summary>
+    ///     Returns the first review image or thumbnail that the client referenced but that is not in storage.
+    /// </summary>
+    private async Task<string?> FindMissingImageAsync(
+        IReadOnlyList<CreateReviewImageDto> images,
+        CancellationToken cancellationToken)
+    {
+        foreach (var image in images)
+        {
+            var imageName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+                image.ImagePath,
+                CreateReviewImageDtoValidator.TempReviewImagesPrefix);
+            var thumbnailName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+                image.ThumbnailPath,
+                CreateReviewImageDtoValidator.TempReviewImagesPrefix);
+
+            if (imageName is null || thumbnailName is null)
+            {
+                return image.ImagePath;
+            }
+
+            if (!await fileStorageService.ImageExistsAsync(ReviewImageStorageCategory, imageName, cancellationToken))
+            {
+                return image.ImagePath;
+            }
+
+            if (!await fileStorageService.ImageExistsAsync(ReviewImageStorageCategory, thumbnailName, cancellationToken))
+            {
+                return image.ThumbnailPath;
+            }
+        }
+
+        return null;
     }
 }

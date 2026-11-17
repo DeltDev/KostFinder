@@ -767,6 +767,11 @@ export const getApiReviewsOptions = (options?: Options<GetApiReviewsData>) => qu
  * `.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is
  * required up to 255 characters.
  *
+ * A photo path is not trusted on its shape alone: both files must already exist in storage, so a path
+ * that was never uploaded answers 400 instead of leaving a review with a broken photo. The kost must also
+ * be visible to the caller — a `Private` property is reviewable only by Admin, HumanResources and its own
+ * owner, and answers 404 to everyone else, exactly like a kost that does not exist.
+ *
  * Sample request:
  *
  * POST /api/reviews

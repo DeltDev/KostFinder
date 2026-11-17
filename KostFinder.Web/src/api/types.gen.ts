@@ -1655,7 +1655,7 @@ export type PostApiReviewsData = {
 
 export type PostApiReviewsErrors = {
     /**
-     * The request failed validation, for example a missing caption or an out-of-range rating.
+     * The request failed validation, for example a missing caption, an out-of-range rating or a photo that is not in storage.
      */
     400: ErrorResponse;
     /**
@@ -1667,7 +1667,7 @@ export type PostApiReviewsErrors = {
      */
     403: ErrorResponse;
     /**
-     * No kost exists with the supplied id.
+     * The kost does not exist or is not visible to the caller.
      */
     404: ErrorResponse;
     /**

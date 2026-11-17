@@ -97,6 +97,13 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
             .AnyAsync(kost => kost.Id == kostId, cancellationToken);
     }
 
+    public async Task<KostProperty?> GetKostAsync(Guid kostId, CancellationToken cancellationToken = default)
+    {
+        return await context.KostProperties
+            .AsNoTracking()
+            .FirstOrDefaultAsync(kost => kost.Id == kostId, cancellationToken);
+    }
+
     public async Task<Review?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await context.Reviews.FirstOrDefaultAsync(review => review.Id == id, cancellationToken);

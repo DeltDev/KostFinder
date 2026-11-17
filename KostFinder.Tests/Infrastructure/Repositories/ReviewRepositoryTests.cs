@@ -225,6 +225,35 @@ public class ReviewRepositoryTests
     }
 
     [Test]
+    public async Task GetKostAsync_ExistingKost_ReturnsIt()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+
+        // Act
+        var found = await _repository.GetKostAsync(kost.Id);
+
+        // Assert
+        found.Should().NotBeNull();
+        found!.Id.Should().Be(kost.Id);
+    }
+
+    [Test]
+    public async Task GetKostAsync_SoftDeletedKost_ReturnsNull()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        kost.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var found = await _repository.GetKostAsync(kost.Id);
+
+        // Assert
+        found.Should().BeNull();
+    }
+
+    [Test]
     public async Task DeleteAsync_ReviewWithImages_RemovesReviewAndItsImages()
     {
         // Arrange
