@@ -712,9 +712,9 @@ function HomePage() {
               </h1>
 
               <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
-                Direktori terkurasi untuk karyawan tetap, tim project, dan
-                mahasiswa magang di sekitar kantor PT Formulatrix Indonesia.
-                Tanpa ribet, tanpa biaya perantara.
+                Direktori hunian resmi bagi seluruh tim PT Formulatrix
+                Indonesia. Akses informasi lokasi, fasilitas, dan ketersediaan
+                kamar secara transparan.
               </p>
 
               {/* Action Buttons */}
@@ -904,7 +904,11 @@ function HomePage() {
               <CardContent className="flex-1 space-y-2">
                 <div className="flex flex-wrap gap-1.5">
                   {kost.facilities.slice(0, 3).map((f) => (
-                    <Badge key={f} variant="secondary" className="text-xs font-normal">
+                    <Badge
+                      key={f}
+                      variant="secondary"
+                      className="text-xs font-normal"
+                    >
                       {f}
                     </Badge>
                   ))}
@@ -925,11 +929,11 @@ function HomePage() {
                   size="sm"
                   onClick={() => {
                     const msg = encodeURIComponent(
-                      `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`
+                      `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`,
                     );
                     window.open(
                       `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
-                      "_blank"
+                      "_blank",
                     );
                   }}
                 >
@@ -982,36 +986,17 @@ function HomePage() {
                   Lihat Sebaran Seluruh Kost di Peta Interaktif
                 </h3>
                 <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl">
-                  Buka tampilan peta layar penuh untuk membandingkan jarak riil
-                  setiap hunian terhadap gerbang utama PT Formulatrix Indonesia
-                  di Jl. Soekarno-Hatta, lengkap dengan filter tipe kamar,
-                  fasilitas, dan anggaran.
+                  Buka tampilan peta interaktif untuk membandingkan jarak riil
+                  setiap hunian terhadap berbagai lokasi kantor PT Formulatrix
+                  Indonesia, lengkap dengan filter tipe kamar, fasilitas, dan
+                  anggaran.
                 </p>
               </div>
 
-              {/* Quick Stat Tags matching Hero */}
-              <div className="flex flex-wrap gap-2 pt-1">
-                <div className="rounded-xl border bg-muted/30 px-3 py-1.5 text-xs text-foreground font-medium">
-                  <strong>6</strong> Kost Terverifikasi
-                </div>
-                <div className="rounded-xl border bg-muted/30 px-3 py-1.5 text-xs text-foreground font-medium">
-                  Radius <strong>0 - 3 km</strong> dari kantor
-                </div>
-                <div className="rounded-xl border bg-muted/30 px-3 py-1.5 text-xs text-foreground font-medium">
-                  Langsung ke WhatsApp Pemilik
-                </div>
-              </div>
-
               <div className="pt-2">
-                <Button
-                  size="lg"
-                  render={<Link to="/kosts" />}
-                  className="gap-2"
-                >
+                <Button render={<Link to="/kosts" />} className="gap-2">
                   <MapPin className="size-4" />
-                  <span>
-                    Buka Peta Interaktif & Seluruh Kost ({MOCK_KOSTS.length})
-                  </span>
+                  <span>Buka Peta Interaktif & Seluruh Kost</span>
                 </Button>
               </div>
             </div>
