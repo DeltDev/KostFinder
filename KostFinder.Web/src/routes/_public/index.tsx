@@ -10,7 +10,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Compass, Mail, MapPin, MessageCircle, Play } from "lucide-react";
+import {
+  Compass,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Play,
+  ShieldCheck,
+} from "lucide-react";
 import { useMemo } from "react";
 
 export const Route = createFileRoute("/_public/")({
@@ -18,22 +25,22 @@ export const Route = createFileRoute("/_public/")({
 });
 
 // Manual SVG Doodles and Geometric Artworks inspired by Bento Hero Layout
-function IsometricCube({ className }: { className?: string }) {
+function IsometricKostBuilding({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 120 120"
+      viewBox="0 0 160 135"
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.5"
+      strokeWidth="2.4"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
       <defs>
         <pattern
-          id="isometric-hatch-1"
-          width="8"
-          height="8"
+          id="kost-roof-hatch"
+          width="7"
+          height="7"
           patternTransform="rotate(45 0 0)"
           patternUnits="userSpaceOnUse"
         >
@@ -41,53 +48,13 @@ function IsometricCube({ className }: { className?: string }) {
             x1="0"
             y1="0"
             x2="0"
-            y2="8"
+            y2="7"
             stroke="currentColor"
-            strokeWidth="3"
+            strokeWidth="2.2"
           />
         </pattern>
-      </defs>
-      {/* Top face */}
-      <polygon
-        points="60,20 100,42 60,64 20,42"
-        fill="currentColor"
-        fillOpacity="0.04"
-      />
-      {/* Left face */}
-      <polygon
-        points="20,42 60,64 60,105 20,83"
-        fill="currentColor"
-        fillOpacity="0.08"
-      />
-      {/* Right face with Hatching Pattern */}
-      <polygon
-        points="60,64 100,42 100,83 60,105"
-        fill="url(#isometric-hatch-1)"
-        fillOpacity="0.9"
-      />
-      {/* Outer Contours & Seams */}
-      <path d="M 60 20 L 100 42 L 100 83 L 60 105 L 20 83 L 20 42 Z" />
-      <path d="M 60 64 L 60 105" />
-      <path d="M 60 64 L 100 42" />
-      <path d="M 60 64 L 20 42" />
-    </svg>
-  );
-}
-
-function IsometricWireCube({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 120 120"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <defs>
         <pattern
-          id="isometric-hatch-2"
+          id="kost-wall-hatch"
           width="6"
           height="6"
           patternTransform="rotate(-45 0 0)"
@@ -99,26 +66,473 @@ function IsometricWireCube({ className }: { className?: string }) {
             x2="0"
             y2="6"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.8"
+            opacity="0.7"
           />
         </pattern>
       </defs>
-      {/* Outer cube */}
-      <polygon points="60,22 96,42 96,82 60,102 24,82 24,42" />
-      <path d="M 60 62 L 60 102" />
-      <path d="M 60 62 L 96 42" />
-      <path d="M 60 62 L 24 42" />
-      {/* Left hatched face */}
+
+      {/* Ground Base Slab */}
       <polygon
-        points="24,42 60,62 60,102 24,82"
-        fill="url(#isometric-hatch-2)"
+        points="80,126 138,94 80,62 22,94"
+        fill="currentColor"
+        fillOpacity="0.04"
+      />
+      <polygon
+        points="22,94 80,126 80,132 22,100"
+        fill="currentColor"
+        fillOpacity="0.08"
+      />
+      <polygon
+        points="80,126 138,94 138,100 80,132"
+        fill="currentColor"
+        fillOpacity="0.12"
+      />
+      <path d="M 22 94 L 80 126 L 138 94" />
+      <path d="M 22 100 L 80 132 L 138 100" />
+      <path d="M 22 94 L 22 100" />
+      <path d="M 80 126 L 80 132" />
+      <path d="M 138 94 L 138 100" />
+
+      {/* Main Building Body */}
+      {/* Left Wall */}
+      <polygon
+        points="38,84 80,108 80,50 38,26"
+        fill="currentColor"
+        fillOpacity="0.03"
+      />
+      {/* Right Wall with Hatching */}
+      <polygon
+        points="80,108 122,84 122,26 80,50"
+        fill="url(#kost-wall-hatch)"
+        fillOpacity="0.4"
+      />
+      {/* Roof Top Face */}
+      <polygon
+        points="80,50 122,26 80,2 38,26"
+        fill="url(#kost-roof-hatch)"
         fillOpacity="0.85"
       />
-      {/* Inner dotted cube */}
-      <path
-        d="M 60 40 L 78 50 L 78 72 L 60 82 L 42 72 L 42 50 Z"
+      <path d="M 38 26 L 80 50 L 122 26 L 80 2 Z" />
+      <path d="M 38 26 L 38 84 L 80 108 L 122 84 L 122 26" />
+      <path d="M 80 50 L 80 108" />
+
+      {/* Left Facade Details: Entrance Door & Windows */}
+      {/* Entrance Door */}
+      <polygon
+        points="48,78 62,86 62,98 48,90"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <path d="M 48 78 L 62 86 L 62 98 L 48 90 Z" />
+      <line x1="55" y1="82" x2="55" y2="94" strokeWidth="1.5" />
+      <circle cx="59" cy="91" r="1" fill="currentColor" />
+
+      {/* 2nd Floor Window Left */}
+      <polygon
+        points="48,46 62,54 62,64 48,56"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <path d="M 48 46 L 62 54 L 62 64 L 48 56 Z" />
+      <line x1="55" y1="50" x2="55" y2="60" strokeWidth="1.5" />
+      <line x1="48" y1="51" x2="62" y2="59" strokeWidth="1.5" />
+
+      {/* Right Facade Details: Windows */}
+      <polygon
+        points="88,64 102,56 102,66 88,74"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <path d="M 88 64 L 102 56 L 102 66 L 88 74 Z" />
+      <line x1="95" y1="60" x2="95" y2="70" strokeWidth="1.5" />
+
+      <polygon
+        points="106,54 116,48 116,58 106,64"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <path d="M 106 54 L 116 48 L 116 58 L 106 64 Z" />
+
+      {/* Roof Terrace Unit / AC Outdoor Unit */}
+      <polygon
+        points="72,24 88,15 88,23 72,32"
+        fill="currentColor"
+        fillOpacity="0.3"
+      />
+      <polygon
+        points="72,24 88,15 80,10 64,19"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <path d="M 64 19 L 80 10 L 88 15 L 72 24 Z" />
+      <path d="M 64 19 L 64 27 L 72 32 L 88 23 L 88 15" />
+      <path d="M 72 24 L 72 32" />
+
+      {/* Mini "KOST" Flag on roof */}
+      <path d="M 50 19 L 50 8" strokeWidth="2" />
+      <polygon points="50,8 60,11 50,14" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IsometricRoom({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 130 115"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <pattern
+          id="room-bed-hatch"
+          width="5"
+          height="5"
+          patternTransform="rotate(45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          />
+        </pattern>
+      </defs>
+
+      {/* Room Corner Cutaway Walls */}
+      {/* Left Wall */}
+      <polygon
+        points="18,28 65,55 65,105 18,78"
+        fill="currentColor"
+        fillOpacity="0.04"
+      />
+      {/* Right Wall */}
+      <polygon
+        points="65,55 112,28 112,78 65,105"
+        fill="currentColor"
+        fillOpacity="0.08"
+      />
+      {/* Floor */}
+      <polygon
+        points="65,55 112,78 65,105 18,78"
+        fill="currentColor"
+        fillOpacity="0.02"
+      />
+
+      <path d="M 18 28 L 65 55 L 112 28" />
+      <path d="M 65 55 L 65 105" />
+      <path d="M 18 28 L 18 78 L 65 105 L 112 78 L 112 28" />
+
+      {/* Window on Left Wall */}
+      <polygon
+        points="28,42 50,55 50,71 28,58"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <path d="M 28 42 L 50 55 L 50 71 L 28 58 Z" />
+      <line x1="39" y1="48" x2="39" y2="64" strokeWidth="1.5" />
+      <line x1="28" y1="50" x2="50" y2="63" strokeWidth="1.5" />
+
+      {/* Isometric Bed on Right Floor */}
+      {/* Headboard */}
+      <polygon
+        points="86,48 104,38 104,62 86,72"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <path d="M 86 48 L 104 38 L 104 62 L 86 72 Z" />
+
+      {/* Mattress Top */}
+      <polygon
+        points="66,73 88,60 102,68 80,81"
+        fill="url(#room-bed-hatch)"
+        fillOpacity="0.75"
+      />
+      {/* Mattress Sides */}
+      <polygon
+        points="66,73 80,81 80,89 66,81"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <polygon
+        points="80,81 102,68 102,76 80,89"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <path d="M 66 73 L 88 60 L 102 68 L 80 81 Z" />
+      <path d="M 66 73 L 66 81 L 80 89 L 102 76 L 102 68" />
+      <path d="M 80 81 L 80 89" />
+
+      {/* Pillow */}
+      <polygon
+        points="82,63 94,56 99,59 87,66"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <path d="M 82 63 L 94 56 L 99 59 L 87 66 Z" />
+
+      {/* Small Desk on Left */}
+      <polygon
+        points="32,71 44,64 54,70 42,77"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <path d="M 32 71 L 44 64 L 54 70 L 42 77 Z" />
+      <line x1="32" y1="71" x2="32" y2="82" strokeWidth="1.8" />
+      <line x1="42" y1="77" x2="42" y2="88" strokeWidth="1.8" />
+      <line x1="54" y1="70" x2="54" y2="81" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function IsometricLocationRadar({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 100 85"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Outer Isometric Radar Ring */}
+      <ellipse
+        cx="50"
+        cy="56"
+        rx="36"
+        ry="18"
+        opacity="0.3"
         strokeDasharray="3 3"
-        opacity="0.6"
+      />
+      {/* Inner Radar Ring */}
+      <ellipse cx="50" cy="56" rx="22" ry="11" opacity="0.6" />
+      {/* Ground Pin Target Point */}
+      <ellipse
+        cx="50"
+        cy="56"
+        rx="6"
+        ry="3"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+
+      {/* Isometric Map Pin */}
+      <path d="M 50 56 L 50 30" strokeWidth="2.5" />
+      <path
+        d="M 50 12 C 43 12 38 17 38 24 C 38 32 50 42 50 42 C 50 42 62 32 62 24 C 62 17 57 12 50 12 Z"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <circle cx="50" cy="24" r="3.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IsometricKeyAccess({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 100 85"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <pattern
+          id="shield-hatch"
+          width="5"
+          height="5"
+          patternTransform="rotate(45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          />
+        </pattern>
+      </defs>
+
+      {/* Isometric Shield Plate */}
+      <polygon
+        points="50,14 76,28 76,50 50,70 24,50 24,28"
+        fill="currentColor"
+        fillOpacity="0.05"
+      />
+      <polygon
+        points="50,14 76,28 76,50 50,70"
+        fill="url(#shield-hatch)"
+        fillOpacity="0.4"
+      />
+      <path d="M 50 14 L 76 28 L 76 50 L 50 70 L 24 50 L 24 28 Z" />
+      <path d="M 50 14 L 50 70" strokeDasharray="2 2" opacity="0.6" />
+
+      {/* Verified Checkmark in Isometric perspective */}
+      <path
+        d="M 37 40 L 46 49 L 63 32"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IsometricMail({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 155 130"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <pattern
+          id="mail-back-flap-hatch"
+          width="6"
+          height="6"
+          patternTransform="rotate(45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="6"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+        </pattern>
+        <pattern
+          id="mail-side-hatch"
+          width="5"
+          height="5"
+          patternTransform="rotate(-45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="5"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+        </pattern>
+      </defs>
+
+      {/* 1. Open Back Flap (Triangular flap opening backwards/up) */}
+      <polygon
+        points="26,62 56,16 116,20"
+        fill="url(#mail-back-flap-hatch)"
+        fillOpacity="0.4"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+
+      {/* 2. Interior Pocket Cavity (Deep solid dark fill inside) */}
+      <polygon
+        points="26,62 116,20 128,72 38,114"
+        fill="currentColor"
+        fillOpacity="0.18"
+      />
+
+      {/* 3. Paper Letter Sheet (Solid card surface with readable text lines) */}
+      <polygon
+        points="44,38 108,10 108,70 44,98"
+        className="fill-card"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+      {/* 3 Text Lines on Sheet (parallel to isometric angle) */}
+      <line
+        x1="54"
+        y1="45"
+        x2="98"
+        y2="25"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        opacity="0.8"
+      />
+      <line
+        x1="54"
+        y1="55"
+        x2="90"
+        y2="39"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        opacity="0.8"
+      />
+      <line
+        x1="54"
+        y1="65"
+        x2="78"
+        y2="54"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        opacity="0.8"
+      />
+
+      {/* 4. Left 3D Thickness (Depth extrusion) */}
+      <polygon
+        points="26,62 38,68 38,114 26,108"
+        fill="url(#mail-side-hatch)"
+        fillOpacity="0.7"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+
+      {/* 5. Front Pocket Base (Opaque card: completely covers bottom of paper sheet) */}
+      <polygon
+        points="38,68 83,88 128,26 128,72 38,114"
+        className="fill-card"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+
+      {/* 6. Realistic Envelope Crease Facets */}
+      {/* Left side triangle fold */}
+      <polygon
+        points="38,68 83,88 38,114"
+        fill="currentColor"
+        fillOpacity="0.04"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      {/* Right side triangle fold */}
+      <polygon
+        points="128,26 83,88 128,72"
+        fill="currentColor"
+        fillOpacity="0.08"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      {/* Bottom pocket V flap */}
+      <polygon
+        points="38,114 83,88 128,72"
+        fill="currentColor"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeWidth="2.2"
       />
     </svg>
   );
@@ -299,7 +713,7 @@ function HomePage() {
 
               <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
                 Direktori terkurasi untuk karyawan tetap, tim project, dan
-                mahasiswa magang di sekitar PT Formulatrix Indonesia, Salatiga.
+                mahasiswa magang di sekitar kantor PT Formulatrix Indonesia.
                 Tanpa ribet, tanpa biaya perantara.
               </p>
 
@@ -323,34 +737,17 @@ function HomePage() {
 
               {/* Bottom Social Proof & Quick Info */}
               <div className="mt-12 flex flex-wrap items-center gap-6 pt-6 border-t border-border/60">
-                {/* Avatar Stack + Count */}
+                {/* Direct & Verified Trust Badge */}
                 <div className="flex items-center gap-3">
-                  <div className="flex -space-x-2.5 overflow-hidden">
-                    <img
-                      className="inline-block size-9 rounded-full ring-2 ring-background object-cover"
-                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces"
-                      alt="User avatar 1"
-                    />
-                    <img
-                      className="inline-block size-9 rounded-full ring-2 ring-background object-cover"
-                      src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces"
-                      alt="User avatar 2"
-                    />
-                    <img
-                      className="inline-block size-9 rounded-full ring-2 ring-background object-cover"
-                      src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=faces"
-                      alt="User avatar 3"
-                    />
-                    <div className="flex size-9 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-muted-foreground ring-2 ring-background">
-                      +
-                    </div>
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-muted/60 text-foreground shadow-2xs">
+                    <ShieldCheck className="size-5 text-primary" />
                   </div>
-                  <div>
-                    <div className="text-xl font-bold tracking-tight text-foreground leading-none">
-                      100+
+                  <div className="text-xs">
+                    <div className="font-semibold text-foreground">
+                      Tanpa Biaya Perantara
                     </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      Karyawan & Magang
+                    <div className="text-muted-foreground">
+                      Hubungi langsung pemilik kost
                     </div>
                   </div>
                 </div>
@@ -373,10 +770,10 @@ function HomePage() {
                   </button>
                   <div className="text-xs">
                     <div className="font-semibold text-foreground">
-                      Lokasi Salatiga
+                      Multi-Lokasi Kantor
                     </div>
                     <div className="text-muted-foreground">
-                      Radius Jl. Soekarno-Hatta
+                      Salatiga, Semarang & Bandung
                     </div>
                   </div>
                 </div>
@@ -390,9 +787,9 @@ function HomePage() {
 
               {/* Bento Grid */}
               <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
-                {/* 1. Top Card: Horizontal with Isometric Art */}
+                {/* 1. Top Card: Horizontal with Isometric Kost Building */}
                 <div className="col-span-2 rounded-3xl border bg-muted/30 p-6 flex items-center justify-center min-h-[160px] sm:min-h-[185px] relative overflow-hidden group hover:border-foreground/20 transition-all">
-                  <IsometricCube className="size-24 sm:size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
+                  <IsometricKostBuilding className="w-36 sm:w-44 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
                 </div>
 
                 {/* 2. Middle-Left: 99% Stat Card with Signal Bars */}
@@ -409,36 +806,24 @@ function HomePage() {
                     </div>
                   </div>
                   <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-4">
-                    Data kost akurat & terverifikasi langsung terhadap titik
+                    Data kost akurat &amp; terverifikasi langsung terhadap titik
                     lokasi kantor
                   </p>
                 </div>
 
-                {/* 3. Middle-Right: Wireframe Isometric Art Card */}
+                {/* 3. Middle-Right: Isometric Kost Room Interior */}
                 <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[170px] sm:min-h-[195px] group hover:border-foreground/20 transition-all">
-                  <IsometricWireCube className="size-24 sm:size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
+                  <IsometricRoom className="w-28 sm:w-32 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
                 </div>
 
-                {/* 4. Bottom-Left: Waveform Audio/Chat Bars */}
+                {/* 4. Bottom-Left: Isometric Location Radar */}
                 <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[105px] group hover:border-foreground/20 transition-all">
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-1.5 h-4 rounded-full bg-foreground animate-pulse" />
-                    <div className="w-1.5 h-8 rounded-full bg-foreground" />
-                    <div className="w-1.5 h-12 rounded-full bg-foreground" />
-                    <div className="w-1.5 h-8 rounded-full bg-foreground" />
-                    <div className="w-1.5 h-4 rounded-full bg-foreground animate-pulse" />
-                  </div>
+                  <IsometricLocationRadar className="w-20 sm:w-24 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
                 </div>
 
-                {/* 5. Bottom-Right: UI Skeleton Lines Preview */}
-                <div className="rounded-3xl border bg-muted/30 p-5 flex items-center min-h-[105px] group hover:border-foreground/20 transition-all">
-                  <div className="flex items-center gap-3 w-full">
-                    <div className="size-9 shrink-0 rounded-full bg-muted-foreground/20" />
-                    <div className="flex-1 space-y-2">
-                      <div className="h-2.5 w-4/5 rounded-full bg-muted-foreground/25" />
-                      <div className="h-2 w-3/5 rounded-full bg-muted-foreground/15" />
-                    </div>
-                  </div>
+                {/* 5. Bottom-Right: Isometric Verified Shield */}
+                <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[105px] group hover:border-foreground/20 transition-all">
+                  <IsometricKeyAccess className="w-20 sm:w-24 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
                 </div>
               </div>
 
@@ -639,10 +1024,10 @@ function HomePage() {
                 <IsometricMapBoard className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
                 <div className="mt-4 space-y-1">
                   <div className="text-xs font-semibold text-foreground">
-                    Salatiga • Jl. Soekarno-Hatta
+                    Titik Kantor Formulatrix
                   </div>
                   <div className="text-[11px] text-muted-foreground">
-                    Titik Koordinat Riil PT Formulatrix
+                    Salatiga, Semarang & Bandung
                   </div>
                 </div>
               </div>
@@ -673,7 +1058,7 @@ function HomePage() {
           {/* Left Column: Decorative Visual / Image */}
           <div className="lg:col-span-4 flex justify-center relative">
             <div className="w-full max-w-[280px] rounded-3xl border bg-muted/30 p-6 flex flex-col items-center justify-center text-center relative group hover:border-foreground/20 transition-all">
-              <IsometricWireCube className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
+              <IsometricMail className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
               <div className="mt-4 space-y-1">
                 <div className="text-xs font-semibold text-foreground">
                   hrd-salatiga@formulatrix.com
