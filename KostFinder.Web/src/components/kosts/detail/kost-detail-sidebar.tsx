@@ -26,7 +26,7 @@ export function KostDetailSidebar({ kost, className }: KostDetailSidebarProps) {
   const contactName = kost.contactName || "Pemilik";
 
   return (
-    <div className={cn("sticky top-20", className)}>
+    <div className={cn("sticky top-20 z-10", className)}>
       <Card className="p-6 border-border/80 shadow-md space-y-5 bg-card">
         <div>
           <div className="text-xs text-muted-foreground">Harga mulai dari</div>

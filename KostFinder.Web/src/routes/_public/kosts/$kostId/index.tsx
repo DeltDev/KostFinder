@@ -179,7 +179,7 @@ function KostDetailPage() {
       <KostDetailGallery kostName={kost.name} images={galleryImages} />
 
       {/* Two Columns: Content Details & Sticky Reservation Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* LEFT COLUMN: Main Information */}
         <div className="lg:col-span-2 space-y-10">
           <KostDetailOverview kost={kost} />
