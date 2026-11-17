@@ -14,6 +14,7 @@ import { AdminFacilityTable } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
+import { useDebounceValue } from "@/hooks";
 import { getErrorMessage } from "@/lib/error";
 import {
   keepPreviousData,
@@ -55,9 +56,6 @@ export const Route = createFileRoute(
   component: AdminFacilitiesPage,
 });
 
-/** Search is debounced so typing does not fire a request per keystroke. */
-const SEARCH_DEBOUNCE_MS = 300;
-
 function AdminFacilitiesPage() {
   const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
@@ -68,31 +66,29 @@ function AdminFacilitiesPage() {
     searchParams.category ?? "all";
   const pageNumber = searchParams.page ?? 1;
 
-  // Local state for debounced text input
+  // Local state for search input
   const [searchInput, setSearchInput] = useState(activeSearch);
+  const debouncedSearch = useDebounceValue(searchInput);
+  const debouncedSearch = useDebounceValue(searchInput);
 
   // Keep searchInput in sync when searchParam changes externally (e.g. back/forward navigation)
   useEffect(() => {
     setSearchInput(activeSearch);
   }, [activeSearch]);
 
-  // Debounce user typing and push changes to URL search params
+  // Push debounced search to URL search params
   useEffect(() => {
-    const trimmed = searchInput.trim();
-    const timeout = setTimeout(() => {
-      if (trimmed !== activeSearch) {
-        navigate({
-          search: (prev) => ({
-            ...prev,
-            search: trimmed || undefined,
-            page: undefined,
-          }),
-        });
-      }
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => clearTimeout(timeout);
-  }, [searchInput, activeSearch, navigate]);
+    const trimmed = debouncedSearch.trim();
+    if (trimmed !== activeSearch) {
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          search: trimmed || undefined,
+          page: undefined,
+        }),
+      });
+    }
+  }, [debouncedSearch, activeSearch, navigate]);
 
   const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
     ...getApiFacilitiesOptions({
