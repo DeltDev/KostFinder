@@ -770,6 +770,68 @@ public class LocalFileStorageServiceTests
         });
     }
 
+    [Test]
+    public async Task CleanupExpiredTempFilesAsync_ExpiredFilesPresent_DeletesExpiredFilesAndPreservesGitkeep()
+    {
+        // Arrange
+        var kostsTempDir = StorageDirectory("kosts");
+        Directory.CreateDirectory(kostsTempDir);
+
+        var gitkeepPath = Path.Combine(kostsTempDir, ".gitkeep");
+        await File.WriteAllTextAsync(gitkeepPath, string.Empty);
+
+        var oldFilePath = Path.Combine(kostsTempDir, "old-image.webp");
+        await File.WriteAllTextAsync(oldFilePath, "dummy");
+        File.SetLastWriteTimeUtc(oldFilePath, DateTime.UtcNow.AddHours(-25));
+
+        var newFilePath = Path.Combine(kostsTempDir, "new-image.webp");
+        await File.WriteAllTextAsync(newFilePath, "dummy");
+        File.SetLastWriteTimeUtc(newFilePath, DateTime.UtcNow.AddHours(-1));
+
+        var spoolDir = Path.Combine(_contentRoot, "Storage", "tmp");
+        Directory.CreateDirectory(spoolDir);
+        var oldSpoolFile = Path.Combine(spoolDir, "old-upload.staging");
+        await File.WriteAllTextAsync(oldSpoolFile, "dummy");
+        File.SetLastWriteTimeUtc(oldSpoolFile, DateTime.UtcNow.AddHours(-30));
+
+        // Act
+        var result = await _service.CleanupExpiredTempFilesAsync(TimeSpan.FromHours(24));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.EqualTo(2));
+            Assert.That(File.Exists(gitkeepPath), Is.True, ".gitkeep must not be deleted");
+            Assert.That(File.Exists(newFilePath), Is.True, "Recent file must not be deleted");
+            Assert.That(File.Exists(oldFilePath), Is.False, "Expired temp file must be deleted");
+            Assert.That(File.Exists(oldSpoolFile), Is.False, "Expired spool file must be deleted");
+        });
+    }
+
+    [Test]
+    public async Task CleanupExpiredTempFilesAsync_FilesWithinRetentionPeriod_RetainsAllFiles()
+    {
+        // Arrange
+        var kostsTempDir = StorageDirectory("kosts");
+        Directory.CreateDirectory(kostsTempDir);
+
+        var recentFilePath = Path.Combine(kostsTempDir, "recent.webp");
+        await File.WriteAllTextAsync(recentFilePath, "dummy");
+        File.SetLastWriteTimeUtc(recentFilePath, DateTime.UtcNow.AddHours(-2));
+
+        // Act
+        var result = await _service.CleanupExpiredTempFilesAsync(TimeSpan.FromHours(24));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.EqualTo(0));
+            Assert.That(File.Exists(recentFilePath), Is.True);
+        });
+    }
+
     private sealed class NonSeekableStream(byte[] payload) : Stream
     {
         private readonly MemoryStream _inner = new(payload);

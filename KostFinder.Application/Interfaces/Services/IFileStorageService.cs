@@ -12,7 +12,10 @@ public interface IFileStorageService
     /// A successful result holding the stored file, or a failure result when the category is unsupported,
     /// the content is empty or not a supported image, or it exceeds the configured maximum size.
     /// </returns>
-    Task<ServiceResult<StoredFileDto>> SaveFileAsync(FileUploadRequest request, CancellationToken cancellationToken = default);
+    Task<ServiceResult<StoredFileDto>> SaveFileAsync(
+        FileUploadRequest request,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Reads an image that was stored as a `.tmp` file and converts it back to WebP so another part of
@@ -28,7 +31,8 @@ public interface IFileStorageService
     Task<ServiceResult<StoredImageDto>> GetImageAsync(
         string category,
         string fileName,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Moves any temporary image and thumbnail paths under <c>/images/temp/{category}/</c> into
@@ -37,5 +41,18 @@ public interface IFileStorageService
     Task<ServiceResult<IReadOnlyList<ImagePathPairDto>>> PromoteTempImagesAsync(
         string category,
         IReadOnlyList<ImagePathPairDto> images,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Deletes temporary and spool files that were created or modified earlier than the specified threshold.
+    /// Preserves .gitkeep files.
+    /// </summary>
+    /// <param name="olderThan">Maximum age of temporary files to retain. If null, uses the configured retention.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns>A successful result holding the count of deleted files.</returns>
+    Task<ServiceResult<int>> CleanupExpiredTempFilesAsync(
+        TimeSpan? olderThan = null,
+        CancellationToken cancellationToken = default
+    );
 }
