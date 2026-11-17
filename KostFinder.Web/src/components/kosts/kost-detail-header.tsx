@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  Check,
+  MapPin,
+  Navigation,
+  Share2,
+  Sparkles,
+  Star,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { KostItem } from "./types";
+import { formatDistance } from "./utils";
+
+export interface KostDetailHeaderProps {
+  kost: KostItem;
+  averageRating: number;
+  totalReviews: number;
+  className?: string;
+}
+
+export function KostDetailHeader({
+  kost,
+  averageRating,
+  totalReviews,
+  className,
+}: KostDetailHeaderProps) {
+  const [isCopied, setIsCopied] = useState(false);
+
+  const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
+  };
+
+  const typeLabel =
+    kost.type === "Male"
+      ? "Putra"
+      : kost.type === "Female"
+        ? "Putri"
+        : "Campur";
+
+  return (
+    <div className={className ?? "space-y-4"}>
+      {/* Top Breadcrumb & Action Bar */}
+      <div className="flex items-center justify-between gap-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          render={<Link to="/kosts" />}
+          className="gap-2 text-muted-foreground hover:text-foreground cursor-pointer -ml-2"
+        >
+          <ArrowLeft className="size-4" />
+          <span>Kembali ke Peta Pencarian</span>
+        </Button>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleShare}
+            className="gap-1.5 cursor-pointer text-xs"
+          >
+            {isCopied ? (
+              <>
+                <Check className="size-3.5 text-emerald-500" />
+                <span>Link Disalin</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="size-3.5" />
+                <span>Bagikan</span>
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Kost Header Title & Badges */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary" className="font-semibold text-xs">
+            Kost {typeLabel}
+          </Badge>
+          {kost.isRecommended && (
+            <Badge className="bg-primary text-primary-foreground font-semibold text-xs gap-1">
+              <Sparkles className="size-3" /> Rekomendasi HR
+            </Badge>
+          )}
+          <Badge variant="outline" className="text-xs">
+            {kost.availableRooms} kamar kosong dari {kost.totalRooms}
+          </Badge>
+        </div>
+
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          {kost.name}
+        </h1>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <MapPin className="size-4 text-primary shrink-0" />
+            <span>{kost.address}</span>
+          </div>
+
+          <span>•</span>
+
+          <div className="flex items-center gap-1 text-amber-500 font-bold">
+            <Star className="size-4 fill-amber-500" />
+            <span>{averageRating}</span>
+            <span className="text-muted-foreground font-normal">
+              ({totalReviews} ulasan penghuni)
+            </span>
+          </div>
+
+          <span>•</span>
+
+          <div className="flex items-center gap-1 text-primary font-medium">
+            <Navigation className="size-4 shrink-0" />
+            <span>
+              {formatDistance(kost.distanceMeters)} ke PT. Formulatrix Indonesia
+              Salatiga
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

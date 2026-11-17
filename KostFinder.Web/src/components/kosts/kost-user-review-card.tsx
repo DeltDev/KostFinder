@@ -12,11 +12,13 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
+import type { MockReviewItem } from "./mock-kosts";
 import { formatReviewDate } from "./utils";
 
 export interface KostUserReviewCardProps {
-  review: PublicReviewDto;
+  review: PublicReviewDto | MockReviewItem;
   className?: string;
+  variant?: "compact" | "full";
   onEdit?: () => void;
   onDelete?: () => void;
 }
@@ -24,9 +26,149 @@ export interface KostUserReviewCardProps {
 export function KostUserReviewCard({
   review,
   className,
+  variant = "compact",
   onEdit,
   onDelete,
 }: KostUserReviewCardProps) {
+  // Normalize image data from either PublicReviewDto or MockReviewItem
+  const images = (review.images ?? []).map((img, idx) => {
+    if (typeof img === "string") {
+      return { id: `img-${idx}`, url: getImageUrl(img), caption: "Foto ulasan" };
+    }
+    return {
+      id: img.id || `img-${idx}`,
+      url: getImageUrl(img.thumbnailPath || img.imagePath),
+      caption: img.caption || "Foto ulasan",
+    };
+  });
+
+  const rating = review.rating ?? 5;
+  const userName = review.userName || "Saya";
+  const userRole = "userRole" in review ? review.userRole : undefined;
+  const formattedDate = formatReviewDate(review.createdAt) || review.createdAt || "Baru saja";
+
+  // Full variant for Kost Detail Page
+  if (variant === "full") {
+    return (
+      <Card
+        className={cn(
+          "p-5 border-primary/30 bg-primary/5 shadow-none space-y-4 transition-colors",
+          className,
+        )}
+      >
+        {/* Header: User avatar, Name, Badge Ulasan Anda, Rating, & Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="size-9 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center shrink-0">
+              {userName.charAt(0)}
+            </div>
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm text-foreground">
+                  {userName}
+                </span>
+                <Badge
+                  variant="outline"
+                  className="gap-1 border-primary/40 text-primary font-semibold text-[11px] bg-background/80"
+                >
+                  <UserCheck className="size-3 text-primary" />
+                  <span>Ulasan Anda</span>
+                </Badge>
+              </div>
+              {userRole && (
+                <div className="text-xs text-muted-foreground">{userRole}</div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 self-end sm:self-auto">
+            <div className="flex items-center gap-1 text-amber-500 mr-1">
+              {[...Array(rating)].map((_, i) => (
+                <Star key={i} className="size-4 fill-amber-500" />
+              ))}
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onEdit}
+              disabled={!onEdit}
+              className="gap-1.5 cursor-pointer text-xs"
+            >
+              <Pencil className="size-3.5" />
+              <span>Edit Ulasan</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onDelete}
+              disabled={!onDelete}
+              className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30 cursor-pointer text-xs"
+            >
+              <Trash2 className="size-3.5" />
+              <span>Hapus Ulasan</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Review Comment */}
+        {review.comment && (
+          <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed italic">
+            "{review.comment}"
+          </p>
+        )}
+
+        {/* Sub-ratings: Keseluruhan, Kebersihan & Keamanan */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground bg-background/80 rounded-md px-3 py-2 border border-primary/20">
+          <span className="flex items-center gap-1">
+            <Star className="size-3 text-amber-500 fill-amber-500" />
+            <span>Penilaian Keseluruhan:</span>
+            <span className="font-semibold text-foreground">{rating}/5</span>
+          </span>
+          {review.cleanlinessRating != null && (
+            <span className="flex items-center gap-1">
+              <Sparkles className="size-3 text-primary" />
+              <span>Kebersihan:</span>
+              <span className="font-semibold text-foreground">
+                {review.cleanlinessRating}/5
+              </span>
+            </span>
+          )}
+          {review.safetyRating != null && (
+            <span className="flex items-center gap-1">
+              <ShieldCheck className="size-3 text-emerald-500" />
+              <span>Keamanan:</span>
+              <span className="font-semibold text-foreground">
+                {review.safetyRating}/5
+              </span>
+            </span>
+          )}
+        </div>
+
+        {/* Photos */}
+        {images.length > 0 && (
+          <div className="flex gap-2 pt-1 overflow-x-auto">
+            {images.map((img) => (
+              <img
+                key={img.id}
+                src={img.url}
+                alt={img.caption}
+                className="size-16 rounded-lg object-cover border bg-muted"
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Timestamp */}
+        <div className="text-[11px] text-muted-foreground/80">
+          Diulas pada {formattedDate}
+        </div>
+      </Card>
+    );
+  }
+
+  // Compact variant (default for sidebars)
   return (
     <Card
       size="sm"
@@ -47,15 +189,13 @@ export function KostUserReviewCard({
               <span>Ulasan Anda</span>
             </Badge>
             <span className="text-xs font-semibold text-foreground truncate">
-              {review.userName || "Saya"}
+              {userName}
             </span>
           </div>
 
           <div className="flex items-center gap-0.5 text-amber-500 shrink-0">
             <Star className="size-3.5 fill-amber-500 text-amber-500" />
-            <span className="text-xs font-bold text-foreground">
-              {review.rating ?? 5}
-            </span>
+            <span className="text-xs font-bold text-foreground">{rating}</span>
           </div>
         </div>
 
@@ -91,13 +231,13 @@ export function KostUserReviewCard({
         )}
 
         {/* Photo Gallery Attachments */}
-        {review.images && review.images.length > 0 && (
+        {images.length > 0 && (
           <div className="flex gap-1.5 pt-0.5 overflow-x-auto no-scrollbar">
-            {review.images.map((img, idx) => (
+            {images.map((img) => (
               <img
-                key={img.id || idx}
-                src={getImageUrl(img.thumbnailPath || img.imagePath)}
-                alt={img.caption || "Foto ulasan"}
+                key={img.id}
+                src={img.url}
+                alt={img.caption}
                 className="size-14 rounded-md object-cover border bg-muted"
               />
             ))}
@@ -106,10 +246,10 @@ export function KostUserReviewCard({
 
         {/* Timestamp */}
         <div className="text-[11px] text-muted-foreground">
-          {formatReviewDate(review.createdAt)}
+          {formattedDate}
         </div>
 
-        {/* Actions: Edit & Delete Review Buttons (Full Width, same size as Tulis Ulasan button) */}
+        {/* Actions: Edit & Delete Review Buttons */}
         <div className="grid grid-cols-2 gap-2 pt-1 border-t border-primary/10">
           <Button
             variant="outline"

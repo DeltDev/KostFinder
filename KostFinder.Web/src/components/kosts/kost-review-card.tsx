@@ -1,0 +1,90 @@
+import { ShieldCheck, Sparkles, Star } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { getImageUrl } from "@/lib/image";
+import type { MockReviewItem } from "./mock-kosts";
+import { cn } from "cn";
+
+export interface KostReviewCardProps {
+  review: MockReviewItem;
+  className?: string;
+}
+
+export function KostReviewCard({ review, className }: KostReviewCardProps) {
+  return (
+    <Card
+      className={cn("p-5 border-border/70 shadow-none space-y-3", className)}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="size-9 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center shrink-0">
+            {review.userName.charAt(0)}
+          </div>
+          <div>
+            <div className="font-bold text-sm text-foreground">
+              {review.userName}
+            </div>
+            {review.userRole && (
+              <div className="text-xs text-muted-foreground">
+                {review.userRole}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 text-amber-500 shrink-0">
+          {[...Array(review.rating)].map((_, i) => (
+            <Star key={i} className="size-3.5 fill-amber-500" />
+          ))}
+        </div>
+      </div>
+
+      {review.comment && (
+        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          "{review.comment}"
+        </p>
+      )}
+
+      {/* Sub-ratings: Keseluruhan, Kebersihan & Keamanan */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground bg-muted/40 rounded-md px-2.5 py-1.5 border border-border/60">
+        <span className="flex items-center gap-1">
+          <Star className="size-3 text-amber-500 fill-amber-500" />
+          <span>Penilaian Keseluruhan:</span>
+          <span className="font-semibold text-foreground">
+            {review.rating}/5
+          </span>
+        </span>
+        <span className="flex items-center gap-1">
+          <Sparkles className="size-3 text-primary" />
+          <span>Kebersihan:</span>
+          <span className="font-semibold text-foreground">
+            {review.cleanlinessRating}/5
+          </span>
+        </span>
+        <span className="flex items-center gap-1">
+          <ShieldCheck className="size-3 text-emerald-500" />
+          <span>Keamanan:</span>
+          <span className="font-semibold text-foreground">
+            {review.safetyRating}/5
+          </span>
+        </span>
+      </div>
+
+      {review.images && review.images.length > 0 && (
+        <div className="flex gap-2 pt-1 overflow-x-auto">
+          {review.images.map((img, idx) => (
+            <img
+              key={idx}
+              src={getImageUrl(img)}
+              alt="Foto ulasan"
+              className="size-16 rounded-lg object-cover border"
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="text-[11px] text-muted-foreground/80 pt-1">
+        Diulas pada {review.createdAt}
+      </div>
+    </Card>
+  );
+}
