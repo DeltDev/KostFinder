@@ -10,6 +10,7 @@ public class Review
     public int? SafetyRating { get; set; }
     public string Comment { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public string? IdempotencyKey { get; set; }
 
     public KostProperty? Kost { get; set; }
     public ICollection<ReviewImage> Images { get; set; } = new List<ReviewImage>();

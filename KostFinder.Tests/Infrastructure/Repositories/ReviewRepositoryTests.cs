@@ -225,6 +225,35 @@ public class ReviewRepositoryTests
     }
 
     [Test]
+    public async Task GetKostAsync_ExistingKost_ReturnsIt()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+
+        // Act
+        var found = await _repository.GetKostAsync(kost.Id);
+
+        // Assert
+        found.Should().NotBeNull();
+        found!.Id.Should().Be(kost.Id);
+    }
+
+    [Test]
+    public async Task GetKostAsync_SoftDeletedKost_ReturnsNull()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        kost.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var found = await _repository.GetKostAsync(kost.Id);
+
+        // Assert
+        found.Should().BeNull();
+    }
+
+    [Test]
     public async Task DeleteAsync_ReviewWithImages_RemovesReviewAndItsImages()
     {
         // Arrange
@@ -337,6 +366,146 @@ public class ReviewRepositoryTests
             FullName = fullName
         });
         _context.SaveChanges();
+    }
+
+    [Test]
+    public async Task TryAddAsync_ReviewWithCaptionedImage_PersistsReviewAndImageRows()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = new Review
+        {
+            Id = Guid.NewGuid(),
+            KostId = kost.Id,
+            UserId = author.Id,
+            Rating = 5,
+            CleanlinessRating = 4,
+            SafetyRating = 5,
+            Comment = "Kamar bersih dan tenang.",
+            CreatedAt = DateTime.UtcNow
+        };
+        review.Images.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+            ThumbnailPath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+            Caption = "Kamar tidur setelah dirapikan"
+        });
+
+        // Act
+        var added = await _repository.TryAddAsync(review);
+
+        // Assert
+        added.Should().BeTrue();
+        _context.ChangeTracker.Clear();
+        var storedReview = await _context.Reviews
+            .AsNoTracking()
+            .FirstOrDefaultAsync(entity => entity.Id == review.Id);
+        var storedImages = await _context.ReviewImages
+            .AsNoTracking()
+            .Where(image => image.ReviewId == review.Id)
+            .ToListAsync();
+
+        storedReview.Should().NotBeNull();
+        storedReview!.Rating.Should().Be(5);
+        storedReview.Comment.Should().Be("Kamar bersih dan tenang.");
+        storedImages.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
+    }
+
+    [Test]
+    public async Task GetReviewDtoAsync_ExistingReview_ReturnsKostAuthorAndCaptionedImage()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih dan tenang.", DateTime.UtcNow);
+        _context.ReviewImages.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+            ThumbnailPath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+            Caption = "Kamar tidur setelah dirapikan"
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var dto = await _repository.GetReviewDtoAsync(review.Id);
+
+        // Assert
+        dto.Should().NotBeNull();
+        dto!.KostName.Should().Be("Kost Melati Salatiga");
+        dto.UserName.Should().Be("Normal User Demo");
+        dto.UserEmail.Should().Be("user@kostfinder.com");
+        dto.Rating.Should().Be(5);
+        dto.Images.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
+    }
+
+    [Test]
+    public async Task TryAddAsync_DuplicateIdempotencyKey_ReturnsFalse()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var first = CreateReview(kost.Id, author.Id, "retry-key");
+        var second = CreateReview(kost.Id, author.Id, "retry-key");
+
+        // Act
+        var firstAdded = await _repository.TryAddAsync(first);
+        var secondAdded = await _repository.TryAddAsync(second);
+
+        // Assert
+        firstAdded.Should().BeTrue();
+        secondAdded.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task TryAddAsync_RepeatedReviewWithoutKey_InsertsBoth()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+
+        // Act
+        var firstAdded = await _repository.TryAddAsync(CreateReview(kost.Id, author.Id, null));
+        var secondAdded = await _repository.TryAddAsync(CreateReview(kost.Id, author.Id, null));
+
+        // Assert
+        firstAdded.Should().BeTrue();
+        secondAdded.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GetByIdempotencyKeyAsync_ExistingKey_ReturnsStoredReview()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        await _repository.TryAddAsync(CreateReview(kost.Id, author.Id, "retry-key"));
+
+        // Act
+        var found = await _repository.GetByIdempotencyKeyAsync(author.Id, "retry-key");
+
+        // Assert
+        found.Should().NotBeNull();
+        found!.KostName.Should().Be("Kost Melati Salatiga");
+        found.UserEmail.Should().Be("user@kostfinder.com");
+    }
+
+    private static Review CreateReview(Guid kostId, Guid userId, string? idempotencyKey)
+    {
+        return new Review
+        {
+            Id = Guid.NewGuid(),
+            KostId = kostId,
+            UserId = userId,
+            Rating = 5,
+            Comment = "Kamar bersih dan tenang.",
+            CreatedAt = DateTime.UtcNow,
+            IdempotencyKey = idempotencyKey
+        };
     }
 
     private async Task<KostProperty> SeedKostAsync(string name, Guid ownerId)

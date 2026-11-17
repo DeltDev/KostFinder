@@ -1,0 +1,574 @@
+﻿using FluentAssertions;
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Reviews;
+using KostFinder.Application.Interfaces.Repositories;
+using KostFinder.Application.Interfaces.Services;
+using KostFinder.Application.Validators.Reviews;
+using KostFinder.Domain.Enums;
+using KostFinder.Domain.Models;
+using KostFinder.Application.Services;
+using Moq;
+
+namespace KostFinder.Tests.Application.Reviews;
+
+[TestFixture]
+public class ReviewServiceTests
+{
+    private Mock<IReviewRepository> _reviewRepositoryMock = null!;
+    private ReviewService _service = null!;
+    private Mock<ICurrentUserService> _currentUserServiceMock = null!;
+    private Mock<IFileStorageService> _fileStorageServiceMock = null!;
+    private static readonly Guid AuthorId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+    private const string ValidHexId = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
+    private const string ValidImagePath = "/images/temp/reviews/" + ValidHexId + ".webp";
+    private const string ValidThumbnailPath = "/images/temp/reviews/" + ValidHexId + "_thumb.webp";
+
+    [SetUp]
+    public void SetUp()
+    {
+        _reviewRepositoryMock = new Mock<IReviewRepository>();
+        _currentUserServiceMock = new Mock<ICurrentUserService>();
+        _currentUserServiceMock.SetupGet(service => service.IsAuthenticated).Returns(true);
+        _currentUserServiceMock.SetupGet(service => service.UserId).Returns(AuthorId);
+        _fileStorageServiceMock = new Mock<IFileStorageService>();
+        _fileStorageServiceMock
+            .Setup(storage => storage.ImageExistsAsync(
+                "reviews",
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _service = new ReviewService(
+            _reviewRepositoryMock.Object,
+            _fileStorageServiceMock.Object,
+            new CreateReviewRequestDtoValidator(),
+            _currentUserServiceMock.Object);
+    }
+
+    [Test]
+    public async Task GetReviewsAsync_QueryProvided_ReturnsRepositoryPage()
+    {
+        // Arrange
+        var query = new ReviewQueryDto { SearchTerm = "melati", PageNumber = 2 };
+        var page = CreatePage();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetPagedAsync(
+                query,
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(page);
+
+        // Act
+        var result = await _service.GetReviewsAsync(query);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(page);
+    }
+
+    [Test]
+    public async Task GetKostReviewsAsync_KostExists_ReturnsRepositoryPage()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var query = new KostReviewQueryDto();
+        var page = CreatePublicPage();
+        _reviewRepositoryMock
+            .Setup(repository => repository.KostExistsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostReviewsAsync(
+                kostId,
+                query,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(page);
+
+        // Act
+        var result = await _service.GetKostReviewsAsync(kostId, query);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(page);
+    }
+
+    [Test]
+    public async Task GetKostReviewsAsync_KostMissing_ReturnsNotFoundWithoutQueryingReviews()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.KostExistsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.GetKostReviewsAsync(kostId, new KostReviewQueryDto());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Contain(kostId.ToString());
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.GetKostReviewsAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<KostReviewQueryDto>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteReviewAsync_ExistingReview_DeletesAndReturnsSuccess()
+    {
+        // Arrange
+        var review = new Review { Id = Guid.NewGuid(), Comment = "Kamar bersih." };
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+
+        // Act
+        var result = await _service.DeleteReviewAsync(review.Id);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeTrue();
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.DeleteAsync(review, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteReviewAsync_ReviewMissing_ReturnsNotFoundWithoutDeleting()
+    {
+        // Arrange
+        var reviewId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(reviewId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Review?)null);
+
+        // Act
+        var result = await _service.DeleteReviewAsync(reviewId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Contain(reviewId.ToString());
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.DeleteAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_ValidRequest_PersistsReviewWithCaptionedImages()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        Review? persisted = null;
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .Callback<Review, CancellationToken>((review, _) => persisted = review)
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => new ReviewDto { Id = id, KostId = kostId, Rating = 5 });
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        persisted.Should().NotBeNull();
+        persisted!.KostId.Should().Be(kostId);
+        persisted.UserId.Should().Be(AuthorId);
+        persisted.Rating.Should().Be(5);
+        persisted.CleanlinessRating.Should().Be(4);
+        persisted.SafetyRating.Should().Be(5);
+        persisted.Comment.Should().Be("Kamar bersih dan tenang.");
+
+        var image = persisted.Images.Should().ContainSingle().Subject;
+        image.ReviewId.Should().Be(persisted.Id);
+        image.ImagePath.Should().Be(ValidImagePath);
+        image.ThumbnailPath.Should().Be(ValidThumbnailPath);
+        image.Caption.Should().Be("Kamar tidur setelah dirapikan");
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_ValidRequest_ReturnsCreatedReview()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => new ReviewDto
+            {
+                Id = id,
+                KostId = kostId,
+                UserId = AuthorId,
+                UserName = "Normal User Demo",
+                Rating = 5,
+                Comment = "Kamar bersih dan tenang."
+            });
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.KostId.Should().Be(kostId);
+        result.Data.UserId.Should().Be(AuthorId);
+        result.Data.Images.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_InvalidRating_ReturnsValidationFailure()
+    {
+        // Arrange
+        var request = CreateValidRequest(Guid.NewGuid()) with { Rating = 0 };
+
+        // Act
+        var result = await _service.CreateReviewAsync(request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_KostDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((KostProperty?)null);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Contain(kostId.ToString());
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_UnauthenticatedCaller_ReturnsUnauthorized()
+    {
+        // Arrange
+        _currentUserServiceMock.SetupGet(service => service.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.SetupGet(service => service.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(Guid.NewGuid()));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_ExistingIdempotencyKey_ReturnsStoredReviewWithoutInserting()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var stored = new ReviewDto { Id = Guid.NewGuid(), KostId = kostId, Rating = 4 };
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetByIdempotencyKeyAsync(
+                AuthorId,
+                "retry-key",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(stored);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "retry-key");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(stored);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyRaceLost_ReturnsStoredReview()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var stored = new ReviewDto { Id = Guid.NewGuid(), KostId = kostId, Rating = 4 };
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .SetupSequence(repository => repository.GetByIdempotencyKeyAsync(
+                AuthorId,
+                "race-key",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReviewDto?)null)
+            .ReturnsAsync(stored);
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "race-key");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(stored);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyTooLong_ReturnsValidationFailure()
+    {
+        // Arrange
+        var request = CreateValidRequest(Guid.NewGuid());
+
+        // Act
+        var result = await _service.CreateReviewAsync(
+            request,
+            idempotencyKey: new string('k', 65));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyProvided_PersistsTrimmedKey()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        Review? persisted = null;
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .Callback<Review, CancellationToken>((review, _) => persisted = review)
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => new ReviewDto { Id = id, KostId = kostId });
+
+        // Act
+        await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "  submit-42  ");
+
+        // Assert
+        persisted.Should().NotBeNull();
+        persisted!.IdempotencyKey.Should().Be("submit-42");
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_KostNotVisibleToCaller_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Private Salatiga",
+                Status = PublicationStatus.Private
+            });
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Contain(kostId.ToString());
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_PrivateKostOwnedByCaller_PersistsReview()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(service => service.IsInRole(nameof(UserRole.KostOwner))).Returns(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new KostProperty
+            {
+                Id = kostId,
+                OwnerId = AuthorId,
+                Name = "Kost Private Salatiga",
+                Status = PublicationStatus.Private
+            });
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => new ReviewDto { Id = id, KostId = kostId });
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_ImageNotStored_ReturnsValidationFailure()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _fileStorageServiceMock
+            .Setup(storage => storage.ImageExistsAsync(
+                "reviews",
+                ValidHexId + ".webp",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain(ValidImagePath);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_ThumbnailNotStored_ReturnsValidationFailure()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _fileStorageServiceMock
+            .Setup(storage => storage.ImageExistsAsync(
+                "reviews",
+                ValidHexId + "_thumb.webp",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain(ValidThumbnailPath);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    private static KostProperty CreatePublicKost(Guid kostId)
+    {
+        return new KostProperty
+        {
+            Id = kostId,
+            Name = "Kost Melati Salatiga",
+            Status = PublicationStatus.Public
+        };
+    }
+
+    private static CreateReviewRequestDto CreateValidRequest(Guid kostId)
+    {
+        return new CreateReviewRequestDto
+        {
+            KostId = kostId,
+            Rating = 5,
+            CleanlinessRating = 4,
+            SafetyRating = 5,
+            Comment = " Kamar bersih dan tenang. ",
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = ValidImagePath,
+                    ThumbnailPath = ValidThumbnailPath,
+                    Caption = " Kamar tidur setelah dirapikan "
+                }
+            ]
+        };
+    }
+
+    private static PagedResult<ReviewDto> CreatePage()
+    {
+        return new PagedResult<ReviewDto>
+        {
+            Items =
+            [
+                new ReviewDto
+                {
+                    Id = Guid.NewGuid(),
+                    KostName = "Kost Melati Salatiga",
+                    UserName = "Normal User Demo",
+                    UserEmail = "user@kostfinder.com",
+                    Rating = 5,
+                    Comment = "Kamar bersih, air panas lancar."
+                }
+            ],
+            PageNumber = 2,
+            PageSize = ReviewQueryDto.PageSize,
+            TotalCount = 6
+        };
+    }
+
+    private static PagedResult<PublicReviewDto> CreatePublicPage()
+    {
+        return new PagedResult<PublicReviewDto>
+        {
+            Items =
+            [
+                new PublicReviewDto
+                {
+                    Id = Guid.NewGuid(),
+                    UserName = "Normal User Demo",
+                    Rating = 5,
+                    Comment = "Kamar bersih, air panas lancar."
+                }
+            ],
+            PageNumber = 1,
+            PageSize = ReviewQueryDto.PageSize,
+            TotalCount = 1
+        };
+    }
+}

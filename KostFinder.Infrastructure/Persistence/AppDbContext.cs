@@ -1,4 +1,4 @@
-using KostFinder.Domain.Enums;
+﻿using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
 using Microsoft.AspNetCore.Identity;
@@ -369,8 +369,13 @@ public class AppDbContext(
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            entity.Property(r => r.IdempotencyKey)
+                .HasMaxLength(64);
+
             entity.HasIndex(r => r.KostId);
             entity.HasIndex(r => r.UserId);
+            entity.HasIndex(r => new { r.UserId, r.IdempotencyKey })
+                .IsUnique();
 
             entity.HasQueryFilter(r => r.Kost != null && r.Kost.DeletedAt == null);
         });

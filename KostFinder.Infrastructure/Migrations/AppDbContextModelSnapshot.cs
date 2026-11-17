@@ -327,6 +327,10 @@ namespace KostFinder.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("KostId")
                         .HasColumnType("TEXT");
 
@@ -344,6 +348,9 @@ namespace KostFinder.Infrastructure.Migrations
                     b.HasIndex("KostId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "IdempotencyKey")
+                        .IsUnique();
 
                     b.ToTable("Reviews", null, t =>
                         {

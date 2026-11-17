@@ -54,6 +54,21 @@ export type CreateOfficeRequestDto = {
     longitude?: number;
 };
 
+export type CreateReviewImageDto = {
+    imagePath?: string | null;
+    thumbnailPath?: string | null;
+    caption?: string | null;
+};
+
+export type CreateReviewRequestDto = {
+    kostId?: string;
+    rating?: number;
+    cleanlinessRating?: number | null;
+    safetyRating?: number | null;
+    comment?: string | null;
+    images?: Array<CreateReviewImageDto> | null;
+};
+
 export type CreateRoomImageDto = {
     imagePath?: string | null;
     thumbnailPath?: string | null;
@@ -1681,6 +1696,56 @@ export type GetApiReviewsResponses = {
 };
 
 export type GetApiReviewsResponse = GetApiReviewsResponses[keyof GetApiReviewsResponses];
+
+export type PostApiReviewsData = {
+    /**
+     * The kost, the ratings, the comment and the captioned photos of the review.
+     */
+    body?: CreateReviewRequestDto;
+    headers?: {
+        /**
+         * Optional client-generated key, up to 64 characters, that makes retries idempotent.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/reviews';
+};
+
+export type PostApiReviewsErrors = {
+    /**
+     * The request failed validation, for example a missing caption, an out-of-range rating or a photo that is not in storage.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not write reviews.
+     */
+    403: ErrorResponse;
+    /**
+     * The kost does not exist or is not visible to the caller.
+     */
+    404: ErrorResponse;
+    /**
+     * The review could not be created.
+     */
+    500: ErrorResponse;
+};
+
+export type PostApiReviewsError = PostApiReviewsErrors[keyof PostApiReviewsErrors];
+
+export type PostApiReviewsResponses = {
+    /**
+     * The review and its photos were stored; the Location header points at the kost's reviews.
+     */
+    201: ReviewDto;
+};
+
+export type PostApiReviewsResponse = PostApiReviewsResponses[keyof PostApiReviewsResponses];
 
 export type GetApiReviewsKostByKostIdData = {
     body?: never;

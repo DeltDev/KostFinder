@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -302,6 +302,130 @@ public class ReviewsControllerTests
         authorizeAttribute.Should().NotBeNull();
         authorizeAttribute!.Roles.Should().Be("HumanResources,Admin");
         httpDeleteAttribute!.Template.Should().Be("{id:guid}");
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_ServiceSucceeds_ReturnsCreatedWithReview()
+    {
+        // Arrange
+        var review = new ReviewDto
+        {
+            Id = Guid.NewGuid(),
+            KostId = Guid.NewGuid(),
+            Rating = 5,
+            Comment = "Kamar bersih dan tenang."
+        };
+        _reviewServiceMock
+            .Setup(service => service.CreateReviewAsync(
+                It.IsAny<CreateReviewRequestDto>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<string?>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(review));
+
+        // Act
+        var result = await _controller.CreateReviewAsync(
+            new CreateReviewRequestDto { KostId = review.KostId, Rating = 5 },
+            CancellationToken.None);
+
+        // Assert
+        var createdResult = result.Should().BeOfType<CreatedResult>().Subject;
+        createdResult.StatusCode.Should().Be(StatusCodes.Status201Created);
+        createdResult.Value.Should().BeSameAs(review);
+        createdResult.Location.Should().Be($"/api/reviews/kost/{review.KostId}");
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_InvalidRequest_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _reviewServiceMock
+            .Setup(service => service.CreateReviewAsync(
+                It.IsAny<CreateReviewRequestDto>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<string?>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Failure("Validation failed.", ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.CreateReviewAsync(
+            new CreateReviewRequestDto(),
+            CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_KostNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        _reviewServiceMock
+            .Setup(service => service.CreateReviewAsync(
+                It.IsAny<CreateReviewRequestDto>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<string?>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Failure("Kost was not found.", ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.CreateReviewAsync(
+            new CreateReviewRequestDto { KostId = Guid.NewGuid(), Rating = 5 },
+            CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+    }
+
+    [Test]
+    public void CreateReviewAsync_ActionIsDecorated_AllowsReviewAuthorsOnly()
+    {
+        // Arrange
+        var action = typeof(ReviewsController)
+            .GetMethod(nameof(ReviewsController.CreateReviewAsync));
+
+        // Act
+        var authorizeAttribute = action?
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        var httpPostAttribute = action?
+            .GetCustomAttributes(typeof(HttpPostAttribute), true)
+            .Cast<HttpPostAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        action.Should().NotBeNull();
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be("User,HumanResources,Admin");
+        httpPostAttribute.Should().NotBeNull();
+        httpPostAttribute!.Template.Should().BeNull();
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyProvided_ForwardsKeyToService()
+    {
+        // Arrange
+        string? forwardedKey = null;
+        _reviewServiceMock
+            .Setup(service => service.CreateReviewAsync(
+                It.IsAny<CreateReviewRequestDto>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<string?>()))
+            .Callback<CreateReviewRequestDto, CancellationToken, string?>(
+                (_, _, key) => forwardedKey = key)
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
+
+        // Act
+        await _controller.CreateReviewAsync(
+            new CreateReviewRequestDto { KostId = Guid.NewGuid(), Rating = 5 },
+            CancellationToken.None,
+            "submit-42");
+
+        // Assert
+        forwardedKey.Should().Be("submit-42");
     }
 
     private static PagedResult<ReviewDto> CreatePage()
