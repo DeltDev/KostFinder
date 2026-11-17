@@ -632,6 +632,37 @@ export type GetApiAuthMeResponses = {
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
 
+export type GetApiFacilitiesAllData = {
+    body?: never;
+    path?: never;
+    query?: {
+        categories?: Array<FacilityCategory>;
+    };
+    url: '/api/facilities/all';
+};
+
+export type GetApiFacilitiesAllErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiFacilitiesAllError = GetApiFacilitiesAllErrors[keyof GetApiFacilitiesAllErrors];
+
+export type GetApiFacilitiesAllResponses = {
+    /**
+     * OK
+     */
+    200: Array<FacilityDto>;
+};
+
+export type GetApiFacilitiesAllResponse = GetApiFacilitiesAllResponses[keyof GetApiFacilitiesAllResponses];
+
 export type GetApiFacilitiesData = {
     body?: never;
     path?: never;
@@ -1331,28 +1362,17 @@ export type PostApiKostsByIdRestoreResponse = PostApiKostsByIdRestoreResponses[k
 export type GetApiOfficesData = {
     body?: never;
     path?: never;
-    query?: {
-        Search?: string;
-        IsActive?: boolean;
-    };
+    query?: never;
     url: '/api/Offices';
 };
 
 export type GetApiOfficesErrors = {
     /**
-     * Failed to retrieve offices.
+     * Failed to retrieve active offices.
      */
     400: ErrorResponse;
     /**
-     * Unauthorized - Authentication token missing or invalid.
-     */
-    401: ErrorResponse;
-    /**
-     * Forbidden - Only Administrator can view offices.
-     */
-    403: ErrorResponse;
-    /**
-     * An unexpected error occurred while retrieving offices.
+     * An unexpected error occurred while retrieving active offices.
      */
     500: ErrorResponse;
 };
@@ -1361,7 +1381,7 @@ export type GetApiOfficesError = GetApiOfficesErrors[keyof GetApiOfficesErrors];
 
 export type GetApiOfficesResponses = {
     /**
-     * List of offices retrieved successfully.
+     * List of active offices retrieved successfully.
      */
     200: Array<OfficeResponseDto>;
 };
@@ -1412,14 +1432,54 @@ export type PostApiOfficesResponses = {
 
 export type PostApiOfficesResponse = PostApiOfficesResponses[keyof PostApiOfficesResponses];
 
-export type GetApiOfficesSummaryData = {
+export type GetApiOfficesManageData = {
+    body?: never;
+    path?: never;
+    query?: {
+        Search?: string;
+        IsActive?: boolean;
+    };
+    url: '/api/Offices/manage';
+};
+
+export type GetApiOfficesManageErrors = {
+    /**
+     * Failed to retrieve offices.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view offices.
+     */
+    403: ErrorResponse;
+    /**
+     * An unexpected error occurred while retrieving offices.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiOfficesManageError = GetApiOfficesManageErrors[keyof GetApiOfficesManageErrors];
+
+export type GetApiOfficesManageResponses = {
+    /**
+     * List of offices retrieved successfully.
+     */
+    200: Array<OfficeResponseDto>;
+};
+
+export type GetApiOfficesManageResponse = GetApiOfficesManageResponses[keyof GetApiOfficesManageResponses];
+
+export type GetApiOfficesManageSummaryData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/api/Offices/summary';
+    url: '/api/Offices/manage/summary';
 };
 
-export type GetApiOfficesSummaryErrors = {
+export type GetApiOfficesManageSummaryErrors = {
     /**
      * Failed to retrieve office summary.
      */
@@ -1438,16 +1498,16 @@ export type GetApiOfficesSummaryErrors = {
     500: ErrorResponse;
 };
 
-export type GetApiOfficesSummaryError = GetApiOfficesSummaryErrors[keyof GetApiOfficesSummaryErrors];
+export type GetApiOfficesManageSummaryError = GetApiOfficesManageSummaryErrors[keyof GetApiOfficesManageSummaryErrors];
 
-export type GetApiOfficesSummaryResponses = {
+export type GetApiOfficesManageSummaryResponses = {
     /**
      * Office summary retrieved successfully.
      */
     200: OfficeSummaryDto;
 };
 
-export type GetApiOfficesSummaryResponse = GetApiOfficesSummaryResponses[keyof GetApiOfficesSummaryResponses];
+export type GetApiOfficesManageSummaryResponse = GetApiOfficesManageSummaryResponses[keyof GetApiOfficesManageSummaryResponses];
 
 export type DeleteApiOfficesByIdData = {
     body?: never;

@@ -27,18 +27,183 @@ public class OfficesControllerTests
     }
 
     [Test]
-    public void OfficesController_DecoratedWithAuthorizeAttribute_RestrictedToAdminRole()
+    public void GetAll_DecoratedWithAllowAnonymousAttribute_AllowsAnonymousAccess()
     {
+        // Arrange
+        var method = typeof(OfficesController).GetMethod(nameof(OfficesController.GetAll));
+
         // Act
-        var authAttribute = typeof(OfficesController).GetCustomAttribute<AuthorizeAttribute>();
+        var allowAnonymousAttribute = method?.GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
 
         // Assert
-        authAttribute.Should().NotBeNull();
-        authAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+        method.Should().NotBeNull();
+        allowAnonymousAttribute.Should().NotBeEmpty();
     }
 
     [Test]
-    public async Task GetAll_ServiceSucceeds_ReturnsOkWithOffices()
+    public void GetManaged_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(OfficesController).GetMethod(nameof(OfficesController.GetManaged));
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("manage");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public void GetSummary_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(OfficesController).GetMethod(nameof(OfficesController.GetSummary));
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("manage/summary");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public void Create_HttpPostAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(OfficesController).GetMethod(nameof(OfficesController.Create));
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public void Update_HttpPutAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(OfficesController).GetMethod(nameof(OfficesController.Update));
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public void Delete_HttpDeleteAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(OfficesController).GetMethod(nameof(OfficesController.Delete));
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public void Restore_HttpPostAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(OfficesController).GetMethod(nameof(OfficesController.Restore));
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public async Task GetAll_ServiceSucceeds_ReturnsOkWithActiveOffices()
+    {
+        // Arrange
+        var offices = new List<OfficeResponseDto>
+        {
+            new(
+                Guid.NewGuid(),
+                "PT. Formulatrix Indonesia Salatiga",
+                "Jl. Soekarno Hatta No.121",
+                "Salatiga",
+                -7.366327m,
+                110.514347m,
+                true,
+                DateTime.UtcNow,
+                null)
+        };
+
+        _officeServiceMock
+            .Setup(s => s.GetActiveOfficesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(offices));
+
+        // Act
+        var result = await _controller.GetAll(CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(offices);
+    }
+
+    [Test]
+    public async Task GetAll_NoActiveOfficesExist_ReturnsOkWithEmptyList()
+    {
+        // Arrange
+        var offices = Array.Empty<OfficeResponseDto>();
+        _officeServiceMock
+            .Setup(s => s.GetActiveOfficesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(offices));
+
+        // Act
+        var result = await _controller.GetAll(CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeAssignableTo<IReadOnlyList<OfficeResponseDto>>()
+            .Which.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetAll_ServiceFails_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _officeServiceMock
+            .Setup(s => s.GetActiveOfficesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Failure("Failed to retrieve active offices.", ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.GetAll(CancellationToken.None);
+
+        // Assert
+        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Failed to retrieve active offices.");
+    }
+
+    [Test]
+    public async Task GetManaged_ServiceSucceeds_ReturnsOkWithOffices()
     {
         // Arrange
         var offices = new List<OfficeResponseDto>
@@ -61,7 +226,7 @@ public class OfficesControllerTests
             .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(offices));
 
         // Act
-        var result = await _controller.GetAll(query, CancellationToken.None);
+        var result = await _controller.GetManaged(query, CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
@@ -70,7 +235,7 @@ public class OfficesControllerTests
     }
 
     [Test]
-    public async Task GetAll_NoOfficesExist_ReturnsOkWithEmptyList()
+    public async Task GetManaged_NoOfficesExist_ReturnsOkWithEmptyList()
     {
         // Arrange
         var query = new OfficeFilterQueryDto();
@@ -80,7 +245,7 @@ public class OfficesControllerTests
             .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(offices));
 
         // Act
-        var result = await _controller.GetAll(query, CancellationToken.None);
+        var result = await _controller.GetManaged(query, CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
@@ -90,7 +255,7 @@ public class OfficesControllerTests
     }
 
     [Test]
-    public async Task GetAll_ServiceFails_ReturnsBadRequestWithErrorResponse()
+    public async Task GetManaged_ServiceFails_ReturnsBadRequestWithErrorResponse()
     {
         // Arrange
         var query = new OfficeFilterQueryDto();
@@ -99,7 +264,7 @@ public class OfficesControllerTests
             .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Failure("Failed to retrieve offices.", ServiceErrorType.Validation));
 
         // Act
-        var result = await _controller.GetAll(query, CancellationToken.None);
+        var result = await _controller.GetManaged(query, CancellationToken.None);
 
         // Assert
         var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
@@ -109,7 +274,7 @@ public class OfficesControllerTests
     }
 
     [Test]
-    public async Task GetAll_WithFilterQuery_ForwardsQueryToService()
+    public async Task GetManaged_WithFilterQuery_ForwardsQueryToService()
     {
         // Arrange
         var query = new OfficeFilterQueryDto(Search: "Salatiga", IsActive: true);
@@ -120,7 +285,7 @@ public class OfficesControllerTests
             .ReturnsAsync(ServiceResult<IReadOnlyList<OfficeResponseDto>>.Success(offices));
 
         // Act
-        var result = await _controller.GetAll(query, CancellationToken.None);
+        var result = await _controller.GetManaged(query, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<OkObjectResult>();

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "skills": {
+    "mapcn": {
+      "source": "AnmolSaini16/mapcn",
+      "sourceType": "github",
+      "skillPath": "skills/mapcn/SKILL.md",
+      "computedHash": "8abc1e1d325c361a6d41a52c78eac7cacef4561dfa9bf667dacfb899e866d0a2"
+    }
+  }
+}

@@ -16,9 +16,11 @@ import { Route as AuthenticatedHrRouteImport } from './routes/_authenticated/_hr
 import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/_manage'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
+import { Route as PublicKostsIndexRouteImport } from './routes/_public/kosts/index'
 import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
 import { Route as AuthenticatedAdminAdminIndexRouteImport } from './routes/_authenticated/_admin/admin/index'
 import { Route as AuthenticatedHrHrIndexRouteImport } from './routes/_authenticated/_hr/hr/index'
+import { Route as PublicKostsKostIdIndexRouteImport } from './routes/_public/kosts/$kostId/index'
 import { Route as AuthenticatedAdminAdminFacilitiesIndexRouteImport } from './routes/_authenticated/_admin/admin/facilities/index'
 import { Route as AuthenticatedAdminAdminOfficeIndexRouteImport } from './routes/_authenticated/_admin/admin/office/index'
 import { Route as AuthenticatedAdminAdminUsersIndexRouteImport } from './routes/_authenticated/_admin/admin/users/index'
@@ -62,6 +64,11 @@ const AuthenticatedDashboardIndexRoute =
     path: '/dashboard/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const PublicKostsIndexRoute = PublicKostsIndexRouteImport.update({
+  id: '/kosts/',
+  path: '/kosts/',
+  getParentRoute: () => PublicRoute,
+} as any)
 const AuthLoginIndexRoute = AuthLoginIndexRouteImport.update({
   id: '/auth/login/',
   path: '/auth/login/',
@@ -77,6 +84,11 @@ const AuthenticatedHrHrIndexRoute = AuthenticatedHrHrIndexRouteImport.update({
   id: '/hr/',
   path: '/hr/',
   getParentRoute: () => AuthenticatedHrRoute,
+} as any)
+const PublicKostsKostIdIndexRoute = PublicKostsKostIdIndexRouteImport.update({
+  id: '/kosts/$kostId/',
+  path: '/kosts/$kostId/',
+  getParentRoute: () => PublicRoute,
 } as any)
 const AuthenticatedAdminAdminFacilitiesIndexRoute =
   AuthenticatedAdminAdminFacilitiesIndexRouteImport.update({
@@ -148,9 +160,11 @@ const AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute =
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/kosts/': typeof PublicKostsIndexRoute
   '/auth/login/': typeof AuthLoginIndexRoute
   '/admin/': typeof AuthenticatedAdminAdminIndexRoute
   '/hr/': typeof AuthenticatedHrHrIndexRoute
+  '/kosts/$kostId/': typeof PublicKostsKostIdIndexRoute
   '/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
   '/admin/office/': typeof AuthenticatedAdminAdminOfficeIndexRoute
   '/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
@@ -166,9 +180,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/kosts': typeof PublicKostsIndexRoute
   '/auth/login': typeof AuthLoginIndexRoute
   '/admin': typeof AuthenticatedAdminAdminIndexRoute
   '/hr': typeof AuthenticatedHrHrIndexRoute
+  '/kosts/$kostId': typeof PublicKostsKostIdIndexRoute
   '/admin/facilities': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
   '/admin/office': typeof AuthenticatedAdminAdminOfficeIndexRoute
   '/admin/users': typeof AuthenticatedAdminAdminUsersIndexRoute
@@ -190,9 +206,11 @@ export interface FileRoutesById {
   '/_authenticated/_manage': typeof AuthenticatedManageRouteWithChildren
   '/_public/': typeof PublicIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_public/kosts/': typeof PublicKostsIndexRoute
   '/auth/login/': typeof AuthLoginIndexRoute
   '/_authenticated/_admin/admin/': typeof AuthenticatedAdminAdminIndexRoute
   '/_authenticated/_hr/hr/': typeof AuthenticatedHrHrIndexRoute
+  '/_public/kosts/$kostId/': typeof PublicKostsKostIdIndexRoute
   '/_authenticated/_admin/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
   '/_authenticated/_admin/admin/office/': typeof AuthenticatedAdminAdminOfficeIndexRoute
   '/_authenticated/_admin/admin/users/': typeof AuthenticatedAdminAdminUsersIndexRoute
@@ -210,9 +228,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard/'
+    | '/kosts/'
     | '/auth/login/'
     | '/admin/'
     | '/hr/'
+    | '/kosts/$kostId/'
     | '/admin/facilities/'
     | '/admin/office/'
     | '/admin/users/'
@@ -228,9 +248,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/dashboard'
+    | '/kosts'
     | '/auth/login'
     | '/admin'
     | '/hr'
+    | '/kosts/$kostId'
     | '/admin/facilities'
     | '/admin/office'
     | '/admin/users'
@@ -251,9 +273,11 @@ export interface FileRouteTypes {
     | '/_authenticated/_manage'
     | '/_public/'
     | '/_authenticated/dashboard/'
+    | '/_public/kosts/'
     | '/auth/login/'
     | '/_authenticated/_admin/admin/'
     | '/_authenticated/_hr/hr/'
+    | '/_public/kosts/$kostId/'
     | '/_authenticated/_admin/admin/facilities/'
     | '/_authenticated/_admin/admin/office/'
     | '/_authenticated/_admin/admin/users/'
@@ -324,6 +348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_public/kosts/': {
+      id: '/_public/kosts/'
+      path: '/kosts'
+      fullPath: '/kosts/'
+      preLoaderRoute: typeof PublicKostsIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/auth/login/': {
       id: '/auth/login/'
       path: '/auth/login'
@@ -344,6 +375,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/hr/'
       preLoaderRoute: typeof AuthenticatedHrHrIndexRouteImport
       parentRoute: typeof AuthenticatedHrRoute
+    }
+    '/_public/kosts/$kostId/': {
+      id: '/_public/kosts/$kostId/'
+      path: '/kosts/$kostId'
+      fullPath: '/kosts/$kostId/'
+      preLoaderRoute: typeof PublicKostsKostIdIndexRouteImport
+      parentRoute: typeof PublicRoute
     }
     '/_authenticated/_admin/admin/facilities/': {
       id: '/_authenticated/_admin/admin/facilities/'
@@ -510,10 +548,14 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 
 interface PublicRouteChildren {
   PublicIndexRoute: typeof PublicIndexRoute
+  PublicKostsIndexRoute: typeof PublicKostsIndexRoute
+  PublicKostsKostIdIndexRoute: typeof PublicKostsKostIdIndexRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicIndexRoute: PublicIndexRoute,
+  PublicKostsIndexRoute: PublicKostsIndexRoute,
+  PublicKostsKostIdIndexRoute: PublicKostsKostIdIndexRoute,
 }
 
 const PublicRouteWithChildren =

@@ -10,11 +10,29 @@ namespace KostFinder.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = nameof(UserRole.Admin))]
-public class OfficesController(
-    IOfficeService officeService
-) : ControllerBase
+public class OfficesController(IOfficeService officeService) : ControllerBase
 {
+    /// <summary>
+    ///     Get all active Formulatrix offices for public catalog and distance reference.
+    /// </summary>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">List of active offices retrieved successfully.</response>
+    /// <response code="400">Failed to retrieve active offices.</response>
+    /// <response code="500">An unexpected error occurred while retrieving active offices.</response>
+    [HttpGet]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<OfficeResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var result = await officeService.GetActiveOfficesAsync(cancellationToken);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
+
     /// <summary>
     ///     Get all registered Formulatrix offices with optional search and active-status filtering (Administrator only).
     /// </summary>
@@ -25,15 +43,17 @@ public class OfficesController(
     /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
     /// <response code="403">Forbidden - Only Administrator can view offices.</response>
     /// <response code="500">An unexpected error occurred while retrieving offices.</response>
-    [HttpGet]
+    [HttpGet("manage")]
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [ProducesResponseType(typeof(IReadOnlyList<OfficeResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetAll(
+    public async Task<IActionResult> GetManaged(
         [FromQuery] OfficeFilterQueryDto query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await officeService.GetAllOfficesAsync(query, cancellationToken);
         if (!result.IsSuccess)
@@ -51,7 +71,8 @@ public class OfficesController(
     /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
     /// <response code="403">Forbidden - Only Administrator can view office summary.</response>
     /// <response code="500">An unexpected error occurred while retrieving office summary.</response>
-    [HttpGet("summary")]
+    [HttpGet("manage/summary")]
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [ProducesResponseType(typeof(OfficeSummaryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -78,6 +99,7 @@ public class OfficesController(
     /// <response code="409">Conflict - An office with the provided name already exists.</response>
     /// <response code="500">An unexpected error occurred while creating the office.</response>
     [HttpPost]
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [ProducesResponseType(typeof(OfficeResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -86,16 +108,14 @@ public class OfficesController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Create(
         [FromBody] CreateOfficeRequestDto request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await officeService.CreateOfficeAsync(request, cancellationToken);
         if (!result.IsSuccess)
             return MapErrorResult(result);
 
-        return Created(
-            $"/api/offices/{result.Data!.Id}",
-            result.Data
-        );
+        return Created($"/api/offices/{result.Data!.Id}", result.Data);
     }
 
     /// <summary>
@@ -112,6 +132,7 @@ public class OfficesController(
     /// <response code="409">Conflict - An office with the provided name already exists.</response>
     /// <response code="500">An unexpected error occurred while updating the office.</response>
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [ProducesResponseType(typeof(OfficeResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -122,7 +143,8 @@ public class OfficesController(
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateOfficeRequestDto request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await officeService.UpdateOfficeAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
@@ -143,15 +165,14 @@ public class OfficesController(
     /// <response code="404">Not Found - Active office with the specified ID was not found.</response>
     /// <response code="500">An unexpected error occurred while deleting the office.</response>
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Delete(
-        Guid id,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var result = await officeService.DeleteOfficeAsync(id, cancellationToken);
         if (!result.IsSuccess)
@@ -173,6 +194,7 @@ public class OfficesController(
     /// <response code="409">Conflict - Office is not deleted or an active office with the same name already exists.</response>
     /// <response code="500">An unexpected error occurred while restoring the office.</response>
     [HttpPost("{id:guid}/restore")]
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [ProducesResponseType(typeof(OfficeResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -180,9 +202,7 @@ public class OfficesController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Restore(
-        Guid id,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken)
     {
         var result = await officeService.RestoreOfficeAsync(id, cancellationToken);
         if (!result.IsSuccess)
@@ -202,7 +222,7 @@ public class OfficesController(
             ),
             ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
             ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-            _ => BadRequest(result.ToErrorResponse())
+            _ => BadRequest(result.ToErrorResponse()),
         };
     }
 }
