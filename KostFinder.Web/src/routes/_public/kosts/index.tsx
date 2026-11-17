@@ -1,5 +1,5 @@
 import {
-  getApiFacilitiesOptions,
+  getApiFacilitiesAllOptions,
   getApiKostsOptions,
   getApiOfficesOptions,
 } from "@/api/@tanstack/react-query.gen";
@@ -151,19 +151,19 @@ function KostsExplorerContent() {
 
   // 2. Fetch Master Facilities (for active filter badge labels)
   const { data: facilitiesData } = useQuery({
-    ...getApiFacilitiesOptions(),
+    ...getApiFacilitiesAllOptions(),
     staleTime: 10 * 60 * 1000,
   });
 
   const facilityMap = useMemo(() => {
     const map: Record<string, string> = {};
-    facilitiesData?.items?.forEach((f) => {
+    facilitiesData?.forEach((f) => {
       if (f.id != null && f.name) {
         map[String(f.id)] = f.name;
       }
     });
     return map;
-  }, [facilitiesData?.items]);
+  }, [facilitiesData]);
 
   // Fetch Live Kosts Catalog
   const {

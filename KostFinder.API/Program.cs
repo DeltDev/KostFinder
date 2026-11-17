@@ -215,8 +215,9 @@ builder.Services.AddInfrastructure(builder.Configuration);
 var app = builder.Build();
 
 // 6. Seed initial Identity Roles and Admin User
-using (var scope = app.Services.CreateScope())
+try
 {
+    using var scope = app.Services.CreateScope();
     var identitySeeder = scope.ServiceProvider.GetRequiredService<IdentityDataSeeder>();
     await identitySeeder.SeedAsync();
 
@@ -231,6 +232,10 @@ using (var scope = app.Services.CreateScope())
 
     var reviewSeeder = scope.ServiceProvider.GetRequiredService<ReviewDataSeeder>();
     await reviewSeeder.SeedAsync();
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "An error occurred while seeding data on startup.");
 }
 
 // 7. Configure HTTP pipeline

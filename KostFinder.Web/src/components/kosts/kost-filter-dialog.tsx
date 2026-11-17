@@ -1,5 +1,5 @@
+import { getApiFacilitiesAllOptions } from "@/api/@tanstack/react-query.gen";
 import type { OfficeResponseDto } from "@/api/types.gen";
-import { getApiFacilitiesOptions } from "@/api/@tanstack/react-query.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -43,6 +43,7 @@ const TYPE_OPTIONS: Record<KostType | "All", string> = {
   Male: "Putra",
   Female: "Putri",
   Mixed: "Campur",
+  Unknown: "Lainnya",
 };
 
 const DISTANCE_OPTIONS: Record<string, string> = {
@@ -65,13 +66,7 @@ const PRICE_OPTIONS: Record<string, string> = {
 };
 
 const PRESET_DISTANCES = ["1000", "2000", "3000", "5000"];
-const PRESET_PRICES = [
-  "1000000",
-  "1500000",
-  "2000000",
-  "2500000",
-  "3000000",
-];
+const PRESET_PRICES = ["1000000", "1500000", "2000000", "2500000", "3000000"];
 
 const CATEGORY_ORDER = ["Room", "Shared", "Environment", "Policy"];
 
@@ -112,7 +107,7 @@ export function KostFilterDialog({
   const [customDistanceKm, setCustomDistanceKm] = useState<string>(() =>
     filter.maxDistanceMeters != null
       ? (filter.maxDistanceMeters / 1000).toString()
-      : ""
+      : "",
   );
 
   const [priceMode, setPriceMode] = useState<string>(() => {
@@ -121,14 +116,14 @@ export function KostFilterDialog({
     return PRESET_PRICES.includes(str) ? str : "custom";
   });
   const [customPriceInput, setCustomPriceInput] = useState<string>(() =>
-    filter.maxPrice != null ? filter.maxPrice.toString() : ""
+    filter.maxPrice != null ? filter.maxPrice.toString() : "",
   );
 
   const { data: facilitiesData, isLoading: isLoadingFacilities } = useQuery({
-    ...getApiFacilitiesOptions(),
+    ...getApiFacilitiesAllOptions(),
     staleTime: 10 * 60 * 1000,
   });
-  const availableFacilities = facilitiesData?.items ?? [];
+  const availableFacilities = facilitiesData ?? [];
 
   const groupedFacilities = useMemo(() => {
     const groups: Record<string, typeof availableFacilities> = {};
@@ -301,7 +296,9 @@ export function KostFilterDialog({
                     setDraftFilter((prev) => ({
                       ...prev,
                       maxDistanceMeters:
-                        !isNaN(km) && km > 0 ? Math.round(km * 1000) : undefined,
+                        !isNaN(km) && km > 0
+                          ? Math.round(km * 1000)
+                          : undefined,
                     }));
                   }}
                 />
@@ -448,7 +445,7 @@ export function KostFilterDialog({
                                   ...prev,
                                   facilities: checked
                                     ? prev.facilities.filter(
-                                        (f) => f !== facIdStr
+                                        (f) => f !== facIdStr,
                                       )
                                     : [...prev.facilities, facIdStr],
                                 }));

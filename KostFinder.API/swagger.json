@@ -266,6 +266,96 @@
         }
       }
     },
+    "/api/facilities/all": {
+      "get": {
+        "tags": [
+          "Facility"
+        ],
+        "summary": "Get all facilities without pagination, optionally filtered by one or more categories.",
+        "description": "Returns every facility ordered by name. Anonymous access allowed for public catalog/filters.\r\n            \r\n- `categories`: comma-separated category names (e.g. `Room` or `Shared,Environment,Policy`). Case-insensitive.\r\n  Omit it (or send null/empty) to return facilities from all 4 categories.\r\n            \r\nSample request:\r\n            \r\n    GET /api/facilities/all?categories=Shared,Environment,Policy\r\n            \r\nSample response (200 OK):\r\n            \r\n    [\r\n      { \"id\": 1, \"name\": \"CCTV\", \"iconName\": \"cctv\", \"facilityCategory\": \"Environment\" },\r\n      { \"id\": 2, \"name\": \"Dapur\", \"iconName\": \"cooking-pot\", \"facilityCategory\": \"Shared\" }\r\n    ]",
+        "parameters": [
+          {
+            "name": "categories",
+            "in": "query",
+            "description": "Optional comma-separated categories (Room, Shared, Environment, Policy).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of facilities retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FacilityDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FacilityDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FacilityDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid category values provided.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/facilities": {
       "get": {
         "tags": [

@@ -1,5 +1,5 @@
 import {
-  getApiFacilitiesOptions,
+  getApiFacilitiesAllOptions,
   getApiKostsByIdQueryKey,
   getApiKostsQueryKey,
   getApiRoomsByIdQueryKey,
@@ -234,7 +234,9 @@ export function RoomForm({
 
   // Fetch facilities if not provided by parent
   const facilitiesQuery = useQuery({
-    ...getApiFacilitiesOptions(),
+    ...getApiFacilitiesAllOptions({
+      query: { categories: "Room" },
+    }),
     enabled: !availableFacilities || availableFacilities.length === 0,
   });
 
@@ -242,13 +244,7 @@ export function RoomForm({
     if (availableFacilities && availableFacilities.length > 0) {
       return availableFacilities;
     }
-    const group = facilitiesQuery.data?.find(
-      (g) => g.category?.toLowerCase() === "room"
-    );
-    if (group?.facilities && group.facilities.length > 0) {
-      return group.facilities;
-    }
-    return [];
+    return facilitiesQuery.data ?? [];
   }, [availableFacilities, facilitiesQuery.data]);
 
   const [facilityIds, setFacilityIds] = useState<number[]>(

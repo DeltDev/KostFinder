@@ -617,6 +617,40 @@ export type GetApiAuthMeResponses = {
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
 
+export type GetApiFacilitiesAllData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Optional comma-separated categories (Room, Shared, Environment, Policy).
+         */
+        categories?: string;
+    };
+    url: '/api/facilities/all';
+};
+
+export type GetApiFacilitiesAllErrors = {
+    /**
+     * Invalid category values provided.
+     */
+    400: ErrorResponse;
+    /**
+     * Internal server error.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiFacilitiesAllError = GetApiFacilitiesAllErrors[keyof GetApiFacilitiesAllErrors];
+
+export type GetApiFacilitiesAllResponses = {
+    /**
+     * List of facilities retrieved successfully.
+     */
+    200: Array<FacilityDto>;
+};
+
+export type GetApiFacilitiesAllResponse = GetApiFacilitiesAllResponses[keyof GetApiFacilitiesAllResponses];
+
 export type GetApiFacilitiesData = {
     body?: never;
     path?: never;

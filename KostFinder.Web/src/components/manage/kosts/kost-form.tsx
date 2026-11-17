@@ -1,5 +1,5 @@
 import {
-  getApiFacilitiesOptions,
+  getApiFacilitiesAllOptions,
   getApiKostsByIdQueryKey,
   getApiKostsManageQueryKey,
   getApiKostsManageSummaryQueryKey,
@@ -7,6 +7,7 @@ import {
   postApiKostsMutation,
   putApiKostsByIdMutation,
 } from "@/api/@tanstack/react-query.gen";
+import type { FacilityDto } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { toast } from "@/components/ui/toast";
@@ -16,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Loader2, Save } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -175,15 +176,34 @@ export function KostForm({
     },
   });
 
-  const { data: rawFacilityGroups, isLoading: isLoadingFacilities } = useQuery(
-    getApiFacilitiesOptions(),
-  );
+  const { data: rawFacilities, isLoading: isLoadingFacilities } = useQuery({
+    ...getApiFacilitiesAllOptions({
+      query: { categories: "Shared,Environment,Policy" },
+    }),
+  });
 
-  // Fasilitas dengan kategori "Room" dikhususkan untuk level kamar (upsert room),
-  // sehingga diexclude dari form properti kost ini.
-  const facilityGroups = rawFacilityGroups?.filter(
-    (group) => group.category !== "Room",
-  );
+  // Fasilitas dikelompokkan berdasarkan kategori master data untuk properti kost (Shared, Environment, Policy).
+  const facilityGroups = useMemo(() => {
+    if (!rawFacilities || rawFacilities.length === 0) return [];
+
+    const categoryOrder = ["Shared", "Environment", "Policy"];
+    const grouped = rawFacilities.reduce<Record<string, FacilityDto[]>>(
+      (acc, fac) => {
+        const cat = fac.facilityCategory || "Shared";
+        if (!acc[cat]) acc[cat] = [];
+        acc[cat].push(fac);
+        return acc;
+      },
+      {},
+    );
+
+    return categoryOrder
+      .filter((cat) => grouped[cat] && grouped[cat].length > 0)
+      .map((cat) => ({
+        category: cat,
+        facilities: grouped[cat],
+      }));
+  }, [rawFacilities]);
 
   const form = useForm<KostFormValues>({
     resolver: zodResolver(kostFormSchema),
