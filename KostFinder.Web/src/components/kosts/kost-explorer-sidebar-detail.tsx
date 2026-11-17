@@ -20,7 +20,11 @@ import { SidebarContent, SidebarHeader } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useAuth } from "@/hooks";
+import { getImageUrl } from "@/lib/image";
+import { CreateKostReviewDialog } from "./create-kost-review-dialog";
+import { KostUserReviewCard } from "./kost-user-review-card";
 import { cn } from "cn";
 import {
   AlertCircle,
@@ -62,6 +66,15 @@ export function KostExplorerSidebarDetail({
   const activeTab = controlledActiveTab ?? internalTab;
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [localUserReview, setLocalUserReview] = useState<import("@/api/types.gen").PublicReviewDto | null>(null);
+
+  useEffect(() => {
+    setLocalUserReview(null);
+  }, [kost.id]);
 
   useEffect(() => {
     if (!carouselApi) return;
@@ -137,6 +150,24 @@ export function KostExplorerSidebarDetail({
   // Review Summary statistics calculated from live public reviews
   const reviews = reviewsPaged?.items ?? [];
   const totalReviews = reviewsPaged?.totalCount ?? reviews.length;
+
+  const currentUserReview = useMemo(() => {
+    if (localUserReview) return localUserReview;
+    if (!isAuthenticated || !user) return null;
+    return (
+      reviews.find(
+        (r) =>
+          r.userName?.trim().toLowerCase() === user.fullName?.trim().toLowerCase(),
+      ) ?? null
+    );
+  }, [localUserReview, isAuthenticated, user, reviews]);
+
+  const otherReviews = useMemo(() => {
+    if (!currentUserReview) return reviews;
+    return reviews.filter(
+      (r) => r.id !== currentUserReview.id && r !== currentUserReview,
+    );
+  }, [reviews, currentUserReview]);
 
   const reviewSummary = useMemo(() => {
     if (reviews.length === 0) return null;
@@ -657,6 +688,55 @@ export function KostExplorerSidebarDetail({
               )
             )}
 
+            {/* User Review / Write Review Action */}
+            {currentUserReview ? (
+              <div className="flex flex-col gap-1.5 pt-1">
+                <KostUserReviewCard review={currentUserReview} />
+              </div>
+            ) : (
+              <div className="flex items-center justify-center py-1">
+                <Button
+                  variant="outline"
+                  className="gap-2 cursor-pointer"
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      navigate({ to: "/auth/login" });
+                      return;
+                    }
+                    setIsReviewDialogOpen(true);
+                  }}
+                >
+                  <Star className="size-4 fill-amber-500 text-amber-500" />
+                  <span>Tulis Ulasan</span>
+                </Button>
+              </div>
+            )}
+
+            <CreateKostReviewDialog
+              open={isReviewDialogOpen}
+              onOpenChange={setIsReviewDialogOpen}
+              kostId={kost.id ?? ""}
+              kostName={kost.name}
+              onSuccess={(newReview) => {
+                setLocalUserReview({
+                  id: `local-${Date.now()}`,
+                  userName: user?.fullName || "Saya",
+                  rating: newReview.rating,
+                  cleanlinessRating: newReview.cleanlinessRating,
+                  safetyRating: newReview.safetyRating,
+                  comment: newReview.comment,
+                  images: newReview.images.map((img, idx) => ({
+                    id: `local-img-${idx}`,
+                    imagePath: img.imagePath,
+                    thumbnailPath: img.thumbnailPath,
+                    caption: img.caption,
+                  })),
+                  createdAt: new Date().toISOString(),
+                });
+                refetchReviews();
+              }}
+            />
+
             {/* List of Reviews */}
             <div className="flex flex-col gap-3 pt-1">
               {isLoadingReviews ? (
@@ -691,12 +771,14 @@ export function KostExplorerSidebarDetail({
                     </Button>
                   </AlertDescription>
                 </Alert>
-              ) : reviews.length === 0 ? (
-                <div className="py-6 text-center text-xs text-muted-foreground">
-                  Jadilah yang pertama memberikan ulasan untuk kost ini!
-                </div>
+              ) : otherReviews.length === 0 ? (
+                !currentUserReview && (
+                  <div className="py-6 text-center text-xs text-muted-foreground">
+                    Jadilah yang pertama memberikan ulasan untuk kost ini!
+                  </div>
+                )
               ) : (
-                reviews.map((rev) => (
+                otherReviews.map((rev) => (
                   <Card key={rev.id} size="sm">
                     <CardContent className="flex flex-col gap-2">
                       <div className="flex items-start justify-between gap-2">
@@ -728,7 +810,7 @@ export function KostExplorerSidebarDetail({
                           {rev.images.map((img, idx) => (
                             <img
                               key={img.id || idx}
-                              src={img.thumbnailPath || img.imagePath}
+                              src={getImageUrl(img.thumbnailPath || img.imagePath)}
                               alt={img.caption || "Foto ulasan"}
                               className="size-14 rounded-md object-cover border"
                             />
@@ -744,6 +826,7 @@ export function KostExplorerSidebarDetail({
                 ))
               )}
             </div>
+
           </TabsContent>
         </Tabs>
       </SidebarContent>

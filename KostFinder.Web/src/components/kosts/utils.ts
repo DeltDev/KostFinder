@@ -26,4 +26,19 @@ export function formatDuration(seconds: number): string {
   return `${minutes} mnt`;
 }
 
+export function formatReviewDate(isoString?: string): string {
+  if (!isoString) return "";
+  try {
+    const date = new Date(isoString);
+    return date.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return isoString;
+  }
+}
+
+
 
