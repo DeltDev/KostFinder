@@ -6,6 +6,7 @@ dist-ssr
 .env
 .nitro
 .tanstack
+coverage
 .wrangler
 .output
 .vinxi
