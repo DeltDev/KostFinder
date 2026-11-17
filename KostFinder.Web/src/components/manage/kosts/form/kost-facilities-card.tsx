@@ -11,13 +11,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FACILITY_CATEGORY_META } from "@/constants";
-import type { FacilityCategoryGroupDto } from "@/api/types.gen";
+import type { FacilityDto } from "@/api/types.gen";
 import { cn } from "cn";
 import { useFormContext } from "react-hook-form";
 import type { KostFormValues } from "../kost-form";
 
+export interface FacilityCategoryGroup {
+  category: string;
+  facilities: FacilityDto[];
+}
+
 export interface KostFacilitiesCardProps {
-  facilityGroups?: FacilityCategoryGroupDto[];
+  facilityGroups?: FacilityCategoryGroup[];
   isLoadingFacilities?: boolean;
 }
 

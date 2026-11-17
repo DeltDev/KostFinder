@@ -1,9 +1,8 @@
 import {
-  getApiFacilitiesOptions,
+  getApiFacilitiesAllOptions,
   getApiKostsByIdOptions,
   getApiRoomsByIdOptions,
 } from "@/api/@tanstack/react-query.gen";
-import type { FacilityDto } from "@/api/types.gen";
 import { RoomForm } from "@/components/manage/rooms";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +11,6 @@ import { getErrorMessage } from "@/lib/error";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
-import { useMemo } from "react";
 
 export const Route = createFileRoute(
   "/_authenticated/_manage/manage/kosts/$kostId/rooms/$roomId/edit/"
@@ -40,20 +38,12 @@ function EditKostRoomPage() {
     ...getApiKostsByIdOptions({ path: { id: kostId } }),
   });
 
-  // Query 3: Fetch Master Facilities
-  const { data: facilitiesGroups } = useQuery({
-    ...getApiFacilitiesOptions(),
+  // Query 3: Fetch Master Room Facilities
+  const { data: roomFacilities } = useQuery({
+    ...getApiFacilitiesAllOptions({
+      query: { categories: ["Room"] },
+    }),
   });
-
-  const roomFacilities = useMemo<FacilityDto[]>(() => {
-    const group = facilitiesGroups?.find(
-      (g) => g.category?.toLowerCase() === "room"
-    );
-    if (group?.facilities && group.facilities.length > 0) {
-      return group.facilities;
-    }
-    return [];
-  }, [facilitiesGroups]);
 
   const handleCancel = () => {
     navigate({

@@ -1,38 +1,52 @@
-﻿using AutoMapper;
+using AutoMapper;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 
 namespace KostFinder.Infrastructure.Services;
 
-public class FacilityService (
-    IFacilityRepository facilityRepository,
-    IMapper mapper
-    ): IFacilityService
+public class FacilityService(IFacilityRepository facilityRepository, IMapper mapper)
+    : IFacilityService
 {
     public async Task<ServiceResult<PagedResult<FacilityDto>>> GetFacilitiesAsync(
         FacilityQueryDto query,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var page = await facilityRepository.GetPagedAsync(query, cancellationToken);
 
-        return ServiceResult<PagedResult<FacilityDto>>.Success(new PagedResult<FacilityDto>
-        {
-            Items = mapper.Map<IReadOnlyList<FacilityDto>>(page.Items),
-            PageNumber = page.PageNumber,
-            PageSize = page.PageSize,
-            TotalCount = page.TotalCount
-        });
+        return ServiceResult<PagedResult<FacilityDto>>.Success(
+            new PagedResult<FacilityDto>
+            {
+                Items = mapper.Map<IReadOnlyList<FacilityDto>>(page.Items),
+                PageNumber = page.PageNumber,
+                PageSize = page.PageSize,
+                TotalCount = page.TotalCount,
+            }
+        );
+    }
+
+    public async Task<ServiceResult<IReadOnlyList<FacilityDto>>> GetAllFacilitiesAsync(
+        IReadOnlyList<FacilityCategory>? categories = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var facilities = await facilityRepository.GetAllAsync(categories, cancellationToken);
+        var dtos = mapper.Map<IReadOnlyList<FacilityDto>>(facilities);
+
+        return ServiceResult<IReadOnlyList<FacilityDto>>.Success(dtos);
     }
 
     public async Task<ServiceResult<CreateFacilityDtoResponse>> CreateFacilityAsync(
         CreateFacilityDto dto,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -43,7 +57,8 @@ public class FacilityService (
         {
             return ServiceResult<CreateFacilityDtoResponse>.Failure(
                 $"A facility named '{facilityName}' already exists.",
-                ServiceErrorType.Conflict);
+                ServiceErrorType.Conflict
+            );
         }
 
         var facility = mapper.Map<Facility>(dto);
@@ -52,13 +67,16 @@ public class FacilityService (
 
         await facilityRepository.AddAsync(facility, cancellationToken);
 
-        return ServiceResult<CreateFacilityDtoResponse>.Success(mapper.Map<CreateFacilityDtoResponse>(facility));
+        return ServiceResult<CreateFacilityDtoResponse>.Success(
+            mapper.Map<CreateFacilityDtoResponse>(facility)
+        );
     }
 
     public async Task<ServiceResult<UpdateFacilityDtoResponse>> UpdateFacilityAsync(
         int id,
         UpdateFacilityDto dto,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -67,7 +85,8 @@ public class FacilityService (
         {
             return ServiceResult<UpdateFacilityDtoResponse>.Failure(
                 $"Facility with id '{id}' was not found.",
-                ServiceErrorType.NotFound);
+                ServiceErrorType.NotFound
+            );
         }
 
         var facilityName = dto.Name.Trim();
@@ -79,10 +98,15 @@ public class FacilityService (
 
         await facilityRepository.UpdateAsync(facility, cancellationToken);
 
-        return ServiceResult<UpdateFacilityDtoResponse>.Success(mapper.Map<UpdateFacilityDtoResponse>(facility));
+        return ServiceResult<UpdateFacilityDtoResponse>.Success(
+            mapper.Map<UpdateFacilityDtoResponse>(facility)
+        );
     }
 
-    public async Task<ServiceResult<bool>> DeleteFacilityAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<ServiceResult<bool>> DeleteFacilityAsync(
+        int id,
+        CancellationToken cancellationToken = default
+    )
     {
         var facility = await facilityRepository.GetByIdAsync(id, cancellationToken);
 
@@ -90,7 +114,8 @@ public class FacilityService (
         {
             return ServiceResult<bool>.Failure(
                 $"Facility with id '{id}' was not found.",
-                ServiceErrorType.NotFound);
+                ServiceErrorType.NotFound
+            );
         }
         await facilityRepository.DeleteAsync(facility, cancellationToken);
 
