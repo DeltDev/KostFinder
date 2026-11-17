@@ -23,7 +23,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks";
 import { getImageUrl } from "@/lib/image";
-import { CreateKostReviewDialog } from "./create-kost-review-dialog";
+import { KostReviewDialog } from "./kost-review-dialog";
+import { DeleteKostReviewDialog } from "./delete-kost-review-dialog";
 import { KostUserReviewCard } from "./kost-user-review-card";
 import { cn } from "cn";
 import {
@@ -70,10 +71,15 @@ export function KostExplorerSidebarDetail({
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [reviewToEdit, setReviewToEdit] = useState<import("@/api/types.gen").PublicReviewDto | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeletedLocally, setIsDeletedLocally] = useState(false);
   const [localUserReview, setLocalUserReview] = useState<import("@/api/types.gen").PublicReviewDto | null>(null);
 
   useEffect(() => {
     setLocalUserReview(null);
+    setReviewToEdit(null);
+    setIsDeletedLocally(false);
   }, [kost.id]);
 
   useEffect(() => {
@@ -152,6 +158,7 @@ export function KostExplorerSidebarDetail({
   const totalReviews = reviewsPaged?.totalCount ?? reviews.length;
 
   const currentUserReview = useMemo(() => {
+    if (isDeletedLocally) return null;
     if (localUserReview) return localUserReview;
     if (!isAuthenticated || !user) return null;
     return (
@@ -160,7 +167,7 @@ export function KostExplorerSidebarDetail({
           r.userName?.trim().toLowerCase() === user.fullName?.trim().toLowerCase(),
       ) ?? null
     );
-  }, [localUserReview, isAuthenticated, user, reviews]);
+  }, [isDeletedLocally, localUserReview, isAuthenticated, user, reviews]);
 
   const otherReviews = useMemo(() => {
     if (!currentUserReview) return reviews;
@@ -691,7 +698,27 @@ export function KostExplorerSidebarDetail({
             {/* User Review / Write Review Action */}
             {currentUserReview ? (
               <div className="flex flex-col gap-1.5 pt-1">
-                <KostUserReviewCard review={currentUserReview} />
+                <KostUserReviewCard
+                  review={currentUserReview}
+                  onEdit={() => {
+                    setReviewToEdit(currentUserReview);
+                    setIsReviewDialogOpen(true);
+                  }}
+                  onDelete={() => setIsDeleteDialogOpen(true)}
+                />
+
+                <DeleteKostReviewDialog
+                  open={isDeleteDialogOpen}
+                  onOpenChange={setIsDeleteDialogOpen}
+                  reviewId={currentUserReview.id}
+                  kostName={kost.name}
+                  onConfirm={async () => {
+                    setIsDeletedLocally(true);
+                    setLocalUserReview(null);
+                    setReviewToEdit(null);
+                    refetchReviews();
+                  }}
+                />
               </div>
             ) : (
               <div className="flex items-center justify-center py-1">
@@ -703,6 +730,7 @@ export function KostExplorerSidebarDetail({
                       navigate({ to: "/auth/login" });
                       return;
                     }
+                    setReviewToEdit(null);
                     setIsReviewDialogOpen(true);
                   }}
                 >
@@ -712,27 +740,52 @@ export function KostExplorerSidebarDetail({
               </div>
             )}
 
-            <CreateKostReviewDialog
+            <KostReviewDialog
               open={isReviewDialogOpen}
-              onOpenChange={setIsReviewDialogOpen}
+              onOpenChange={(nextOpen) => {
+                setIsReviewDialogOpen(nextOpen);
+                if (!nextOpen) {
+                  setReviewToEdit(null);
+                }
+              }}
               kostId={kost.id ?? ""}
               kostName={kost.name}
-              onSuccess={(newReview) => {
-                setLocalUserReview({
-                  id: `local-${Date.now()}`,
-                  userName: user?.fullName || "Saya",
-                  rating: newReview.rating,
-                  cleanlinessRating: newReview.cleanlinessRating,
-                  safetyRating: newReview.safetyRating,
-                  comment: newReview.comment,
-                  images: newReview.images.map((img, idx) => ({
-                    id: `local-img-${idx}`,
-                    imagePath: img.imagePath,
-                    thumbnailPath: img.thumbnailPath,
-                    caption: img.caption,
-                  })),
-                  createdAt: new Date().toISOString(),
-                });
+              review={reviewToEdit}
+              onSuccess={(reviewData) => {
+                if (reviewToEdit) {
+                  // Edit existing review
+                  setLocalUserReview({
+                    ...reviewToEdit,
+                    rating: reviewData.rating,
+                    cleanlinessRating: reviewData.cleanlinessRating,
+                    safetyRating: reviewData.safetyRating,
+                    comment: reviewData.comment,
+                    images: reviewData.images.map((img, idx) => ({
+                      id: `updated-img-${idx}`,
+                      imagePath: img.imagePath,
+                      thumbnailPath: img.thumbnailPath,
+                      caption: img.caption,
+                    })),
+                  });
+                } else {
+                  // Create new review
+                  setIsDeletedLocally(false);
+                  setLocalUserReview({
+                    id: `local-${Date.now()}`,
+                    userName: user?.fullName || "Saya",
+                    rating: reviewData.rating,
+                    cleanlinessRating: reviewData.cleanlinessRating,
+                    safetyRating: reviewData.safetyRating,
+                    comment: reviewData.comment,
+                    images: reviewData.images.map((img, idx) => ({
+                      id: `local-img-${idx}`,
+                      imagePath: img.imagePath,
+                      thumbnailPath: img.thumbnailPath,
+                      caption: img.caption,
+                    })),
+                    createdAt: new Date().toISOString(),
+                  });
+                }
                 refetchReviews();
               }}
             />
