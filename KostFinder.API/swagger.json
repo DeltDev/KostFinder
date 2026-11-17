@@ -3654,6 +3654,165 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Create a review for a kost as the signed-in user.",
+        "description": "Review photos are uploaded first through `POST /api/images/reviews`, which only validates and stores the\r\nfiles and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent\r\nhere instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates\r\nthe review row, its photo rows and their captions together.\r\n            \r\nAllowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;\r\nreviews are written by the people who stay in the kost, not by the party that owns it.\r\n            \r\nA caller may write more than one review for the same kost. To make a retry or a double submit safe,\r\nsend an `Idempotency-Key` header: the first request with a key creates the review, and every repeat with\r\nthe same key from the same caller answers with the stored review instead of inserting a second row.\r\nWithout the header each request creates a new review.\r\n            \r\nRequest rules: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are optional 1-5, `comment` is\r\nrequired up to 1000 characters, and a review may carry at most 5 photos. Every photo path must be a\r\n`.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is\r\nrequired up to 255 characters.\r\n            \r\nA photo path is not trusted on its shape alone: both files must already exist in storage, so a path\r\nthat was never uploaded answers 400 instead of leaving a review with a broken photo. The kost must also\r\nbe visible to the caller — a `Private` property is reviewable only by Admin, HumanResources and its own\r\nowner, and answers 404 to everyone else, exactly like a kost that does not exist.\r\n            \r\nSample request:\r\n            \r\n    POST /api/reviews\r\n            \r\n    {\r\n      \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n      \"rating\": 5,\r\n      \"cleanlinessRating\": 5,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n      \"images\": [\r\n        {\r\n          \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n          \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n          \"caption\": \"Kamar tidur setelah dirapikan\"\r\n        }\r\n      ]\r\n    }\r\n            \r\nSample response (201 Created), with the same shape as the moderation listing:\r\n            \r\n    {\r\n      \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n      \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n      \"kostName\": \"Kost Melati Salatiga\",\r\n      \"kostOwnerId\": null,\r\n      \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n      \"userName\": \"Normal User Demo\",\r\n      \"userEmail\": \"user@kostfinder.com\",\r\n      \"rating\": 5,\r\n      \"cleanlinessRating\": 5,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n      \"images\": [\r\n        {\r\n          \"id\": \"0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10\",\r\n          \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n          \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n          \"caption\": \"Kamar tidur setelah dirapikan\"\r\n        }\r\n      ],\r\n      \"createdAt\": \"2026-11-17T03:12:44Z\"\r\n    }",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Optional client-generated key, up to 64 characters, that makes retries idempotent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The kost, the ratings, the comment and the captioned photos of the review.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The review and its photos were stored; the Location header points at the kost's reviews.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation, for example a missing caption, an out-of-range rating or a photo that is not in storage.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller's role may not write reviews.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The kost does not exist or is not visible to the caller.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The review could not be created.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/reviews/kost/{kostId}": {
@@ -5449,6 +5608,59 @@
           "longitude": {
             "type": "number",
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateReviewImageDto": {
+        "type": "object",
+        "properties": {
+          "imagePath": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumbnailPath": {
+            "type": "string",
+            "nullable": true
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateReviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "kostId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cleanlinessRating": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "safetyRating": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateReviewImageDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false

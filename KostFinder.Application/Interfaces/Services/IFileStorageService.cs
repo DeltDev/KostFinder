@@ -1,4 +1,4 @@
-using KostFinder.Application.Common.Result;
+﻿using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Files;
 
 namespace KostFinder.Application.Interfaces.Services;
@@ -26,6 +26,19 @@ public interface IFileStorageService
     /// the name is not a stored image name, the file is missing, or it is not a readable WebP file.
     /// </returns>
     Task<ServiceResult<StoredImageDto>> GetImageAsync(
+        string category,
+        string fileName,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks whether a stored image name still exists in local storage without reading its bytes,
+    /// so callers can reject references to files that were never uploaded.
+    /// </summary>
+    /// <param name="category">Storage category the image lives in: `kosts`, `rooms` or `reviews`.</param>
+    /// <param name="fileName">Public image name, e.g. `{guid}.webp` or `{guid}_thumb.webp`.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns><c>true</c> only when the category is supported, the name is a stored image name and the file exists.</returns>
+    Task<bool> ImageExistsAsync(
         string category,
         string fileName,
         CancellationToken cancellationToken = default);

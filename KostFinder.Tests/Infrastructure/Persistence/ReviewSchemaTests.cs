@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
@@ -109,7 +109,8 @@ public class ReviewSchemaTests
             "CleanlinessRating",
             "SafetyRating",
             "Comment",
-            "CreatedAt");
+            "CreatedAt",
+            "IdempotencyKey");
 
         columns.Single(c => c.Name == "Id").IsPrimaryKey.Should().BeTrue();
         columns.Single(c => c.Name == "KostId").NotNull.Should().BeTrue();
@@ -120,6 +121,8 @@ public class ReviewSchemaTests
         columns.Single(c => c.Name == "SafetyRating").NotNull.Should().BeFalse();
         columns.Single(c => c.Name == "Comment").NotNull.Should().BeTrue();
         columns.Single(c => c.Name == "CreatedAt").NotNull.Should().BeTrue();
+        columns.Single(c => c.Name == "IdempotencyKey").Type.Should().Be("TEXT");
+        columns.Single(c => c.Name == "IdempotencyKey").NotNull.Should().BeFalse();
     }
 
     [Test]
