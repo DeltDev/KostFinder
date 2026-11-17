@@ -1,9 +1,10 @@
 using KostFinder.Application.Configurations;
+using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace KostFinder.Infrastructure.Services;
+namespace KostFinder.Infrastructure.Jobs;
 
 /// <summary>
 /// Background job that orchestrates the cleanup of expired temporary images and spool files.
@@ -16,13 +17,15 @@ public sealed class CleanupTemporaryStorageJob(
 {
     private readonly IFileStorageService _fileStorageService =
         fileStorageService ?? throw new ArgumentNullException(nameof(fileStorageService));
+
     private readonly FileStorageOptions _options =
         options?.Value ?? throw new ArgumentNullException(nameof(options));
+
     private readonly ILogger<CleanupTemporaryStorageJob> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc />
-    public async Task ExecuteAsync(CancellationToken cancellationToken = default)
+    public async Task<int> ExecuteAsync(CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Starting scheduled cleanup of temporary storage...");
 
@@ -37,19 +40,18 @@ public sealed class CleanupTemporaryStorageJob(
             cancellationToken
         );
 
-        if (result.IsSuccess)
+        if (!result.IsSuccess)
         {
-            _logger.LogInformation(
-                "Completed temporary storage cleanup successfully. Deleted {Count} expired file(s).",
-                result.Data
+            throw new InvalidOperationException(
+                $"Temporary storage cleanup failed: {result.Message}"
             );
         }
-        else
-        {
-            _logger.LogWarning(
-                "Temporary storage cleanup completed with issues: {Message}",
-                result.Message
-            );
-        }
+
+        _logger.LogInformation(
+            "Completed temporary storage cleanup successfully. Deleted {Count} expired file(s).",
+            result.Data
+        );
+
+        return result.Data;
     }
 }

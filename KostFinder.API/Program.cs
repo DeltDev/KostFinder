@@ -135,7 +135,7 @@ builder
             ValidateAudience = !string.IsNullOrWhiteSpace(jwtOptions.Audience),
             ValidAudience = jwtOptions.Audience,
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero,
+            ClockSkew = TimeSpan.Zero
         };
     });
 
@@ -143,10 +143,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddCors(options =>
 {
-    options.AddDefaultPolicy(policy =>
-    {
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
-    });
+    options.AddDefaultPolicy(policy => { policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod(); });
 });
 
 // 4. Add controllers & exception handling
@@ -154,10 +151,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder
     .Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    });
+    .AddJsonOptions(options => { options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()); });
 
 // 5. Configure Swagger/OpenAPI with JWT Bearer support
 builder.Services.AddEndpointsApiExplorer();
@@ -275,9 +269,3 @@ app.MapControllers();
 app.UseHangfireWithRecurringJobs();
 
 app.Run();
-
-/// <summary>
-///     Entry point of the API host. Declared as a partial class so integration tests can boot it
-///     through <c>WebApplicationFactory&lt;Program&gt;</c>.
-/// </summary>
-public partial class Program { }

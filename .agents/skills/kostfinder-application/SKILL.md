@@ -37,7 +37,8 @@ KostFinder.Application/
 │   └── Rooms/
 ├── Interfaces/              # Abstraction contracts
 │   ├── Repositories/        # Repository contracts (e.g., IKostRepository, IUserRepository)
-│   └── Services/            # Application service contracts (e.g., IKostService, IAuthService)
+│   ├── Services/            # Application service contracts (e.g., IKostService, IAuthService)
+│   └── Jobs/                # Scheduled background job contracts (e.g., IKostSoftDeleteCleanupJob)
 ├── Mappings/                # AutoMapper profile classes (e.g., KostMappingProfile)
 ├── Services/                # Application service implementations (implementing Interfaces/Services)
 │   ├── AuthService.cs
@@ -70,14 +71,18 @@ DTOs must be separated into subfolders according to feature/domain:
 - Files must be categorized under `DTOs/<FeatureName>/` (e.g., `DTOs/Kosts/KostResponseDto.cs`, `DTOs/Kosts/CreateKostRequestDto.cs`).
 - DTOs should be immutable records or classes containing only data fields without business behavior.
 
-### D. `Interfaces/` (Repositories & Services)
-Strictly partitioned into two distinct subfolders:
+### D. `Interfaces/` (Repositories, Services & Jobs)
+Strictly partitioned into three distinct subfolders:
 1. **`Interfaces/Repositories/`**:
    - Data access contracts implemented in `KostFinder.Infrastructure`.
    - Examples: `IKostRepository.cs`, `IUserRepository.cs`, `IRepository<T>.cs`.
 2. **`Interfaces/Services/`**:
    - High-level business capability contracts implemented in `KostFinder.Application/Services`.
    - Examples: `IKostService.cs`, `IAuthService.cs`, `IImageStorageService.cs`.
+3. **`Interfaces/Jobs/`**:
+   - Scheduled background job contracts implemented in `KostFinder.Infrastructure/Jobs`.
+   - Jobs are entry points (like controllers), not application services; keep them out of `Interfaces/Services`.
+   - Examples: `ICleanupTemporaryStorageJob.cs`, `IKostSoftDeleteCleanupJob.cs`.
 
 ### E. `Mappings/`
 Houses AutoMapper profile classes for object-to-object mapping:
@@ -196,6 +201,6 @@ public static class DependencyInjection
 
 - ❌ **No direct database references**: Never reference EF Core `DbContext`, SQL queries, or persistence libraries.
 - ❌ **No HTTP / Web framework types**: Do not reference `HttpContext`, `IActionResult`, `HttpRequest`, or `Microsoft.AspNetCore.Mvc`.
-- ❌ **No mixing of Interfaces**: Never place service and repository interfaces in the same folder; keep them strictly in `Interfaces/Services` and `Interfaces/Repositories`.
+- ❌ **No mixing of Interfaces**: Never place service, job, and repository interfaces in the same folder; keep them strictly in `Interfaces/Services`, `Interfaces/Jobs`, and `Interfaces/Repositories`.
 - ❌ **No flat DTOs or Validators**: Always group DTOs and Validators into feature folders.
 

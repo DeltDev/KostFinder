@@ -885,6 +885,66 @@ public sealed class LocalFileStorageService : IFileStorageService
         return Task.FromResult(ServiceResult<int>.Success(deletedCount));
     }
 
+    public Task<ServiceResult<int>> DeleteStoredFilesAsync(
+        IEnumerable<string> relativePaths,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (relativePaths is null)
+        {
+            return Task.FromResult(ServiceResult<int>.Success(0));
+        }
+
+        var deletedCount = 0;
+        foreach (var relativePath in relativePaths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (string.IsNullOrWhiteSpace(relativePath))
+            {
+                continue;
+            }
+
+            var cleanPath = relativePath.Trim();
+            string subPath;
+            if (cleanPath.StartsWith(_requestPath, StringComparison.OrdinalIgnoreCase))
+            {
+                subPath = cleanPath.Substring(_requestPath.Length).TrimStart('/', '\\');
+            }
+            else
+            {
+                subPath = cleanPath.TrimStart('/', '\\');
+            }
+
+            var fullPath = Path.GetFullPath(Path.Combine(_rootPath, subPath));
+
+            // Guard against directory traversal
+            if (!fullPath.StartsWith(_rootPath, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var fileName = Path.GetFileName(fullPath);
+            if (string.IsNullOrEmpty(fileName) || fileName.StartsWith('.'))
+            {
+                continue;
+            }
+
+            if (File.Exists(fullPath))
+            {
+                try
+                {
+                    File.Delete(fullPath);
+                    deletedCount++;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        return Task.FromResult(ServiceResult<int>.Success(deletedCount));
+    }
+
     private static int DeleteExpiredFilesInDirectory(
         string directoryPath,
         DateTime cutoffUtc,

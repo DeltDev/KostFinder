@@ -1,12 +1,13 @@
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
+using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Services;
-using KostFinder.Infrastructure.Services;
+using KostFinder.Infrastructure.Jobs;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 
-namespace KostFinder.Tests.Infrastructure.Services;
+namespace KostFinder.Tests.Infrastructure.Jobs;
 
 [TestFixture]
 public class CleanupTemporaryStorageJobTests
@@ -57,7 +58,7 @@ public class CleanupTemporaryStorageJobTests
     }
 
     [Test]
-    public async Task ExecuteAsync_ServiceReturnsFailure_CompletesWithoutThrowing()
+    public async Task ExecuteAsync_ServiceReturnsFailure_ThrowsInvalidOperationException()
     {
         // Arrange
         _fileStorageServiceMock
@@ -73,17 +74,10 @@ public class CleanupTemporaryStorageJobTests
         );
 
         // Act
-        await job.ExecuteAsync(CancellationToken.None);
+        var act = () => job.ExecuteAsync(CancellationToken.None);
 
         // Assert
-        _fileStorageServiceMock.Verify(
-            s =>
-                s.CleanupExpiredTempFilesAsync(
-                    It.IsAny<TimeSpan?>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
-        );
+        await Assert.ThrowsAsync<InvalidOperationException>(act);
     }
 
     [Test]

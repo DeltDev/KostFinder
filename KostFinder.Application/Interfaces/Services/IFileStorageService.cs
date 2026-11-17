@@ -55,4 +55,16 @@ public interface IFileStorageService
         TimeSpan? olderThan = null,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Safely deletes permanently stored image files from disk given their relative paths.
+    /// Validates that files are within the storage root and does not delete dotfiles.
+    /// </summary>
+    /// <param name="relativePaths">Collection of relative image file paths (e.g., "/images/kosts/uuid.webp").</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns>A successful result holding the count of deleted files.</returns>
+    Task<ServiceResult<int>> DeleteStoredFilesAsync(
+        IEnumerable<string> relativePaths,
+        CancellationToken cancellationToken = default
+    );
 }
