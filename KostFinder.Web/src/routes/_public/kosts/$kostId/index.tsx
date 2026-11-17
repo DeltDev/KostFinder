@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Check,
@@ -8,25 +8,28 @@ import {
   Maximize2,
   MessageCircle,
   Navigation,
+  PencilLine,
   Phone,
   Share2,
   ShieldCheck,
   Sparkles,
   Star,
-  Wifi,
   Zap,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/hooks";
 import {
   formatDistance,
   formatPrice,
   getMockReviewsForKost,
   getMockReviewSummary,
   getMockRoomsForKost,
+  KostReviewDialog,
   MOCK_KOSTS,
+  type MockReviewItem,
 } from "@/components/kosts";
 
 export const Route = createFileRoute("/_public/kosts/$kostId/")({
@@ -37,14 +40,28 @@ function KostDetailPage() {
   const { kostId } = Route.useParams();
   const [isCopied, setIsCopied] = useState(false);
 
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [userReview, setUserReview] = useState<MockReviewItem | null>(null);
+
   // Use matching mock kost or fallback to first
   const kost =
     MOCK_KOSTS.find((k) => k.id === kostId || k.slug === kostId) ??
     MOCK_KOSTS[0];
 
   const rooms = getMockRoomsForKost(kost.id);
-  const reviews = getMockReviewsForKost(kost.id);
+  const mockReviews = getMockReviewsForKost(kost.id);
+  const reviews = userReview ? [userReview, ...mockReviews] : mockReviews;
   const reviewSummary = getMockReviewSummary(kost.id);
+
+  const handleOpenReviewDialog = () => {
+    if (!isAuthenticated) {
+      navigate({ to: "/auth/login" });
+      return;
+    }
+    setIsReviewDialogOpen(true);
+  };
 
   const typeLabel =
     kost.type === "Male"
@@ -397,8 +414,17 @@ function KostDetailPage() {
                 <div className="md:col-span-2 space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 text-muted-foreground">
+                      <Star className="size-3.5 text-amber-500" /> Penilaian
+                      Keseluruhan
+                    </span>
+                    <span className="font-bold text-foreground">
+                      {reviewSummary.averageRating} / 5.0
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
                       <Sparkles className="size-3.5 text-primary" /> Kebersihan
-                      Kamar & Lingkungan
                     </span>
                     <span className="font-bold text-foreground">
                       {reviewSummary.cleanlinessRating} / 5.0
@@ -408,23 +434,78 @@ function KostDetailPage() {
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 text-muted-foreground">
                       <ShieldCheck className="size-3.5 text-emerald-500" />{" "}
-                      Keamanan & Akses Masuk
+                      Keamanan
                     </span>
                     <span className="font-bold text-foreground">
                       {reviewSummary.safetyRating} / 5.0
                     </span>
                   </div>
-
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 text-muted-foreground">
-                      <Wifi className="size-3.5 text-blue-500" /> Kecepatan &
-                      Stabilitas Wi-Fi
-                    </span>
-                    <span className="font-bold text-foreground">4.9 / 5.0</span>
-                  </div>
                 </div>
               </div>
             </Card>
+
+            {/* Tulis Ulasan (Write Review) Card */}
+            <Card className="p-5 border-primary/30 bg-primary/5 shadow-none space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="size-9 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <PencilLine className="size-4" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="font-bold text-sm text-foreground">
+                      {userReview
+                        ? "Ulasan Anda Sudah Terkirim"
+                        : "Pernah Tinggal di Kost Ini?"}
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {userReview
+                        ? "Terima kasih sudah membagikan pengalaman Anda. Ulasan Anda membantu rekan Formulatrix memilih hunian yang tepat."
+                        : "Bagikan pengalaman Anda dengan memberi Penilaian Keseluruhan, Kebersihan, dan Keamanan untuk membantu rekan Formulatrix memilih hunian."}
+                    </p>
+                    {!isAuthenticated && (
+                      <p className="text-[11px] text-amber-600 font-medium pt-0.5">
+                        Anda harus masuk terlebih dahulu untuk menulis ulasan.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <Button
+                  variant={userReview ? "outline" : "default"}
+                  size="sm"
+                  onClick={handleOpenReviewDialog}
+                  className="gap-1.5 shrink-0 font-semibold cursor-pointer"
+                >
+                  <Star className="size-4 fill-amber-500 text-amber-500" />
+                  <span>{userReview ? "Tulis Ulasan Lagi" : "Tulis Ulasan"}</span>
+                </Button>
+              </div>
+            </Card>
+
+            <KostReviewDialog
+              open={isReviewDialogOpen}
+              onOpenChange={setIsReviewDialogOpen}
+              kostId={kost.id}
+              kostName={kost.name}
+              onSuccess={(reviewData) => {
+                setUserReview({
+                  id: `local-review-${Date.now()}`,
+                  kostId: kost.id,
+                  userName: user?.fullName || "Saya",
+                  userRole: user?.roles?.[0]
+                    ? `${user.roles[0]} @ Formulatrix`
+                    : undefined,
+                  rating: reviewData.rating,
+                  cleanlinessRating: reviewData.cleanlinessRating ?? 5,
+                  safetyRating: reviewData.safetyRating ?? 5,
+                  comment: reviewData.comment,
+                  createdAt: "Baru saja",
+                  images: reviewData.images.map(
+                    (img) => img.thumbnailPath || img.imagePath,
+                  ),
+                });
+              }}
+            />
 
             {/* Review Cards List */}
             <div className="space-y-4">
@@ -457,9 +538,36 @@ function KostDetailPage() {
                     </div>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                    "{rev.comment}"
-                  </p>
+                  {rev.comment && (
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      "{rev.comment}"
+                    </p>
+                  )}
+
+                  {/* Sub-ratings: Keseluruhan, Kebersihan & Keamanan */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground bg-muted/40 rounded-md px-2.5 py-1.5 border border-border/60">
+                    <span className="flex items-center gap-1">
+                      <Star className="size-3 text-amber-500 fill-amber-500" />
+                      <span>Penilaian Keseluruhan:</span>
+                      <span className="font-semibold text-foreground">
+                        {rev.rating}/5
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Sparkles className="size-3 text-primary" />
+                      <span>Kebersihan:</span>
+                      <span className="font-semibold text-foreground">
+                        {rev.cleanlinessRating}/5
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <ShieldCheck className="size-3 text-emerald-500" />
+                      <span>Keamanan:</span>
+                      <span className="font-semibold text-foreground">
+                        {rev.safetyRating}/5
+                      </span>
+                    </span>
+                  </div>
 
                   {rev.images && rev.images.length > 0 && (
                     <div className="flex gap-2 pt-1">
