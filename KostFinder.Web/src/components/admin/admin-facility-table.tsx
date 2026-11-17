@@ -1,24 +1,6 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,8 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -46,14 +26,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -80,10 +52,7 @@ import {
   Wifi,
   Wind,
   X,
-  Loader2,
 } from "lucide-react";
-import { useState } from "react";
-import type { CreateFacilityDto, UpdateFacilityDto } from "@/api/types.gen";
 import type { AdminFacility } from "./types";
 
 export type AdminFacilityCategoryFilter = AdminFacility["category"] | "all";
@@ -102,31 +71,11 @@ export interface AdminFacilityTableProps {
   onSearchChange: (value: string) => void;
   onCategoryChange: (value: AdminFacilityCategoryFilter) => void;
   onPageChange: (page: number) => void;
-  onCreate: (input: CreateFacilityDto) => Promise<void>;
-  onUpdate: (id: number, input: UpdateFacilityDto) => Promise<void>;
-  onDelete: (id: number) => Promise<void>;
+  onClickCreateFacility: () => void;
+  onClickEditFacility: (facility: AdminFacility) => void;
+  onClickDeleteFacility: (facility: AdminFacility) => void;
   className?: string;
 }
-
-const AVAILABLE_ICONS = [
-  { name: "Sparkles", label: "Fitur", icon: Sparkles },
-  { name: "Bath", label: "K. Mandi", icon: Bath },
-  { name: "Wind", label: "AC / Kipas", icon: Wind },
-  { name: "Wifi", label: "WiFi", icon: Wifi },
-  { name: "Car", label: "Mobil", icon: Car },
-  { name: "Bike", label: "Motor", icon: Bike },
-  { name: "Utensils", label: "Dapur", icon: Utensils },
-  { name: "Clock", label: "24 Jam", icon: Clock },
-  { name: "ShieldAlert", label: "Keamanan", icon: ShieldAlert },
-  { name: "Video", label: "CCTV", icon: Video },
-];
-
-const FACILITY_CATEGORY_LABELS: Record<AdminFacility["category"], string> = {
-  Room: "Kamar (Room) - Pribadi dalam kamar",
-  Shared: "Fasilitas Bersama (Shared) - Digunakan bersama",
-  Policy: "Kebijakan & Akses (Policy) - Jam malam, akses 24 jam",
-  Environment: "Keamanan & Sekitar (Environment) - CCTV, portal",
-};
 
 export function AdminFacilityTable({
   facilities,
@@ -139,25 +88,11 @@ export function AdminFacilityTable({
   onSearchChange,
   onCategoryChange,
   onPageChange,
-  onCreate,
-  onUpdate,
-  onDelete,
+  onClickCreateFacility,
+  onClickEditFacility,
+  onClickDeleteFacility,
   className,
 }: AdminFacilityTableProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [editingFacilityId, setEditingFacilityId] = useState<number | null>(
-    null
-  );
-  const [facilityName, setFacilityName] = useState("");
-  const [category, setCategory] = useState<AdminFacility["category"]>("Room");
-  const [icon, setIcon] = useState<string>("Sparkles");
-
-  // Delete dialog state
-  const [facilityToDelete, setFacilityToDelete] =
-    useState<AdminFacility | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-
   // Pagination is decided by the backend: it reports the page size and the total match count.
   const totalPages = Math.max(
     1,
@@ -166,82 +101,6 @@ export function AdminFacilityTable({
 
   const firstRowOnPage = totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1;
   const lastRowOnPage = Math.min(pageNumber * pageSize, totalCount);
-
-  const handleOpenCreate = () => {
-    setEditingFacilityId(null);
-    setFacilityName("");
-    setCategory("Room");
-    setIcon("Sparkles");
-    setIsOpen(true);
-  };
-
-  const handleOpenEdit = (fac: AdminFacility) => {
-    setEditingFacilityId(fac.id);
-    setFacilityName(fac.name);
-    setCategory(fac.category);
-    setIcon(fac.iconName);
-    setIsOpen(true);
-  };
-
-  const handleSaveFacility = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!facilityName.trim() || isSaving) return;
-
-    if (editingFacilityId !== null) {
-      try {
-        setIsSaving(true);
-        await onUpdate(editingFacilityId, {
-          name: facilityName.trim(),
-          iconName: icon,
-          facilityCategory: category,
-        });
-
-        setFacilityName("");
-        setCategory("Room");
-        setIcon("Sparkles");
-        setEditingFacilityId(null);
-        setIsOpen(false);
-      } catch {
-        // Failure is reported by the page-level mutation toast; keep the dialog open.
-      } finally {
-        setIsSaving(false);
-      }
-      return;
-    }
-
-    try {
-      setIsSaving(true);
-      await onCreate({
-        name: facilityName.trim(),
-        iconName: icon,
-        facilityCategory: category,
-      });
-
-      setFacilityName("");
-      setCategory("Room");
-      setIcon("Sparkles");
-      setEditingFacilityId(null);
-      setIsOpen(false);
-    } catch {
-      // Failure is reported by the page-level mutation toast; keep the dialog open.
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const confirmDeleteFacility = async () => {
-    if (!facilityToDelete || isDeleting) return;
-
-    try {
-      setIsDeleting(true);
-      await onDelete(facilityToDelete.id);
-      setFacilityToDelete(null);
-    } catch {
-      // Failure is reported by the page-level mutation toast; keep the dialog open.
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   const getCategoryBadge = (cat: AdminFacility["category"]) => {
     switch (cat) {
@@ -377,7 +236,7 @@ export function AdminFacilityTable({
         </div>
 
         {/* Create Facility Button */}
-        <Button onClick={handleOpenCreate}>
+        <Button onClick={onClickCreateFacility}>
           <Plus />
           <span>Tambah Fasilitas</span>
         </Button>
@@ -394,9 +253,6 @@ export function AdminFacilityTable({
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Kategori
               </TableHead>
-              <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Digunakan Pada
-              </TableHead>
               <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Aksi
               </TableHead>
@@ -406,7 +262,7 @@ export function AdminFacilityTable({
             {isLoading ? (
               <TableRow>
                 <TableCell
-                  colSpan={4}
+                  colSpan={3}
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
                   Memuat data fasilitas...
@@ -415,7 +271,7 @@ export function AdminFacilityTable({
             ) : facilities.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={4}
+                  colSpan={3}
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
                   Tidak ada fasilitas yang cocok dengan pencarian atau filter.
@@ -442,13 +298,6 @@ export function AdminFacilityTable({
                     {getCategoryBadge(fac.category)}
                   </TableCell>
 
-                  {/* Used On */}
-                  <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
-                    {fac.kostCount !== undefined
-                      ? `${fac.kostCount} properti kost`
-                      : "—"}
-                  </TableCell>
-
                   {/* Actions Dropdown */}
                   <TableCell className="px-4 py-3.5 text-right whitespace-nowrap">
                     <DropdownMenu>
@@ -468,7 +317,7 @@ export function AdminFacilityTable({
                         <DropdownMenuGroup>
                           <DropdownMenuLabel>Aksi Fasilitas</DropdownMenuLabel>
                           <DropdownMenuItem
-                            onClick={() => handleOpenEdit(fac)}
+                            onClick={() => onClickEditFacility(fac)}
                             className="cursor-pointer"
                           >
                             <Edit2 />
@@ -477,7 +326,7 @@ export function AdminFacilityTable({
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             variant="destructive"
-                            onClick={() => setFacilityToDelete(fac)}
+                            onClick={() => onClickDeleteFacility(fac)}
                             className="cursor-pointer"
                           >
                             <Trash2 />
@@ -557,154 +406,6 @@ export function AdminFacilityTable({
           </Pagination>
         )}
       </div>
-
-      {/* Create / Edit Facility Dialog */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleSaveFacility} className="flex flex-col gap-4">
-            <DialogHeader>
-              <DialogTitle>
-                {editingFacilityId ? "Ubah Fasilitas" : "Tambah Fasilitas Baru"}
-              </DialogTitle>
-              <DialogDescription>
-                {editingFacilityId
-                  ? "Perbarui informasi fasilitas master yang digunakan pada filter dan profil kost."
-                  : "Tambahkan opsi fasilitas master yang dapat dipilih oleh pemilik kost dan menjadi opsi filter pencarian."}
-              </DialogDescription>
-            </DialogHeader>
-
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="facility-name">Nama Fasilitas</FieldLabel>
-                <Input
-                  id="facility-name"
-                  value={facilityName}
-                  onChange={(e) => setFacilityName(e.target.value)}
-                  placeholder="Contoh: Mesin Cuci Bersama, Water Heater, dll."
-                  required
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="facility-category">
-                  Kategori Fasilitas
-                </FieldLabel>
-                <Select
-                  items={FACILITY_CATEGORY_LABELS}
-                  value={category}
-                  onValueChange={(val) => {
-                    if (val) {
-                      setCategory(val as AdminFacility["category"]);
-                    }
-                  }}
-                >
-                  <SelectTrigger id="facility-category" className="w-full">
-                    <SelectValue placeholder="Pilih kategori...">
-                      {(value: string | null) =>
-                        value
-                          ? FACILITY_CATEGORY_LABELS[
-                              value as AdminFacility["category"]
-                            ]
-                          : "Pilih kategori..."
-                      }
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="Room">
-                        Kamar (Room) - Pribadi dalam kamar
-                      </SelectItem>
-                      <SelectItem value="Shared">
-                        Fasilitas Bersama (Shared) - Digunakan bersama
-                      </SelectItem>
-                      <SelectItem value="Environment">
-                        Keamanan & Sekitar (Environment) - CCTV, portal
-                      </SelectItem>
-                      <SelectItem value="Policy">
-                        Kebijakan & Akses (Policy) - Jam malam, akses 24 jam
-                      </SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field>
-                <FieldLabel>Pilih Ikon Representatif</FieldLabel>
-                <div className="grid grid-cols-5 gap-2">
-                  {AVAILABLE_ICONS.map(
-                    ({ name, label, icon: IconComponent }) => {
-                      const isSelected = icon === name;
-                      return (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => setIcon(name)}
-                          title={label}
-                          className={`flex flex-col items-center justify-center gap-1 p-2 rounded-lg border text-xs transition-colors ${
-                            isSelected
-                              ? "border-primary bg-primary text-primary-foreground font-medium"
-                              : "border-border hover:bg-muted text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          <IconComponent className="size-4" />
-                          <span className="text-[10px] truncate max-w-full">
-                            {label}
-                          </span>
-                        </button>
-                      );
-                    }
-                  )}
-                </div>
-              </Field>
-            </FieldGroup>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" disabled={isSaving}>
-                {isSaving && (
-                  <Loader2 className="animate-spin" data-icon="inline-start" />
-                )}
-                {editingFacilityId ? "Simpan Perubahan" : "Simpan Fasilitas"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Alert Dialog */}
-      <AlertDialog
-        open={!!facilityToDelete}
-        onOpenChange={(open) => !open && setFacilityToDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Hapus Fasilitas?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Apakah Anda yakin ingin menghapus fasilitas &quot;
-              {facilityToDelete?.name}&quot; dari master data? Tindakan ini
-              tidak dapat dibatalkan.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDeleteFacility}
-              disabled={isDeleting}
-            >
-              {isDeleting && (
-                <Loader2 className="animate-spin" data-icon="inline-start" />
-              )}
-              Hapus
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

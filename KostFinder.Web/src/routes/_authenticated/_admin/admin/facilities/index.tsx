@@ -10,9 +10,12 @@ import type {
   AdminFacility,
   AdminFacilityCategoryFilter,
 } from "@/components/admin";
-import { AdminFacilityTable } from "@/components/admin";
+import {
+  AdminDeleteFacilityDialog,
+  AdminFacilityDialog,
+  AdminFacilityTable,
+} from "@/components/admin";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { useDebounceValue } from "@/hooks";
 import { getErrorMessage } from "@/lib/error";
@@ -69,7 +72,14 @@ function AdminFacilitiesPage() {
   // Local state for search input
   const [searchInput, setSearchInput] = useState(activeSearch);
   const debouncedSearch = useDebounceValue(searchInput);
-  const debouncedSearch = useDebounceValue(searchInput);
+
+  // Dialog states for Create / Edit / Delete
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [facilityToEdit, setFacilityToEdit] = useState<AdminFacility | null>(
+    null,
+  );
+  const [facilityToDelete, setFacilityToDelete] =
+    useState<AdminFacility | null>(null);
 
   // Keep searchInput in sync when searchParam changes externally (e.g. back/forward navigation)
   useEffect(() => {
@@ -223,7 +233,6 @@ function AdminFacilitiesPage() {
 
   const totalCount = data?.totalCount ?? 0;
   const pageSize = data?.pageSize ?? 0;
-  const totalPages = data?.totalPages ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -259,53 +268,6 @@ function AdminFacilitiesPage() {
         </div>
       )}
 
-      {/* Summary KPIs (counts come from the backend, so they follow the active search) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Total Fasilitas
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {totalCount}
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              {activeSearch || categoryFilter !== "all"
-                ? "Sesuai pencarian dan filter"
-                : "Seluruh master data"}
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Halaman
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {totalPages === 0 ? 0 : pageNumber} / {totalPages}
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              {pageSize > 0 ? `${pageSize} fasilitas per halaman` : "—"}
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4 col-span-2 sm:col-span-1">
-          <CardContent className="p-0 flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground font-medium">
-              Filter Kategori
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-foreground">
-              {categoryFilter === "all" ? "Semua" : categoryFilter}
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              Diterapkan oleh server
-            </span>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Main Facilities Table */}
       <AdminFacilityTable
         facilities={facilities}
@@ -318,9 +280,37 @@ function AdminFacilitiesPage() {
         onSearchChange={setSearchInput}
         onCategoryChange={handleCategoryChange}
         onPageChange={handlePageChange}
+        onClickCreateFacility={() => {
+          setFacilityToEdit(null);
+          setIsFormOpen(true);
+        }}
+        onClickEditFacility={(fac) => {
+          setFacilityToEdit(fac);
+          setIsFormOpen(true);
+        }}
+        onClickDeleteFacility={(fac) => {
+          setFacilityToDelete(fac);
+        }}
+      />
+
+      {/* Create / Edit Facility Dialog */}
+      <AdminFacilityDialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          setIsFormOpen(open);
+          if (!open) setFacilityToEdit(null);
+        }}
+        facility={facilityToEdit}
         onCreate={handleCreate}
         onUpdate={handleUpdate}
-        onDelete={handleDelete}
+      />
+
+      {/* Delete Confirmation Alert Dialog */}
+      <AdminDeleteFacilityDialog
+        open={!!facilityToDelete}
+        onOpenChange={(open) => !open && setFacilityToDelete(null)}
+        facility={facilityToDelete}
+        onConfirm={handleDelete}
       />
     </div>
   );
