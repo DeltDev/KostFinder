@@ -1,11 +1,55 @@
 import type { KostItem } from "./types";
 
-export const OFFICE_COORDINATES = {
-  name: "PT Formulatrix Indonesia",
-  address: "Jl. Soekarno Hatta No.25, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah",
-  latitude: -7.3482,
-  longitude: 110.5186,
-};
+export interface OfficeLocation {
+  id: string;
+  name: string;
+  shortName: string;
+  address: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+}
+
+export const FORMULATRIX_OFFICES: OfficeLocation[] = [
+  {
+    id: "fmlx-salatiga-1",
+    name: "PT. Formulatrix Indonesia Salatiga",
+    shortName: "Formulatrix Salatiga (Gedung Utama)",
+    address: "Jl. Soekarno Hatta No. 25, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
+    city: "Salatiga",
+    latitude: -7.3482,
+    longitude: 110.5186,
+  },
+  {
+    id: "fmlx-salatiga-2",
+    name: "Formulatrix New Building (PT Promanufacture Indonesia)",
+    shortName: "Formulatrix New Building (Argomulyo)",
+    address: "Jl. Soekarno Hatta No. 14, Cebongan, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
+    city: "Salatiga",
+    latitude: -7.35457,
+    longitude: 110.51237,
+  },
+  {
+    id: "fmlx-semarang",
+    name: "PT. Promanufacture Indonesia Semarang",
+    shortName: "Promanufacture Semarang",
+    address: "Jl. Tugu Wijaya III No. 5, Randu Garut, Kec. Tugu, Kota Semarang, Jawa Tengah 50181",
+    city: "Semarang",
+    latitude: -6.96528,
+    longitude: 110.33266,
+  },
+  {
+    id: "fmlx-bandung",
+    name: "Formulatrix Bandung Innovation Lab",
+    shortName: "Formulatrix Bandung",
+    address: "Jl. Dr. Djunjunan No. 2, Sukawarna, Kec. Sukajadi, Kota Bandung, Jawa Barat 40164",
+    city: "Bandung",
+    latitude: -6.89182,
+    longitude: 107.58088,
+  },
+];
+
+export const OFFICE_COORDINATES = FORMULATRIX_OFFICES[0];
 
 export const AVAILABLE_FACILITIES = [
   "Kamar Mandi Dalam",
@@ -108,9 +152,9 @@ export const MOCK_KOSTS: KostItem[] = [
     availableRooms: 4,
     contactWhatsApp: "6285234567892",
     primaryImage:
-      "https://images.unsplash.com/photo-1540518614846-7ede433c4ef3?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80",
     images: [
-      "https://images.unsplash.com/photo-1540518614846-7ede433c4ef3?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80",
     ],
     facilities: [
       "Kamar Mandi Dalam",
@@ -221,4 +265,218 @@ export const MOCK_KOSTS: KostItem[] = [
     description:
       "Kost putra dekat jalur utama Salatiga - Semarang. Akses transportasi mudah, dekat dengan berbagai pusat kuliner malam.",
   },
+  {
+    id: "kost-7",
+    name: "Kost Mahkota Semarang Tugu",
+    slug: "kost-mahkota-semarang-tugu",
+    type: "Mixed",
+    address: "Jl. Walisongo No. 88, Randu Garut, Tugu, Kota Semarang",
+    area: "Tugu Semarang",
+    distanceMeters: 400,
+    basePriceMonthly: 1500000,
+    electricityIncluded: false,
+    waterIncluded: true,
+    totalRooms: 10,
+    availableRooms: 2,
+    contactWhatsApp: "6281398765432",
+    primaryImage:
+      "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80",
+    images: [
+      "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80",
+    ],
+    facilities: [
+      "Kamar Mandi Dalam",
+      "AC",
+      "Wi-Fi Cepat",
+      "Kasur & Bantal",
+      "Lemari Pakaian",
+      "Meja Belajar",
+      "Water Heater",
+      "Parkir Mobil",
+      "Akses 24 Jam",
+    ],
+    latitude: -6.9685,
+    longitude: 110.3342,
+    description:
+      "Kost eksklusif dekat kawasan industri Tugu Wijaya Semarang. Fasilitas setara hotel dengan AC, smart TV, dan parkir mobil terlindung kanopi.",
+    isRecommended: true,
+  },
+  {
+    id: "kost-8",
+    name: "Kost Pasteur Inovasi Bandung",
+    slug: "kost-pasteur-inovasi-bandung",
+    type: "Mixed",
+    address: "Jl. Djunjunan Dalam No. 15, Sukawarna, Sukajadi, Kota Bandung",
+    area: "Pasteur Bandung",
+    distanceMeters: 350,
+    basePriceMonthly: 1750000,
+    electricityIncluded: false,
+    waterIncluded: true,
+    totalRooms: 12,
+    availableRooms: 3,
+    contactWhatsApp: "6281122334455",
+    primaryImage:
+      "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80",
+    images: [
+      "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80",
+    ],
+    facilities: [
+      "Kamar Mandi Dalam",
+      "AC",
+      "Wi-Fi Cepat",
+      "Kasur & Bantal",
+      "Meja Belajar",
+      "Dapur Bersama",
+      "Kulkas Bersama",
+      "Akses 24 Jam",
+    ],
+    latitude: -6.8942,
+    longitude: 107.5835,
+    description:
+      "Hunian strategis di kawasan Pasteur Bandung, hanya beberapa menit jalan kaki ke Formulatrix Bandung Innovation Lab.",
+    isRecommended: true,
+  },
 ];
+
+export interface MockRoomItem {
+  id: string;
+  kostId?: string;
+  name: string;
+  type: string;
+  size: string;
+  priceMonthly: number;
+  isAvailable: boolean;
+  availableCount: number;
+  image: string;
+  facilities: string[];
+}
+
+export interface MockReviewItem {
+  id: string;
+  kostId?: string;
+  userName: string;
+  userRole?: string;
+  rating: number;
+  cleanlinessRating: number;
+  safetyRating: number;
+  comment: string;
+  createdAt: string;
+  avatarUrl?: string;
+  images?: string[];
+}
+
+export const MOCK_ROOMS: MockRoomItem[] = [
+  {
+    id: "room-1",
+    name: "Kamar Standard Single",
+    type: "Single",
+    size: "3 x 3.5 m²",
+    priceMonthly: 1200000,
+    isAvailable: true,
+    availableCount: 2,
+    image:
+      "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=600&q=80",
+    facilities: [
+      "Kamar Mandi Dalam",
+      "Kasur Single",
+      "Lemari Pakaian",
+      "Meja Kerja",
+      "Wi-Fi Cepat",
+    ],
+  },
+  {
+    id: "room-2",
+    name: "Kamar Deluxe AC",
+    type: "Deluxe",
+    size: "3.5 x 4 m²",
+    priceMonthly: 1650000,
+    isAvailable: true,
+    availableCount: 1,
+    image:
+      "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=600&q=80",
+    facilities: [
+      "AC",
+      "Kamar Mandi Dalam",
+      "Water Heater",
+      "Kasur Queen Size",
+      "Meja & Kursi Ergonomis",
+      "Smart TV",
+    ],
+  },
+  {
+    id: "room-3",
+    name: "Kamar Executive Balcony",
+    type: "Executive",
+    size: "4 x 4.5 m²",
+    priceMonthly: 2100000,
+    isAvailable: false,
+    availableCount: 0,
+    image:
+      "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=600&q=80",
+    facilities: [
+      "Balkon Pribadi",
+      "AC Inverter",
+      "Kamar Mandi Dalam",
+      "Water Heater",
+      "Kulkas Mini",
+      "Kasur King Size",
+    ],
+  },
+];
+
+export const MOCK_REVIEWS: MockReviewItem[] = [
+  {
+    id: "rev-1",
+    userName: "Budi Santoso",
+    userRole: "Software Engineer @ Formulatrix",
+    rating: 5,
+    cleanlinessRating: 5,
+    safetyRating: 5,
+    comment:
+      "Lokasi sangat dekat dengan kantor Formulatrix Salatiga, cuma 5 menit jalan kaki. Kamarnya bersih, sirkulasi udara bagus, dan WiFi stabil banget buat standup atau WFH.",
+    createdAt: "3 hari yang lalu",
+    images: [
+      "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=400&q=80",
+    ],
+  },
+  {
+    id: "rev-2",
+    userName: "Siti Rahmawati",
+    userRole: "QA Engineer @ Formulatrix",
+    rating: 4,
+    cleanlinessRating: 4,
+    safetyRating: 5,
+    comment:
+      "Kost-nya tenang dan aman, gerbang ada kunci akses kartu. Parkiran motor luas dan berkanopi. Dapur bersama juga selalu dirawat bersih oleh penjaga kost.",
+    createdAt: "1 minggu yang lalu",
+  },
+  {
+    id: "rev-3",
+    userName: "Dimas Anggara",
+    userRole: "Hardware Tech",
+    rating: 5,
+    cleanlinessRating: 5,
+    safetyRating: 4,
+    comment:
+      "Water heater berfungsi lancar, kasurnya empuk dan tidak bikin pegal. Ibu kost sangat ramah dan responsif kalau ada kendala fasilitas.",
+    createdAt: "2 minggu yang lalu",
+  },
+];
+
+export function getMockRoomsForKost(_kostId?: string): MockRoomItem[] {
+  return MOCK_ROOMS;
+}
+
+export function getMockReviewsForKost(_kostId?: string): MockReviewItem[] {
+  return MOCK_REVIEWS;
+}
+
+export function getMockReviewSummary(_kostId?: string) {
+  return {
+    averageRating: 4.8,
+    totalReviews: 12,
+    cleanlinessRating: 4.9,
+    safetyRating: 4.8,
+  };
+}
+

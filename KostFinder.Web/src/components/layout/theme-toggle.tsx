@@ -18,7 +18,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           <Button
             variant="outline"
             size="icon"
-            className={`relative size-9 rounded-lg border-border/80 hover:bg-muted transition-colors ${
+            className={`relative rounded-lg border-border/80 hover:bg-muted transition-colors ${
               className ?? ""
             }`}
           />

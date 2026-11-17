@@ -1,0 +1,116 @@
+import type { KostSummaryDto, OfficeResponseDto } from "@/api/types.gen";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { SidebarContent } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AlertCircle, RefreshCw, SearchX } from "lucide-react";
+import { KostExplorerItemCard } from "./kost-explorer-item-card";
+
+export interface KostExplorerSidebarListProps {
+  kosts: KostSummaryDto[];
+  isLoading: boolean;
+  isError: boolean;
+  selectedKost: KostSummaryDto | null;
+  selectedOffice: OfficeResponseDto | null;
+  onSelectKost: (kost: KostSummaryDto) => void;
+  onRetry: () => void;
+  onResetFilters: () => void;
+}
+
+export function KostExplorerSidebarList({
+  kosts,
+  isLoading,
+  isError,
+  selectedKost,
+  selectedOffice,
+  onSelectKost,
+  onRetry,
+  onResetFilters,
+}: KostExplorerSidebarListProps) {
+  return (
+    <SidebarContent className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
+      {isLoading ? (
+        <div className="flex flex-col gap-2.5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card
+              size="sm"
+              key={i}
+              className="border-border/60 bg-card"
+            >
+              <CardContent className="flex flex-row gap-3">
+                <Skeleton className="size-24 rounded-xl shrink-0" />
+                <div className="flex-1 flex flex-col justify-between py-0.5">
+                  <div className="flex flex-col gap-1.5">
+                    <Skeleton className="h-4 w-3/4 rounded" />
+                    <Skeleton className="h-3 w-1/2 rounded" />
+                    <Skeleton className="h-3 w-2/3 rounded" />
+                  </div>
+                  <div className="pt-2 flex justify-between items-center border-t border-border/40 mt-1.5">
+                    <Skeleton className="h-4 w-1/3 rounded" />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : isError ? (
+        <div className="flex flex-col items-center justify-center h-64 text-center p-6 gap-3">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+            <AlertCircle className="size-6" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h4 className="font-heading font-semibold text-sm text-foreground">
+              Gagal Memuat Daftar Kost
+            </h4>
+            <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
+              Terjadi kendala saat menghubungi server. Silakan coba kembali.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            className="gap-1.5 cursor-pointer mt-1"
+          >
+            <RefreshCw className="size-3.5" />
+            <span>Coba Lagi</span>
+          </Button>
+        </div>
+      ) : kosts.length === 0 ? (
+        <div className="flex flex-col items-center justify-center h-64 text-center p-6 gap-3">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+            <SearchX className="size-6" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h4 className="font-heading font-semibold text-sm text-foreground">
+              Tidak Ada Kost yang Cocok
+            </h4>
+            <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
+              Coba sesuaikan kata kunci pencarian atau ubah pengaturan filter hunian Anda.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onResetFilters}
+            className="cursor-pointer mt-1"
+          >
+            Reset Semua Filter
+          </Button>
+        </div>
+      ) : (
+        kosts.map((kost) => (
+          <KostExplorerItemCard
+            key={kost.id}
+            kost={kost}
+            isSelected={selectedKost?.id === kost.id}
+            distanceMeters={kost.distanceToOfficeMeters ?? 0}
+            selectedOfficeName={selectedOffice?.name}
+            onSelect={onSelectKost}
+          />
+        ))
+      )}
+    </SidebarContent>
+  );
+}

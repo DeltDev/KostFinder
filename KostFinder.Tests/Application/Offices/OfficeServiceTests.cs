@@ -48,6 +48,71 @@ public class OfficeServiceTests
     }
 
     [Test]
+    public async Task GetActiveOfficesAsync_ActiveOfficesExist_ReturnsSuccessWithMappedActiveOffices()
+    {
+        // Arrange
+        var createdAt = new DateTime(2026, 11, 10, 8, 0, 0, DateTimeKind.Utc);
+        var officeId = Guid.NewGuid();
+
+        var activeOffices = new List<Office>
+        {
+            new()
+            {
+                Id = officeId,
+                Name = "PT. Formulatrix Indonesia Salatiga",
+                Address = "Jl. Soekarno Hatta No.121",
+                City = "Salatiga",
+                Latitude = -7.366327m,
+                Longitude = 110.514347m,
+                IsActive = true,
+                CreatedAt = createdAt,
+                UpdatedAt = null
+            }
+        };
+
+        _officeRepositoryMock
+            .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(activeOffices);
+
+        // Act
+        var result = await _service.GetActiveOfficesAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Message.Should().Be("Active offices retrieved successfully.");
+        result.Data.Should().HaveCount(1);
+        result.Data![0].Should().BeEquivalentTo(new
+        {
+            Id = officeId,
+            Name = "PT. Formulatrix Indonesia Salatiga",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m,
+            IsActive = true,
+            CreatedAt = createdAt,
+            UpdatedAt = (DateTime?)null
+        });
+    }
+
+    [Test]
+    public async Task GetActiveOfficesAsync_NoActiveOfficesExist_ReturnsSuccessWithEmptyList()
+    {
+        // Arrange
+        _officeRepositoryMock
+            .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Office>());
+
+        // Act
+        var result = await _service.GetActiveOfficesAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task GetAllOfficesAsync_OfficesExist_ReturnsSuccessWithMappedOffices()
     {
         // Arrange

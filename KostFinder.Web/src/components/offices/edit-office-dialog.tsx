@@ -1,7 +1,8 @@
 import {
   getApiKostsQueryKey,
+  getApiOfficesManageQueryKey,
+  getApiOfficesManageSummaryQueryKey,
   getApiOfficesQueryKey,
-  getApiOfficesSummaryQueryKey,
   putApiOfficesByIdMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { OfficeResponseDto } from "@/api/types.gen";
@@ -143,10 +144,11 @@ export function EditOfficeDialog({
   const updateOfficeMutation = useMutation({
     ...putApiOfficesByIdMutation(),
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: getApiOfficesQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getApiOfficesManageQueryKey() });
       queryClient.invalidateQueries({
-        queryKey: getApiOfficesSummaryQueryKey(),
+        queryKey: getApiOfficesManageSummaryQueryKey(),
       });
+      queryClient.invalidateQueries({ queryKey: getApiOfficesQueryKey() });
       queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
 
       toast.add({

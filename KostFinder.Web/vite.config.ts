@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { defineConfig } from 'vite'
 import { devtools } from '@tanstack/devtools-vite'
 

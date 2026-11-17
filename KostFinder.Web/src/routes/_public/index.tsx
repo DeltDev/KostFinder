@@ -1,226 +1,1131 @@
-import {
-  KostFilter,
-  KostList,
-  MOCK_KOSTS,
-} from "@/components/kosts";
-import type { KostFilterState } from "@/components/kosts";
+import { MOCK_KOSTS } from "@/components/kosts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Building2,
-  CheckCircle2,
   Compass,
+  Mail,
+  MapPin,
   MessageCircle,
+  Play,
   ShieldCheck,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 export const Route = createFileRoute("/_public/")({
   component: HomePage,
 });
 
-const initialFilter: KostFilterState = {
-  searchQuery: "",
-  type: "All",
-  maxDistanceKm: null,
-  minPrice: null,
-  maxPrice: null,
-  selectedFacilities: [],
-  sortBy: "distance-asc",
-};
+// Manual SVG Doodles and Geometric Artworks inspired by Bento Hero Layout
+function IsometricKostBuilding({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 160 135"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <pattern
+          id="kost-roof-hatch"
+          width="7"
+          height="7"
+          patternTransform="rotate(45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="7"
+            stroke="currentColor"
+            strokeWidth="2.2"
+          />
+        </pattern>
+        <pattern
+          id="kost-wall-hatch"
+          width="6"
+          height="6"
+          patternTransform="rotate(-45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="6"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            opacity="0.7"
+          />
+        </pattern>
+      </defs>
+
+      {/* Ground Base Slab */}
+      <polygon
+        points="80,126 138,94 80,62 22,94"
+        fill="currentColor"
+        fillOpacity="0.04"
+      />
+      <polygon
+        points="22,94 80,126 80,132 22,100"
+        fill="currentColor"
+        fillOpacity="0.08"
+      />
+      <polygon
+        points="80,126 138,94 138,100 80,132"
+        fill="currentColor"
+        fillOpacity="0.12"
+      />
+      <path d="M 22 94 L 80 126 L 138 94" />
+      <path d="M 22 100 L 80 132 L 138 100" />
+      <path d="M 22 94 L 22 100" />
+      <path d="M 80 126 L 80 132" />
+      <path d="M 138 94 L 138 100" />
+
+      {/* Main Building Body */}
+      {/* Left Wall */}
+      <polygon
+        points="38,84 80,108 80,50 38,26"
+        fill="currentColor"
+        fillOpacity="0.03"
+      />
+      {/* Right Wall with Hatching */}
+      <polygon
+        points="80,108 122,84 122,26 80,50"
+        fill="url(#kost-wall-hatch)"
+        fillOpacity="0.4"
+      />
+      {/* Roof Top Face */}
+      <polygon
+        points="80,50 122,26 80,2 38,26"
+        fill="url(#kost-roof-hatch)"
+        fillOpacity="0.85"
+      />
+      <path d="M 38 26 L 80 50 L 122 26 L 80 2 Z" />
+      <path d="M 38 26 L 38 84 L 80 108 L 122 84 L 122 26" />
+      <path d="M 80 50 L 80 108" />
+
+      {/* Left Facade Details: Entrance Door & Windows */}
+      {/* Entrance Door */}
+      <polygon
+        points="48,78 62,86 62,98 48,90"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <path d="M 48 78 L 62 86 L 62 98 L 48 90 Z" />
+      <line x1="55" y1="82" x2="55" y2="94" strokeWidth="1.5" />
+      <circle cx="59" cy="91" r="1" fill="currentColor" />
+
+      {/* 2nd Floor Window Left */}
+      <polygon
+        points="48,46 62,54 62,64 48,56"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <path d="M 48 46 L 62 54 L 62 64 L 48 56 Z" />
+      <line x1="55" y1="50" x2="55" y2="60" strokeWidth="1.5" />
+      <line x1="48" y1="51" x2="62" y2="59" strokeWidth="1.5" />
+
+      {/* Right Facade Details: Windows */}
+      <polygon
+        points="88,64 102,56 102,66 88,74"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <path d="M 88 64 L 102 56 L 102 66 L 88 74 Z" />
+      <line x1="95" y1="60" x2="95" y2="70" strokeWidth="1.5" />
+
+      <polygon
+        points="106,54 116,48 116,58 106,64"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <path d="M 106 54 L 116 48 L 116 58 L 106 64 Z" />
+
+      {/* Roof Terrace Unit / AC Outdoor Unit */}
+      <polygon
+        points="72,24 88,15 88,23 72,32"
+        fill="currentColor"
+        fillOpacity="0.3"
+      />
+      <polygon
+        points="72,24 88,15 80,10 64,19"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <path d="M 64 19 L 80 10 L 88 15 L 72 24 Z" />
+      <path d="M 64 19 L 64 27 L 72 32 L 88 23 L 88 15" />
+      <path d="M 72 24 L 72 32" />
+
+      {/* Mini "KOST" Flag on roof */}
+      <path d="M 50 19 L 50 8" strokeWidth="2" />
+      <polygon points="50,8 60,11 50,14" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IsometricRoom({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 130 115"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <pattern
+          id="room-bed-hatch"
+          width="5"
+          height="5"
+          patternTransform="rotate(45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          />
+        </pattern>
+      </defs>
+
+      {/* Room Corner Cutaway Walls */}
+      {/* Left Wall */}
+      <polygon
+        points="18,28 65,55 65,105 18,78"
+        fill="currentColor"
+        fillOpacity="0.04"
+      />
+      {/* Right Wall */}
+      <polygon
+        points="65,55 112,28 112,78 65,105"
+        fill="currentColor"
+        fillOpacity="0.08"
+      />
+      {/* Floor */}
+      <polygon
+        points="65,55 112,78 65,105 18,78"
+        fill="currentColor"
+        fillOpacity="0.02"
+      />
+
+      <path d="M 18 28 L 65 55 L 112 28" />
+      <path d="M 65 55 L 65 105" />
+      <path d="M 18 28 L 18 78 L 65 105 L 112 78 L 112 28" />
+
+      {/* Window on Left Wall */}
+      <polygon
+        points="28,42 50,55 50,71 28,58"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <path d="M 28 42 L 50 55 L 50 71 L 28 58 Z" />
+      <line x1="39" y1="48" x2="39" y2="64" strokeWidth="1.5" />
+      <line x1="28" y1="50" x2="50" y2="63" strokeWidth="1.5" />
+
+      {/* Isometric Bed on Right Floor */}
+      {/* Headboard */}
+      <polygon
+        points="86,48 104,38 104,62 86,72"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <path d="M 86 48 L 104 38 L 104 62 L 86 72 Z" />
+
+      {/* Mattress Top */}
+      <polygon
+        points="66,73 88,60 102,68 80,81"
+        fill="url(#room-bed-hatch)"
+        fillOpacity="0.75"
+      />
+      {/* Mattress Sides */}
+      <polygon
+        points="66,73 80,81 80,89 66,81"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <polygon
+        points="80,81 102,68 102,76 80,89"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <path d="M 66 73 L 88 60 L 102 68 L 80 81 Z" />
+      <path d="M 66 73 L 66 81 L 80 89 L 102 76 L 102 68" />
+      <path d="M 80 81 L 80 89" />
+
+      {/* Pillow */}
+      <polygon
+        points="82,63 94,56 99,59 87,66"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <path d="M 82 63 L 94 56 L 99 59 L 87 66 Z" />
+
+      {/* Small Desk on Left */}
+      <polygon
+        points="32,71 44,64 54,70 42,77"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <path d="M 32 71 L 44 64 L 54 70 L 42 77 Z" />
+      <line x1="32" y1="71" x2="32" y2="82" strokeWidth="1.8" />
+      <line x1="42" y1="77" x2="42" y2="88" strokeWidth="1.8" />
+      <line x1="54" y1="70" x2="54" y2="81" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function IsometricLocationRadar({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 100 85"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Outer Isometric Radar Ring */}
+      <ellipse
+        cx="50"
+        cy="56"
+        rx="36"
+        ry="18"
+        opacity="0.3"
+        strokeDasharray="3 3"
+      />
+      {/* Inner Radar Ring */}
+      <ellipse cx="50" cy="56" rx="22" ry="11" opacity="0.6" />
+      {/* Ground Pin Target Point */}
+      <ellipse
+        cx="50"
+        cy="56"
+        rx="6"
+        ry="3"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+
+      {/* Isometric Map Pin */}
+      <path d="M 50 56 L 50 30" strokeWidth="2.5" />
+      <path
+        d="M 50 12 C 43 12 38 17 38 24 C 38 32 50 42 50 42 C 50 42 62 32 62 24 C 62 17 57 12 50 12 Z"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <circle cx="50" cy="24" r="3.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IsometricKeyAccess({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 100 85"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <pattern
+          id="shield-hatch"
+          width="5"
+          height="5"
+          patternTransform="rotate(45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          />
+        </pattern>
+      </defs>
+
+      {/* Isometric Shield Plate */}
+      <polygon
+        points="50,14 76,28 76,50 50,70 24,50 24,28"
+        fill="currentColor"
+        fillOpacity="0.05"
+      />
+      <polygon
+        points="50,14 76,28 76,50 50,70"
+        fill="url(#shield-hatch)"
+        fillOpacity="0.4"
+      />
+      <path d="M 50 14 L 76 28 L 76 50 L 50 70 L 24 50 L 24 28 Z" />
+      <path d="M 50 14 L 50 70" strokeDasharray="2 2" opacity="0.6" />
+
+      {/* Verified Checkmark in Isometric perspective */}
+      <path
+        d="M 37 40 L 46 49 L 63 32"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IsometricMail({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 155 130"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <pattern
+          id="mail-back-flap-hatch"
+          width="6"
+          height="6"
+          patternTransform="rotate(45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="6"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+        </pattern>
+        <pattern
+          id="mail-side-hatch"
+          width="5"
+          height="5"
+          patternTransform="rotate(-45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="5"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+        </pattern>
+      </defs>
+
+      {/* 1. Open Back Flap (Triangular flap opening backwards/up) */}
+      <polygon
+        points="26,62 56,16 116,20"
+        fill="url(#mail-back-flap-hatch)"
+        fillOpacity="0.4"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+
+      {/* 2. Interior Pocket Cavity (Deep solid dark fill inside) */}
+      <polygon
+        points="26,62 116,20 128,72 38,114"
+        fill="currentColor"
+        fillOpacity="0.18"
+      />
+
+      {/* 3. Paper Letter Sheet (Solid card surface with readable text lines) */}
+      <polygon
+        points="44,38 108,10 108,70 44,98"
+        className="fill-card"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+      {/* 3 Text Lines on Sheet (parallel to isometric angle) */}
+      <line
+        x1="54"
+        y1="45"
+        x2="98"
+        y2="25"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        opacity="0.8"
+      />
+      <line
+        x1="54"
+        y1="55"
+        x2="90"
+        y2="39"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        opacity="0.8"
+      />
+      <line
+        x1="54"
+        y1="65"
+        x2="78"
+        y2="54"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        opacity="0.8"
+      />
+
+      {/* 4. Left 3D Thickness (Depth extrusion) */}
+      <polygon
+        points="26,62 38,68 38,114 26,108"
+        fill="url(#mail-side-hatch)"
+        fillOpacity="0.7"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+
+      {/* 5. Front Pocket Base (Opaque card: completely covers bottom of paper sheet) */}
+      <polygon
+        points="38,68 83,88 128,26 128,72 38,114"
+        className="fill-card"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+
+      {/* 6. Realistic Envelope Crease Facets */}
+      {/* Left side triangle fold */}
+      <polygon
+        points="38,68 83,88 38,114"
+        fill="currentColor"
+        fillOpacity="0.04"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      {/* Right side triangle fold */}
+      <polygon
+        points="128,26 83,88 128,72"
+        fill="currentColor"
+        fillOpacity="0.08"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      {/* Bottom pocket V flap */}
+      <polygon
+        points="38,114 83,88 128,72"
+        fill="currentColor"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+    </svg>
+  );
+}
+
+function DoodleArrow({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 100 80"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M 12 68 C 18 28, 48 12, 86 24" />
+      <path d="M 72 16 L 88 24 L 79 38" />
+    </svg>
+  );
+}
+
+function DoodleSpring({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 80 80"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    >
+      <path d="M 22 18 C 42 8, 56 34, 32 38 C 14 42, 18 64, 44 58 C 66 52, 60 76, 42 74" />
+    </svg>
+  );
+}
+
+function DoodleStepArrow({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 60 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M 6 15 C 20 6, 38 6, 52 13" />
+      <path d="M 43 7 L 53 14 L 45 20" />
+    </svg>
+  );
+}
+
+function DoodleStepArrowBottom({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 60 26"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M 6 8 C 18 20, 36 22, 50 14" />
+      <path d="M 40 19 L 52 13 L 45 5" />
+    </svg>
+  );
+}
+
+function IsometricMapBoard({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 140 140"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <pattern
+          id="map-board-hatch"
+          width="8"
+          height="8"
+          patternTransform="rotate(45 0 0)"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="8"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          />
+        </pattern>
+      </defs>
+      {/* Isometric plane base */}
+      <polygon
+        points="70,22 125,54 70,86 15,54"
+        fill="currentColor"
+        fillOpacity="0.04"
+      />
+      {/* Front faces / slab depth */}
+      <polygon
+        points="15,54 70,86 70,98 15,66"
+        fill="currentColor"
+        fillOpacity="0.08"
+      />
+      <polygon
+        points="70,86 125,54 125,66 70,98"
+        fill="url(#map-board-hatch)"
+        fillOpacity="0.9"
+      />
+      <path d="M 15 54 L 70 86 L 125 54" />
+      <path d="M 15 66 L 70 98 L 125 66" />
+      <path d="M 15 54 L 15 66" />
+      <path d="M 70 86 L 70 98" />
+      <path d="M 125 54 L 125 66" />
+      {/* Grid lines on isometric plane */}
+      <line
+        x1="42"
+        y1="38"
+        x2="97"
+        y2="70"
+        strokeDasharray="3 3"
+        opacity="0.4"
+      />
+      <line
+        x1="97"
+        y1="38"
+        x2="42"
+        y2="70"
+        strokeDasharray="3 3"
+        opacity="0.4"
+      />
+      {/* Stylized Route path */}
+      <path d="M 38 62 Q 60 50 70 56 T 102 44" strokeWidth="3" />
+      {/* Formulatrix Flag Marker at Center */}
+      <circle cx="70" cy="56" r="3.5" fill="currentColor" />
+      <path d="M 70 56 L 70 30" strokeWidth="2.5" />
+      <polygon points="70,30 88,25 70,20" fill="currentColor" />
+      {/* Surrounding Pin dots */}
+      <circle cx="42" cy="50" r="3" fill="currentColor" />
+      <circle cx="102" cy="44" r="3" fill="currentColor" />
+      <circle cx="85" cy="72" r="3" fill="currentColor" />
+    </svg>
+  );
+}
 
 function HomePage() {
-  const [filter, setFilter] = useState<KostFilterState>(initialFilter);
+  const featuredKosts = useMemo(() => {
+    return MOCK_KOSTS.filter((k) => k.availableRooms > 0).slice(0, 3);
+  }, []);
 
-  // Dynamic client-side filtering & sorting of mock kost data
-  const filteredKosts = useMemo(() => {
-    let result = [...MOCK_KOSTS];
-
-    // Search query filter (name, address, area)
-    if (filter.searchQuery.trim()) {
-      const q = filter.searchQuery.toLowerCase().trim();
-      result = result.filter(
-        (k) =>
-          k.name.toLowerCase().includes(q) ||
-          k.address.toLowerCase().includes(q) ||
-          k.area.toLowerCase().includes(q)
-      );
-    }
-
-    // Type filter
-    if (filter.type !== "All") {
-      result = result.filter((k) => k.type === filter.type);
-    }
-
-    // Distance filter
-    if (filter.maxDistanceKm !== null) {
-      const maxMeters = filter.maxDistanceKm * 1000;
-      result = result.filter((k) => k.distanceMeters <= maxMeters);
-    }
-
-    // Facilities filter (all selected facilities must match)
-    if (filter.selectedFacilities.length > 0) {
-      result = result.filter((k) =>
-        filter.selectedFacilities.every((fac) => k.facilities.includes(fac))
-      );
-    }
-
-    // Sorting
-    result.sort((a, b) => {
-      if (filter.sortBy === "distance-asc") {
-        return a.distanceMeters - b.distanceMeters;
-      }
-      if (filter.sortBy === "price-asc") {
-        return a.basePriceMonthly - b.basePriceMonthly;
-      }
-      if (filter.sortBy === "price-desc") {
-        return b.basePriceMonthly - a.basePriceMonthly;
-      }
-      return 0;
-    });
-
-    return result;
-  }, [filter]);
-
-  const handleResetFilter = () => {
-    setFilter(initialFilter);
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    }).format(price);
   };
 
   return (
-    <div className="flex flex-col gap-10 pb-16">
-      {/* Hero Section */}
-      <section className="relative border-b bg-gradient-to-b from-primary/5 via-muted/20 to-background py-12 md:py-16">
-        <div className="container mx-auto px-4 flex flex-col items-center text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1 text-xs font-medium text-primary shadow-2xs backdrop-blur-md mb-4">
-            <Building2 className="size-3.5" />
-            <span>Formulatrix Kost Finder • Area Salatiga</span>
+    <div className="flex flex-col gap-16 md:gap-24 lg:gap-32 pb-24 md:pb-32">
+      {/* Hero Section: Split Bento Collage matching Hero 171 style */}
+      <section className="relative overflow-hidden border-b bg-background py-12 md:py-20">
+        <div className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Column: Heading, Subtitle, CTA & Social Proof */}
+            <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center">
+              <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-foreground leading-[1.12]">
+                Cari Kost Dekat Kantor Lebih Mudah
+              </h1>
+
+              <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
+                Direktori hunian resmi bagi seluruh tim PT Formulatrix
+                Indonesia. Akses informasi lokasi, fasilitas, dan ketersediaan
+                kamar secara transparan.
+              </p>
+
+              {/* Action Buttons */}
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Button size="lg" render={<Link to="/kosts" />}>
+                  Mulai Cari Kost
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => {
+                    document
+                      .getElementById("alur-pendaftaran-kost")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  Daftarkan Kost
+                </Button>
+              </div>
+
+              {/* Bottom Social Proof & Quick Info */}
+              <div className="mt-12 flex flex-wrap items-center gap-6 pt-6 border-t border-border/60">
+                {/* Direct & Verified Trust Badge */}
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-muted/60 text-foreground shadow-2xs">
+                    <ShieldCheck className="size-5 text-primary" />
+                  </div>
+                  <div className="text-xs">
+                    <div className="font-semibold text-foreground">
+                      Tanpa Biaya Perantara
+                    </div>
+                    <div className="text-muted-foreground">
+                      Hubungi langsung pemilik kost
+                    </div>
+                  </div>
+                </div>
+
+                <div className="hidden sm:block h-9 w-px bg-border/80" />
+
+                {/* Office Guide info button */}
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document
+                        .getElementById("kost-pilihan")
+                        ?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-muted/60 text-foreground shadow-2xs hover:bg-muted transition-colors cursor-pointer"
+                    title="Lihat Kost Pilihan"
+                  >
+                    <Play className="size-4 fill-foreground translate-x-0.5" />
+                  </button>
+                  <div className="text-xs">
+                    <div className="font-semibold text-foreground">
+                      Multi-Lokasi Kantor
+                    </div>
+                    <div className="text-muted-foreground">
+                      Salatiga, Semarang & Bandung
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Bento Collage Grid */}
+            <div className="lg:col-span-6 xl:col-span-6 relative">
+              {/* Hand-drawn Arrow Doodle pointing to the top card */}
+              <DoodleArrow className="absolute -left-12 top-4 w-16 h-14 text-muted-foreground/60 pointer-events-none hidden xl:block -rotate-12" />
+
+              {/* Bento Grid */}
+              <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
+                {/* 1. Top Card: Horizontal with Isometric Kost Building */}
+                <div className="col-span-2 rounded-3xl border bg-muted/30 p-6 flex items-center justify-center min-h-[160px] sm:min-h-[185px] relative overflow-hidden group hover:border-foreground/20 transition-all">
+                  <IsometricKostBuilding className="w-36 sm:w-44 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
+                </div>
+
+                {/* 2. Middle-Left: 99% Stat Card with Signal Bars */}
+                <div className="rounded-3xl border bg-muted/30 p-5 sm:p-6 flex flex-col justify-between min-h-[170px] sm:min-h-[195px] group hover:border-foreground/20 transition-all">
+                  <div className="flex items-start justify-between">
+                    <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+                      99%
+                    </span>
+                    <div className="flex items-end gap-1 h-6">
+                      <div className="w-1.5 h-2 rounded-xs bg-foreground" />
+                      <div className="w-1.5 h-3.5 rounded-xs bg-foreground" />
+                      <div className="w-1.5 h-5 rounded-xs bg-foreground" />
+                      <div className="w-1.5 h-6 rounded-xs bg-foreground" />
+                    </div>
+                  </div>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-4">
+                    Data kost akurat &amp; terverifikasi langsung terhadap titik
+                    lokasi kantor
+                  </p>
+                </div>
+
+                {/* 3. Middle-Right: Isometric Kost Room Interior */}
+                <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[170px] sm:min-h-[195px] group hover:border-foreground/20 transition-all">
+                  <IsometricRoom className="w-28 sm:w-32 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
+                </div>
+
+                {/* 4. Bottom-Left: Isometric Location Radar */}
+                <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[105px] group hover:border-foreground/20 transition-all">
+                  <IsometricLocationRadar className="w-20 sm:w-24 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
+                </div>
+
+                {/* 5. Bottom-Right: Isometric Verified Shield */}
+                <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[105px] group hover:border-foreground/20 transition-all">
+                  <IsometricKeyAccess className="w-20 sm:w-24 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
+                </div>
+              </div>
+
+              {/* Hand-drawn Spring Squiggle Doodle */}
+              <DoodleSpring className="absolute -bottom-6 -right-6 w-16 h-16 text-muted-foreground/50 pointer-events-none hidden sm:block rotate-12" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Featured Kosts Section */}
+      <section
+        id="kost-pilihan"
+        className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10 md:gap-14 scroll-mt-20"
+      >
+        {/* Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Kost Pilihan Dekat Kantor
+            </h2>
+            <p className="text-sm sm:text-base text-muted-foreground">
+              Rekomendasi hunian siap huni dengan jarak terdekat ke kantor PT
+              Formulatrix Indonesia.
+            </p>
           </div>
 
-          <h1 className="max-w-3xl text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl text-foreground">
-            Temukan Kost Nyaman Dekat Kantor{" "}
-            <span className="text-primary">Formulatrix</span>
-          </h1>
+          <Button
+            variant="outline"
+            size="default"
+            render={<Link to="/kosts" />}
+            className="shrink-0 self-start sm:self-auto gap-2"
+          >
+            <Compass className="size-4" />
+            <span>Lihat Semua di Peta</span>
+          </Button>
+        </div>
 
-          <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            Direktori kost terverifikasi untuk karyawan baru, tim tetap, dan
-            mahasiswa magang di sekitar PT Formulatrix Indonesia, Salatiga.
+        {/* 3 Featured Cards using standard shadcn Card */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          {featuredKosts.map((kost) => (
+            <Card
+              key={kost.id}
+              className="pt-0 flex flex-col h-full justify-between overflow-hidden"
+            >
+              <img
+                src={kost.primaryImage}
+                alt={kost.name}
+                className="aspect-[16/9] w-full object-cover bg-muted"
+                loading="lazy"
+              />
+
+              <CardHeader className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="outline" className="shrink-0 font-medium">
+                    {kost.type === "Male"
+                      ? "Putra"
+                      : kost.type === "Female"
+                        ? "Putri"
+                        : "Campur"}
+                  </Badge>
+                  <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground shrink-0">
+                    <MapPin className="size-3 text-primary shrink-0" />
+                    {kost.distanceMeters} m ke kantor
+                  </span>
+                </div>
+
+                <div>
+                  <CardTitle className="text-base font-bold leading-snug line-clamp-1">
+                    {kost.name}
+                  </CardTitle>
+                  <CardDescription className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                    {kost.address}
+                  </CardDescription>
+                </div>
+              </CardHeader>
+
+              <CardContent className="flex-1 space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {kost.facilities.slice(0, 3).map((f) => (
+                    <Badge
+                      key={f}
+                      variant="secondary"
+                      className="text-xs font-normal"
+                    >
+                      {f}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+
+              <CardFooter className="flex items-center justify-between mt-auto">
+                <div>
+                  <div className="text-base font-bold leading-tight">
+                    {formatPrice(kost.basePriceMonthly)}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {kost.availableRooms} kamar kosong
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const msg = encodeURIComponent(
+                      `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`,
+                    );
+                    window.open(
+                      `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
+                      "_blank",
+                    );
+                  }}
+                >
+                  <MessageCircle className="size-4" />
+                  Hubungi
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+
+        {/* Bento Explorer Card with Isometric Map Graphic matching Hero */}
+        <div className="relative overflow-hidden rounded-3xl border bg-card p-6 sm:p-8 md:p-10 shadow-xs">
+          {/* Subtle SVG Grid Background */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+          >
+            <svg
+              className="absolute inset-0 h-full w-full stroke-foreground/[0.04] [mask-image:radial-gradient(ellipse_70%_70%_at_80%_40%,#000_60%,transparent_100%)]"
+              aria-hidden="true"
+            >
+              <defs>
+                <pattern
+                  id="explorer-grid"
+                  width="36"
+                  height="36"
+                  patternUnits="userSpaceOnUse"
+                  x="50%"
+                  y="-1"
+                >
+                  <path d="M.5 36V.5H36" fill="none" />
+                </pattern>
+              </defs>
+              <rect
+                width="100%"
+                height="100%"
+                strokeWidth="0"
+                fill="url(#explorer-grid)"
+              />
+            </svg>
+            <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-primary/10 blur-3xl" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {/* Left Content */}
+            <div className="lg:col-span-8 space-y-5">
+              <div className="space-y-2">
+                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                  Lihat Sebaran Seluruh Kost di Peta Interaktif
+                </h3>
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl">
+                  Buka tampilan peta interaktif untuk membandingkan jarak riil
+                  setiap hunian terhadap berbagai lokasi kantor PT Formulatrix
+                  Indonesia, lengkap dengan filter tipe kamar, fasilitas, dan
+                  anggaran.
+                </p>
+              </div>
+
+              <div className="pt-2">
+                <Button render={<Link to="/kosts" />} className="gap-2">
+                  <MapPin className="size-4" />
+                  <span>Buka Peta Interaktif & Seluruh Kost</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Right Graphic: Isometric Map Board in Bento Card */}
+            <div className="lg:col-span-4 flex justify-center relative">
+              <DoodleArrow className="absolute -left-6 -top-6 w-14 h-12 text-muted-foreground/60 pointer-events-none hidden xl:block -rotate-12" />
+
+              <div className="w-full max-w-[280px] rounded-3xl border bg-muted/30 p-6 flex flex-col items-center justify-center text-center relative group hover:border-foreground/20 transition-all">
+                <IsometricMapBoard className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
+                <div className="mt-4 space-y-1">
+                  <div className="text-xs font-semibold text-foreground">
+                    Titik Kantor Formulatrix
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    Salatiga, Semarang & Bandung
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Pendaftaran Kost Baru Section */}
+      <section
+        id="alur-pendaftaran-kost"
+        className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 space-y-10 md:space-y-14"
+      >
+        {/* Centered Section Header */}
+        <div className="text-center max-w-2xl mx-auto space-y-2">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            Pendaftaran Kost Baru
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            Punya properti kost di sekitar kantor Formulatrix? Daftarkan hunian
+            Anda melalui tim HRD via email untuk verifikasi resmi dan penayangan
+            langsung di direktori.
           </p>
-
-          {/* Quick Pillars */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-muted-foreground">
-            <div className="flex items-center gap-1.5">
-              <Compass className="size-4 text-primary" />
-              <span>Jarak Akurat ke Kantor</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <MessageCircle className="size-4 text-emerald-600" />
-              <span>Direct WhatsApp Pemilik</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <ShieldCheck className="size-4 text-primary" />
-              <span>Bebas Biaya Perantara</span>
-            </div>
-          </div>
         </div>
-      </section>
 
-      {/* Main Container: Search Filter & Listings */}
-      <div className="container mx-auto px-4 flex flex-col gap-8">
-        {/* Filter Bar Component */}
-        <KostFilter
-          filter={filter}
-          onChange={setFilter}
-          onReset={handleResetFilter}
-          totalResults={filteredKosts.length}
-        />
+        {/* 2-Column Layout: Graphic on Left, Workflow Steps on Right */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Column: Decorative Visual / Image */}
+          <div className="lg:col-span-4 flex justify-center relative">
+            <div className="w-full max-w-[280px] rounded-3xl border bg-muted/30 p-6 flex flex-col items-center justify-center text-center relative group hover:border-foreground/20 transition-all">
+              <IsometricMail className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
+              <div className="mt-4 space-y-1">
+                <div className="text-xs font-semibold text-foreground">
+                  hrd-salatiga@formulatrix.com
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  Verifikasi Resmi Formulatrix
+                </div>
+              </div>
+            </div>
 
-        {/* Catalog & Map List Component */}
-        <KostList
-          kosts={filteredKosts}
-          totalAllCount={MOCK_KOSTS.length}
-          onResetFilter={handleResetFilter}
-        />
-      </div>
-
-      {/* Why Use KostFinder Section */}
-      <section className="container mx-auto px-4 mt-6">
-        <div className="rounded-2xl border bg-card p-6 md:p-10 shadow-xs">
-          <div className="text-center max-w-xl mx-auto mb-8">
-            <h3 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">
-              Kenapa Memilih Kost Lewat KostFinder?
-            </h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Dibuat khusus untuk menjawab kebutuhan hunian keluarga besar Formulatrix.
-            </p>
+            {/* Hand-drawn arrow doodle pointing from image towards the steps on the right */}
+            <DoodleArrow className="absolute -right-6 top-8 w-14 h-12 text-muted-foreground/60 pointer-events-none hidden xl:block scale-x-[-1] rotate-12" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="flex flex-col gap-2 rounded-xl bg-muted/30 p-5 border">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Compass className="size-5" />
+          {/* Right Column: 3-Step Workflow & Action Buttons */}
+          <div className="lg:col-span-8 space-y-6">
+            {/* 3-Step Workflow */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="relative rounded-2xl border bg-muted/20 p-4 space-y-1.5">
+                <span className="text-xs font-bold text-muted-foreground">
+                  01
+                </span>
+                <div className="font-semibold text-xs text-foreground">
+                  Kirim Email ke HRD
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Kirim rincian nama kost, alamat, tipe kamar, fasilitas,
+                  rentang harga, dan kontak WhatsApp.
+                </p>
+                {/* Vector Arrow 1 -> 2 */}
+                <DoodleStepArrow className="absolute -right-4.5 top-4 z-20 w-7 h-4 text-muted-foreground/60 hidden sm:block pointer-events-none translate-x-1/2" />
               </div>
-              <h4 className="font-semibold text-base">Jarak Riil ke Kantor</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Seluruh jarak dihitung langsung terhadap koordinat kantor PT Formulatrix
-                Indonesia di Jl. Soekarno-Hatta, memudahkan estimasi waktu tempuh harian.
-              </p>
+
+              <div className="relative rounded-2xl border bg-muted/20 p-4 space-y-1.5">
+                <span className="text-xs font-bold text-muted-foreground">
+                  02
+                </span>
+                <div className="font-semibold text-xs text-foreground">
+                  Verifikasi HRD
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Tim HRD meninjau keabsahan dan kelayakan jarak riil terhadap
+                  kantor PT Formulatrix Indonesia.
+                </p>
+                {/* Vector Arrow 2 -> 3 (Bottom Arc) */}
+                <DoodleStepArrowBottom className="absolute -right-4.5 bottom-4 z-20 w-8 h-4 text-muted-foreground/60 hidden sm:block pointer-events-none translate-x-1/2 rotate-3" />
+              </div>
+
+              <div className="relative rounded-2xl border bg-muted/20 p-4 space-y-1.5">
+                <span className="text-xs font-bold text-muted-foreground">
+                  03
+                </span>
+                <div className="font-semibold text-xs text-foreground">
+                  Akun Dibuatkan Admin
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Admin membuatkan kredensial login portal dan properti Anda
+                  otomatis tampil di direktori.
+                </p>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl bg-muted/30 p-5 border">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
-                <CheckCircle2 className="size-5" />
-              </div>
-              <h4 className="font-semibold text-base">Transparan & Terbuka</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Informasi kamar mandi dalam, AC, ketersediaan air, dan token listrik
-                dijelaskan secara gamblang tanpa biaya tersembunyi.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-2 rounded-xl bg-muted/30 p-5 border">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600">
-                <MessageCircle className="size-5" />
-              </div>
-              <h4 className="font-semibold text-base">Hubungi Langsung Pemilik</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Langsung tanyakan kamar atau jadwalkan survei lewat tombol WhatsApp
-                dengan pesan yang sudah disiapkan khusus.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Owner CTA Section */}
-      <section className="container mx-auto px-4">
-        <div className="relative overflow-hidden rounded-2xl bg-primary text-primary-foreground p-8 md:p-12">
-          <div className="relative z-10 max-w-2xl flex flex-col gap-3">
-            <Badge className="bg-primary-foreground/20 text-primary-foreground w-fit hover:bg-primary-foreground/30">
-              Untuk Pengelola & Pemilik Kost
-            </Badge>
-            <h3 className="text-2xl md:text-3xl font-bold tracking-tight">
-              Punya Kost di Sekitar Kantor Formulatrix?
-            </h3>
-            <p className="text-sm md:text-base text-primary-foreground/80 leading-relaxed">
-              Daftarkan kamar kost Anda ke KostFinder agar langsung terhubung
-              dengan ratusan karyawan, tim project, dan anak magang yang sedang mencari hunian.
-            </p>
-            <div className="pt-2 flex flex-wrap gap-3">
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Button
-                variant="secondary"
+                size="lg"
+                render={
+                  <a href="mailto:hrd-salatiga@formulatrix.com?subject=Pengajuan%20Pendaftaran%20Kost%20Baru%20-%20Formulatrix%20Salatiga&body=Halo%20Tim%20HRD%20Formulatrix%20Salatiga,%0A%0ASaya%20ingin%20mengajukan%20pendaftaran%20kost%20untuk%20katalog%20KostFinder.%0A%0A-%20Nama%20Kost:%20%0A-%20Alamat%20Lengkap:%20%0A-%20Estimasi%20Jarak%20ke%20Kantor:%20%0A-%20Tipe%20(Putra/Putri/Campur):%20%0A-%20Fasilitas%20Utama:%20%0A-%20Rentang%20Harga:%20%0A-%20Nomor%20WhatsApp%20Pemilik:%20%0A%0ATerima%20kasih." />
+                }
+              >
+                <Mail className="size-4" />
+                <span>Kirim Pengajuan via Email</span>
+              </Button>
+
+              <Button
+                variant="outline"
                 size="lg"
                 render={<Link to="/auth/login" />}
-                className="font-semibold text-primary"
               >
-                Masuk / Daftarkan Kost Anda
+                Sudah Punya Akun? Masuk
               </Button>
             </div>
-          </div>
-
-          {/* Decorative Pattern */}
-          <div className="absolute right-0 top-0 -bottom-10 w-1/3 opacity-10 pointer-events-none hidden md:block">
-            <Building2 className="w-full h-full" />
           </div>
         </div>
       </section>
