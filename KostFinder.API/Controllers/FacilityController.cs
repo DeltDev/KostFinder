@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using KostFinder.API.Extensions;
+using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
@@ -13,11 +14,66 @@ namespace KostFinder.API.Controllers;
 [ApiController]
 [Route("api/facilities")]
 public class FacilityController(
-    IFacilityService facilityService, 
+    IFacilityService facilityService,
     IValidator<CreateFacilityDto> createFacilityValidator,
     IValidator<UpdateFacilityDto> updateFacilityValidator
-    ) : ControllerBase
+) : ControllerBase
 {
+    /// <summary>
+    ///     Get all facilities without pagination, optionally filtered by one or more categories.
+    /// </summary>
+    /// <remarks>
+    ///     Returns every facility ordered by name. Anonymous access allowed for public catalog/filters.
+    ///
+    ///     - `categories`: comma-separated category names (e.g. `Room` or `Shared,Environment,Policy`). Case-insensitive.
+    ///       Omit it (or send null/empty) to return facilities from all 4 categories.
+    ///
+    ///     Sample request:
+    ///
+    ///         GET /api/facilities/all?categories=Shared,Environment,Policy
+    ///
+    ///     Sample response (200 OK):
+    ///
+    ///         [
+    ///           { "id": 1, "name": "CCTV", "iconName": "cctv", "facilityCategory": "Environment" },
+    ///           { "id": 2, "name": "Dapur", "iconName": "cooking-pot", "facilityCategory": "Shared" }
+    ///         ]
+    /// </remarks>
+    /// <param name="categories">Optional comma-separated categories (Room, Shared, Environment, Policy).</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="200">List of facilities retrieved successfully.</response>
+    /// <response code="400">Invalid category values provided.</response>
+    /// <response code="500">Internal server error.</response>
+    [HttpGet("all")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<FacilityDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetAllWithoutPaginationAsync(
+        [FromQuery] string? categories,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!EnumListParser.TryParse<FacilityCategory>(categories, out var parsedCategories))
+        {
+            return BadRequest(
+                new ErrorResponse(
+                    "Invalid category value provided. Allowed values are: Room, Shared, Environment, Policy."
+                )
+            );
+        }
+
+        var result = await facilityService.GetAllFacilitiesAsync(
+            parsedCategories.Count > 0 ? parsedCategories : null,
+            cancellationToken
+        );
+
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
+
     /// <summary>
     ///     Get a page of the public facility master data, filtered by search text and category.
     /// </summary>
@@ -64,7 +120,8 @@ public class FacilityController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetAllFacilitiesAsync(
         [FromQuery] FacilityQueryDto query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await facilityService.GetFacilitiesAsync(query, cancellationToken);
         if (!result.IsSuccess)
@@ -117,14 +174,15 @@ public class FacilityController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CreateFacilityAsync(
         [FromBody] CreateFacilityDto request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var validation = await createFacilityValidator.ValidateAsync(request, cancellationToken);
         if (!validation.IsValid)
         {
             var problemDetails = new ValidationProblemDetails(validation.ToModelState())
             {
-                Status = StatusCodes.Status400BadRequest
+                Status = StatusCodes.Status400BadRequest,
             };
 
             return BadRequest(problemDetails);
@@ -136,7 +194,7 @@ public class FacilityController(
             return result.ErrorType switch
             {
                 ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse())
+                _ => BadRequest(result.ToErrorResponse()),
             };
         }
 
@@ -189,14 +247,15 @@ public class FacilityController(
     public async Task<IActionResult> UpdateFacilityAsync(
         int id,
         [FromBody] UpdateFacilityDto request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var validation = await updateFacilityValidator.ValidateAsync(request, cancellationToken);
         if (!validation.IsValid)
         {
             var problemDetails = new ValidationProblemDetails(validation.ToModelState())
             {
-                Status = StatusCodes.Status400BadRequest
+                Status = StatusCodes.Status400BadRequest,
             };
 
             return BadRequest(problemDetails);
@@ -209,7 +268,7 @@ public class FacilityController(
             {
                 ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
                 ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse())
+                _ => BadRequest(result.ToErrorResponse()),
             };
         }
 
@@ -255,7 +314,8 @@ public class FacilityController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> DeleteFacilityAsync(
         int id,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = await facilityService.DeleteFacilityAsync(id, cancellationToken);
 
@@ -265,7 +325,7 @@ public class FacilityController(
         }
         return NoContent();
     }
-    
+
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
@@ -277,7 +337,7 @@ public class FacilityController(
             ),
             ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
             ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-            _ => BadRequest(result.ToErrorResponse())
+            _ => BadRequest(result.ToErrorResponse()),
         };
     }
 }
