@@ -16,5 +16,10 @@ public interface IReviewService
         KostReviewQueryDto query,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<ReviewDto>> CreateReviewAsync(
+        CreateReviewRequestDto request,
+        CancellationToken cancellationToken = default
+    );
+
     Task<ServiceResult<bool>> DeleteReviewAsync(Guid id, CancellationToken cancellationToken = default);
 }

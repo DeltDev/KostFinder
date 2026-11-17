@@ -339,6 +339,80 @@ public class ReviewRepositoryTests
         _context.SaveChanges();
     }
 
+    [Test]
+    public async Task AddAsync_ReviewWithCaptionedImage_PersistsReviewAndImageRows()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = new Review
+        {
+            Id = Guid.NewGuid(),
+            KostId = kost.Id,
+            UserId = author.Id,
+            Rating = 5,
+            CleanlinessRating = 4,
+            SafetyRating = 5,
+            Comment = "Kamar bersih dan tenang.",
+            CreatedAt = DateTime.UtcNow
+        };
+        review.Images.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+            ThumbnailPath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+            Caption = "Kamar tidur setelah dirapikan"
+        });
+
+        // Act
+        await _repository.AddAsync(review);
+
+        // Assert
+        _context.ChangeTracker.Clear();
+        var storedReview = await _context.Reviews
+            .AsNoTracking()
+            .FirstOrDefaultAsync(entity => entity.Id == review.Id);
+        var storedImages = await _context.ReviewImages
+            .AsNoTracking()
+            .Where(image => image.ReviewId == review.Id)
+            .ToListAsync();
+
+        storedReview.Should().NotBeNull();
+        storedReview!.Rating.Should().Be(5);
+        storedReview.Comment.Should().Be("Kamar bersih dan tenang.");
+        storedImages.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
+    }
+
+    [Test]
+    public async Task GetReviewDtoAsync_ExistingReview_ReturnsKostAuthorAndCaptionedImage()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih dan tenang.", DateTime.UtcNow);
+        _context.ReviewImages.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+            ThumbnailPath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+            Caption = "Kamar tidur setelah dirapikan"
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var dto = await _repository.GetReviewDtoAsync(review.Id);
+
+        // Assert
+        dto.Should().NotBeNull();
+        dto!.KostName.Should().Be("Kost Melati Salatiga");
+        dto.UserName.Should().Be("Normal User Demo");
+        dto.UserEmail.Should().Be("user@kostfinder.com");
+        dto.Rating.Should().Be(5);
+        dto.Images.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
+    }
+
     private async Task<KostProperty> SeedKostAsync(string name, Guid ownerId)
     {
         var kost = new KostProperty

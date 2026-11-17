@@ -214,6 +214,94 @@ public class ReviewsController(
         return NoContent();
     }
 
+    /// <summary>
+    ///     Create a review for a kost as the signed-in user.
+    /// </summary>
+    /// <remarks>
+    ///     Review photos are uploaded first through `POST /api/images/reviews`, which only validates and stores the
+    ///     files and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent
+    ///     here instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates
+    ///     the review row, its photo rows and their captions together.
+    ///
+    ///     Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
+    ///     reviews are written by the people who stay in the kost, not by the party that owns it.
+    ///
+    ///     Request rules: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are optional 1-5, `comment` is
+    ///     required up to 1000 characters, and a review may carry at most 5 photos. Every photo path must be a
+    ///     `.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is
+    ///     required up to 255 characters.
+    ///
+    ///     Sample request:
+    ///
+    ///         POST /api/reviews
+    ///
+    ///         {
+    ///           "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+    ///           "rating": 5,
+    ///           "cleanlinessRating": 5,
+    ///           "safetyRating": 4,
+    ///           "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///           "images": [
+    ///             {
+    ///               "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///               "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///               "caption": "Kamar tidur setelah dirapikan"
+    ///             }
+    ///           ]
+    ///         }
+    ///
+    ///     Sample response (201 Created), with the same shape as the moderation listing:
+    ///
+    ///         {
+    ///           "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+    ///           "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+    ///           "kostName": "Kost Melati Salatiga",
+    ///           "kostOwnerId": null,
+    ///           "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+    ///           "userName": "Normal User Demo",
+    ///           "userEmail": "user@kostfinder.com",
+    ///           "rating": 5,
+    ///           "cleanlinessRating": 5,
+    ///           "safetyRating": 4,
+    ///           "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///           "images": [
+    ///             {
+    ///               "id": "0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10",
+    ///               "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///               "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///               "caption": "Kamar tidur setelah dirapikan"
+    ///             }
+    ///           ],
+    ///           "createdAt": "2026-11-17T03:12:44Z"
+    ///         }
+    /// </remarks>
+    /// <param name="request">The kost, the ratings, the comment and the captioned photos of the review.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="201">The review and its photos were stored; the Location header points at the kost's reviews.</response>
+    /// <response code="400">The request failed validation, for example a missing caption or an out-of-range rating.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller's role may not write reviews.</response>
+    /// <response code="404">No kost exists with the supplied id.</response>
+    /// <response code="500">The review could not be created.</response>
+    [HttpPost]
+    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(ReviewDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CreateReviewAsync(
+        [FromBody] CreateReviewRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await reviewService.CreateReviewAsync(request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Created($"/api/reviews/kost/{request.KostId}", result.Data);
+    }
+
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch

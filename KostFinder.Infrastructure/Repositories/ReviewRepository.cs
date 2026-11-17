@@ -20,42 +20,12 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
         var totalCount = await reviews.CountAsync(cancellationToken);
 
-        var items = await reviews
-            .OrderByDescending(review => review.CreatedAt)
-            .ThenBy(review => review.Id)
-            .Skip((pageNumber - 1) * ReviewQueryDto.PageSize)
-            .Take(ReviewQueryDto.PageSize)
-            .Select(review => new ReviewDto
-            {
-                Id = review.Id,
-                KostId = review.KostId,
-                KostName = review.Kost != null ? review.Kost.Name : string.Empty,
-                KostOwnerId = review.Kost != null ? review.Kost.OwnerId : null,
-                UserId = review.UserId,
-                UserName = context.Users
-                    .Where(user => user.Id == review.UserId)
-                    .Select(user => user.FullName)
-                    .FirstOrDefault() ?? string.Empty,
-                UserEmail = context.Users
-                    .Where(user => user.Id == review.UserId)
-                    .Select(user => user.Email)
-                    .FirstOrDefault() ?? string.Empty,
-                Rating = review.Rating,
-                CleanlinessRating = review.CleanlinessRating,
-                SafetyRating = review.SafetyRating,
-                Comment = review.Comment,
-                Images = review.Images
-                    .OrderBy(image => image.Id)
-                    .Select(image => new ReviewImageDto
-                    {
-                        Id = image.Id,
-                        ImagePath = image.ImagePath,
-                        ThumbnailPath = image.ThumbnailPath,
-                        Caption = image.Caption
-                    })
-                    .ToList(),
-                CreatedAt = review.CreatedAt
-            })
+        var items = await ProjectToDto(
+                reviews
+                    .OrderByDescending(review => review.CreatedAt)
+                    .ThenBy(review => review.Id)
+                    .Skip((pageNumber - 1) * ReviewQueryDto.PageSize)
+                    .Take(ReviewQueryDto.PageSize))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ReviewDto>
@@ -132,10 +102,57 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         return await context.Reviews.FirstOrDefaultAsync(review => review.Id == id, cancellationToken);
     }
 
+    public async Task AddAsync(Review review, CancellationToken cancellationToken = default)
+    {
+        context.Reviews.Add(review);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task<ReviewDto?> GetReviewDtoAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return ProjectToDto(context.Reviews.AsNoTracking().Where(review => review.Id == id))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task DeleteAsync(Review review, CancellationToken cancellationToken = default)
     {
         context.Reviews.Remove(review);
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private IQueryable<ReviewDto> ProjectToDto(IQueryable<Review> reviews)
+    {
+        return reviews.Select(review => new ReviewDto
+        {
+            Id = review.Id,
+            KostId = review.KostId,
+            KostName = review.Kost != null ? review.Kost.Name : string.Empty,
+            KostOwnerId = review.Kost != null ? review.Kost.OwnerId : null,
+            UserId = review.UserId,
+            UserName = context.Users
+                .Where(user => user.Id == review.UserId)
+                .Select(user => user.FullName)
+                .FirstOrDefault() ?? string.Empty,
+            UserEmail = context.Users
+                .Where(user => user.Id == review.UserId)
+                .Select(user => user.Email)
+                .FirstOrDefault() ?? string.Empty,
+            Rating = review.Rating,
+            CleanlinessRating = review.CleanlinessRating,
+            SafetyRating = review.SafetyRating,
+            Comment = review.Comment,
+            Images = review.Images
+                .OrderBy(image => image.Id)
+                .Select(image => new ReviewImageDto
+                {
+                    Id = image.Id,
+                    ImagePath = image.ImagePath,
+                    ThumbnailPath = image.ThumbnailPath,
+                    Caption = image.Caption
+                })
+                .ToList(),
+            CreatedAt = review.CreatedAt
+        });
     }
 
     private IQueryable<Review> ApplyFilters(
