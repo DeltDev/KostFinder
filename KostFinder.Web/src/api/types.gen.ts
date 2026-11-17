@@ -621,21 +621,18 @@ export type GetApiFacilitiesAllData = {
     body?: never;
     path?: never;
     query?: {
-        /**
-         * Optional comma-separated categories (Room, Shared, Environment, Policy).
-         */
-        categories?: string;
+        categories?: Array<FacilityCategory>;
     };
     url: '/api/facilities/all';
 };
 
 export type GetApiFacilitiesAllErrors = {
     /**
-     * Invalid category values provided.
+     * Bad Request
      */
-    400: ErrorResponse;
+    400: ValidationProblemDetails;
     /**
-     * Internal server error.
+     * Internal Server Error
      */
     500: ErrorResponse;
 };
@@ -644,7 +641,7 @@ export type GetApiFacilitiesAllError = GetApiFacilitiesAllErrors[keyof GetApiFac
 
 export type GetApiFacilitiesAllResponses = {
     /**
-     * List of facilities retrieved successfully.
+     * OK
      */
     200: Array<FacilityDto>;
 };

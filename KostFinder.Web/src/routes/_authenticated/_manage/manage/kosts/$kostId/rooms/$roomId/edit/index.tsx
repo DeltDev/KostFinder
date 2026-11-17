@@ -41,7 +41,7 @@ function EditKostRoomPage() {
   // Query 3: Fetch Master Room Facilities
   const { data: roomFacilities } = useQuery({
     ...getApiFacilitiesAllOptions({
-      query: { categories: "Room" },
+      query: { categories: ["Room"] },
     }),
   });
 

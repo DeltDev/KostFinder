@@ -178,7 +178,7 @@ export function KostForm({
 
   const { data: rawFacilities, isLoading: isLoadingFacilities } = useQuery({
     ...getApiFacilitiesAllOptions({
-      query: { categories: "Shared,Environment,Policy" },
+      query: { categories: ["Shared", "Environment", "Policy"] },
     }),
   });
 

@@ -66,25 +66,6 @@ export const getApiAuthMe = <ThrowOnError extends boolean = false>(options?: Opt
     ...options
 });
 
-/**
- * Get all facilities without pagination, optionally filtered by one or more categories.
- *
- * Returns every facility ordered by name. Anonymous access allowed for public catalog/filters.
- *
- * - `categories`: comma-separated category names (e.g. `Room` or `Shared,Environment,Policy`). Case-insensitive.
- * Omit it (or send null/empty) to return facilities from all 4 categories.
- *
- * Sample request:
- *
- * GET /api/facilities/all?categories=Shared,Environment,Policy
- *
- * Sample response (200 OK):
- *
- * [
- * { "id": 1, "name": "CCTV", "iconName": "cctv", "facilityCategory": "Environment" },
- * { "id": 2, "name": "Dapur", "iconName": "cooking-pot", "facilityCategory": "Shared" }
- * ]
- */
 export const getApiFacilitiesAll = <ThrowOnError extends boolean = false>(options?: Options<GetApiFacilitiesAllData, ThrowOnError>): RequestResult<GetApiFacilitiesAllResponses, GetApiFacilitiesAllErrors, ThrowOnError> => (options?.client ?? client).get<GetApiFacilitiesAllResponses, GetApiFacilitiesAllErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/facilities/all',

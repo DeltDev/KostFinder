@@ -1,6 +1,5 @@
 using FluentValidation;
 using KostFinder.API.Extensions;
-using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
@@ -30,7 +29,7 @@ public class FacilityController(
     ///
     ///     Sample request:
     ///
-    ///         GET /api/facilities/all?categories=Shared,Environment,Policy
+    ///         GET /api/facilities/all?categories=Shared&categories=Environment&categories=Policy
     ///
     ///     Sample response (200 OK):
     ///
@@ -39,7 +38,7 @@ public class FacilityController(
     ///           { "id": 2, "name": "Dapur", "iconName": "cooking-pot", "facilityCategory": "Shared" }
     ///         ]
     /// </remarks>
-    /// <param name="categories">Optional comma-separated categories (Room, Shared, Environment, Policy).</param>
+    /// <param name="categories">Optional repeated category filters (Room, Shared, Environment, Policy).</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <response code="200">List of facilities retrieved successfully.</response>
     /// <response code="400">Invalid category values provided.</response>
@@ -47,24 +46,15 @@ public class FacilityController(
     [HttpGet("all")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(IReadOnlyList<FacilityDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetAllWithoutPaginationAsync(
-        [FromQuery] string? categories,
+        [FromQuery] List<FacilityCategory>? categories,
         CancellationToken cancellationToken
     )
     {
-        if (!EnumListParser.TryParse<FacilityCategory>(categories, out var parsedCategories))
-        {
-            return BadRequest(
-                new ErrorResponse(
-                    "Invalid category value provided. Allowed values are: Room, Shared, Environment, Policy."
-                )
-            );
-        }
-
         var result = await facilityService.GetAllFacilitiesAsync(
-            parsedCategories.Count > 0 ? parsedCategories : null,
+            categories is { Count: > 0 } ? categories : null,
             cancellationToken
         );
 

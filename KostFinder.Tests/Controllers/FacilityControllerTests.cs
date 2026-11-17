@@ -62,7 +62,7 @@ public class FacilityControllerTests
             .ReturnsAsync(ServiceResult<IReadOnlyList<FacilityDto>>.Success(facilities));
 
         // Act
-        var result = await _controller.GetAllWithoutPaginationAsync("Room,Shared", CancellationToken.None);
+        var result = await _controller.GetAllWithoutPaginationAsync([FacilityCategory.Room, FacilityCategory.Shared], CancellationToken.None);
 
         // Assert
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
@@ -92,16 +92,24 @@ public class FacilityControllerTests
     }
 
     [Test]
-    public async Task GetAllWithoutPaginationAsync_InvalidCategories_ReturnsBadRequest()
+    public async Task GetAllWithoutPaginationAsync_EmptyCategoriesList_CallsServiceWithNullCategories()
     {
+        // Arrange
+        IReadOnlyList<FacilityDto> facilities = [];
+
+        _facilityServiceMock
+            .Setup(service => service.GetAllFacilitiesAsync(
+                null,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<FacilityDto>>.Success(facilities));
+
         // Act
-        var result = await _controller.GetAllWithoutPaginationAsync("NotACategory", CancellationToken.None);
+        var result = await _controller.GetAllWithoutPaginationAsync([], CancellationToken.None);
 
         // Assert
-        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-        badRequestResult.Value.Should().BeOfType<ErrorResponse>()
-            .Which.Message.Should().Contain("Invalid category value provided");
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(facilities);
     }
 
     [Test]

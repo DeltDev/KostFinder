@@ -235,7 +235,7 @@ export function RoomForm({
   // Fetch facilities if not provided by parent
   const facilitiesQuery = useQuery({
     ...getApiFacilitiesAllOptions({
-      query: { categories: "Room" },
+      query: { categories: ["Room"] },
     }),
     enabled: !availableFacilities || availableFacilities.length === 0,
   });

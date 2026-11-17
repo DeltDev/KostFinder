@@ -110,25 +110,6 @@ export const getApiAuthMeOptions = (options?: Options<GetApiAuthMeData>) => quer
 
 export const getApiFacilitiesAllQueryKey = (options?: Options<GetApiFacilitiesAllData>) => createQueryKey('getApiFacilitiesAll', options);
 
-/**
- * Get all facilities without pagination, optionally filtered by one or more categories.
- *
- * Returns every facility ordered by name. Anonymous access allowed for public catalog/filters.
- *
- * - `categories`: comma-separated category names (e.g. `Room` or `Shared,Environment,Policy`). Case-insensitive.
- * Omit it (or send null/empty) to return facilities from all 4 categories.
- *
- * Sample request:
- *
- * GET /api/facilities/all?categories=Shared,Environment,Policy
- *
- * Sample response (200 OK):
- *
- * [
- * { "id": 1, "name": "CCTV", "iconName": "cctv", "facilityCategory": "Environment" },
- * { "id": 2, "name": "Dapur", "iconName": "cooking-pot", "facilityCategory": "Shared" }
- * ]
- */
 export const getApiFacilitiesAllOptions = (options?: Options<GetApiFacilitiesAllData>) => queryOptions<GetApiFacilitiesAllResponse, GetApiFacilitiesAllError, GetApiFacilitiesAllResponse, ReturnType<typeof getApiFacilitiesAllQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
         const { data } = await getApiFacilitiesAll({
