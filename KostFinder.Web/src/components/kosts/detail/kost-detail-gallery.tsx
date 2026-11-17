@@ -1,19 +1,33 @@
+import type { KostImageDto } from "@/api/types.gen";
+import { getImageUrl } from "@/lib/image";
 import { cn } from "cn";
 
 export interface KostDetailGalleryProps {
-  kostName: string;
-  images: string[];
+  kostName?: string | null;
+  images?: Array<string | KostImageDto> | null;
   className?: string;
 }
 
 export function KostDetailGallery({
-  kostName,
+  kostName = "Kost",
   images,
   className,
 }: KostDetailGalleryProps) {
-  const galleryImages = images.slice(0, 5);
-  const primaryImage = galleryImages[0] ?? "/images/placeholder.webp";
-  const thumbnailImages = galleryImages.slice(1, 5);
+  // Normalize images from either string URLs or backend KostImageDto
+  const normalizedImages = (images ?? [])
+    .map((img) => {
+      if (typeof img === "string") return img;
+      return getImageUrl(img.imagePath || img.thumbnailPath);
+    })
+    .filter(Boolean);
+
+  const displayList =
+    normalizedImages.length > 0
+      ? normalizedImages
+      : ["/images/placeholder.webp"];
+
+  const primaryImage = displayList[0];
+  const thumbnailImages = displayList.slice(1, 5);
 
   return (
     <div
@@ -23,10 +37,10 @@ export function KostDetailGallery({
       )}
     >
       {/* Main large photo */}
-      <div className="md:col-span-2 h-full relative group overflow-hidden">
+      <div className="md:col-span-2 h-full relative group overflow-hidden bg-muted">
         <img
           src={primaryImage}
-          alt={kostName}
+          alt={kostName || "Foto Utama"}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
       </div>
@@ -37,9 +51,18 @@ export function KostDetailGallery({
           <div key={idx} className="relative group overflow-hidden bg-muted">
             <img
               src={imgUrl}
-              alt={`${kostName} - ${idx + 2}`}
+              alt={`${kostName || "Kost"} - ${idx + 2}`}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
+          </div>
+        ))}
+        {/* If fewer than 4 thumbnails, fill empty spots with placeholder */}
+        {[...Array(Math.max(0, 4 - thumbnailImages.length))].map((_, idx) => (
+          <div
+            key={`placeholder-${idx}`}
+            className="relative bg-muted/40 border border-border/40 flex items-center justify-center text-xs text-muted-foreground/60"
+          >
+            Foto Kost
           </div>
         ))}
       </div>

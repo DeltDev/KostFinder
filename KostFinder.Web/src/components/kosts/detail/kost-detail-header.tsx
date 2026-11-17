@@ -9,22 +9,27 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
+import type { KostDetailResponseDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { KostItem } from "../types";
 import { formatDistance } from "../utils";
 
 export interface KostDetailHeaderProps {
-  kost: KostItem;
-  averageRating: number;
-  totalReviews: number;
+  kost: KostDetailResponseDto | KostItem;
+  averageRating?: number;
+  totalReviews?: number;
+  distanceMeters?: number;
+  officeName?: string;
   className?: string;
 }
 
 export function KostDetailHeader({
   kost,
-  averageRating,
-  totalReviews,
+  averageRating = 5,
+  totalReviews = 0,
+  distanceMeters,
+  officeName,
   className,
 }: KostDetailHeaderProps) {
   const [isCopied, setIsCopied] = useState(false);
@@ -41,6 +46,26 @@ export function KostDetailHeader({
       : kost.type === "Female"
         ? "Putri"
         : "Campur";
+
+  const isRecommended = "isRecommended" in kost ? kost.isRecommended : false;
+
+  const totalRooms =
+    "totalRooms" in kost && typeof kost.totalRooms === "number"
+      ? kost.totalRooms
+      : (kost.rooms?.length ?? 0);
+
+  const availableRooms =
+    "availableRooms" in kost && typeof kost.availableRooms === "number"
+      ? kost.availableRooms
+      : (kost.rooms?.reduce((acc, r) => acc + (r.availableRooms ?? 0), 0) ?? 0);
+
+  const nearestOffice = kost.officeDistances?.[0];
+  const distance =
+    distanceMeters ??
+    nearestOffice?.distanceMeters ??
+    ("distanceMeters" in kost ? kost.distanceMeters : undefined);
+  const officeDestination =
+    officeName ?? nearestOffice?.officeName ?? "PT. Formulatrix Indonesia Salatiga";
 
   return (
     <div className={className ?? "space-y-4"}>
@@ -84,24 +109,24 @@ export function KostDetailHeader({
           <Badge variant="secondary" className="font-semibold text-xs">
             Kost {typeLabel}
           </Badge>
-          {kost.isRecommended && (
+          {isRecommended && (
             <Badge className="bg-primary text-primary-foreground font-semibold text-xs gap-1">
               <Sparkles className="size-3" /> Rekomendasi HR
             </Badge>
           )}
           <Badge variant="outline" className="text-xs">
-            {kost.availableRooms} kamar kosong dari {kost.totalRooms}
+            {availableRooms} kamar kosong dari {totalRooms}
           </Badge>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-          {kost.name}
+          {kost.name || "Kost Tanpa Nama"}
         </h1>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <MapPin className="size-4 text-primary shrink-0" />
-            <span>{kost.address}</span>
+            <span>{kost.address || "Lokasi Salatiga"}</span>
           </div>
 
           <span>•</span>
@@ -114,15 +139,17 @@ export function KostDetailHeader({
             </span>
           </div>
 
-          <span>•</span>
-
-          <div className="flex items-center gap-1 text-primary font-medium">
-            <Navigation className="size-4 shrink-0" />
-            <span>
-              {formatDistance(kost.distanceMeters)} ke PT. Formulatrix Indonesia
-              Salatiga
-            </span>
-          </div>
+          {distance != null && (
+            <>
+              <span>•</span>
+              <div className="flex items-center gap-1 text-primary font-medium">
+                <Navigation className="size-4 shrink-0" />
+                <span>
+                  {formatDistance(distance)} ke {officeDestination}
+                </span>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
