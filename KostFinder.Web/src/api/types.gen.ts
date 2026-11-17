@@ -1642,6 +1642,12 @@ export type PostApiReviewsData = {
      * The kost, the ratings, the comment and the captioned photos of the review.
      */
     body?: CreateReviewRequestDto;
+    headers?: {
+        /**
+         * Optional client-generated key, up to 64 characters, that makes retries idempotent.
+         */
+        'Idempotency-Key'?: string;
+    };
     path?: never;
     query?: never;
     url: '/api/reviews';

@@ -340,7 +340,7 @@ public class ReviewRepositoryTests
     }
 
     [Test]
-    public async Task AddAsync_ReviewWithCaptionedImage_PersistsReviewAndImageRows()
+    public async Task TryAddAsync_ReviewWithCaptionedImage_PersistsReviewAndImageRows()
     {
         // Arrange
         var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
@@ -366,9 +366,10 @@ public class ReviewRepositoryTests
         });
 
         // Act
-        await _repository.AddAsync(review);
+        var added = await _repository.TryAddAsync(review);
 
         // Assert
+        added.Should().BeTrue();
         _context.ChangeTracker.Clear();
         var storedReview = await _context.Reviews
             .AsNoTracking()
@@ -411,6 +412,71 @@ public class ReviewRepositoryTests
         dto.UserEmail.Should().Be("user@kostfinder.com");
         dto.Rating.Should().Be(5);
         dto.Images.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
+    }
+
+    [Test]
+    public async Task TryAddAsync_DuplicateIdempotencyKey_ReturnsFalse()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var first = CreateReview(kost.Id, author.Id, "retry-key");
+        var second = CreateReview(kost.Id, author.Id, "retry-key");
+
+        // Act
+        var firstAdded = await _repository.TryAddAsync(first);
+        var secondAdded = await _repository.TryAddAsync(second);
+
+        // Assert
+        firstAdded.Should().BeTrue();
+        secondAdded.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task TryAddAsync_RepeatedReviewWithoutKey_InsertsBoth()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+
+        // Act
+        var firstAdded = await _repository.TryAddAsync(CreateReview(kost.Id, author.Id, null));
+        var secondAdded = await _repository.TryAddAsync(CreateReview(kost.Id, author.Id, null));
+
+        // Assert
+        firstAdded.Should().BeTrue();
+        secondAdded.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GetByIdempotencyKeyAsync_ExistingKey_ReturnsStoredReview()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        await _repository.TryAddAsync(CreateReview(kost.Id, author.Id, "retry-key"));
+
+        // Act
+        var found = await _repository.GetByIdempotencyKeyAsync(author.Id, "retry-key");
+
+        // Assert
+        found.Should().NotBeNull();
+        found!.KostName.Should().Be("Kost Melati Salatiga");
+        found.UserEmail.Should().Be("user@kostfinder.com");
+    }
+
+    private static Review CreateReview(Guid kostId, Guid userId, string? idempotencyKey)
+    {
+        return new Review
+        {
+            Id = Guid.NewGuid(),
+            KostId = kostId,
+            UserId = userId,
+            Rating = 5,
+            Comment = "Kamar bersih dan tenang.",
+            CreatedAt = DateTime.UtcNow,
+            IdempotencyKey = idempotencyKey
+        };
     }
 
     private async Task<KostProperty> SeedKostAsync(string name, Guid ownerId)

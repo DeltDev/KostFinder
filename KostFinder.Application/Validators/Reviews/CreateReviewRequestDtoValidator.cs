@@ -33,7 +33,7 @@ public class CreateReviewRequestDtoValidator : AbstractValidator<CreateReviewReq
 
         RuleFor(x => x.Images)
             .NotNull().WithMessage("Images cannot be null.")
-            .Must(images => images!.Count <= MaxImages)
+            .Must(images => images is null || images.Count <= MaxImages)
             .WithMessage($"A review may carry at most {MaxImages} photos.");
 
         RuleForEach(x => x.Images)

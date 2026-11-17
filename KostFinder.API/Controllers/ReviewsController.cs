@@ -226,6 +226,11 @@ public class ReviewsController(
     ///     Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
     ///     reviews are written by the people who stay in the kost, not by the party that owns it.
     ///
+    ///     A caller may write more than one review for the same kost. To make a retry or a double submit safe,
+    ///     send an `Idempotency-Key` header: the first request with a key creates the review, and every repeat with
+    ///     the same key from the same caller answers with the stored review instead of inserting a second row.
+    ///     Without the header each request creates a new review.
+    ///
     ///     Request rules: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are optional 1-5, `comment` is
     ///     required up to 1000 characters, and a review may carry at most 5 photos. Every photo path must be a
     ///     `.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is
@@ -276,6 +281,7 @@ public class ReviewsController(
     ///         }
     /// </remarks>
     /// <param name="request">The kost, the ratings, the comment and the captioned photos of the review.</param>
+    /// <param name="idempotencyKey">Optional client-generated key, up to 64 characters, that makes retries idempotent.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <response code="201">The review and its photos were stored; the Location header points at the kost's reviews.</response>
     /// <response code="400">The request failed validation, for example a missing caption or an out-of-range rating.</response>
@@ -293,9 +299,10 @@ public class ReviewsController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CreateReviewAsync(
         [FromBody] CreateReviewRequestDto request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey = null)
     {
-        var result = await reviewService.CreateReviewAsync(request, cancellationToken);
+        var result = await reviewService.CreateReviewAsync(request, cancellationToken, idempotencyKey);
         if (!result.IsSuccess)
             return MapErrorResult(result);
 

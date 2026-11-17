@@ -318,7 +318,8 @@ public class ReviewsControllerTests
         _reviewServiceMock
             .Setup(service => service.CreateReviewAsync(
                 It.IsAny<CreateReviewRequestDto>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<string?>()))
             .ReturnsAsync(ServiceResult<ReviewDto>.Success(review));
 
         // Act
@@ -340,7 +341,8 @@ public class ReviewsControllerTests
         _reviewServiceMock
             .Setup(service => service.CreateReviewAsync(
                 It.IsAny<CreateReviewRequestDto>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<string?>()))
             .ReturnsAsync(ServiceResult<ReviewDto>.Failure("Validation failed.", ServiceErrorType.Validation));
 
         // Act
@@ -362,7 +364,8 @@ public class ReviewsControllerTests
         _reviewServiceMock
             .Setup(service => service.CreateReviewAsync(
                 It.IsAny<CreateReviewRequestDto>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<string?>()))
             .ReturnsAsync(ServiceResult<ReviewDto>.Failure("Kost was not found.", ServiceErrorType.NotFound));
 
         // Act
@@ -399,6 +402,30 @@ public class ReviewsControllerTests
         authorizeAttribute!.Roles.Should().Be("User,HumanResources,Admin");
         httpPostAttribute.Should().NotBeNull();
         httpPostAttribute!.Template.Should().BeNull();
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyProvided_ForwardsKeyToService()
+    {
+        // Arrange
+        string? forwardedKey = null;
+        _reviewServiceMock
+            .Setup(service => service.CreateReviewAsync(
+                It.IsAny<CreateReviewRequestDto>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<string?>()))
+            .Callback<CreateReviewRequestDto, CancellationToken, string?>(
+                (_, _, key) => forwardedKey = key)
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
+
+        // Act
+        await _controller.CreateReviewAsync(
+            new CreateReviewRequestDto { KostId = Guid.NewGuid(), Rating = 5 },
+            CancellationToken.None,
+            "submit-42");
+
+        // Assert
+        forwardedKey.Should().Be("submit-42");
     }
 
     private static PagedResult<ReviewDto> CreatePage()

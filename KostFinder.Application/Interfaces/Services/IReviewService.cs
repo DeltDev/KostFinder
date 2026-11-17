@@ -18,7 +18,8 @@ public interface IReviewService
 
     Task<ServiceResult<ReviewDto>> CreateReviewAsync(
         CreateReviewRequestDto request,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? idempotencyKey = null
     );
 
     Task<ServiceResult<bool>> DeleteReviewAsync(Guid id, CancellationToken cancellationToken = default);

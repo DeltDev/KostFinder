@@ -159,9 +159,9 @@ public class ReviewServiceTests
             .Setup(repository => repository.KostExistsAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _reviewRepositoryMock
-            .Setup(repository => repository.AddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
             .Callback<Review, CancellationToken>((review, _) => persisted = review)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync(true);
         _reviewRepositoryMock
             .Setup(repository => repository.GetReviewDtoAsync(
                 It.IsAny<Guid>(),
@@ -197,8 +197,8 @@ public class ReviewServiceTests
             .Setup(repository => repository.KostExistsAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _reviewRepositoryMock
-            .Setup(repository => repository.AddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
         _reviewRepositoryMock
             .Setup(repository => repository.GetReviewDtoAsync(
                 It.IsAny<Guid>(),
@@ -238,7 +238,7 @@ public class ReviewServiceTests
         result.ErrorType.Should().Be(ServiceErrorType.Validation);
 
         _reviewRepositoryMock.Verify(
-            repository => repository.AddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -260,7 +260,7 @@ public class ReviewServiceTests
         result.Message.Should().Contain(kostId.ToString());
 
         _reviewRepositoryMock.Verify(
-            repository => repository.AddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -279,8 +279,102 @@ public class ReviewServiceTests
         result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
 
         _reviewRepositoryMock.Verify(
-            repository => repository.AddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_ExistingIdempotencyKey_ReturnsStoredReviewWithoutInserting()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var stored = new ReviewDto { Id = Guid.NewGuid(), KostId = kostId, Rating = 4 };
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetByIdempotencyKeyAsync(
+                AuthorId,
+                "retry-key",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(stored);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "retry-key");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(stored);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyRaceLost_ReturnsStoredReview()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var stored = new ReviewDto { Id = Guid.NewGuid(), KostId = kostId, Rating = 4 };
+        _reviewRepositoryMock
+            .Setup(repository => repository.KostExistsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .SetupSequence(repository => repository.GetByIdempotencyKeyAsync(
+                AuthorId,
+                "race-key",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReviewDto?)null)
+            .ReturnsAsync(stored);
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "race-key");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(stored);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyTooLong_ReturnsValidationFailure()
+    {
+        // Arrange
+        var request = CreateValidRequest(Guid.NewGuid());
+
+        // Act
+        var result = await _service.CreateReviewAsync(
+            request,
+            idempotencyKey: new string('k', 65));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyProvided_PersistsTrimmedKey()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        Review? persisted = null;
+        _reviewRepositoryMock
+            .Setup(repository => repository.KostExistsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .Callback<Review, CancellationToken>((review, _) => persisted = review)
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => new ReviewDto { Id = id, KostId = kostId });
+
+        // Act
+        await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "  submit-42  ");
+
+        // Assert
+        persisted.Should().NotBeNull();
+        persisted!.IdempotencyKey.Should().Be("submit-42");
     }
 
     private static CreateReviewRequestDto CreateValidRequest(Guid kostId)

@@ -102,11 +102,38 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         return await context.Reviews.FirstOrDefaultAsync(review => review.Id == id, cancellationToken);
     }
 
-    public async Task AddAsync(Review review, CancellationToken cancellationToken = default)
+    public async Task<bool> TryAddAsync(Review review, CancellationToken cancellationToken = default)
     {
         context.Reviews.Add(review);
-        await context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (IsIdempotencyKeyConflict(exception))
+        {
+            // Another request with the same key won the race; the row is already there.
+            context.Entry(review).State = EntityState.Detached;
+            return false;
+        }
     }
+
+    public Task<ReviewDto?> GetByIdempotencyKeyAsync(
+        Guid userId,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default)
+    {
+        return ProjectToDto(
+                context.Reviews
+                    .AsNoTracking()
+                    .Where(review => review.UserId == userId && review.IdempotencyKey == idempotencyKey))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private static bool IsIdempotencyKeyConflict(DbUpdateException exception) =>
+        exception.InnerException?.Message.Contains("IdempotencyKey", StringComparison.OrdinalIgnoreCase)
+        == true;
 
     public Task<ReviewDto?> GetReviewDtoAsync(Guid id, CancellationToken cancellationToken = default)
     {

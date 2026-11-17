@@ -557,6 +557,11 @@ export const getApiReviews = <ThrowOnError extends boolean = false>(options?: Op
  * Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
  * reviews are written by the people who stay in the kost, not by the party that owns it.
  *
+ * A caller may write more than one review for the same kost. To make a retry or a double submit safe,
+ * send an `Idempotency-Key` header: the first request with a key creates the review, and every repeat with
+ * the same key from the same caller answers with the stored review instead of inserting a second row.
+ * Without the header each request creates a new review.
+ *
  * Request rules: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are optional 1-5, `comment` is
  * required up to 1000 characters, and a review may carry at most 5 photos. Every photo path must be a
  * `.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is

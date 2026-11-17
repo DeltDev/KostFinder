@@ -17,7 +17,11 @@ public interface IReviewRepository
         CancellationToken cancellationToken = default);
 
     Task<bool> KostExistsAsync(Guid kostId, CancellationToken cancellationToken = default);
-    Task AddAsync(Review review, CancellationToken cancellationToken = default);
+    Task<bool> TryAddAsync(Review review, CancellationToken cancellationToken = default);
+    Task<ReviewDto?> GetByIdempotencyKeyAsync(
+        Guid userId,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default);
     Task<ReviewDto?> GetReviewDtoAsync(Guid id, CancellationToken cancellationToken = default);
     Task<Review?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task DeleteAsync(Review review, CancellationToken cancellationToken = default);

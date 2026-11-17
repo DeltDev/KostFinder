@@ -46,8 +46,11 @@ public class ReviewService(
 
     public async Task<ServiceResult<ReviewDto>> CreateReviewAsync(
         CreateReviewRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? idempotencyKey = null)
     {
+        const int MaxIdempotencyKeyLength = 64;
+
         ArgumentNullException.ThrowIfNull(request);
 
         var validationResult = await createValidator.ValidateAsync(request, cancellationToken);
@@ -59,11 +62,30 @@ public class ReviewService(
                 validationResult.Errors.Select(error => error.ErrorMessage).Distinct());
         }
 
-        if (!currentUserService.IsAuthenticated || currentUserService.UserId is not { } userId)
+        var key = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim();
+        if (key is { Length: > MaxIdempotencyKeyLength })
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                $"Idempotency key must not exceed {MaxIdempotencyKeyLength} characters.",
+                ServiceErrorType.Validation);
+        }
+
+        if (currentUserService.UserId is not { } userId)
         {
             return ServiceResult<ReviewDto>.Failure(
                 "Authentication is required to create a review.",
                 ServiceErrorType.Unauthorized);
+        }
+
+        if (key is not null)
+        {
+            var replayed = await reviewRepository.GetByIdempotencyKeyAsync(userId, key, cancellationToken);
+            if (replayed is not null)
+            {
+                return ServiceResult<ReviewDto>.Success(
+                    replayed,
+                    "Review already created for this idempotency key.");
+            }
         }
 
         if (!await reviewRepository.KostExistsAsync(request.KostId, cancellationToken))
@@ -82,7 +104,8 @@ public class ReviewService(
             CleanlinessRating = request.CleanlinessRating,
             SafetyRating = request.SafetyRating,
             Comment = request.Comment.Trim(),
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            IdempotencyKey = key
         };
 
         foreach (var image in request.Images)
@@ -97,7 +120,20 @@ public class ReviewService(
             });
         }
 
-        await reviewRepository.AddAsync(review, cancellationToken);
+        if (!await reviewRepository.TryAddAsync(review, cancellationToken))
+        {
+            var winner = key is null
+                ? null
+                : await reviewRepository.GetByIdempotencyKeyAsync(userId, key, cancellationToken);
+
+            return winner is not null
+                ? ServiceResult<ReviewDto>.Success(
+                    winner,
+                    "Review already created for this idempotency key.")
+                : ServiceResult<ReviewDto>.Failure(
+                    "The review could not be created.",
+                    ServiceErrorType.Conflict);
+        }
 
         var created = await reviewRepository.GetReviewDtoAsync(review.Id, cancellationToken);
         if (created is null)
