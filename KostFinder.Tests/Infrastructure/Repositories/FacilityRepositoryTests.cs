@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
@@ -539,6 +539,55 @@ public class FacilityRepositoryTests
             PriceMonthly = 1200000m,
             Description = "A test room"
         };
+    }
+
+    [Test]
+    public async Task GetAllAsync_WhenFacilitiesExist_ReturnsAllFacilitiesOrderedByName()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("CCTV", FacilityCategory.Environment, "cctv"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllAsync();
+
+        // Assert
+        result.Should().HaveCount(3);
+        result.Select(f => f.Name).Should().ContainInOrder("AC", "CCTV", "Wi-Fi");
+    }
+
+    [Test]
+    public async Task GetAllAsync_WithCategoriesFilter_ReturnsOnlyMatchingCategoriesOrderedByName()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("CCTV", FacilityCategory.Environment, "cctv"),
+            CreateFacility("Jam Malam", FacilityCategory.Policy, "moon"));
+        await _context.SaveChangesAsync();
+
+        var categories = new[] { FacilityCategory.Shared, FacilityCategory.Environment };
+
+        // Act
+        var result = await _repository.GetAllAsync(categories);
+
+        // Assert
+        result.Should().HaveCount(2);
+        result.Select(f => f.Name).Should().ContainInOrder("CCTV", "Wi-Fi");
+    }
+
+    [Test]
+    public async Task GetAllAsync_WhenEmpty_ReturnsEmptyList()
+    {
+        // Act
+        var result = await _repository.GetAllAsync();
+
+        // Assert
+        result.Should().BeEmpty();
     }
 
     private static Facility CreateFacility(string name, FacilityCategory category, string iconName)

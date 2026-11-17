@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using FluentAssertions;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -465,6 +465,58 @@ public class FacilityServiceTests
             IconName = iconName,
             FacilityCategory = category
         };
+    }
+
+    [Test]
+    public async Task GetAllFacilitiesAsync_WhenFacilitiesExist_ReturnsSuccessWithMappedDtos()
+    {
+        // Arrange
+        var facilities = new List<Facility>
+        {
+            CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility(2, "Wi-Fi", FacilityCategory.Shared, "wifi")
+        };
+
+        _facilityRepositoryMock
+            .Setup(repo => repo.GetAllAsync(null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(facilities);
+
+        // Act
+        var result = await _service.GetAllFacilitiesAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data.Should().HaveCount(2);
+        result.Data![0].Name.Should().Be("AC");
+        result.Data[0].FacilityCategory.Should().Be("Room");
+        result.Data[1].Name.Should().Be("Wi-Fi");
+        result.Data[1].FacilityCategory.Should().Be("Shared");
+    }
+
+    [Test]
+    public async Task GetAllFacilitiesAsync_WithCategoriesFilter_PassesCategoriesToRepository()
+    {
+        // Arrange
+        var categories = new[] { FacilityCategory.Shared, FacilityCategory.Policy };
+        var facilities = new List<Facility>
+        {
+            CreateFacility(2, "Wi-Fi", FacilityCategory.Shared, "wifi")
+        };
+
+        _facilityRepositoryMock
+            .Setup(repo => repo.GetAllAsync(categories, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(facilities);
+
+        // Act
+        var result = await _service.GetAllFacilitiesAsync(categories);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().HaveCount(1);
+        _facilityRepositoryMock.Verify(
+            repo => repo.GetAllAsync(categories, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     private void SetupFacilities(

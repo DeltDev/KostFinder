@@ -617,6 +617,37 @@ export type GetApiAuthMeResponses = {
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
 
+export type GetApiFacilitiesAllData = {
+    body?: never;
+    path?: never;
+    query?: {
+        categories?: Array<FacilityCategory>;
+    };
+    url: '/api/facilities/all';
+};
+
+export type GetApiFacilitiesAllErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiFacilitiesAllError = GetApiFacilitiesAllErrors[keyof GetApiFacilitiesAllErrors];
+
+export type GetApiFacilitiesAllResponses = {
+    /**
+     * OK
+     */
+    200: Array<FacilityDto>;
+};
+
+export type GetApiFacilitiesAllResponse = GetApiFacilitiesAllResponses[keyof GetApiFacilitiesAllResponses];
+
 export type GetApiFacilitiesData = {
     body?: never;
     path?: never;
