@@ -93,7 +93,7 @@ export function KostExplorerSidebarHeader({
   const isSorted = sortBy !== "distance" || sortDirection !== "asc";
   const hasActiveModifiers = activeFilterCount > 0 || isSorted;
   return (
-    <SidebarHeader className="border-b bg-card/60 p-4 space-y-3">
+    <SidebarHeader className="border-b bg-card/60 p-4 flex flex-col gap-3">
       {/* Brand & Quick Home Navigation */}
       <div className="flex items-center justify-between">
         <Link

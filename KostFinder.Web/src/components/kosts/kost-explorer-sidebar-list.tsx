@@ -1,7 +1,9 @@
 import type { KostSummaryDto, OfficeResponseDto } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { SidebarContent } from "@/components/ui/sidebar";
-import { Search } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AlertCircle, RefreshCw, SearchX } from "lucide-react";
 import { KostExplorerItemCard } from "./kost-explorer-item-card";
 
 export interface KostExplorerSidebarListProps {
@@ -28,35 +30,40 @@ export function KostExplorerSidebarList({
   return (
     <SidebarContent className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
       {isLoading ? (
-        <div className="space-y-2.5">
+        <div className="flex flex-col gap-2.5">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div
+            <Card
+              size="sm"
               key={i}
-              className="p-3 rounded-2xl border border-border/50 bg-card animate-pulse flex gap-3.5"
+              className="border-border/60 bg-card"
             >
-              <div className="size-24 sm:size-28 rounded-xl bg-muted shrink-0" />
-              <div className="flex-1 space-y-2.5 py-1">
-                <div className="h-4 bg-muted rounded w-3/4" />
-                <div className="h-3 bg-muted rounded w-1/2" />
-                <div className="h-3 bg-muted rounded w-2/3" />
-                <div className="pt-2 flex justify-between items-center border-t border-border/30 mt-2">
-                  <div className="h-4 bg-muted rounded w-1/3" />
-                  <div className="h-6 bg-muted rounded w-16" />
+              <CardContent className="flex flex-row gap-3">
+                <Skeleton className="size-24 rounded-xl shrink-0" />
+                <div className="flex-1 flex flex-col justify-between py-0.5">
+                  <div className="flex flex-col gap-1.5">
+                    <Skeleton className="h-4 w-3/4 rounded" />
+                    <Skeleton className="h-3 w-1/2 rounded" />
+                    <Skeleton className="h-3 w-2/3 rounded" />
+                  </div>
+                  <div className="pt-2 flex justify-between items-center border-t border-border/40 mt-1.5">
+                    <Skeleton className="h-4 w-1/3 rounded" />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
                 </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       ) : isError ? (
-        <div className="flex flex-col items-center justify-center h-64 text-center p-6 space-y-3">
+        <div className="flex flex-col items-center justify-center h-64 text-center p-6 gap-3">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
-            <Search className="size-6" />
+            <AlertCircle className="size-6" />
           </div>
-          <div className="space-y-1">
-            <h4 className="font-semibold text-sm text-foreground">
-              Gagal memuat daftar kost
+          <div className="flex flex-col gap-1">
+            <h4 className="font-heading font-semibold text-sm text-foreground">
+              Gagal Memuat Daftar Kost
             </h4>
-            <p className="text-xs text-muted-foreground max-w-xs">
+            <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
               Terjadi kendala saat menghubungi server. Silakan coba kembali.
             </p>
           </div>
@@ -64,26 +71,31 @@ export function KostExplorerSidebarList({
             variant="outline"
             size="sm"
             onClick={onRetry}
-            className="cursor-pointer"
+            className="gap-1.5 cursor-pointer mt-1"
           >
-            Coba Lagi
+            <RefreshCw className="size-3.5" />
+            <span>Coba Lagi</span>
           </Button>
         </div>
       ) : kosts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-64 text-center p-6 space-y-3">
+        <div className="flex flex-col items-center justify-center h-64 text-center p-6 gap-3">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-            <Search className="size-6" />
+            <SearchX className="size-6" />
           </div>
-          <div className="space-y-1">
-            <h4 className="font-semibold text-sm text-foreground">
-              Tidak ada kost yang cocok
+          <div className="flex flex-col gap-1">
+            <h4 className="font-heading font-semibold text-sm text-foreground">
+              Tidak Ada Kost yang Cocok
             </h4>
-            <p className="text-xs text-muted-foreground max-w-xs">
-              Coba ubah kata kunci pencarian atau sesuaikan pilihan filter tipe
-              kost Anda.
+            <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
+              Coba sesuaikan kata kunci pencarian atau ubah pengaturan filter hunian Anda.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={onResetFilters}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onResetFilters}
+            className="cursor-pointer mt-1"
+          >
             Reset Semua Filter
           </Button>
         </div>

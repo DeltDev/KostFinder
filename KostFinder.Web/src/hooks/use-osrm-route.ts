@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-export interface LatLngPoint {
+interface LatLngPoint {
   latitude?: number | null;
   longitude?: number | null;
 }
 
-export interface OsrmRouteResult {
+interface OsrmRouteResult {
   coordinates: [number, number][];
   distanceMeters?: number;
   durationSeconds?: number;
@@ -19,7 +19,7 @@ const OSRM_TIMEOUT_MS = 4000;
 
 export function useOsrmRoute(
   origin?: LatLngPoint | null,
-  destination?: LatLngPoint | null
+  destination?: LatLngPoint | null,
 ): OsrmRouteResult {
   const hasValidPoints =
     origin?.latitude != null &&
@@ -59,7 +59,8 @@ export function useOsrmRoute(
           throw new Error("Invalid route response");
         }
         return {
-          coordinates: json.routes[0].geometry.coordinates as [number, number][],
+          coordinates: json.routes[0].geometry
+            .coordinates as [number, number][],
           distanceMeters: Math.round(json.routes[0].distance),
           durationSeconds: Math.round(json.routes[0].duration),
           isFallback: false,

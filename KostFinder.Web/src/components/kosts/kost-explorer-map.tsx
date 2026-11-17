@@ -3,7 +3,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Map,
-  MapControls,
   MapMarker,
   MapRoute,
   MarkerContent,
@@ -19,9 +18,8 @@ import {
   PanelLeft,
   RotateCcw,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useOsrmRoute } from "@/hooks";
 import { formatDistance, formatDuration, formatPrice } from "./utils";
-import { useOsrmRoute } from "./use-osrm-route";
 
 export interface KostExplorerMapProps {
   mapRef: React.RefObject<MapRef | null>;
@@ -71,41 +69,13 @@ export function KostExplorerMap({
             onClick={onToggleSidebar}
             className="h-8 text-xs px-2.5 gap-1.5 shadow-md bg-background/95 backdrop-blur-md hover:bg-background cursor-pointer"
             title={
-              isSidebarOpen
-                ? "Sembunyikan Daftar Kost (Ctrl+B)"
-                : "Buka Daftar Kost (Ctrl+B)"
+              isSidebarOpen ? "Tutup Panel (Ctrl+B)" : "Buka Panel (Ctrl+B)"
             }
-            aria-label={
-              isSidebarOpen ? "Sembunyikan Daftar Kost" : "Buka Daftar Kost"
-            }
+            aria-label={isSidebarOpen ? "Tutup Panel" : "Buka Panel"}
           >
             <PanelLeft className="size-3.5 text-primary" />
-            <span>
-              {isSidebarOpen ? "Tutup Panel" : `Daftar Kost (${kosts.length})`}
-            </span>
+            <span>{isSidebarOpen ? "Tutup Panel" : "Buka Panel"}</span>
           </Button>
-
-          <div className="flex items-center gap-2 rounded-lg border bg-background/95 px-3 py-1.5 shadow-md backdrop-blur-md text-xs">
-            <span className="font-semibold text-foreground flex items-center gap-1.5">
-              <MapPin className="size-3.5 text-primary" />
-              <span>Peta Kost</span>
-            </span>
-            <span className="text-muted-foreground">•</span>
-            <span className="text-muted-foreground">
-              {kosts.length} kost aktif
-            </span>
-            {selectedOffice && (
-              <>
-                <span className="text-muted-foreground hidden sm:inline">•</span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-foreground font-medium">
-                  <Building2 className="size-3 text-primary" />
-                  <span className="truncate max-w-[200px]">
-                    {selectedOffice.name}
-                  </span>
-                </span>
-              </>
-            )}
-          </div>
 
           {selectedKost && (
             <div className="flex items-center gap-1.5 rounded-lg border border-primary/40 bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs">
@@ -186,14 +156,6 @@ export function KostExplorerMap({
           zoom={14}
           className="h-full w-full"
         >
-          <MapControls
-            position="top-right"
-            showZoom
-            showCompass
-            showFullscreen
-            showLocate
-          />
-
           {/* Route Line between Selected Kost and Selected Office (OSRM or straight-line fallback) */}
           {routeCoordinates.length >= 2 && (
             <MapRoute
@@ -210,51 +172,53 @@ export function KostExplorerMap({
           {offices
             .filter(
               (
-                o
+                o,
               ): o is typeof o & {
                 id: string;
                 longitude: number;
                 latitude: number;
-              } => o.id != null && o.longitude != null && o.latitude != null
+              } => o.id != null && o.longitude != null && o.latitude != null,
             )
             .map((office) => {
-            const isSelectedOffice = office.id === selectedOffice?.id;
-            return (
-              <MapMarker
-                key={office.id}
-                longitude={office.longitude}
-                latitude={office.latitude}
-                onClick={() => onSelectOffice(office)}
-              >
-                <MarkerContent>
-                  <div
-                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold shadow-xl ring-2 cursor-pointer select-none transition-all ${
-                      isSelectedOffice
-                        ? "bg-primary text-primary-foreground ring-background scale-110 z-30"
-                        : "bg-background/95 text-foreground border border-border ring-border hover:scale-105"
-                    }`}
-                  >
-                    <Building2 className="size-3.5 shrink-0" />
-                    <span className="truncate max-w-[160px]">{office.name}</span>
-                  </div>
-                </MarkerContent>
-                <MarkerPopup className="w-64 max-w-none space-y-1.5 rounded-2xl shadow-xl">
-                  <div className="font-bold text-xs text-primary flex items-center gap-1.5">
-                    <Building2 className="size-4 shrink-0" />
-                    <span>{office.name}</span>
-                  </div>
-                  <div className="text-[11px] text-muted-foreground leading-relaxed">
-                    {office.address}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground pt-1.5 border-t border-border/50">
-                    {isSelectedOffice
-                      ? "Kantor terpilih untuk perhitungan jarak hunian"
-                      : "Klik untuk memilih kantor ini"}
-                  </div>
-                </MarkerPopup>
-              </MapMarker>
-            );
-          })}
+              const isSelectedOffice = office.id === selectedOffice?.id;
+              return (
+                <MapMarker
+                  key={office.id}
+                  longitude={office.longitude}
+                  latitude={office.latitude}
+                  onClick={() => onSelectOffice(office)}
+                >
+                  <MarkerContent>
+                    <div
+                      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold shadow-xl ring-2 cursor-pointer select-none transition-all ${
+                        isSelectedOffice
+                          ? "bg-primary text-primary-foreground ring-background scale-110 z-30"
+                          : "bg-background/95 text-foreground border border-border ring-border hover:scale-105"
+                      }`}
+                    >
+                      <Building2 className="size-3.5 shrink-0" />
+                      <span className="truncate max-w-[160px]">
+                        {office.name}
+                      </span>
+                    </div>
+                  </MarkerContent>
+                  <MarkerPopup className="w-64 max-w-none space-y-1.5 rounded-2xl shadow-xl">
+                    <div className="font-bold text-xs text-primary flex items-center gap-1.5">
+                      <Building2 className="size-4 shrink-0" />
+                      <span>{office.name}</span>
+                    </div>
+                    <div className="text-[11px] text-muted-foreground leading-relaxed">
+                      {office.address}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground pt-1.5 border-t border-border/50">
+                      {isSelectedOffice
+                        ? "Kantor terpilih untuk perhitungan jarak hunian"
+                        : "Klik untuk memilih kantor ini"}
+                    </div>
+                  </MarkerPopup>
+                </MapMarker>
+              );
+            })}
 
           {/* Kost Markers */}
           {kosts.map((kost) => {

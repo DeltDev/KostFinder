@@ -27,6 +27,7 @@
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
+    "embla-carousel-react": "^8.6.0",
     "lucide-react": "^1.70.0",
     "maplibre-gl": "^6.18.0",
     "react": "^19.2.0",
