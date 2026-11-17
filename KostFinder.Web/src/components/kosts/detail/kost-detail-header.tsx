@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { KostItem } from "./types";
-import { formatDistance } from "./utils";
+import type { KostItem } from "../types";
+import { formatDistance } from "../utils";
 
 export interface KostDetailHeaderProps {
   kost: KostItem;

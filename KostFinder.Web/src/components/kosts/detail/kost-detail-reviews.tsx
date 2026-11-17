@@ -9,12 +9,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks";
-import { DeleteKostReviewDialog } from "./delete-kost-review-dialog";
-import { KostReviewCard } from "./kost-review-card";
-import { KostReviewDialog } from "./kost-review-dialog";
-import type { CreateKostReviewFormValues } from "./kost-review-form";
-import { KostUserReviewCard } from "./kost-user-review-card";
-import type { MockReviewItem } from "./mock-kosts";
+import { DeleteKostReviewDialog } from "../delete-kost-review-dialog";
+import { KostReviewCard } from "../kost-review-card";
+import { KostReviewDialog } from "../kost-review-dialog";
+import type { CreateKostReviewFormValues } from "../kost-review-form";
+import { KostUserReviewCard } from "../kost-user-review-card";
+import type { MockReviewItem } from "../mock-kosts";
 import { cn } from "cn";
 
 export interface KostReviewSummary {

@@ -1,8 +1,8 @@
 import { CheckCircle2, Maximize2, Navigation, Zap } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import type { KostItem } from "./types";
-import { formatDistance } from "./utils";
+import type { KostItem } from "../types";
+import { formatDistance } from "../utils";
 import { cn } from "cn";
 
 export interface KostDetailOverviewProps {

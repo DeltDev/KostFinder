@@ -2,8 +2,8 @@ import { Maximize2, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { MockRoomItem } from "./mock-kosts";
-import { formatPrice } from "./utils";
+import type { MockRoomItem } from "../mock-kosts";
+import { formatPrice } from "../utils";
 import { cn } from "cn";
 
 export interface KostDetailRoomsProps {

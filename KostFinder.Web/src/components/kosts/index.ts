@@ -17,12 +17,7 @@ export * from "./kost-review-dialog";
 export * from "./delete-kost-review-dialog";
 export * from "./kost-user-review-card";
 export * from "./kost-review-card";
-export * from "./kost-detail-header";
-export * from "./kost-detail-gallery";
-export * from "./kost-detail-overview";
-export * from "./kost-detail-rooms";
-export * from "./kost-detail-sidebar";
-export * from "./kost-detail-reviews";
+export * from "./detail";
 
 
 

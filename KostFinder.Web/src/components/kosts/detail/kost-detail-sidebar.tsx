@@ -2,8 +2,8 @@ import { Check, MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import type { KostItem } from "./types";
-import { formatPrice } from "./utils";
+import type { KostItem } from "../types";
+import { formatPrice } from "../utils";
 import { cn } from "cn";
 
 export interface KostDetailSidebarProps {
