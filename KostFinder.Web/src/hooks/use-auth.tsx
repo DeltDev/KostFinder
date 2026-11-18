@@ -1,9 +1,5 @@
 import { client } from "@/api/client.gen";
-import {
-  getApiAuthMe,
-  postApiAuthRefresh,
-  postApiAuthRevoke,
-} from "@/api/sdk.gen";
+import { postApiAuthRefresh, postApiAuthRevoke } from "@/api/sdk.gen";
 import type { AuthUserDto } from "@/api/types.gen";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -18,7 +14,6 @@ export interface AuthState {
   setTokens: (token: string, refreshToken: string) => void;
   logout: () => Promise<void>;
   refreshTokens: () => Promise<string | null>;
-  refreshUser: () => Promise<void>;
 }
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -113,24 +108,6 @@ export const useAuth = create<AuthState>()(
 
       refreshTokens: async () => {
         return refreshAccessToken();
-      },
-
-      refreshUser: async () => {
-        const { token } = get();
-        if (!token) return;
-
-        try {
-          set({ isLoading: true });
-          const { data } = await getApiAuthMe({ throwOnError: true });
-          if (data) {
-            set({ user: data, isAuthenticated: true });
-          }
-        } catch {
-          // Token expired or invalid and refresh failed
-          await get().logout();
-        } finally {
-          set({ isLoading: false });
-        }
       },
     }),
     {

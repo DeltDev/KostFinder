@@ -11,6 +11,11 @@ export type AuthUserDto = {
     roles?: Array<string> | null;
 };
 
+export type ChangePasswordRequestDto = {
+    currentPassword?: string | null;
+    newPassword?: string | null;
+};
+
 export type CreateFacilityDto = {
     name?: string | null;
     iconName?: string | null;
@@ -423,6 +428,10 @@ export type UpdateOfficeRequestDto = {
     isActive?: boolean | null;
 };
 
+export type UpdateProfileRequestDto = {
+    fullName?: string | null;
+};
+
 export type UpdateReviewRequestDto = {
     rating?: number;
     cleanlinessRating?: number | null;
@@ -611,14 +620,18 @@ export type PostApiAuthRevokeResponses = {
     200: unknown;
 };
 
-export type GetApiAuthMeData = {
-    body?: never;
+export type PutApiAuthMeData = {
+    body?: UpdateProfileRequestDto;
     path?: never;
     query?: never;
     url: '/api/Auth/me';
 };
 
-export type GetApiAuthMeErrors = {
+export type PutApiAuthMeErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
     /**
      * Unauthorized
      */
@@ -629,16 +642,47 @@ export type GetApiAuthMeErrors = {
     404: ErrorResponse;
 };
 
-export type GetApiAuthMeError = GetApiAuthMeErrors[keyof GetApiAuthMeErrors];
+export type PutApiAuthMeError = PutApiAuthMeErrors[keyof PutApiAuthMeErrors];
 
-export type GetApiAuthMeResponses = {
+export type PutApiAuthMeResponses = {
     /**
      * OK
      */
     200: AuthUserDto;
 };
 
-export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
+export type PutApiAuthMeResponse = PutApiAuthMeResponses[keyof PutApiAuthMeResponses];
+
+export type PutApiAuthMePasswordData = {
+    body?: ChangePasswordRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/Auth/me/password';
+};
+
+export type PutApiAuthMePasswordErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type PutApiAuthMePasswordError = PutApiAuthMePasswordErrors[keyof PutApiAuthMePasswordErrors];
+
+export type PutApiAuthMePasswordResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
 
 export type GetApiFacilitiesAllData = {
     body?: never;
