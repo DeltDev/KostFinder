@@ -535,7 +535,7 @@ public class LocalFileStorageServiceTests
         });
     }
 
-    private static StoredFileDto AssertSuccess(ServiceResult<StoredFileDto> result)
+    private static T AssertSuccess<T>(ServiceResult<T> result)
     {
         Assert.Multiple(() =>
         {
@@ -621,6 +621,56 @@ public class LocalFileStorageServiceTests
 
         // Assert
         AssertFailure(result, "not a valid image name");
+    }
+
+    [Test]
+    public async Task ReplaceFileAsync_PublishesImageAndThumbnailAsOneStep()
+    {
+        // Arrange
+        var original = AssertSuccess(await _service.SaveFileAsync(
+            CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "reviews")));
+
+        var gate = _service.PhotoGateFor("reviews", original.FileName);
+
+        // Act: hold the gate the way a publish does, then ask for both files and a replacement.
+        await gate.WaitAsync();
+        Task<ServiceResult<StoredImageDto>> imageRead;
+        Task<ServiceResult<StoredImageDto>> thumbnailRead;
+        Task<ServiceResult<StoredFileDto>> replacement;
+        try
+        {
+            imageRead = _service.GetImageAsync("reviews", original.FileName);
+            thumbnailRead = _service.GetImageAsync("reviews", original.ThumbnailFileName);
+            replacement = _service.ReplaceFileAsync(
+                CreateRequest(CreateNoisyJpeg(600, 600), "replacement.jpg", "image/jpeg", "reviews"),
+                original.FileName);
+
+            await Task.Delay(250);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(imageRead.IsCompleted, Is.False, "the image must not be served while the pair is being published");
+                Assert.That(thumbnailRead.IsCompleted, Is.False, "the thumbnail must not be served while the pair is being published");
+                Assert.That(replacement.IsCompleted, Is.False, "only one writer may publish this photo at a time");
+            });
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        // Assert: both reads are released by the same gate, and the photo keeps its names.
+        var image = AssertSuccess(await imageRead);
+        var thumbnail = AssertSuccess(await thumbnailRead);
+        var replaced = AssertSuccess(await replacement);
+        Assert.Multiple(() =>
+        {
+            Assert.That(image.Content, Is.Not.Empty);
+            Assert.That(thumbnail.Content, Is.Not.Empty);
+            Assert.That(replaced.FileName, Is.EqualTo(original.FileName));
+            Assert.That(replaced.ThumbnailFileName, Is.EqualTo(original.ThumbnailFileName));
+            Assert.That(GetStoredFiles("reviews").Length, Is.EqualTo(2));
+        });
     }
 
     private static FileUploadRequest CreateRequest(
