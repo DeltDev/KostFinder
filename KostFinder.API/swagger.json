@@ -6242,6 +6242,9 @@
           "status": {
             "$ref": "#/components/schemas/PublicationStatus"
           },
+          "isRecommended": {
+            "type": "boolean"
+          },
           "createdByUserId": {
             "type": "string",
             "format": "uuid",
@@ -6409,6 +6412,9 @@
             "format": "int32"
           },
           "isAvailable": {
+            "type": "boolean"
+          },
+          "isRecommended": {
             "type": "boolean"
           },
           "officeId": {
@@ -6608,6 +6614,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "isRecommended": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

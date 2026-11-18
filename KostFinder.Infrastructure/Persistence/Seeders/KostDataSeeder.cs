@@ -1,4 +1,4 @@
-using KostFinder.Application.Common.Helpers;
+﻿using KostFinder.Application.Common.Helpers;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
@@ -46,6 +46,13 @@ public class KostDataSeeder(
         RoomSeedDefinition[] Rooms,
         ImageSeedDefinition[] Images
     );
+
+    private static readonly string[] RecommendedKostNames =
+    [
+        "Kost Griya Formulatrix Asri",
+        "Kost Putri Melati Cantika",
+        "Kost Pasteur Inovasi Bandung",
+    ];
 
     private static readonly KostSeedDefinition[] DefaultKosts =
     [
@@ -254,6 +261,7 @@ public class KostDataSeeder(
 
         if (kostsToSeed.Count == 0)
         {
+            await ApplyDefaultRecommendationsAsync();
             logger.LogInformation("Kost properties master data is already seeded.");
             return;
         }
@@ -306,6 +314,10 @@ public class KostDataSeeder(
                 ContactName = def.ContactName,
                 ContactNumber = def.ContactNumber,
                 Status = def.Status,
+                IsRecommended = RecommendedKostNames.Contains(
+                    def.Name,
+                    StringComparer.OrdinalIgnoreCase
+                ),
                 CreatedByUserId = creatorId,
                 CreatedAt = now
             };
@@ -371,6 +383,23 @@ public class KostDataSeeder(
         }
 
         await context.SaveChangesAsync();
+        await ApplyDefaultRecommendationsAsync();
         logger.LogInformation("Seeded {Count} default kost properties.", kostsToSeed.Count);
+    }
+
+    private async Task ApplyDefaultRecommendationsAsync()
+    {
+        var recommendedKosts = await context
+            .KostProperties.IgnoreQueryFilters()
+            .Where(k => RecommendedKostNames.Contains(k.Name) && !k.IsRecommended)
+            .ToListAsync();
+
+        if (recommendedKosts.Count == 0)
+            return;
+
+        foreach (var kost in recommendedKosts)
+            kost.IsRecommended = true;
+
+        await context.SaveChangesAsync();
     }
 }

@@ -1,4 +1,4 @@
-using KostFinder.Domain.Enums;
+﻿using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.DTOs.Kosts;
 
@@ -18,5 +18,6 @@ public record ManagedKostItemDto(
     string OfficeName,
     int? DistanceToOfficeMeters,
     DateTime CreatedAt,
-    DateTime? UpdatedAt
+    DateTime? UpdatedAt,
+    bool IsRecommended
 );

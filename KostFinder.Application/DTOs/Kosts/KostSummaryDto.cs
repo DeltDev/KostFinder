@@ -1,4 +1,4 @@
-using KostFinder.Domain.Enums;
+﻿using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.DTOs.Kosts;
 
@@ -14,6 +14,7 @@ public record KostSummaryDto
     public string PrimaryThumbnailUrl { get; init; } = string.Empty;
     public int AvailableRooms { get; init; }
     public bool IsAvailable { get; init; }
+    public bool IsRecommended { get; init; }
     public Guid? OfficeId { get; init; }
     public string OfficeName { get; init; } = string.Empty;
     public int? DistanceToOfficeMeters { get; init; }

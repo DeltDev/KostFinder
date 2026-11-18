@@ -133,6 +133,7 @@ export type KostDetailResponseDto = {
     contactName?: string | null;
     contactNumber?: string | null;
     status?: PublicationStatus;
+    isRecommended?: boolean;
     createdByUserId?: string | null;
     updatedByUserId?: string | null;
     createdAt?: string;
@@ -178,6 +179,7 @@ export type KostSummaryDto = {
     primaryThumbnailUrl?: string | null;
     availableRooms?: number;
     isAvailable?: boolean;
+    isRecommended?: boolean;
     officeId?: string | null;
     officeName?: string | null;
     distanceToOfficeMeters?: number | null;
@@ -233,6 +235,7 @@ export type ManagedKostItemDto = {
     distanceToOfficeMeters?: number | null;
     createdAt?: string;
     updatedAt?: string | null;
+    isRecommended?: boolean;
 };
 
 export type ManagedKostItemDtoPagedResult = {

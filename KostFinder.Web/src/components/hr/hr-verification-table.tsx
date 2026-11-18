@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -49,7 +49,7 @@ import {
   Filter,
   MapPin,
   MoreVertical,
-  Phone,
+  User,
   Search,
   Sparkles,
   X,
@@ -92,7 +92,7 @@ export function HrVerificationTable({
         q === "" ||
         k.name.toLowerCase().includes(q) ||
         k.address.toLowerCase().includes(q) ||
-        k.area.toLowerCase().includes(q);
+        k.officeName.toLowerCase().includes(q);
 
       const matchStatus =
         statusFilter === "all" ||
@@ -212,7 +212,7 @@ export function HrVerificationTable({
                 Tarif & Kamar
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Kontak Pemilik
+                Pemilik
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Status Rekomendasi
@@ -267,11 +267,11 @@ export function HrVerificationTable({
                     <div className="flex flex-col gap-0.5">
                       <span className="font-medium text-foreground flex items-center gap-1">
                         <Compass className="size-3 text-muted-foreground" />
-                        {kost.distanceMeters} m
+                        {kost.distanceMeters != null ? `${kost.distanceMeters} m` : "—"}
                       </span>
                       <span className="text-muted-foreground text-[11px] flex items-center gap-1">
                         <MapPin className="size-3 text-muted-foreground" />
-                        {kost.area}
+                        {kost.officeName || "—"}
                       </span>
                     </div>
                   </TableCell>
@@ -283,22 +283,17 @@ export function HrVerificationTable({
                         {formatPrice(kost.basePriceMonthly)}
                       </span>
                       <span className="text-[11px] text-muted-foreground">
-                        {kost.availableRooms} kosong / {kost.totalRooms} total
+                        {kost.availableRooms} kamar kosong
                       </span>
                     </div>
                   </TableCell>
 
-                  {/* Contact */}
+                  {/* Owner */}
                   <TableCell className="px-4 py-3.5 whitespace-nowrap text-xs">
-                    <a
-                      href={`https://wa.me/62${kost.contactWhatsApp.replace(/^0/, "")}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-foreground hover:text-primary hover:underline flex items-center gap-1"
-                    >
-                      <Phone className="size-3 text-muted-foreground" />
-                      <span>{kost.contactWhatsApp}</span>
-                    </a>
+                    <div className="flex items-center gap-1 text-foreground">
+                      <User className="size-3 text-muted-foreground" />
+                      <span>{kost.ownerName ?? "Belum ditugaskan"}</span>
+                    </div>
                   </TableCell>
 
                   {/* Status Badge */}

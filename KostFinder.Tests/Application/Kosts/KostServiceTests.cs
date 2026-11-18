@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using FluentAssertions;
 using FluentValidation;
 using KostFinder.Application.Common.Models;
@@ -2558,7 +2558,8 @@ public class KostServiceTests
                     string.Empty,
                     null,
                     DateTime.UtcNow,
-                    null
+                    null,
+                    false
                 )
             ],
             PageNumber = 1,

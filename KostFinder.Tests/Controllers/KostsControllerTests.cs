@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -877,7 +877,8 @@ public class KostsControllerTests
                     string.Empty,
                     null,
                     DateTime.UtcNow,
-                    null
+                    null,
+                    false
                 )
             ],
             PageNumber = 1,

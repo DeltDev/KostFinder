@@ -1,12 +1,13 @@
-import {
-  HrVerificationTable,
-  MOCK_HR_LISTINGS,
-} from "@/components/hr";
+import { getApiKostsManageOptions } from "@/api/@tanstack/react-query.gen";
+import type { ManagedKostItemDto } from "@/api/types.gen";
+import { HrVerificationTable } from "@/components/hr";
 import type { HrKostListing } from "@/components/hr";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export const Route = createFileRoute(
   "/_authenticated/_hr/hr/recommendations/"
@@ -14,31 +15,67 @@ export const Route = createFileRoute(
   component: HrRecommendationsPage,
 });
 
+const PAGE_SIZE = 50;
+
+function toHrListing(kost: ManagedKostItemDto): HrKostListing {
+  return {
+    id: kost.id ?? "",
+    name: kost.name ?? "",
+    type: kost.type ?? "Mixed",
+    address: kost.address ?? "",
+    officeName: kost.officeName ?? "",
+    distanceMeters: kost.distanceToOfficeMeters ?? null,
+    basePriceMonthly: kost.basePriceMonthly ?? 0,
+    availableRooms: kost.availableRooms ?? 0,
+    ownerName: kost.ownerName ?? null,
+    isRecommended: kost.isRecommended ?? false,
+    primaryImage: kost.primaryThumbnailUrl ?? "",
+  };
+}
+
 function HrRecommendationsPage() {
-  const [listings, setListings] = useState<HrKostListing[]>(MOCK_HR_LISTINGS);
+  // Toggle results are kept locally until the write endpoint is wired up.
+  const [pendingRecommendations, setPendingRecommendations] = useState<
+    Record<string, boolean>
+  >({});
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    ...getApiKostsManageOptions({
+      query: { PageSize: PAGE_SIZE, SortBy: "newest" },
+    }),
+  });
+
+  const listings = useMemo<HrKostListing[]>(
+    () =>
+      (data?.items ?? []).map((kost) => {
+        const listing = toHrListing(kost);
+        const pending = pendingRecommendations[listing.id];
+        return pending === undefined
+          ? listing
+          : { ...listing, isRecommended: pending };
+      }),
+    [data?.items, pendingRecommendations]
+  );
 
   const recommendedCount = listings.filter((l) => l.isRecommended).length;
   const regularCount = listings.length - recommendedCount;
 
   const handleToggleRecommend = (id: string) => {
-    setListings((prev) =>
-      prev.map((l) => {
-        if (l.id === id) {
-          const nextVal = !l.isRecommended;
-          toast.add({
-            title: nextVal ? "Ditandai Rekomendasi HR" : "Rekomendasi Dicabut",
-            description: `${l.name} sekarang ${
-              nextVal
-                ? "resmi berlabel HR Recommended untuk karyawan baru"
-                : "berstatus listing reguler"
-            }.`,
-            type: nextVal ? "success" : "info",
-          });
-          return { ...l, isRecommended: nextVal };
-        }
-        return l;
-      })
-    );
+    const listing = listings.find((l) => l.id === id);
+    if (!listing) return;
+
+    const nextVal = !listing.isRecommended;
+    setPendingRecommendations((prev) => ({ ...prev, [id]: nextVal }));
+
+    toast.add({
+      title: nextVal ? "Ditandai Rekomendasi HR" : "Rekomendasi Dicabut",
+      description: `${listing.name} sekarang ${
+        nextVal
+          ? "resmi berlabel HR Recommended untuk karyawan baru"
+          : "berstatus listing reguler"
+      }.`,
+      type: nextVal ? "success" : "info",
+    });
   };
 
   return (
@@ -90,6 +127,29 @@ function HrRecommendationsPage() {
         </Card>
       </div>
 
+      {/* Live Data State */}
+      {isLoading && (
+        <p className="text-xs text-muted-foreground">Memuat data kost...</p>
+      )}
+
+      {isError && (
+        <Card className="p-4">
+          <CardContent className="p-0 flex items-center justify-between gap-3">
+            <span className="text-xs text-muted-foreground">
+              Gagal memuat data kost.
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              className="cursor-pointer"
+            >
+              Coba Lagi
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Verification / Recommendation Table */}
       <HrVerificationTable
         listings={listings}
@@ -98,4 +158,3 @@ function HrRecommendationsPage() {
     </div>
   );
 }
-

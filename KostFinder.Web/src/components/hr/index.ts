@@ -1,3 +1,2 @@
-export type * from "./types";
-export * from "./mock-hr-data";
+﻿export type * from "./types";
 export * from "./hr-verification-table";
