@@ -253,6 +253,109 @@ public class ReviewRepositoryTests
         found.Should().BeNull();
     }
 
+
+    [Test]
+    public async Task GetForUpdateAsync_ReviewWithImages_IncludesItsImages()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih.", DateTime.UtcNow);
+        _context.ReviewImages.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+            ThumbnailPath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+            Caption = "Satu"
+        });
+        _context.ReviewImages.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d.webp",
+            ThumbnailPath = "/images/temp/reviews/1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d_thumb.webp",
+            Caption = "Dua"
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var found = await _repository.GetForUpdateAsync(review.Id);
+
+        // Assert
+        found.Should().NotBeNull();
+        found!.Images.Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task UpdateAsync_RemovedImageAndEditedCaption_PersistsTheChanges()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih.", DateTime.UtcNow);
+        var kept = new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+            ThumbnailPath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+            Caption = "Caption lama"
+        };
+        var removed = new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d.webp",
+            ThumbnailPath = "/images/temp/reviews/1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d_thumb.webp",
+            Caption = "Foto lama"
+        };
+        _context.ReviewImages.AddRange(kept, removed);
+        await _context.SaveChangesAsync();
+
+        var loaded = await _repository.GetForUpdateAsync(review.Id);
+        loaded!.Comment = "Kamar bersih dan tenang.";
+        loaded.Images.Remove(loaded.Images.Single(image => image.Id == removed.Id));
+        loaded.Images.Single(image => image.Id == kept.Id).Caption = "Caption baru";
+
+        // Act
+        await _repository.UpdateAsync(loaded);
+
+        // Assert
+        _context.ChangeTracker.Clear();
+        var stored = await _context.Reviews.Include(item => item.Images).SingleAsync(item => item.Id == review.Id);
+        stored.Comment.Should().Be("Kamar bersih dan tenang.");
+        stored.Images.Should().ContainSingle()
+            .Which.Caption.Should().Be("Caption baru");
+    }
+
+    [Test]
+    public async Task UpdateAsync_NewImage_InsertsThePhoto()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih.", DateTime.UtcNow);
+
+        var loaded = await _repository.GetForUpdateAsync(review.Id);
+        loaded!.Images.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+            ThumbnailPath = "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+            Caption = "Foto baru"
+        });
+
+        // Act
+        await _repository.UpdateAsync(loaded);
+
+        // Assert
+        _context.ChangeTracker.Clear();
+        var stored = await _context.ReviewImages.SingleAsync(image => image.ReviewId == review.Id);
+        stored.Caption.Should().Be("Foto baru");
+    }
+
     [Test]
     public async Task DeleteAsync_ReviewWithImages_RemovesReviewAndItsImages()
     {

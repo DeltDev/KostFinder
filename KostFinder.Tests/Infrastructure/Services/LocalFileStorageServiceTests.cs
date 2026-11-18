@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
@@ -555,6 +555,72 @@ public class LocalFileStorageServiceTests
             Assert.That(result.Message, Does.Contain(expectedMessagePart));
             Assert.That(result.Errors, Is.Not.Empty);
         });
+    }
+
+    [Test]
+    public async Task ReplaceFileAsync_StoredImage_OverwritesImageAndThumbnailKeepingTheirNames()
+    {
+        // Arrange
+        var original = AssertSuccess(await _service.SaveFileAsync(
+            CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "reviews")));
+        var imagePath = StorageDirectory("reviews", original.FileName);
+        var thumbnailPath = StorageDirectory("reviews", original.ThumbnailFileName);
+        var imageBytesBefore = await File.ReadAllBytesAsync(imagePath);
+        var thumbnailBytesBefore = await File.ReadAllBytesAsync(thumbnailPath);
+
+        // Act
+        var replaced = AssertSuccess(await _service.ReplaceFileAsync(
+            CreateRequest(CreateNoisyJpeg(600, 600), "replacement.jpg", "image/jpeg", "reviews"),
+            original.FileName));
+
+        // Assert
+        var imageBytesAfter = await File.ReadAllBytesAsync(imagePath);
+        var thumbnailBytesAfter = await File.ReadAllBytesAsync(thumbnailPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(replaced.FileName, Is.EqualTo(original.FileName));
+            Assert.That(replaced.ThumbnailFileName, Is.EqualTo(original.ThumbnailFileName));
+            Assert.That(replaced.Url, Is.EqualTo(original.Url));
+            Assert.That(replaced.ThumbnailUrl, Is.EqualTo(original.ThumbnailUrl));
+            Assert.That(imageBytesAfter, Is.Not.EqualTo(imageBytesBefore));
+            Assert.That(thumbnailBytesAfter, Is.Not.EqualTo(thumbnailBytesBefore));
+            Assert.That(replaced.SizeBytes, Is.EqualTo(new FileInfo(imagePath).Length));
+            Assert.That(GetStoredFiles("reviews").Length, Is.EqualTo(2));
+            Assert.That(GetSpooledTempFiles(), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task ReplaceFileAsync_ImageNotStored_ReturnsNotFound()
+    {
+        // Arrange
+        var request = CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "reviews");
+
+        // Act
+        var result = await _service.ReplaceFileAsync(request, "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp");
+
+        // Assert
+        AssertFailure(result, "was not found");
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.ErrorType, Is.EqualTo(ServiceErrorType.NotFound));
+            Assert.That(GetStoredFiles("reviews"), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task ReplaceFileAsync_ThumbnailName_ReturnsValidationFailure()
+    {
+        // Arrange
+        var request = CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "reviews");
+
+        // Act
+        var result = await _service.ReplaceFileAsync(
+            request,
+            "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp");
+
+        // Assert
+        AssertFailure(result, "not a valid image name");
     }
 
     private static FileUploadRequest CreateRequest(

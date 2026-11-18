@@ -222,6 +222,71 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
     }
 
+    public async Task<ServiceResult<StoredFileDto>> ReplaceFileAsync(
+        FileUploadRequest request,
+        string fileName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Content);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var category = ResolveCategory(request.Category);
+        if (!category.IsSuccess)
+        {
+            return Failure(category.Message!);
+        }
+
+        var imageName = Path.GetFileName(fileName ?? string.Empty);
+        if (!ImagePathValidatorHelper.IsStrictStoredWebpFileName(imageName, requireThumbnail: false))
+        {
+            return Failure($"'{fileName}' is not a valid image name.");
+        }
+
+        var directory = Path.Combine(_rootPath, StorageSubfolderName, category.Data!);
+        var baseName = imageName[..^WebpExtension.Length];
+        var thumbnailName = baseName + ThumbnailSuffix + WebpExtension;
+        var targetImagePath = Path.Combine(directory, imageName);
+        var targetThumbnailPath = Path.Combine(directory, thumbnailName);
+
+        // A replacement only makes sense for an image that is already stored with its thumbnail.
+        if (!File.Exists(targetImagePath) || !File.Exists(targetThumbnailPath))
+        {
+            return Failure($"The image '{imageName}' was not found.", ServiceErrorType.NotFound);
+        }
+
+        var stored = await SaveFileAsync(request, cancellationToken);
+        if (!stored.IsSuccess)
+        {
+            return stored;
+        }
+
+        var newImagePath = Path.Combine(directory, stored.Data!.FileName);
+        var newThumbnailPath = Path.Combine(directory, stored.Data.ThumbnailFileName);
+
+        try
+        {
+            // Renaming the freshly stored pair onto the existing names keeps the previous URLs valid.
+            File.Move(newImagePath, targetImagePath, overwrite: true);
+            File.Move(newThumbnailPath, targetThumbnailPath, overwrite: true);
+        }
+        finally
+        {
+            TryDelete(newImagePath);
+            TryDelete(newThumbnailPath);
+        }
+
+        return ServiceResult<StoredFileDto>.Success(
+            new StoredFileDto(
+                $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{imageName}",
+                imageName,
+                stored.Data.SizeBytes,
+                $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{thumbnailName}",
+                thumbnailName,
+                stored.Data.ThumbnailSizeBytes));
+    }
+
     private static ServiceResult<StoredFileDto> Failure(string message, ServiceErrorType errorType = ServiceErrorType.Validation) =>
         ServiceResult<StoredFileDto>.Failure(message, errorType);
 
