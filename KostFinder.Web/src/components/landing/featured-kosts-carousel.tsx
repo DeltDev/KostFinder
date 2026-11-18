@@ -1,10 +1,12 @@
+import { getApiKostsFeaturedOptions } from "@/api/@tanstack/react-query.gen";
 import { Reveal } from "@/components/animation";
 import {
   buildFeaturedOfficeGroups,
   formatDistance,
   formatPrice,
-  type KostItem,
+  type FeaturedKostCardItem,
 } from "@/components/kosts";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getImageUrl } from "@/lib/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,27 +27,28 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "@/components/ui/carousel";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Compass, MapPin, MessageCircle } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 
 const AUTOPLAY_MS = 9_000;
-const OFFICE_GROUPS = buildFeaturedOfficeGroups();
 
 interface FeaturedKostCardProps {
-  kost: KostItem;
-  officeId: string;
+  kost: FeaturedKostCardItem;
 }
 
-function FeaturedKostCard({ kost, officeId }: FeaturedKostCardProps) {
-  const distanceMeters =
-    kost.officeDistances.find((entry) => entry.officeId === officeId)?.distanceMeters ??
-    kost.distanceMeters;
-
+function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
   return (
     <Card className="pt-0 flex flex-col h-full justify-between overflow-hidden">
       <img
-        src={getImageUrl(kost.primaryImage)}
+        src={getImageUrl(kost.primaryImage || "/images/placeholder.webp")}
         alt={kost.name}
         className="aspect-[16/9] w-full object-cover bg-muted"
         loading="lazy"
@@ -62,7 +65,7 @@ function FeaturedKostCard({ kost, officeId }: FeaturedKostCardProps) {
           </Badge>
           <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground shrink-0">
             <MapPin className="size-3 text-primary shrink-0" />
-            {formatDistance(distanceMeters)} ke kantor
+            {formatDistance(kost.distanceMeters)} ke kantor
           </span>
         </div>
 
@@ -107,7 +110,7 @@ function FeaturedKostCard({ kost, officeId }: FeaturedKostCardProps) {
               `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`,
             );
             window.open(
-              `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
+              `https://wa.me/${kost.contactNumber}?text=${msg}`,
               "_blank",
             );
           }}
@@ -134,6 +137,12 @@ export function FeaturedKostsCarousel() {
   const remainingRef = useRef(AUTOPLAY_MS);
   const startedAtRef = useRef(0);
   const isPaused = isHovered || isTouching;
+
+  const { data, isPending, isError } = useQuery({
+    ...getApiKostsFeaturedOptions(),
+    staleTime: 1000 * 60 * 5,
+  });
+  const groups = useMemo(() => buildFeaturedOfficeGroups(data?.offices), [data]);
 
   useEffect(() => {
     if (!api) return;
@@ -166,7 +175,7 @@ export function FeaturedKostsCarousel() {
     return () => window.clearTimeout(timer);
   }, [api, activeIndex, isPaused, reducedMotion]);
 
-  const active = OFFICE_GROUPS[activeIndex] ?? OFFICE_GROUPS[0];
+  const active = groups[activeIndex] ?? groups[0];
 
   return (
     <>
@@ -174,11 +183,23 @@ export function FeaturedKostsCarousel() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="flex flex-col gap-1" aria-live="polite">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              {active.title}
+              {isPending ? (
+                <Skeleton className="h-9 w-72" />
+              ) : (
+                (active?.title ?? "Kost Pilihan Dekat Kantor")
+              )}
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground">
-              Rekomendasi hunian siap huni dengan jarak terdekat ke kantor{" "}
-              {active.office.name}.
+              {isPending ? (
+                <Skeleton className="h-5 w-80" />
+              ) : active ? (
+                <>
+                  Rekomendasi hunian siap huni dengan jarak terdekat ke kantor{" "}
+                  {active.officeName}.
+                </>
+              ) : (
+                "Rekomendasi hunian siap huni dengan jarak terdekat ke kantor."
+              )}
             </p>
           </div>
 
@@ -194,90 +215,124 @@ export function FeaturedKostsCarousel() {
         </div>
       </Reveal>
 
-      <Carousel
-        setApi={setApi}
-        opts={{ align: "start", loop: true }}
-        className="px-1"
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") setIsHovered(true);
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") setIsHovered(false);
-        }}
-        onPointerDown={(event) => {
-          if (event.pointerType === "touch") setIsTouching(true);
-        }}
-        onPointerUp={(event) => {
-          if (event.pointerType === "touch") setIsTouching(false);
-        }}
-        onPointerCancel={() => setIsTouching(false)}
-      >
-        <CarouselContent>
-          {OFFICE_GROUPS.map((group) => (
-            <CarouselItem key={group.office.id}>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch place-items-center">
-                {group.kosts.length > 0 ? (
-                  group.kosts.map((kost, index) => (
-                    <Reveal key={kost.id} delay={index * 120} className="h-full w-full">
-                      <FeaturedKostCard kost={kost} officeId={group.office.id} />
-                    </Reveal>
-                  ))
-                ) : (
-                  <p className="col-span-full py-12 text-center text-sm text-muted-foreground">
-                    Belum ada kost tersedia di sekitar kantor ini.{" "}
-                    <Link to="/kosts" className="underline">
-                      Lihat semua kost
-                    </Link>
-                    .
-                  </p>
-                )}
-              </div>
-            </CarouselItem>
+      {isError ? (
+        <p className="py-12 text-center text-sm text-muted-foreground">
+          Kost pilihan belum bisa dimuat.{" "}
+          <Link to="/kosts" className="underline">
+            Lihat semua kost
+          </Link>
+          .
+        </p>
+      ) : isPending ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[0, 1, 2].map((index) => (
+            <Card key={index} className="pt-0 overflow-hidden">
+              <Skeleton className="aspect-[16/9] w-full rounded-none" />
+              <CardHeader className="space-y-3">
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-4 w-full" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-5 w-1/2" />
+              </CardContent>
+              <CardFooter>
+                <Skeleton className="h-9 w-24" />
+              </CardFooter>
+            </Card>
           ))}
-        </CarouselContent>
-        <CarouselPrevious className="-left-3 sm:-left-12" />
-        <CarouselNext className="-right-3 sm:-right-12" />
-      </Carousel>
-
-      <div className="flex flex-col gap-3">
-        <div
-          className="flex flex-wrap justify-center gap-2"
-          aria-label="Pilih lokasi kantor"
-        >
-          {OFFICE_GROUPS.map((group, index) => {
-            const isActive = index === activeIndex;
-            const label = `${group.city}${group.office.branchLabel ? ` — ${group.office.branchLabel}` : ""}`;
-            return (
-              <Button
-                key={group.office.id}
-                type="button"
-                size="xs"
-                variant={isActive ? "default" : "outline"}
-                onClick={() => api?.scrollTo(index)}
-                aria-current={isActive ? "true" : undefined}
-                className="rounded-full"
-              >
-                {label}
-              </Button>
-            );
-          })}
         </div>
+      ) : groups.length > 0 ? (
+        <>
+          <Carousel
+            setApi={setApi}
+            opts={{ align: "start", loop: true }}
+            className="px-1"
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setIsHovered(true);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") setIsHovered(false);
+            }}
+            onPointerDown={(event) => {
+              if (event.pointerType === "touch") setIsTouching(true);
+            }}
+            onPointerUp={(event) => {
+              if (event.pointerType === "touch") setIsTouching(false);
+            }}
+            onPointerCancel={() => setIsTouching(false)}
+          >
+            <CarouselContent>
+              {groups.map((group) => (
+                <CarouselItem key={group.officeId}>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch place-items-center">
+                    {group.kosts.length > 0 ? (
+                      group.kosts.map((kost, index) => (
+                        <Reveal
+                          key={kost.id}
+                          delay={index * 120}
+                          className="h-full w-full"
+                        >
+                          <FeaturedKostCard kost={kost} />
+                        </Reveal>
+                      ))
+                    ) : (
+                      <p className="col-span-full py-12 text-center text-sm text-muted-foreground">
+                        Belum ada kost tersedia di sekitar kantor ini.{" "}
+                        <Link to="/kosts" className="underline">
+                          Lihat semua kost
+                        </Link>
+                        .
+                      </p>
+                    )}
+                  </div>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="-left-3 sm:-left-12" />
+            <CarouselNext className="-right-3 sm:-right-12" />
+          </Carousel>
 
-        {!reducedMotion && (
-          <Progress
-            key={activeIndex}
-            value={null}
-            aria-hidden="true"
-            className="carousel-timer"
-            style={
-              {
-                "--timer-duration": `${AUTOPLAY_MS}ms`,
-                "--timer-play-state": isPaused ? "paused" : "running",
-              } as CSSProperties
-            }
-          />
-        )}
-      </div>
+          <div className="flex flex-col gap-3">
+            <div
+              className="flex flex-wrap justify-center gap-2"
+              aria-label="Pilih lokasi kantor"
+            >
+              {groups.map((group, index) => {
+                const isActive = index === activeIndex;
+                const label = `${group.city}${group.branchLabel ? ` — ${group.branchLabel}` : ""}`;
+                return (
+                  <Button
+                    key={group.officeId}
+                    type="button"
+                    size="xs"
+                    variant={isActive ? "default" : "outline"}
+                    onClick={() => api?.scrollTo(index)}
+                    aria-current={isActive ? "true" : undefined}
+                    className="rounded-full"
+                  >
+                    {label}
+                  </Button>
+                );
+              })}
+            </div>
+
+            {!reducedMotion && (
+              <Progress
+                key={activeIndex}
+                value={null}
+                aria-hidden="true"
+                className="carousel-timer"
+                style={
+                  {
+                    "--timer-duration": `${AUTOPLAY_MS}ms`,
+                    "--timer-play-state": isPaused ? "paused" : "running",
+                  } as CSSProperties
+                }
+              />
+            )}
+          </div>
+        </>
+      ) : null}
     </>
   );
 }

@@ -1,5 +1,4 @@
 import type { KostType, PublicReviewDto, ReviewImageDto } from "@/api/types.gen";
-import type { OfficeLocation } from "./mock-kosts";
 
 export type { KostType };
 
@@ -47,12 +46,29 @@ export interface KostItem {
   isRecommended?: boolean;
 }
 
+/** The subset of a featured kost the landing carousel renders, mapped from FeaturedKostDto. */
+export interface FeaturedKostCardItem {
+  id: string;
+  name: string;
+  type: KostType;
+  address: string;
+  primaryImage: string;
+  distanceMeters: number;
+  basePriceMonthly: number;
+  availableRooms: number;
+  facilities: string[];
+  contactNumber: string;
+}
+
 /** One carousel slide: an office and its three nearest available kosts. */
 export interface FeaturedOfficeGroup {
+  officeId: string;
+  officeName: string;
   city: string;
-  office: OfficeLocation;
+  /** Derived from officeName; the featured API intentionally has no branchLabel field. */
+  branchLabel?: string;
   title: string;
-  kosts: KostItem[];
+  kosts: FeaturedKostCardItem[];
 }
 
 export interface KostFilterState {

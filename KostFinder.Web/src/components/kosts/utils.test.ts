@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PublicReviewDto } from "@/api/types.gen";
+import type { FeaturedOfficeGroupDto, PublicReviewDto } from "@/api/types.gen";
 import {
   buildFeaturedOfficeGroups,
   formatAverage,
@@ -49,7 +49,46 @@ describe("summarizeReviews", () => {
 });
 
 describe("buildFeaturedOfficeGroups", () => {
-  const groups = buildFeaturedOfficeGroups();
+  const offices: FeaturedOfficeGroupDto[] = [
+    {
+      officeId: "salatiga-1",
+      officeName: "PT. Formulatrix Indonesia Salatiga",
+      city: "Salatiga",
+      kosts: [
+        {
+          id: "kost-a",
+          name: "Kost A",
+          type: "Female",
+          address: "Jl. Contoh, Salatiga",
+          primaryThumbnailUrl: "/images/a.webp",
+          distanceToOfficeMeters: 566,
+          basePriceMonthly: 850000,
+          availableRooms: 2,
+          facilities: ["Wi-Fi"],
+          contactNumber: "6281234567890",
+        },
+      ],
+    },
+    {
+      officeId: "salatiga-2",
+      officeName: "Formulatrix New Building (PT. Promanufacture Indonesia) Salatiga",
+      city: "Salatiga",
+      kosts: [],
+    },
+    {
+      officeId: "semarang",
+      officeName: "PT. Promanufacture Indonesia Semarang",
+      city: "Semarang",
+      kosts: [],
+    },
+    {
+      officeId: "bandung",
+      officeName: "Formulatrix Bandung Innovation Lab",
+      city: "Bandung",
+      kosts: [],
+    },
+  ];
+  const groups = buildFeaturedOfficeGroups(offices);
 
   it("creates one group per office with the expected headings", () => {
     expect(groups.map((group) => group.title)).toEqual([
@@ -60,36 +99,26 @@ describe("buildFeaturedOfficeGroups", () => {
     ]);
   });
 
-  it("keeps only available kosts in the office city, nearest first, at most three", () => {
-    for (const group of groups) {
-      expect(group.kosts).toHaveLength(Math.min(3, group.kosts.length));
-      expect(
-        group.kosts.every(
-          (kost) =>
-            kost.availableRooms > 0 &&
-            kost.address.includes(group.city),
-        ),
-      ).toBe(true);
-      const distances = group.kosts.map(
-        (kost) =>
-          kost.officeDistances.find((entry) => entry.officeId === group.office.id)
-            ?.distanceMeters ?? Number.MAX_SAFE_INTEGER,
-      );
-      expect(distances).toEqual([...distances].sort((a, b) => a - b));
-    }
+  it("maps each kost with its per-office distance and contact number", () => {
+    expect(groups[0].kosts).toEqual([
+      {
+        id: "kost-a",
+        name: "Kost A",
+        type: "Female",
+        address: "Jl. Contoh, Salatiga",
+        primaryImage: "/images/a.webp",
+        distanceMeters: 566,
+        basePriceMonthly: 850000,
+        availableRooms: 2,
+        facilities: ["Wi-Fi"],
+        contactNumber: "6281234567890",
+      },
+    ]);
   });
 
-  it("orders the two Salatiga offices differently", () => {
-    expect(groups[0].kosts.map((kost) => kost.name)).toEqual([
-      "Kost Putri Melati Cantika",
-      "Kost Griya Formulatrix Asri",
-      "Kost Putra Garuda Perkasa",
-    ]);
-    expect(groups[1].kosts.map((kost) => kost.name)).toEqual([
-      "Kost Griya Formulatrix Asri",
-      "Kost Putra Garuda Perkasa",
-      "Kost Putri Melati Cantika",
-    ]);
+  it("returns no groups when the response has no offices", () => {
+    expect(buildFeaturedOfficeGroups()).toEqual([]);
+    expect(buildFeaturedOfficeGroups(null)).toEqual([]);
   });
 });
 

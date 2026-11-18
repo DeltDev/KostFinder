@@ -1,31 +1,59 @@
-import type { PublicReviewDto } from "@/api/types.gen";
-import { FORMULATRIX_OFFICES, MOCK_KOSTS } from "./mock-kosts";
-import type { FeaturedOfficeGroup, KostItem, KostReviewSummary } from "./types";
+import type {
+  FeaturedKostDto,
+  FeaturedOfficeGroupDto,
+  PublicReviewDto,
+} from "@/api/types.gen";
+import type {
+  FeaturedKostCardItem,
+  FeaturedOfficeGroup,
+  KostReviewSummary,
+} from "./types";
 
 export { formatDistance, formatDuration, formatPrice, formatReviewDate } from "@/lib/format";
 
-/** Distance of a kost to a given office, falling back to the last position when data is missing. */
-function distanceToOffice(kost: KostItem, officeId: string): number {
-  return (
-    kost.officeDistances.find((entry) => entry.officeId === officeId)
-      ?.distanceMeters ?? Number.MAX_SAFE_INTEGER
-  );
+/**
+ * The New Building office shares Salatiga's city, so city alone cannot tell the two slides apart.
+ * The featured API has no branchLabel field; recover the suffix from the office name instead.
+ */
+function branchLabelFor(officeName: string): string | undefined {
+  return officeName.toLowerCase().includes("new building")
+    ? "New Building"
+    : undefined;
 }
 
-/** One group per office: available kosts in that city, nearest first, capped at three. */
-export function buildFeaturedOfficeGroups(): FeaturedOfficeGroup[] {
-  return FORMULATRIX_OFFICES.map((office) => ({
-    city: office.city,
-    office,
-    title: `Kost Pilihan Dekat Kantor ${office.city}${office.branchLabel ? ` — ${office.branchLabel}` : ""}`,
-    kosts: MOCK_KOSTS.filter(
-      (kost) =>
-        kost.availableRooms > 0 &&
-        kost.address.toLowerCase().includes(office.city.toLowerCase()),
-    )
-      .sort((a, b) => distanceToOffice(a, office.id) - distanceToOffice(b, office.id))
-      .slice(0, 3),
-  }));
+function toCardItem(kost: FeaturedKostDto): FeaturedKostCardItem {
+  return {
+    id: kost.id ?? "",
+    name: kost.name ?? "",
+    type: kost.type ?? "Mixed",
+    address: kost.address ?? "",
+    primaryImage: kost.primaryThumbnailUrl ?? "",
+    distanceMeters: kost.distanceToOfficeMeters ?? 0,
+    basePriceMonthly: kost.basePriceMonthly ?? 0,
+    availableRooms: kost.availableRooms ?? 0,
+    facilities: kost.facilities ?? [],
+    contactNumber: kost.contactNumber ?? "",
+  };
+}
+
+/** Maps the featured API response into one carousel slide per office. */
+export function buildFeaturedOfficeGroups(
+  offices?: FeaturedOfficeGroupDto[] | null,
+): FeaturedOfficeGroup[] {
+  return (offices ?? []).map((office) => {
+    const officeName = office.officeName ?? "";
+    const city = office.city ?? "";
+    const branchLabel = branchLabelFor(officeName);
+
+    return {
+      officeId: office.officeId ?? "",
+      officeName,
+      city,
+      branchLabel,
+      title: `Kost Pilihan Dekat Kantor ${city}${branchLabel ? ` — ${branchLabel}` : ""}`,
+      kosts: (office.kosts ?? []).map(toCardItem),
+    };
+  });
 }
 
 /** Average of the values that exist; reviews that skipped a sub-rating are not counted as zero. */
