@@ -50,6 +50,25 @@ public class ReviewService(
         return ServiceResult<PagedResult<PublicReviewDto>>.Success(page);
     }
 
+    public async Task<ServiceResult<ReviewDto>> GetReviewAsync(
+        Guid id,
+        Guid? ownerId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var review = await reviewRepository.GetReviewDtoAsync(id, cancellationToken);
+
+        // A kost owner only reads the reviews of the properties they own. Someone else's review answers
+        // exactly like a missing one, so the endpoint never discloses which reviews exist elsewhere.
+        if (review is null || (ownerId is not null && review.KostOwnerId != ownerId))
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                $"Review with id '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        return ServiceResult<ReviewDto>.Success(review);
+    }
+
     public async Task<ServiceResult<ReviewDto>> CreateReviewAsync(
         CreateReviewRequestDto request,
         CancellationToken cancellationToken = default,
@@ -214,9 +233,29 @@ public class ReviewService(
         review.SafetyRating = request.SafetyRating;
         review.Comment = request.Comment.Trim();
 
-        ReconcileImages(review, request.Images);
+        var removedImageFiles = new List<string>();
+        ReconcileImages(review, request.Images, removedImageFiles);
 
         await reviewRepository.UpdateAsync(review, cancellationToken);
+
+        // The rows are gone, so drop the files no stored photo points at any more. Deleting the files is best
+        // effort and runs after the save: a photo the caller also attached to another review keeps its files,
+        // and a filesystem failure never rolls back a review that is already stored.
+        if (removedImageFiles.Count > 0)
+        {
+            var stillReferenced = await reviewRepository.GetStillReferencedImagePathsAsync(
+                removedImageFiles,
+                cancellationToken);
+
+            var orphaned = removedImageFiles
+                .Except(stillReferenced, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (orphaned.Count > 0)
+            {
+                await fileStorageService.DeleteStoredFilesAsync(orphaned, cancellationToken);
+            }
+        }
 
         var updated = await reviewRepository.GetReviewDtoAsync(review.Id, cancellationToken);
         if (updated is null)
@@ -248,9 +287,13 @@ public class ReviewService(
 
     /// <summary>
     ///     Aligns the stored photos with the requested ones: captions are updated in place, photos the request
-    ///     left out are removed, and photos the review does not have yet are added.
+    ///     left out are removed, and photos the review does not have yet are added. The files of the removed
+    ///     photos are collected so they can be deleted once the rows are gone.
     /// </summary>
-    private static void ReconcileImages(Review review, IReadOnlyList<CreateReviewImageDto> images)
+    private static void ReconcileImages(
+        Review review,
+        IReadOnlyList<CreateReviewImageDto> images,
+        ICollection<string> removedImageFiles)
     {
         var requested = images.ToDictionary(
             image => image.ImagePath.Trim(),
@@ -261,12 +304,23 @@ public class ReviewService(
         {
             if (requested.TryGetValue(existing.ImagePath, out var image))
             {
+                // A different thumbnail leaves the old file behind unless it is deleted with the row.
+                if (!string.Equals(
+                        existing.ThumbnailPath,
+                        image.ThumbnailPath.Trim(),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    removedImageFiles.Add(existing.ThumbnailPath);
+                }
+
                 existing.ThumbnailPath = image.ThumbnailPath.Trim();
                 existing.Caption = image.Caption.Trim();
                 requested.Remove(existing.ImagePath);
             }
             else
             {
+                removedImageFiles.Add(existing.ImagePath);
+                removedImageFiles.Add(existing.ThumbnailPath);
                 review.Images.Remove(existing);
             }
         }

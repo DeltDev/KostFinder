@@ -968,58 +968,6 @@ export type PostApiImagesReviewsResponses = {
 
 export type PostApiImagesReviewsResponse = PostApiImagesReviewsResponses[keyof PostApiImagesReviewsResponses];
 
-export type PutApiImagesReviewsByFileNameData = {
-    body?: {
-        file?: Blob | File;
-    };
-    path: {
-        /**
-         * Name of the stored review photo to replace, e.g. `{guid}.webp`.
-         */
-        fileName: string;
-    };
-    query?: never;
-    url: '/api/images/reviews/{fileName}';
-};
-
-export type PutApiImagesReviewsByFileNameErrors = {
-    /**
-     * The file is missing, empty, unsupported or oversized, or the name is not a stored image name.
-     */
-    400: ErrorResponse;
-    /**
-     * The caller is not authenticated.
-     */
-    401: ProblemDetails;
-    /**
-     * The caller role may not upload review photos.
-     */
-    403: ErrorResponse;
-    /**
-     * No review photo is stored under that name.
-     */
-    404: ErrorResponse;
-    /**
-     * The request body exceeds the maximum accepted request size.
-     */
-    413: ProblemDetails;
-    /**
-     * Internal Server Error
-     */
-    500: ErrorResponse;
-};
-
-export type PutApiImagesReviewsByFileNameError = PutApiImagesReviewsByFileNameErrors[keyof PutApiImagesReviewsByFileNameErrors];
-
-export type PutApiImagesReviewsByFileNameResponses = {
-    /**
-     * The photo and its thumbnail were overwritten; the body holds their unchanged URLs.
-     */
-    200: StoredFileDto;
-};
-
-export type PutApiImagesReviewsByFileNameResponse = PutApiImagesReviewsByFileNameResponses[keyof PutApiImagesReviewsByFileNameResponses];
-
 export type GetImagesTempByCategoryByFileNameData = {
     body?: never;
     path: {
@@ -1889,6 +1837,48 @@ export type DeleteApiReviewsByIdResponses = {
 };
 
 export type DeleteApiReviewsByIdResponse = DeleteApiReviewsByIdResponses[keyof DeleteApiReviewsByIdResponses];
+
+export type GetApiReviewsByIdData = {
+    body?: never;
+    path: {
+        /**
+         * Identifier of the review to read.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/reviews/{id}';
+};
+
+export type GetApiReviewsByIdErrors = {
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not read reviews.
+     */
+    403: ErrorResponse;
+    /**
+     * No review visible to the caller exists with the supplied id.
+     */
+    404: ErrorResponse;
+    /**
+     * The review could not be read.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiReviewsByIdError = GetApiReviewsByIdErrors[keyof GetApiReviewsByIdErrors];
+
+export type GetApiReviewsByIdResponses = {
+    /**
+     * The stored review.
+     */
+    200: ReviewDto;
+};
+
+export type GetApiReviewsByIdResponse = GetApiReviewsByIdResponses[keyof GetApiReviewsByIdResponses];
 
 export type PutApiReviewsByIdData = {
     /**

@@ -457,6 +457,36 @@ public class ReviewRepositoryTests
         }
     }
 
+    [Test]
+    public async Task GetStillReferencedImagePathsAsync_PathsUsedByAStoredRow_ReturnsOnlyThoseStillStored()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih.", DateTime.UtcNow);
+        _context.ReviewImages.Add(new ReviewImage
+        {
+            ReviewId = review.Id,
+            ImagePath = "/images/reviews/kamar.webp",
+            ThumbnailPath = "/images/reviews/kamar_thumb.webp",
+            Caption = "Kamar tidur setelah dirapikan"
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var referenced = await _repository.GetStillReferencedImagePathsAsync(
+        [
+            "/images/reviews/kamar.webp",
+            "/images/reviews/kamar_thumb.webp",
+            "/images/reviews/dapur.webp"
+        ]);
+
+        // Assert
+        referenced.Should().BeEquivalentTo(
+            "/images/reviews/kamar.webp",
+            "/images/reviews/kamar_thumb.webp");
+    }
+
     private void SeedOwner(Guid id, string fullName, string email)
     {
         _context.Users.Add(new ApplicationUser

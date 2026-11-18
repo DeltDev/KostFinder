@@ -148,6 +148,33 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyCollection<string>> GetStillReferencedImagePathsAsync(
+        IReadOnlyCollection<string> imagePaths,
+        CancellationToken cancellationToken = default)
+    {
+        if (imagePaths is null || imagePaths.Count == 0)
+        {
+            return [];
+        }
+
+        var candidates = imagePaths.ToList();
+
+        var stored = await context.ReviewImages
+            .AsNoTracking()
+            .Where(image => candidates.Contains(image.ImagePath) || candidates.Contains(image.ThumbnailPath))
+            .Select(image => new { image.ImagePath, image.ThumbnailPath })
+            .ToListAsync(cancellationToken);
+
+        var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var image in stored)
+        {
+            referenced.Add(image.ImagePath);
+            referenced.Add(image.ThumbnailPath);
+        }
+
+        return candidates.Where(referenced.Contains).ToList();
+    }
+
     public Task<Review?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return context.Reviews

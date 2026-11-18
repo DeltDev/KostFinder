@@ -503,6 +503,119 @@ public class ReviewsControllerTests
         httpPutAttribute!.Template.Should().Be("{id:guid}");
     }
 
+    [Test]
+    public async Task GetReviewByIdAsync_ServiceSucceeds_ReturnsOkWithReview()
+    {
+        // Arrange
+        var review = new ReviewDto { Id = Guid.NewGuid(), KostId = Guid.NewGuid(), Rating = 5 };
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                review.Id,
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(review));
+
+        // Act
+        var result = await _controller.GetReviewByIdAsync(review.Id, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(review);
+    }
+
+    [Test]
+    public async Task GetReviewByIdAsync_ReviewMissing_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var reviewId = Guid.NewGuid();
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                reviewId,
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Failure(
+                $"Review with id '{reviewId}' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.GetReviewByIdAsync(reviewId, CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Contain(reviewId.ToString());
+    }
+
+    [Test]
+    public async Task GetReviewByIdAsync_StaffCaller_DoesNotScopeQueryToAnOwner()
+    {
+        // Arrange
+        Guid? capturedOwnerId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(service => service.IsInRole(nameof(UserRole.Admin))).Returns(true);
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<Guid, Guid?, CancellationToken>((_, ownerId, _) => capturedOwnerId = ownerId)
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
+
+        // Act
+        await _controller.GetReviewByIdAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        capturedOwnerId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GetReviewByIdAsync_KostOwnerCaller_ScopesQueryToOwnedKosts()
+    {
+        // Arrange
+        Guid? capturedOwnerId = null;
+        _currentUserServiceMock.Setup(service => service.IsInRole(nameof(UserRole.KostOwner))).Returns(true);
+        _currentUserServiceMock.Setup(service => service.UserId).Returns(OwnerId);
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<Guid, Guid?, CancellationToken>((_, ownerId, _) => capturedOwnerId = ownerId)
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
+
+        // Act
+        await _controller.GetReviewByIdAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        capturedOwnerId.Should().Be(OwnerId);
+    }
+
+    [Test]
+    public void GetReviewByIdAsync_ActionIsDecorated_RestrictsRolesToReviewReaders()
+    {
+        // Arrange
+        var action = typeof(ReviewsController)
+            .GetMethod(nameof(ReviewsController.GetReviewByIdAsync));
+
+        // Act
+        var authorizeAttribute = action?
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        var httpGetAttribute = action?
+            .GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        action.Should().NotBeNull();
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be("KostOwner,HumanResources,Admin");
+        httpGetAttribute!.Template.Should().Be("{id:guid}");
+    }
+
     private static PagedResult<ReviewDto> CreatePage()
     {
         return new PagedResult<ReviewDto>

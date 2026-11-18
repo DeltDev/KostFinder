@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace KostFinder.API.Controllers;
 
 [ApiController]
-[Route("api/reviews")]
+[Route("api/[controller]")]
 public class ReviewsController(
     IReviewService reviewService,
     ICurrentUserService currentUserService
@@ -156,6 +156,67 @@ public class ReviewsController(
         CancellationToken cancellationToken)
     {
         var result = await reviewService.GetKostReviewsAsync(kostId, query, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Get one review by its identifier, with its reviewer, its kost and its captioned photos.
+    /// </summary>
+    /// <remarks>
+    ///     The body has the same shape as one item of the moderation listing, so the moderation screen can open a
+    ///     single review without refetching the page it came from.
+    ///
+    ///     Callers holding only the KostOwner role read the reviews of the kosts they own; a review of someone
+    ///     else's kost answers 404, exactly like a review that does not exist, so the endpoint never discloses
+    ///     which reviews exist on other properties. Admin and HumanResources read every review.
+    ///
+    ///     Sample request:
+    ///
+    ///         GET /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
+    ///
+    ///     Sample response (200 OK):
+    ///
+    ///         {
+    ///           "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+    ///           "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+    ///           "kostName": "Kost Melati Salatiga",
+    ///           "kostOwnerId": null,
+    ///           "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+    ///           "userName": "Normal User Demo",
+    ///           "userEmail": "user@kostfinder.com",
+    ///           "rating": 5,
+    ///           "cleanlinessRating": 5,
+    ///           "safetyRating": 4,
+    ///           "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///           "images": [],
+    ///           "createdAt": "2026-11-13T02:59:31Z"
+    ///         }
+    /// </remarks>
+    /// <param name="id">Identifier of the review to read.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="200">The stored review.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller's role may not read reviews.</response>
+    /// <response code="404">No review visible to the caller exists with the supplied id.</response>
+    /// <response code="500">The review could not be read.</response>
+    [HttpGet("{id:guid}")]
+    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(ReviewDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetReviewByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Staff read every review; a kost owner only reads the reviews of the properties they own.
+        var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
+            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+        var ownerId = isStaff ? (Guid?)null : currentUserService.UserId;
+
+        var result = await reviewService.GetReviewAsync(id, ownerId, cancellationToken);
         if (!result.IsSuccess)
             return MapErrorResult(result);
 
@@ -326,11 +387,13 @@ public class ReviewsController(
     ///     - a photo that is already on the review and still listed keeps its row, with the caption and
     ///       thumbnail path from the request;
     ///     - a listed photo the review does not have yet is added, which is how a photo is attached;
-    ///     - a stored photo that is left out of the list is removed from the review.
+    ///     - a stored photo that is left out of the list is removed from the review and from storage.
     ///
-    ///     To change the picture behind an existing photo without changing its URL, upload the new file over it
-    ///     first with `PUT /api/images/reviews/{fileName}`, then send the same `imagePath` and `thumbnailPath`
-    ///     here with the new caption. The stored file keeps its name, so nothing else about the review changes.
+    ///     Stored files follow their rows: removing a photo deletes its `.webp` and `_thumb.webp` once the review is
+    ///     saved, unless another review still points at them. To add a photo, upload it first through
+    ///     `POST /api/images/reviews` and list the returned paths here. To replace a photo, upload the new picture
+    ///     the same way and list it in place of the old one: the old row and its files are removed and the new photo
+    ///     is stored under its own generated name.
     ///
     ///     Request rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are
     ///     optional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,
