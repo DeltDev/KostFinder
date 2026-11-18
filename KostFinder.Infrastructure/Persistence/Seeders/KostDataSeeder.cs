@@ -19,7 +19,8 @@ public class KostDataSeeder(
         decimal PriceMonthly,
         decimal? Length,
         decimal? Width,
-        string Description
+        string Description,
+        string[] FacilityNames
     );
 
     private record ImageSeedDefinition(
@@ -51,7 +52,7 @@ public class KostDataSeeder(
     [
         new(
             "Kost Griya Formulatrix Asri",
-            "Kost modern dan nyaman tepat di dekat pabrik Formulatrix Salatiga. Dilengkapi dengan fasilitas lengkap, kamar mandi dalam, AC, dan Wi-Fi cepat.",
+            "Kost modern dan nyaman tepat di dekat pabrik Formulatrix Salatiga. Dilengkapi dengan fasilitas bersama lengkap, Wi-Fi cepat, area parkir, dan keamanan terjaga.",
             KostType.Mixed,
             "Jl. Soekarno Hatta No. 42, Cebongan, Argomulyo, Salatiga",
             -7.357800m,
@@ -62,10 +63,26 @@ public class KostDataSeeder(
             "081234567890",
             PublicationStatus.Public,
             "kostowner@kostfinder.com",
-            ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Lemari", "Parkir Mobil", "Akses 24 Jam"],
+            ["Wi-Fi", "Parkir Mobil", "Parkir Motor", "Akses 24 Jam", "CCTV", "Dapur Bersama"],
             [
-                new("Kamar Standard", 2, 1250000m, 3.5m, 3.0m, "Kamar nyaman dengan kasur springbed dan meja kerja."),
-                new("Kamar Deluxe AC", 1, 1600000m, 4.0m, 3.5m, "Kamar luas dengan fasilitas AC dan water heater.")
+                new(
+                    "Kamar Standard",
+                    2,
+                    1250000m,
+                    3.5m,
+                    3.0m,
+                    "Kamar nyaman dengan kasur springbed dan meja kerja.",
+                    ["Kasur", "Lemari", "Meja Kerja"]
+                ),
+                new(
+                    "Kamar Deluxe AC",
+                    1,
+                    1600000m,
+                    4.0m,
+                    3.5m,
+                    "",
+                    ["Kamar Mandi Dalam", "AC", "Kasur", "Lemari", "Meja Kerja", "Pemanas Air"]
+                )
             ],
             [
                 new(
@@ -95,9 +112,17 @@ public class KostDataSeeder(
             "082134567891",
             PublicationStatus.Public,
             "kostowner@kostfinder.com",
-            ["Kamar Mandi Dalam", "Wi-Fi", "Kasur", "Lemari", "Dapur Bersama", "CCTV"],
+            ["Wi-Fi", "Dapur Bersama", "CCTV", "Akses 24 Jam", "Kulkas", "Mesin Cuci", "Jam Malam"],
             [
-                new("Kamar Tipe Melati", 3, 850000m, 3.0m, 3.0m, "Kamar single bersih dengan jendela sirkulasi udara baik.")
+                new(
+                    "Kamar Tipe Melati",
+                    3,
+                    850000m,
+                    3.0m,
+                    3.0m,
+                    "Kamar single bersih dengan jendela sirkulasi udara baik.",
+                    ["Kamar Mandi Dalam", "Kasur", "Lemari"]
+                )
             ],
             [
                 new(
@@ -121,9 +146,17 @@ public class KostDataSeeder(
             "085234567892",
             PublicationStatus.Public,
             "kostowner@kostfinder.com",
-            ["Kamar Mandi Dalam", "Kasur", "Meja Kerja", "Wi-Fi", "Akses 24 Jam", "Parkir Motor"],
+            ["Wi-Fi", "Akses 24 Jam", "Parkir Motor", "Ruang Tamu", "Boleh Merokok"],
             [
-                new("Kamar Superior Putra", 4, 900000m, 3.5m, 3.0m, "Kamar luas dengan kasur, meja belajar, dan lemari.")
+                new(
+                    "Kamar Superior Putra",
+                    4,
+                    900000m,
+                    3.5m,
+                    3.0m,
+                    "",
+                    ["Kamar Mandi Dalam", "Kasur", "Lemari", "Meja Kerja"]
+                )
             ],
             [
                 new(
@@ -136,7 +169,7 @@ public class KostDataSeeder(
         ),
         new(
             "Kost Mahkota Semarang Tugu",
-            "Kost eksklusif dekat kawasan industri Tugu Wijaya Semarang. Fasilitas setara hotel dengan AC, smart TV, dan parkir mobil terlindung kanopi.",
+            "Kost eksklusif dekat kawasan industri Tugu Wijaya Semarang. Fasilitas bersama lengkap dengan dapur bersama, kulkas, keamanan 24 jam, dan parkir mobil terlindung kanopi.",
             KostType.Mixed,
             "Jl. Walisongo No. 88, Randu Garut, Tugu, Kota Semarang",
             -6.968500m,
@@ -147,9 +180,17 @@ public class KostDataSeeder(
             "081398765432",
             PublicationStatus.Public,
             "admin@kostfinder.com",
-            ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Lemari", "Meja Kerja", "Pemanas Air", "Parkir Mobil", "Keamanan 24 Jam"],
+            ["Wi-Fi", "Parkir Mobil", "Parkir Motor", "Keamanan 24 Jam", "CCTV", "Dapur Bersama", "Kulkas"],
             [
-                new("Studio Executive", 2, 1500000m, 4.0m, 4.0m, "Kamar studio lengkap dengan AC, meja kerja ergonomis, dan water heater.")
+                new(
+                    "Studio Executive",
+                    2,
+                    1500000m,
+                    4.0m,
+                    4.0m,
+                    "Kamar studio lengkap dengan AC, meja kerja ergonomis, dan water heater.",
+                    ["Kamar Mandi Dalam", "AC", "Kasur", "Lemari", "Meja Kerja", "Pemanas Air"]
+                )
             ],
             [
                 new(
@@ -173,9 +214,17 @@ public class KostDataSeeder(
             "081122334455",
             PublicationStatus.Public,
             "kostowner@kostfinder.com",
-            ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Meja Kerja", "Dapur Bersama", "Kulkas", "Mesin Cuci", "Akses 24 Jam"],
+            ["Wi-Fi", "Dapur Bersama", "Kulkas", "Mesin Cuci", "Akses 24 Jam", "Ruang Tamu", "Guest Allowed"],
             [
-                new("Deluxe Single", 3, 1750000m, 3.5m, 3.5m, "Kamar berdesain scandinavian dengan pencahayaan alami.")
+                new(
+                    "Deluxe Single",
+                    3,
+                    1750000m,
+                    3.5m,
+                    3.5m,
+                    "",
+                    ["Kamar Mandi Dalam", "AC", "Kasur", "Lemari", "Meja Kerja"]
+                )
             ],
             [
                 new(
@@ -199,9 +248,17 @@ public class KostDataSeeder(
             "087812345678",
             PublicationStatus.Private,
             null,
-            ["Wi-Fi", "Parkir Motor"],
+            ["Wi-Fi", "Parkir Motor", "Akses 24 Jam"],
             [
-                new("Kamar Prototype", 0, 1100000m, 3.0m, 3.0m, "Kamar masih dalam persiapan perabotan.")
+                new(
+                    "Kamar Prototype",
+                    0,
+                    1100000m,
+                    3.0m,
+                    3.0m,
+                    "",
+                    ["Kasur"]
+                )
             ],
             [
                 new(
@@ -225,9 +282,17 @@ public class KostDataSeeder(
             "089912345678",
             PublicationStatus.Private,
             "kostowner@kostfinder.com",
-            ["Kasur", "Lemari"],
+            ["Parkir Motor", "Akses 24 Jam"],
             [
-                new("Kamar Standar Lama", 0, 700000m, 3.0m, 2.5m, "Kamar standar sederhana.")
+                new(
+                    "Kamar Standar Lama",
+                    0,
+                    700000m,
+                    3.0m,
+                    2.5m,
+                    "Kamar standar sederhana tanpa perabotan tambahan.",
+                    ["Kasur", "Lemari"]
+                )
             ],
             [
                 new(
@@ -268,7 +333,7 @@ public class KostDataSeeder(
             .ToDictionary(u => u.Email!, u => u.Id, StringComparer.OrdinalIgnoreCase);
 
         var facilities = await context.Facilities.ToListAsync();
-        var facilityMap = facilities.ToDictionary(f => f.Name, f => f.Id, StringComparer.OrdinalIgnoreCase);
+        var facilityMap = facilities.ToDictionary(f => f.Name, f => f, StringComparer.OrdinalIgnoreCase);
 
         var activeOffices = await context.Offices
             .Where(o => o.IsActive)
@@ -312,7 +377,7 @@ public class KostDataSeeder(
 
             foreach (var roomDef in def.Rooms)
             {
-                kost.Rooms.Add(new Room
+                var room = new Room
                 {
                     Id = Guid.NewGuid(),
                     KostId = kostId,
@@ -323,7 +388,30 @@ public class KostDataSeeder(
                     Width = roomDef.Width,
                     Description = roomDef.Description,
                     CreatedAt = now
-                });
+                };
+
+                foreach (var facilityName in roomDef.FacilityNames)
+                {
+                    if (facilityMap.TryGetValue(facilityName, out var facility) &&
+                        facility.Category == FacilityCategory.Room)
+                    {
+                        room.RoomFacilities.Add(new RoomFacility
+                        {
+                            RoomId = room.Id,
+                            FacilityId = facility.Id
+                        });
+                    }
+                    else if (facility != null && facility.Category != FacilityCategory.Room)
+                    {
+                        logger.LogWarning(
+                            "Facility '{FacilityName}' has category '{Category}' and cannot be assigned to Room '{RoomName}'.",
+                            facilityName,
+                            facility.Category,
+                            roomDef.Name);
+                    }
+                }
+
+                kost.Rooms.Add(room);
             }
 
             foreach (var imageDef in def.Images)
@@ -341,13 +429,21 @@ public class KostDataSeeder(
 
             foreach (var facilityName in def.FacilityNames)
             {
-                if (facilityMap.TryGetValue(facilityName, out var facilityId))
+                if (facilityMap.TryGetValue(facilityName, out var facility) &&
+                    facility.Category != FacilityCategory.Room)
                 {
                     kost.KostFacilities.Add(new KostFacility
                     {
                         KostId = kostId,
-                        FacilityId = facilityId
+                        FacilityId = facility.Id
                     });
+                }
+                else if (facility != null && facility.Category == FacilityCategory.Room)
+                {
+                    logger.LogWarning(
+                        "Facility '{FacilityName}' is a Room-category facility and cannot be assigned to Kost '{KostName}'.",
+                        facilityName,
+                        def.Name);
                 }
             }
 
