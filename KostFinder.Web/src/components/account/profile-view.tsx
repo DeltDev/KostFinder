@@ -1,11 +1,8 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -13,11 +10,16 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks";
-import { Info } from "lucide-react";
+import { KeyRound, Pencil } from "lucide-react";
+import { useState } from "react";
+import { ChangePasswordDialog } from "./change-password-dialog";
+import { UpdateNameDialog } from "./update-name-dialog";
 
 export function ProfileView() {
   const { user } = useAuth();
   const roles = user?.roles ?? [];
+  const [isNameDialogOpen, setIsNameDialogOpen] = useState(false);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
 
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
@@ -36,6 +38,16 @@ export function ProfileView() {
           <CardDescription>
             Data ini diambil langsung dari sesi login Anda.
           </CardDescription>
+          <CardAction>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsNameDialogOpen(true)}
+            >
+              <Pencil />
+              <span>Ubah Nama</span>
+            </Button>
+          </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 text-sm">
           <div className="flex items-center justify-between gap-4">
@@ -69,14 +81,43 @@ export function ProfileView() {
         </CardContent>
       </Card>
 
-      <Alert>
-        <Info />
-        <AlertTitle>Edit profil belum tersedia</AlertTitle>
-        <AlertDescription>
-          Fitur untuk mengubah nama dan email sedang disiapkan. Sementara ini
-          hubungi tim admin jika ada data akun yang perlu diperbarui.
-        </AlertDescription>
-      </Alert>
+      <Card>
+        <CardHeader>
+          <CardTitle>Keamanan</CardTitle>
+          <CardDescription>
+            Kelola password yang digunakan untuk masuk ke akun Anda.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium text-foreground">
+                Password
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Gunakan password yang kuat dan tidak dipakai di akun lain.
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsPasswordDialogOpen(true)}
+            >
+              <KeyRound />
+              <span>Ubah Password</span>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <UpdateNameDialog
+        open={isNameDialogOpen}
+        onOpenChange={setIsNameDialogOpen}
+      />
+      <ChangePasswordDialog
+        open={isPasswordDialogOpen}
+        onOpenChange={setIsPasswordDialogOpen}
+      />
     </div>
   );
 }
