@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using KostFinder.API.Middlewares;
@@ -246,6 +246,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors();
+
 var storageRootPath =
     app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RootPath")
     ?? FileStorageOptions.DefaultRootPath;
@@ -266,8 +268,6 @@ app.UseStaticFiles(
         RequestPath = "/" + storageRequestPath.Trim('/'),
     }
 );
-
-app.UseCors();
 
 app.UseHttpsRedirection();
 

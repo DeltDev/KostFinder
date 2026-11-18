@@ -19,6 +19,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useOsrmRoute } from "@/hooks";
+import { getImageUrl } from "@/lib/image";
 import { formatDistance, formatDuration, formatPrice } from "./utils";
 
 export interface KostExplorerMapProps {
@@ -258,7 +259,7 @@ export function KostExplorerMap({
                     <div className="relative size-16 rounded-lg overflow-hidden shrink-0 border bg-muted flex items-center justify-center">
                       {kost.primaryThumbnailUrl ? (
                         <img
-                          src={kost.primaryThumbnailUrl}
+                          src={getImageUrl(kost.primaryThumbnailUrl)}
                           alt={kost.name ?? "Kost"}
                           className="h-full w-full object-cover"
                         />

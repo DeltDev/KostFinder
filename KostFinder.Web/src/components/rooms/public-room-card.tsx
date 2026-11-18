@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Image as ImageIcon, Info, Layers, MessageCircle } from "lucide-react";
+import { getImageUrl } from "@/lib/image";
 import type { PublicRoomTier } from "./types";
 
 export interface PublicRoomCardProps {
@@ -44,7 +45,7 @@ export function PublicRoomCard({
         <div className="relative aspect-video w-full bg-muted overflow-hidden flex items-center justify-center">
           {primaryImage ? (
             <img
-              src={primaryImage}
+              src={getImageUrl(primaryImage)}
               alt={room.name}
               className="size-full object-cover group-hover:scale-105 transition-transform duration-300"
             />

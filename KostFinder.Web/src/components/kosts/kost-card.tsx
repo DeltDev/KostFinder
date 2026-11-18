@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getImageUrl } from "@/lib/image";
 import {
   Card,
   CardContent,
@@ -103,7 +104,7 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
       {/* Image & Badges Container */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
         <img
-          src={kost.primaryImage}
+          src={getImageUrl(kost.primaryImage)}
           alt={kost.name}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           loading="lazy"

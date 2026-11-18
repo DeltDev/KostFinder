@@ -306,7 +306,7 @@ export function KostExplorerSidebarDetail({
                   <CarouselItem key={img.id || idx}>
                     <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border bg-muted">
                       <img
-                        src={img.imagePath}
+                        src={getImageUrl(img.imagePath)}
                         alt={img.caption || `${kost.name} - ${idx + 1}`}
                         className="size-full object-cover"
                       />
@@ -366,7 +366,7 @@ export function KostExplorerSidebarDetail({
                   )}
                 >
                   <img
-                    src={img.thumbnailPath || img.imagePath}
+                    src={getImageUrl(img.thumbnailPath || img.imagePath)}
                     alt={img.caption || `Foto ${idx + 1}`}
                     className="size-full object-cover"
                   />
@@ -579,7 +579,7 @@ export function KostExplorerSidebarDetail({
                           <div className="relative size-20 rounded-lg overflow-hidden shrink-0 border bg-muted">
                             {roomThumb ? (
                               <img
-                                src={roomThumb}
+                                src={getImageUrl(roomThumb)}
                                 alt={room.name}
                                 className="size-full object-cover"
                               />

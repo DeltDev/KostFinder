@@ -16,7 +16,7 @@ export function KostDetailGallery({
   // Normalize images from either string URLs or backend KostImageDto
   const normalizedImages = (images ?? [])
     .map((img) => {
-      if (typeof img === "string") return img;
+      if (typeof img === "string") return getImageUrl(img);
       return getImageUrl(img.imagePath || img.thumbnailPath);
     })
     .filter(Boolean);

@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { RoomDetailResponseDto } from "@/api/types.gen";
+import { getImageUrl } from "@/lib/image";
 import { RoomCard } from "./room-card";
 
 export interface RoomTableProps {
@@ -304,7 +305,7 @@ export function RoomTable({
                       <div className="flex items-center gap-3">
                         {primaryImage ? (
                           <img
-                            src={primaryImage}
+                            src={getImageUrl(primaryImage)}
                             alt={room.name ?? "Foto kamar"}
                             className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                           />

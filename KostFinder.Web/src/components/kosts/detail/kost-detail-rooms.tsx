@@ -82,7 +82,7 @@ export function KostDetailRooms({
 
           const roomImage =
             "image" in room
-              ? room.image
+              ? getImageUrl(room.image as string)
               : getImageUrl(
                   room.images?.[0]?.thumbnailPath || room.images?.[0]?.imagePath,
                 );

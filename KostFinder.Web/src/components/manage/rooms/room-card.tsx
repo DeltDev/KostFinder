@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { getImageUrl } from "@/lib/image";
 import { Edit2, Image as ImageIcon, Layers, MoreVertical, SlidersHorizontal, Trash2 } from "lucide-react";
 
 export interface RoomCardProps {
@@ -40,7 +41,7 @@ export function RoomCard({
         <div className="relative aspect-video w-full bg-muted flex items-center justify-center overflow-hidden">
           {primaryImage ? (
             <img
-              src={primaryImage}
+              src={getImageUrl(primaryImage)}
               alt={room.name ?? "Foto kamar"}
               className="size-full object-cover"
             />

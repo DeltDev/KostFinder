@@ -41,6 +41,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
+import { getImageUrl } from "@/lib/image";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -861,7 +862,7 @@ export function RoomForm({
                     <div className="flex flex-col sm:flex-row gap-3">
                       <div className="relative aspect-video sm:w-44 sm:h-28 rounded-lg overflow-hidden border shrink-0 bg-muted">
                         <img
-                          src={img.imagePath ?? ""}
+                          src={getImageUrl(img.imagePath)}
                           alt={img.caption || `Foto kamar ${idx + 1}`}
                           className="w-full h-full object-cover"
                         />

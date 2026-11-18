@@ -1,4 +1,5 @@
 import { MOCK_KOSTS } from "@/components/kosts";
+import { getImageUrl } from "@/lib/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -870,7 +871,7 @@ function HomePage() {
               className="pt-0 flex flex-col h-full justify-between overflow-hidden"
             >
               <img
-                src={kost.primaryImage}
+                src={getImageUrl(kost.primaryImage)}
                 alt={kost.name}
                 className="aspect-[16/9] w-full object-cover bg-muted"
                 loading="lazy"
