@@ -1,6 +1,7 @@
 ﻿using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
+using KostFinder.API.Extensions;
 using KostFinder.API.Middlewares;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
@@ -138,7 +139,7 @@ builder
             ValidateAudience = !string.IsNullOrWhiteSpace(jwtOptions.Audience),
             ValidAudience = jwtOptions.Audience,
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero,
+            ClockSkew = TimeSpan.Zero
         };
     });
 
@@ -146,12 +147,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddCors(options =>
 {
-    options.AddDefaultPolicy(policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod();
-    });
+    options.AddDefaultPolicy(policy => { policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod(); });
 });
 
 // 4. Add controllers & exception handling
@@ -159,10 +155,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder
     .Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    });
+    .AddJsonOptions(options => { options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()); });
 
 // 5. Configure Swagger/OpenAPI with JWT Bearer support
 builder.Services.AddEndpointsApiExplorer();
@@ -215,6 +208,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHangfireServices(builder.Configuration);
 
 var app = builder.Build();
 
@@ -276,10 +270,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+app.UseHangfireWithRecurringJobs();
 
-/// <summary>
-///     Entry point of the API host. Declared as a partial class so integration tests can boot it
-///     through <c>WebApplicationFactory&lt;Program&gt;</c>.
-/// </summary>
-public partial class Program { }
+app.Run();
