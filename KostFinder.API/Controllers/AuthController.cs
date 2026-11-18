@@ -106,6 +106,30 @@ public class AuthController(
         return Ok(result.Data);
     }
 
+    /// <summary>
+    ///     Change the password of the currently authenticated user.
+    /// </summary>
+    [HttpPut("me/password")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangeCurrentUserPassword(
+        [FromBody] ChangePasswordRequestDto request,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
+
+        var result = await authService.ChangePasswordAsync(userId, request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(new { message = result.Message });
+    }
+
     private bool TryGetUserId(out Guid userId)
     {
         userId = Guid.Empty;

@@ -30,4 +30,10 @@ public interface IAuthService
         UpdateProfileRequestDto request,
         CancellationToken cancellationToken = default
     );
+
+    Task<ServiceResult<bool>> ChangePasswordAsync(
+        Guid userId,
+        ChangePasswordRequestDto request,
+        CancellationToken cancellationToken = default
+    );
 }

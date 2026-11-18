@@ -50,7 +50,8 @@ public class AuthServiceTests
             _jwtTokenServiceMock.Object,
             _jwtOptions,
             _refreshTokenRepositoryMock.Object,
-            new UpdateProfileRequestDtoValidator()
+            new UpdateProfileRequestDtoValidator(),
+            new ChangePasswordRequestDtoValidator()
         );
     }
 
@@ -601,5 +602,131 @@ public class AuthServiceTests
         result.ErrorType.Should().Be(ServiceErrorType.Validation);
         result.Message.Should().Be("Failed to update profile.");
         result.Errors.Should().Contain("Store failure.");
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_ValidRequest_ChangesPasswordAndRevokesRefreshTokens()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "owner@kostfinder.com",
+            FullName = "Owner User"
+        };
+        var request = new ChangePasswordRequestDto("current-password", "new-password");
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword))
+            .ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        var result = await _authService.ChangePasswordAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeTrue();
+        result.Message.Should().Be("Password changed successfully.");
+        _userManagerMock.Verify(
+            m => m.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword),
+            Times.Once
+        );
+        _refreshTokenRepositoryMock.Verify(
+            r => r.RevokeAllByUserIdAsync(userId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_UserNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        // Act
+        var result = await _authService.ChangePasswordAsync(
+            userId,
+            new ChangePasswordRequestDto("current-password", "new-password")
+        );
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be("User not found.");
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_CurrentPasswordIncorrect_ReturnsValidationFailure()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "owner@kostfinder.com",
+            FullName = "Owner User"
+        };
+        var request = new ChangePasswordRequestDto("wrong-password", "new-password");
+        var failedChange = IdentityResult.Failed(
+            new IdentityError { Code = "PasswordMismatch", Description = "Incorrect password." }
+        );
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword))
+            .ReturnsAsync(failedChange);
+
+        // Act
+        var result = await _authService.ChangePasswordAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Be("Failed to change password.");
+        result.Errors.Should().Contain("Incorrect password.");
+        _refreshTokenRepositoryMock.Verify(
+            r => r.RevokeAllByUserIdAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()
+            ),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_NewPasswordSameAsCurrent_ReturnsValidationFailure()
+    {
+        // Act
+        var result = await _authService.ChangePasswordAsync(
+            Guid.NewGuid(),
+            new ChangePasswordRequestDto("same-password", "same-password")
+        );
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("New password must differ from the current password.");
+        _userManagerMock.Verify(m => m.FindByIdAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_EmptyNewPassword_ReturnsValidationFailure()
+    {
+        // Act
+        var result = await _authService.ChangePasswordAsync(
+            Guid.NewGuid(),
+            new ChangePasswordRequestDto("current-password", "")
+        );
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("New password is required.");
+        _userManagerMock.Verify(m => m.FindByIdAsync(It.IsAny<string>()), Times.Never);
     }
 }

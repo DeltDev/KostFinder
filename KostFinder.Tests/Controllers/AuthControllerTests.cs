@@ -314,6 +314,126 @@ public class AuthControllerTests
         _authServiceMock.Verify(s => s.UpdateProfileAsync(userId, request, cts.Token), Times.Once);
     }
 
+    [Test]
+    public async Task ChangeCurrentUserPassword_ValidRequest_ReturnsOk()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new ChangePasswordRequestDto("current-password", "new-password");
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.ChangePasswordAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "Password changed successfully."));
+
+        // Act
+        var result = await _controller.ChangeCurrentUserPassword(request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_MissingUserIdentifierClaim_ReturnsUnauthorized()
+    {
+        // Arrange
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
+
+        // Act
+        var result = await _controller.ChangeCurrentUserPassword(
+            new ChangePasswordRequestDto("current-password", "new-password"),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<UnauthorizedObjectResult>();
+        _authServiceMock.Verify(
+            s => s.ChangePasswordAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<ChangePasswordRequestDto>(),
+                It.IsAny<CancellationToken>()
+            ),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_UserNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var failureResult = ServiceResult<bool>.Failure("User not found.", ServiceErrorType.NotFound);
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(
+                s => s.ChangePasswordAsync(userId, It.IsAny<ChangePasswordRequestDto>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.ChangeCurrentUserPassword(
+            new ChangePasswordRequestDto("current-password", "new-password"),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<NotFoundObjectResult>();
+        var notFoundResult = result as NotFoundObjectResult;
+        var error = notFoundResult!.Value as ErrorResponse;
+        error!.Message.Should().Be("User not found.");
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_ValidationFailure_ReturnsBadRequest()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var failureResult = ServiceResult<bool>.Failure(
+            "Failed to change password.",
+            ServiceErrorType.Validation,
+            new[] { "Incorrect password." }
+        );
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(
+                s => s.ChangePasswordAsync(userId, It.IsAny<ChangePasswordRequestDto>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.ChangeCurrentUserPassword(
+            new ChangePasswordRequestDto("wrong-password", "new-password"),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        var error = badRequestResult!.Value as ErrorResponse;
+        error!.Errors.Should().Contain("Incorrect password.");
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        using var cts = new CancellationTokenSource();
+        var request = new ChangePasswordRequestDto("current-password", "new-password");
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.ChangePasswordAsync(userId, request, cts.Token))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "Password changed successfully."));
+
+        // Act
+        await _controller.ChangeCurrentUserPassword(request, cts.Token);
+
+        // Assert
+        _authServiceMock.Verify(s => s.ChangePasswordAsync(userId, request, cts.Token), Times.Once);
+    }
+
     private void SetAuthenticatedUser(Guid userId)
     {
         var identity = new ClaimsIdentity(

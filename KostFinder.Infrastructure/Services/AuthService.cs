@@ -16,7 +16,8 @@ public class AuthService(
     IJwtTokenService jwtTokenService,
     IOptions<JwtOptions> jwtOptions,
     IRefreshTokenRepository refreshTokenRepository,
-    IValidator<UpdateProfileRequestDto> updateProfileValidator
+    IValidator<UpdateProfileRequestDto> updateProfileValidator,
+    IValidator<ChangePasswordRequestDto> changePasswordValidator
 ) : IAuthService
 {
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
@@ -80,7 +81,8 @@ public class AuthService(
     )
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
-            return ServiceResult<RefreshTokenResponseDto>.Failure("Refresh token is required.", ServiceErrorType.Validation);
+            return ServiceResult<RefreshTokenResponseDto>.Failure("Refresh token is required.",
+                ServiceErrorType.Validation);
 
         var existingToken = await refreshTokenRepository.GetByTokenAsync(
             request.RefreshToken,
@@ -88,7 +90,8 @@ public class AuthService(
         );
 
         if (existingToken is not { IsActive: true })
-            return ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.", ServiceErrorType.Unauthorized);
+            return ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.",
+                ServiceErrorType.Unauthorized);
 
         var user = await userManager.FindByIdAsync(existingToken.UserId.ToString());
         if (user == null || user.IsDeleted)
@@ -182,12 +185,66 @@ public class AuthService(
             );
         }
 
-        var authUser = await ToAuthUserDtoAsync(user);
+        var roles = await userManager.GetRolesAsync(user);
+
+        var authUser = new AuthUserDto
+        {
+            Id = user.Id,
+            Email = user.Email ?? string.Empty,
+            FullName = user.FullName,
+            Roles = roles
+        };
 
         return ServiceResult<AuthUserDto>.Success(
             authUser,
             "Profile updated successfully."
         );
+    }
+
+    public async Task<ServiceResult<bool>> ChangePasswordAsync(
+        Guid userId,
+        ChangePasswordRequestDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var validationResult = await changePasswordValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
+            return ServiceResult<bool>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                errors
+            );
+        }
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user == null || user.IsDeleted)
+            return ServiceResult<bool>.Failure("User not found.", ServiceErrorType.NotFound);
+
+        var changeResult = await userManager.ChangePasswordAsync(
+            user,
+            request.CurrentPassword,
+            request.NewPassword
+        );
+
+        if (!changeResult.Succeeded)
+        {
+            var errors = changeResult.Errors.Select(e => e.Description).ToList();
+            return ServiceResult<bool>.Failure(
+                "Failed to change password.",
+                ServiceErrorType.Validation,
+                errors
+            );
+        }
+
+        await refreshTokenRepository.RevokeAllByUserIdAsync(
+            user.Id,
+            DateTime.UtcNow,
+            cancellationToken
+        );
+
+        return ServiceResult<bool>.Success(true, "Password changed successfully.");
     }
 
     public async Task<ServiceResult<AuthUserDto>> GetCurrentUserAsync(
@@ -199,21 +256,16 @@ public class AuthService(
         if (user == null || user.IsDeleted)
             return ServiceResult<AuthUserDto>.Failure("User not found.", ServiceErrorType.NotFound);
 
-        var authUser = await ToAuthUserDtoAsync(user);
-
-        return ServiceResult<AuthUserDto>.Success(authUser);
-    }
-
-    private async Task<AuthUserDto> ToAuthUserDtoAsync(ApplicationUser user)
-    {
         var roles = await userManager.GetRolesAsync(user);
 
-        return new AuthUserDto
+        var authUser = new AuthUserDto
         {
             Id = user.Id,
             Email = user.Email ?? string.Empty,
             FullName = user.FullName,
             Roles = roles
         };
+
+        return ServiceResult<AuthUserDto>.Success(authUser);
     }
 }
