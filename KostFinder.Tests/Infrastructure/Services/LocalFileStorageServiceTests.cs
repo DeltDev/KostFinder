@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Files;
@@ -535,7 +535,7 @@ public class LocalFileStorageServiceTests
         });
     }
 
-    private static StoredFileDto AssertSuccess(ServiceResult<StoredFileDto> result)
+    private static T AssertSuccess<T>(ServiceResult<T> result)
     {
         Assert.Multiple(() =>
         {
@@ -554,6 +554,122 @@ public class LocalFileStorageServiceTests
             Assert.That(result.Data, Is.Null);
             Assert.That(result.Message, Does.Contain(expectedMessagePart));
             Assert.That(result.Errors, Is.Not.Empty);
+        });
+    }
+
+    [Test]
+    public async Task ReplaceFileAsync_StoredImage_OverwritesImageAndThumbnailKeepingTheirNames()
+    {
+        // Arrange
+        var original = AssertSuccess(await _service.SaveFileAsync(
+            CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "reviews")));
+        var imagePath = StorageDirectory("reviews", original.FileName);
+        var thumbnailPath = StorageDirectory("reviews", original.ThumbnailFileName);
+        var imageBytesBefore = await File.ReadAllBytesAsync(imagePath);
+        var thumbnailBytesBefore = await File.ReadAllBytesAsync(thumbnailPath);
+
+        // Act
+        var replaced = AssertSuccess(await _service.ReplaceFileAsync(
+            CreateRequest(CreateNoisyJpeg(600, 600), "replacement.jpg", "image/jpeg", "reviews"),
+            original.FileName));
+
+        // Assert
+        var imageBytesAfter = await File.ReadAllBytesAsync(imagePath);
+        var thumbnailBytesAfter = await File.ReadAllBytesAsync(thumbnailPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(replaced.FileName, Is.EqualTo(original.FileName));
+            Assert.That(replaced.ThumbnailFileName, Is.EqualTo(original.ThumbnailFileName));
+            Assert.That(replaced.Url, Is.EqualTo(original.Url));
+            Assert.That(replaced.ThumbnailUrl, Is.EqualTo(original.ThumbnailUrl));
+            Assert.That(imageBytesAfter, Is.Not.EqualTo(imageBytesBefore));
+            Assert.That(thumbnailBytesAfter, Is.Not.EqualTo(thumbnailBytesBefore));
+            Assert.That(replaced.SizeBytes, Is.EqualTo(new FileInfo(imagePath).Length));
+            Assert.That(GetStoredFiles("reviews").Length, Is.EqualTo(2));
+            Assert.That(GetSpooledTempFiles(), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task ReplaceFileAsync_ImageNotStored_ReturnsNotFound()
+    {
+        // Arrange
+        var request = CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "reviews");
+
+        // Act
+        var result = await _service.ReplaceFileAsync(request, "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp");
+
+        // Assert
+        AssertFailure(result, "was not found");
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.ErrorType, Is.EqualTo(ServiceErrorType.NotFound));
+            Assert.That(GetStoredFiles("reviews"), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task ReplaceFileAsync_ThumbnailName_ReturnsValidationFailure()
+    {
+        // Arrange
+        var request = CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "reviews");
+
+        // Act
+        var result = await _service.ReplaceFileAsync(
+            request,
+            "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp");
+
+        // Assert
+        AssertFailure(result, "not a valid image name");
+    }
+
+    [Test]
+    public async Task ReplaceFileAsync_PublishesImageAndThumbnailAsOneStep()
+    {
+        // Arrange
+        var original = AssertSuccess(await _service.SaveFileAsync(
+            CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "reviews")));
+
+        var gate = _service.PhotoGateFor("reviews", original.FileName);
+
+        // Act: hold the gate the way a publish does, then ask for both files and a replacement.
+        await gate.WaitAsync();
+        Task<ServiceResult<StoredImageDto>> imageRead;
+        Task<ServiceResult<StoredImageDto>> thumbnailRead;
+        Task<ServiceResult<StoredFileDto>> replacement;
+        try
+        {
+            imageRead = _service.GetImageAsync("reviews", original.FileName);
+            thumbnailRead = _service.GetImageAsync("reviews", original.ThumbnailFileName);
+            replacement = _service.ReplaceFileAsync(
+                CreateRequest(CreateNoisyJpeg(600, 600), "replacement.jpg", "image/jpeg", "reviews"),
+                original.FileName);
+
+            await Task.Delay(250);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(imageRead.IsCompleted, Is.False, "the image must not be served while the pair is being published");
+                Assert.That(thumbnailRead.IsCompleted, Is.False, "the thumbnail must not be served while the pair is being published");
+                Assert.That(replacement.IsCompleted, Is.False, "only one writer may publish this photo at a time");
+            });
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        // Assert: both reads are released by the same gate, and the photo keeps its names.
+        var image = AssertSuccess(await imageRead);
+        var thumbnail = AssertSuccess(await thumbnailRead);
+        var replaced = AssertSuccess(await replacement);
+        Assert.Multiple(() =>
+        {
+            Assert.That(image.Content, Is.Not.Empty);
+            Assert.That(thumbnail.Content, Is.Not.Empty);
+            Assert.That(replaced.FileName, Is.EqualTo(original.FileName));
+            Assert.That(replaced.ThumbnailFileName, Is.EqualTo(original.ThumbnailFileName));
+            Assert.That(GetStoredFiles("reviews").Length, Is.EqualTo(2));
         });
     }
 
@@ -767,6 +883,68 @@ public class LocalFileStorageServiceTests
         {
             Assert.That(result.IsSuccess, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ServiceErrorType.Validation));
+        });
+    }
+
+    [Test]
+    public async Task CleanupExpiredTempFilesAsync_ExpiredFilesPresent_DeletesExpiredFilesAndPreservesGitkeep()
+    {
+        // Arrange
+        var kostsTempDir = StorageDirectory("kosts");
+        Directory.CreateDirectory(kostsTempDir);
+
+        var gitkeepPath = Path.Combine(kostsTempDir, ".gitkeep");
+        await File.WriteAllTextAsync(gitkeepPath, string.Empty);
+
+        var oldFilePath = Path.Combine(kostsTempDir, "old-image.webp");
+        await File.WriteAllTextAsync(oldFilePath, "dummy");
+        File.SetLastWriteTimeUtc(oldFilePath, DateTime.UtcNow.AddHours(-25));
+
+        var newFilePath = Path.Combine(kostsTempDir, "new-image.webp");
+        await File.WriteAllTextAsync(newFilePath, "dummy");
+        File.SetLastWriteTimeUtc(newFilePath, DateTime.UtcNow.AddHours(-1));
+
+        var spoolDir = Path.Combine(_contentRoot, "Storage", "tmp");
+        Directory.CreateDirectory(spoolDir);
+        var oldSpoolFile = Path.Combine(spoolDir, "old-upload.staging");
+        await File.WriteAllTextAsync(oldSpoolFile, "dummy");
+        File.SetLastWriteTimeUtc(oldSpoolFile, DateTime.UtcNow.AddHours(-30));
+
+        // Act
+        var result = await _service.CleanupExpiredTempFilesAsync(TimeSpan.FromHours(24));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.EqualTo(2));
+            Assert.That(File.Exists(gitkeepPath), Is.True, ".gitkeep must not be deleted");
+            Assert.That(File.Exists(newFilePath), Is.True, "Recent file must not be deleted");
+            Assert.That(File.Exists(oldFilePath), Is.False, "Expired temp file must be deleted");
+            Assert.That(File.Exists(oldSpoolFile), Is.False, "Expired spool file must be deleted");
+        });
+    }
+
+    [Test]
+    public async Task CleanupExpiredTempFilesAsync_FilesWithinRetentionPeriod_RetainsAllFiles()
+    {
+        // Arrange
+        var kostsTempDir = StorageDirectory("kosts");
+        Directory.CreateDirectory(kostsTempDir);
+
+        var recentFilePath = Path.Combine(kostsTempDir, "recent.webp");
+        await File.WriteAllTextAsync(recentFilePath, "dummy");
+        File.SetLastWriteTimeUtc(recentFilePath, DateTime.UtcNow.AddHours(-2));
+
+        // Act
+        var result = await _service.CleanupExpiredTempFilesAsync(TimeSpan.FromHours(24));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.EqualTo(0));
+            Assert.That(File.Exists(recentFilePath), Is.True);
         });
     }
 

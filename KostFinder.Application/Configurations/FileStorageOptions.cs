@@ -14,6 +14,8 @@ public sealed class FileStorageOptions
     public const int DefaultMaxSourceDimension = 12000;
     public const int DefaultThumbnailMaxDimension = 320;
     public const int DefaultThumbnailWebpQuality = 75;
+    public const int DefaultTempFileRetentionHours = 24;
+    public const string DefaultTempCleanupCronExpression = "0 0 * * *";
 
     /// <summary>
     /// Root directory on disk. Relative paths are resolved against the host content root.
@@ -59,5 +61,15 @@ public sealed class FileStorageOptions
     /// <summary>
     /// WebP encoder quality from 1 to 100 for the generated thumbnail.
     /// </summary>
-    public int ThumbnailWebpQuality { get; set; } = DefaultThumbnailWebpQuality;
+    public int ThumbnailWebpQuality { get; init; } = DefaultThumbnailWebpQuality;
+
+    /// <summary>
+    /// Maximum age in hours for temporary upload files before they are pruned by the cleanup job.
+    /// </summary>
+    public int TempFileRetentionHours { get; set; } = DefaultTempFileRetentionHours;
+
+    /// <summary>
+    /// Cron expression for the temporary storage cleanup job.
+    /// </summary>
+    public string TempCleanupCronExpression { get; set; } = DefaultTempCleanupCronExpression;
 }

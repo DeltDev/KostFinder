@@ -12,7 +12,10 @@ public interface IFileStorageService
     /// A successful result holding the stored file, or a failure result when the category is unsupported,
     /// the content is empty or not a supported image, or it exceeds the configured maximum size.
     /// </returns>
-    Task<ServiceResult<StoredFileDto>> SaveFileAsync(FileUploadRequest request, CancellationToken cancellationToken = default);
+    Task<ServiceResult<StoredFileDto>> SaveFileAsync(
+        FileUploadRequest request,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Reads an image that was stored as a `.tmp` file and converts it back to WebP so another part of
@@ -28,7 +31,8 @@ public interface IFileStorageService
     Task<ServiceResult<StoredImageDto>> GetImageAsync(
         string category,
         string fileName,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Checks whether a stored image name still exists in local storage without reading its bytes,
@@ -44,11 +48,53 @@ public interface IFileStorageService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Replaces an image that is already stored, keeping its file names: the upload is validated and
+    /// converted exactly like <see cref="SaveFileAsync"/>, then the stored image and its thumbnail are
+    /// overwritten with the new bytes.
+    /// </summary>
+    /// <param name="request">Content and metadata of the replacement image.</param>
+    /// <param name="fileName">Stored image name to replace, e.g. `{guid}.webp`; its `_thumb.webp` is replaced too.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns>
+    /// A successful result holding the replaced file under its existing name, or a failure result when the
+    /// category or name is invalid, the image is not stored, or the upload is not a supported image.
+    /// </returns>
+    Task<ServiceResult<StoredFileDto>> ReplaceFileAsync(
+        FileUploadRequest request,
+        string fileName,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Moves any temporary image and thumbnail paths under <c>/images/temp/{category}/</c> into
     /// <c>/images/{category}/</c> and returns normalized permanent relative paths.
     /// </summary>
     Task<ServiceResult<IReadOnlyList<ImagePathPairDto>>> PromoteTempImagesAsync(
         string category,
         IReadOnlyList<ImagePathPairDto> images,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Deletes temporary and spool files that were created or modified earlier than the specified threshold.
+    /// Preserves .gitkeep files.
+    /// </summary>
+    /// <param name="olderThan">Maximum age of temporary files to retain. If null, uses the configured retention.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns>A successful result holding the count of deleted files.</returns>
+    Task<ServiceResult<int>> CleanupExpiredTempFilesAsync(
+        TimeSpan? olderThan = null,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Safely deletes permanently stored image files from disk given their relative paths.
+    /// Validates that files are within the storage root and does not delete dotfiles.
+    /// </summary>
+    /// <param name="relativePaths">Collection of relative image file paths (e.g., "/images/kosts/uuid.webp").</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns>A successful result holding the count of deleted files.</returns>
+    Task<ServiceResult<int>> DeleteStoredFilesAsync(
+        IEnumerable<string> relativePaths,
+        CancellationToken cancellationToken = default
+    );
 }

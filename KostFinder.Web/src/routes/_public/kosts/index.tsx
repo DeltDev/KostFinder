@@ -28,38 +28,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { List } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { z } from "zod";
+import { kostsSearchSchema } from "@/lib/route-search";
 
-const kostsSearchSchema = z.object({
-  kostId: z.string().optional().catch(undefined),
-  tab: z.enum(["rooms", "reviews"]).optional().catch(undefined),
-  search: z
-    .string()
-    .optional()
-    .transform((val) => {
-      const trimmed = val?.trim();
-      return trimmed ? trimmed : undefined;
-    })
-    .catch(undefined),
-  officeId: z.string().optional().catch(undefined),
-  type: z.enum(["All", "Male", "Female", "Mixed"]).optional().catch(undefined),
-  minPrice: z.coerce.number().optional().catch(undefined),
-  maxPrice: z.coerce.number().optional().catch(undefined),
-  maxDistance: z.coerce.number().optional().catch(undefined),
-  onlyAvailable: z
-    .union([z.boolean(), z.enum(["true", "false"])])
-    .optional()
-    .transform((val) => (val === true || val === "true" ? true : undefined))
-    .catch(undefined),
-  facilities: z.string().optional().catch(undefined),
-  sortBy: z
-    .enum(["distance", "price", "available"])
-    .optional()
-    .catch(undefined),
-  sortDirection: z.enum(["asc", "desc"]).optional().catch(undefined),
-});
-
-export type KostsSearchParams = z.infer<typeof kostsSearchSchema>;
+export type { KostsSearchParams } from "@/lib/route-search";
 
 const EXPLORER_PAGE_SIZE = 50;
 

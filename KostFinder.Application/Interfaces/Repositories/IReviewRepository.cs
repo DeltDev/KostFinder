@@ -25,5 +25,7 @@ public interface IReviewRepository
         CancellationToken cancellationToken = default);
     Task<ReviewDto?> GetReviewDtoAsync(Guid id, CancellationToken cancellationToken = default);
     Task<Review?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Review?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Review review, CancellationToken cancellationToken = default);
     Task DeleteAsync(Review review, CancellationToken cancellationToken = default);
 }

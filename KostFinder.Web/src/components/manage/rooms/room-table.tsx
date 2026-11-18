@@ -18,6 +18,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { formatPrice } from "@/lib/format";
 import {
   Table,
   TableBody,
@@ -102,14 +103,6 @@ export function RoomTable({
       return true;
     });
   }, [rooms, searchQuery, availabilityFilter]);
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
 
   return (
     <div className={`flex flex-col gap-4 ${className}`}>

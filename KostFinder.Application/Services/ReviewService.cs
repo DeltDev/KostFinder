@@ -14,6 +14,7 @@ public class ReviewService(
     IReviewRepository reviewRepository,
     IFileStorageService fileStorageService,
     IValidator<CreateReviewRequestDto> createValidator,
+    IValidator<UpdateReviewRequestDto> updateValidator,
     ICurrentUserService currentUserService) : IReviewService
 {
     private const string ReviewImageStorageCategory = "reviews";
@@ -162,6 +163,72 @@ public class ReviewService(
         return ServiceResult<ReviewDto>.Success(created, "Review created successfully.");
     }
 
+    public async Task<ServiceResult<ReviewDto>> UpdateReviewAsync(
+        Guid id,
+        UpdateReviewRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var validationResult = await updateValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(error => error.ErrorMessage).Distinct());
+        }
+
+        if (currentUserService.UserId is not { } userId)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                "Authentication is required to edit a review.",
+                ServiceErrorType.Unauthorized);
+        }
+
+        var review = await reviewRepository.GetForUpdateAsync(id, cancellationToken);
+        if (review is null)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                $"Review with id '{id}' was not found.",
+                ServiceErrorType.NotFound);
+        }
+
+        if (review.UserId != userId)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                "Only the author can edit this review.",
+                ServiceErrorType.Forbidden);
+        }
+
+        var missingImage = await FindMissingImageAsync(request.Images, cancellationToken);
+        if (missingImage is not null)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                $"The image '{missingImage}' has not been uploaded or no longer exists.",
+                ServiceErrorType.Validation);
+        }
+
+        review.Rating = request.Rating;
+        review.CleanlinessRating = request.CleanlinessRating;
+        review.SafetyRating = request.SafetyRating;
+        review.Comment = request.Comment.Trim();
+
+        ReconcileImages(review, request.Images);
+
+        await reviewRepository.UpdateAsync(review, cancellationToken);
+
+        var updated = await reviewRepository.GetReviewDtoAsync(review.Id, cancellationToken);
+        if (updated is null)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                "The review was updated but could not be read back.",
+                ServiceErrorType.NotFound);
+        }
+
+        return ServiceResult<ReviewDto>.Success(updated, "Review updated successfully.");
+    }
+
     public async Task<ServiceResult<bool>> DeleteReviewAsync(
         Guid id,
         CancellationToken cancellationToken = default)
@@ -177,6 +244,44 @@ public class ReviewService(
         await reviewRepository.DeleteAsync(review, cancellationToken);
 
         return ServiceResult<bool>.Success(true);
+    }
+
+    /// <summary>
+    ///     Aligns the stored photos with the requested ones: captions are updated in place, photos the request
+    ///     left out are removed, and photos the review does not have yet are added.
+    /// </summary>
+    private static void ReconcileImages(Review review, IReadOnlyList<CreateReviewImageDto> images)
+    {
+        var requested = images.ToDictionary(
+            image => image.ImagePath.Trim(),
+            image => image,
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var existing in review.Images.ToList())
+        {
+            if (requested.TryGetValue(existing.ImagePath, out var image))
+            {
+                existing.ThumbnailPath = image.ThumbnailPath.Trim();
+                existing.Caption = image.Caption.Trim();
+                requested.Remove(existing.ImagePath);
+            }
+            else
+            {
+                review.Images.Remove(existing);
+            }
+        }
+
+        foreach (var image in requested.Values)
+        {
+            review.Images.Add(new ReviewImage
+            {
+                Id = Guid.NewGuid(),
+                ReviewId = review.Id,
+                ImagePath = image.ImagePath.Trim(),
+                ThumbnailPath = image.ThumbnailPath.Trim(),
+                Caption = image.Caption.Trim()
+            });
+        }
     }
 
     /// <summary>

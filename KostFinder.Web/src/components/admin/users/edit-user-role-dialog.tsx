@@ -37,15 +37,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-
-const editUserRoleSchema = z.object({
-  role: z.enum(["Admin", "HumanResources", "KostOwner", "User"] as const, {
-    message: "Pilih hak akses yang valid.",
-  }),
-});
-
-type EditUserRoleFormValues = z.infer<typeof editUserRoleSchema>;
+import {
+  editUserRoleSchema,
+  type EditUserRoleFormValues,
+} from "./edit-user-role-dialog.schema";
 
 const ROLE_OPTIONS: Record<string, string> = {
   User: "User",

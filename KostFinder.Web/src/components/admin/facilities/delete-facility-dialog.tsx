@@ -10,21 +10,21 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import type { AdminFacility } from "./types";
+import type { AdminFacility } from "../types";
 
-export interface AdminDeleteFacilityDialogProps {
+export interface DeleteFacilityDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   facility: AdminFacility | null;
   onConfirm: (id: number) => Promise<void>;
 }
 
-export function AdminDeleteFacilityDialog({
+export function DeleteFacilityDialog({
   open,
   onOpenChange,
   facility,
   onConfirm,
-}: AdminDeleteFacilityDialogProps) {
+}: DeleteFacilityDialogProps) {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleConfirm = async () => {

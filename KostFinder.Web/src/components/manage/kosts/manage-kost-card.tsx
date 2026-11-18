@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { formatPrice } from "@/lib/format";
 import { Link } from "@tanstack/react-router";
 import {
   Compass,
@@ -65,14 +66,6 @@ export function ManageKostCard({
   const distance = kost.distanceToOfficeMeters ?? kost.distanceMeters ?? 0;
   const officeName = kost.officeName || "kantor";
   const status = kost.status ?? "Draft";
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
 
   const formatKostType = (type?: KostType) => {
     if (type === "Male") return "Putra";

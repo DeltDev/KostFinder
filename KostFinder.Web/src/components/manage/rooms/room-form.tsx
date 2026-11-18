@@ -55,152 +55,18 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-
-const roomFormSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Nama tipe kamar wajib diisi.")
-    .max(100, "Nama tipe kamar maksimal 100 karakter."),
-  priceMonthly: z
-    .string()
-    .trim()
-    .min(1, "Tarif sewa bulanan wajib diisi.")
-    .refine(
-      (val) => Number.isFinite(Number(val)) && Number(val) > 0,
-      "Tarif sewa per bulan harus berupa angka lebih dari 0."
-    ),
-  availableRooms: z
-    .string()
-    .trim()
-    .min(1, "Jumlah kamar wajib diisi.")
-    .refine(
-      (val) => Number.isInteger(Number(val)) && Number(val) >= 0,
-      "Jumlah kamar harus berupa bilangan bulat tidak negatif."
-    ),
-  length: z
-    .string()
-    .trim()
-    .optional()
-    .refine(
-      (val) =>
-        !val ||
-        (Number.isFinite(Number(val)) &&
-          Number(val) > 0 &&
-          Number(val) <= 99.99),
-      "Panjang kamar harus berupa angka valid (0 - 99.99 meter)."
-    ),
-  width: z
-    .string()
-    .trim()
-    .optional()
-    .refine(
-      (val) =>
-        !val ||
-        (Number.isFinite(Number(val)) &&
-          Number(val) > 0 &&
-          Number(val) <= 99.99),
-      "Lebar kamar harus berupa angka valid (0 - 99.99 meter)."
-    ),
-  description: z
-    .string()
-    .trim()
-    .max(1000, "Deskripsi maksimal 1000 karakter."),
-});
-
-type RoomFormValues = z.infer<typeof roomFormSchema>;
-
-interface RoomDraft {
-  values: RoomFormValues;
-  facilityIds: number[];
-  images: CreateRoomImageDto[];
-  savedAt: number;
-}
-
-const ROOM_DRAFT_PREFIX = "kostfinder:room-draft";
-
-function getRoomDraftKey(kostId: string, roomId?: string) {
-  return `${ROOM_DRAFT_PREFIX}:${kostId}:${roomId ?? "new"}`;
-}
-
-function readRoomDraft(key: string): RoomDraft | null {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const raw = window.sessionStorage.getItem(key);
-    if (!raw) return null;
-
-    const parsed = JSON.parse(raw) as Partial<RoomDraft> | null;
-    if (!parsed?.values || typeof parsed.values !== "object") return null;
-
-    return {
-      values: parsed.values,
-      facilityIds: Array.isArray(parsed.facilityIds) ? parsed.facilityIds : [],
-      images: Array.isArray(parsed.images) ? parsed.images : [],
-      savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : 0,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeRoomDraft(key: string, draft: RoomDraft) {
-  if (typeof window === "undefined") return;
-
-  try {
-    window.sessionStorage.setItem(key, JSON.stringify(draft));
-  } catch {
-    // Storage can be unavailable (private mode/quota); the form still works without a draft.
-  }
-}
-
-function clearRoomDraft(key: string) {
-  if (typeof window === "undefined") return;
-
-  try {
-    window.sessionStorage.removeItem(key);
-  } catch {
-    // Ignore storage failures.
-  }
-}
-
-function formatDraftTime(timestamp?: number) {
-  if (!timestamp) return "-";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(timestamp));
-}
-
-function toRoomFormValues(data?: RoomDetailResponseDto | null) {
-  return {
-    name: data?.name ?? "",
-    priceMonthly: data?.priceMonthly != null ? String(data.priceMonthly) : "",
-    availableRooms: data?.availableRooms != null ? String(data.availableRooms) : "1",
-    length: data?.length != null ? String(data.length) : "",
-    width: data?.width != null ? String(data.width) : "",
-    description: data?.description ?? "",
-  };
-}
-
-function toRoomImages(data?: RoomDetailResponseDto | null): CreateRoomImageDto[] {
-  return (data?.images ?? []).map((img, idx) => ({
-    imagePath: img.imagePath,
-    thumbnailPath:
-      img.thumbnailPath ||
-      (img.imagePath ? img.imagePath.replace(/\.webp$/i, "_thumb.webp") : ""),
-    caption: img.caption ?? "",
-    displayOrder: img.displayOrder ?? idx,
-  }));
-}
-
-function toRoomFacilityIds(data?: RoomDetailResponseDto | null) {
-  return (data?.facilities ?? [])
-    .map((f) => f.id)
-    .filter((id): id is number => id != null);
-}
+import {
+  clearRoomDraft,
+  formatDraftTime,
+  getRoomDraftKey,
+  readRoomDraft,
+  toRoomFacilityIds,
+  toRoomFormValues,
+  toRoomImages,
+  writeRoomDraft,
+  type RoomDraft,
+} from "@/lib/room-draft";
+import { roomFormSchema, type RoomFormValues } from "./room-form.schema";
 
 export interface RoomFormProps {
   kostId: string;

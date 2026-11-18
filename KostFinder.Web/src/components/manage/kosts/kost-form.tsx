@@ -19,7 +19,13 @@ import { cn } from "cn";
 import { Loader2, Save } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
+import {
+  clearKostDraft,
+  hasMeaningfulKostDraft,
+  readKostDraft,
+  saveKostDraft,
+} from "@/lib/kost-draft";
+import { kostFormSchema, type KostFormValues } from "./kost-form.schema";
 import {
   KostBasicInfoCard,
   KostContactCard,
@@ -28,75 +34,10 @@ import {
   KostLocationCard,
 } from "./form";
 import { KostDraftRestoreDialog } from "./kost-draft-restore-dialog";
-import type { KostFormData, KostImageItem } from "./types";
+import type { KostFormData } from "./types";
 
-const kostImageItemSchema = z.object({
-  id: z.string().optional(),
-  url: z
-    .string()
-    .refine(
-      (val) => {
-        const lower = val.trim().toLowerCase();
-        return (
-          lower.startsWith("/images/temp/kosts/") ||
-          lower.startsWith("/images/kosts/") ||
-          lower.startsWith("http://") ||
-          lower.startsWith("https://")
-        );
-      },
-      "Foto harus berupa URL yang valid atau diunggah ke server.",
-    ),
-  thumbnailUrl: z.string().optional(),
-  caption: z.string().optional(),
-  displayOrder: z.number(),
-});
-
-export const kostFormSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Nama kost wajib diisi")
-    .max(255, "Nama kost maksimal 255 karakter"),
-  type: z.enum(["Male", "Female", "Mixed", "Unknown"] as const, {
-    message: "Pilih tipe penghuni kost",
-  }),
-  description: z.string().max(3000, "Deskripsi maksimal 3000 karakter"),
-  address: z
-    .string()
-    .min(1, "Alamat lengkap wajib diisi")
-    .max(500, "Alamat maksimal 500 karakter"),
-  gmapsUrl: z
-    .string()
-    .optional()
-    .refine(
-      (val) => !val || val.trim() === "" || /^https?:\/\//i.test(val.trim()),
-      "Tautan Google Maps harus diawali dengan http:// atau https://",
-    ),
-  latitude: z.number({ message: "Latitude wajib diisi" }),
-  longitude: z.number({ message: "Longitude wajib diisi" }),
-  facilityIds: z.array(z.number()),
-  contactName: z
-    .string()
-    .min(1, "Nama kontak pengelola wajib diisi")
-    .max(150, "Nama kontak maksimal 150 karakter"),
-  contactNumber: z
-    .string()
-    .min(1, "Nomor kontak / WhatsApp wajib diisi")
-    .max(30, "Nomor kontak maksimal 30 karakter")
-    .refine((val) => {
-      const cleaned = val.replace(/[\s\-().+]/g, "");
-      const normalized = cleaned.startsWith("0")
-        ? "62" + cleaned.slice(1)
-        : cleaned.startsWith("62")
-          ? cleaned
-          : "62" + cleaned;
-      return /^62[1-9][0-9]{7,12}$/.test(normalized);
-    }, "Format nomor WhatsApp tidak valid (contoh: 081234567890)"),
-  kostImages: z.array(kostImageItemSchema),
-});
-
-export type KostFormValues = z.infer<typeof kostFormSchema>;
-
-const DRAFT_STORAGE_KEY = "kost_finder_create_kost_draft";
+export { kostFormSchema } from "./kost-form.schema";
+export type { KostFormValues } from "./kost-form.schema";
 
 export interface KostFormProps {
   kostId?: string;
@@ -123,7 +64,7 @@ export function KostForm({
   const createKostMutation = useMutation({
     ...postApiKostsMutation(),
     onSuccess: (data) => {
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      clearKostDraft();
       queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
       queryClient.invalidateQueries({
         queryKey: getApiKostsManageSummaryQueryKey(),
@@ -246,29 +187,10 @@ export function KostForm({
     } else if (!isEditing && !hasPromptedDraftRef.current) {
       hasPromptedDraftRef.current = true;
       // Periksa apakah ada draf tersimpan di localStorage saat membuka form pendaftaran
-      try {
-        const savedDraftJson = localStorage.getItem(DRAFT_STORAGE_KEY);
-        if (savedDraftJson) {
-          const parsed = JSON.parse(savedDraftJson);
-          if (parsed && typeof parsed === "object") {
-            const hasMeaningfulContent = Boolean(
-              parsed.name ||
-              parsed.address ||
-              parsed.description ||
-              parsed.contactName ||
-              parsed.contactNumber ||
-              (parsed.facilityIds && parsed.facilityIds.length > 0) ||
-              (parsed.kostImages && parsed.kostImages.length > 0),
-            );
-
-            if (hasMeaningfulContent) {
-              setPendingDraft(parsed);
-              setShowDraftDialog(true);
-            }
-          }
-        }
-      } catch {
-        // Abaikan jika JSON korup atau localStorage tidak dapat diakses
+      const parsed = readKostDraft<Partial<KostFormValues>>();
+      if (hasMeaningfulKostDraft(parsed)) {
+        setPendingDraft(parsed);
+        setShowDraftDialog(true);
       }
     }
   }, [initialData, form, isEditing]);
@@ -297,7 +219,7 @@ export function KostForm({
   };
 
   const handleDiscardDraft = () => {
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    clearKostDraft();
     setPendingDraft(null);
     setShowDraftDialog(false);
     toast.add({
@@ -316,24 +238,7 @@ export function KostForm({
       if (showDraftDialog) return;
 
       const timer = setTimeout(() => {
-        try {
-          // Buang data image berukuran besar jika berupa data-url blob lokal agar tidak melebihi kuota 5MB localStorage
-          const safeKostImages = (values.kostImages ?? [])
-            .filter(
-              (img): img is KostImageItem =>
-                !!img && typeof img.url === "string",
-            )
-            .filter((img) => !img.url.startsWith("data:"));
-
-          const draftToSave = {
-            ...values,
-            kostImages: safeKostImages,
-          };
-
-          localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftToSave));
-        } catch {
-          // localStorage quota exceeded or restricted
-        }
+        saveKostDraft(values);
       }, 500);
 
       return () => clearTimeout(timer);

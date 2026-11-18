@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getImageUrl } from "@/lib/image";
+import { formatPrice } from "@/lib/format";
 import { Edit2, Image as ImageIcon, Layers, MoreVertical, SlidersHorizontal, Trash2 } from "lucide-react";
 
 export interface RoomCardProps {
@@ -24,14 +25,6 @@ export function RoomCard({
   onDelete,
   onUpdateAvailabilityClick,
 }: RoomCardProps) {
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
-
   const primaryImage = room.images?.[0]?.thumbnailPath || room.images?.[0]?.imagePath;
 
   return (

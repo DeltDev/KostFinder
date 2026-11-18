@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Concurrent;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
@@ -14,8 +15,10 @@ public sealed class LocalFileStorageService : IFileStorageService
 {
     private const int CopyBufferSize = 81920;
     private const string WebpExtension = ".webp";
+
     /// <summary>Folder under the storage root that holds the uploaded images, one subfolder per category.</summary>
     private const string StorageSubfolderName = "temp";
+
     /// <summary>Spool folder next to the storage root; partially written uploads never live inside the root.</summary>
     private const string SpoolDirectoryName = "tmp";
     private const string StagingFileExtension = ".staging";
@@ -26,35 +29,65 @@ public sealed class LocalFileStorageService : IFileStorageService
     /// </summary>
     private readonly record struct EncodedSizes(long SizeBytes, long ThumbnailSizeBytes);
 
-    private static readonly Dictionary<string, string> SupportedCategories = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>
+    /// One gate per stored photo. Publishing a replacement renames the image and its thumbnail inside the
+    /// gate, and serving a photo takes the same gate, so a reader never observes a half-swapped pair.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _photoGates = new(
+        StringComparer.OrdinalIgnoreCase
+    );
+
+    /// <summary>
+    ///     Returns the gate that guards one stored photo and its thumbnail. The thumbnail name resolves to the
+    ///     same gate as the image it belongs to.
+    /// </summary>
+    internal SemaphoreSlim PhotoGateFor(string category, string fileName)
+    {
+        var baseName = Path.GetFileNameWithoutExtension(fileName ?? string.Empty);
+        if (baseName.EndsWith(ThumbnailSuffix, StringComparison.Ordinal))
+        {
+            baseName = baseName[..^ThumbnailSuffix.Length];
+        }
+
+        return _photoGates.GetOrAdd($"{category}/{baseName}", _ => new SemaphoreSlim(1, 1));
+    }
+
+    private static readonly Dictionary<string, string> SupportedCategories = new(
+        StringComparer.OrdinalIgnoreCase
+    )
     {
         ["kosts"] = "kosts",
         ["rooms"] = "rooms",
         ["reviews"] = "reviews",
     };
 
-    private static readonly Dictionary<string, ImageFormat> FormatsByContentType = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, ImageFormat> FormatsByContentType = new(
+        StringComparer.OrdinalIgnoreCase
+    )
     {
         ["image/jpeg"] = ImageFormat.Jpeg,
         ["image/jpg"] = ImageFormat.Jpeg,
         ["image/png"] = ImageFormat.Png,
-        ["image/webp"] = ImageFormat.Webp
+        ["image/webp"] = ImageFormat.Webp,
     };
 
-    private static readonly Dictionary<string, ImageFormat> FormatsByExtension = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, ImageFormat> FormatsByExtension = new(
+        StringComparer.OrdinalIgnoreCase
+    )
     {
         [".jpg"] = ImageFormat.Jpeg,
         [".jpeg"] = ImageFormat.Jpeg,
         [".png"] = ImageFormat.Png,
-        [".webp"] = ImageFormat.Webp
+        [".webp"] = ImageFormat.Webp,
     };
 
-    private static readonly Dictionary<SKEncodedImageFormat, ImageFormat> FormatsByEncodedFormat = new()
-    {
-        [SKEncodedImageFormat.Jpeg] = ImageFormat.Jpeg,
-        [SKEncodedImageFormat.Png] = ImageFormat.Png,
-        [SKEncodedImageFormat.Webp] = ImageFormat.Webp
-    };
+    private static readonly Dictionary<SKEncodedImageFormat, ImageFormat> FormatsByEncodedFormat =
+        new()
+        {
+            [SKEncodedImageFormat.Jpeg] = ImageFormat.Jpeg,
+            [SKEncodedImageFormat.Png] = ImageFormat.Png,
+            [SKEncodedImageFormat.Webp] = ImageFormat.Webp,
+        };
 
     private readonly FileStorageOptions _options;
     private readonly string _rootPath;
@@ -62,7 +95,10 @@ public sealed class LocalFileStorageService : IFileStorageService
     private readonly string _requestPath;
     private readonly HashSet<string> _allowedExtensions;
 
-    public LocalFileStorageService(IOptions<FileStorageOptions> options, IHostEnvironment environment)
+    public LocalFileStorageService(
+        IOptions<FileStorageOptions> options,
+        IHostEnvironment environment
+    )
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(environment);
@@ -79,7 +115,10 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         // Spooled uploads live next to the served root, never inside it, so a partially written
         // file is never reachable through the static files middleware.
-        _spoolPath = Path.Combine(Path.GetDirectoryName(_rootPath) ?? _rootPath, SpoolDirectoryName);
+        _spoolPath = Path.Combine(
+            Path.GetDirectoryName(_rootPath) ?? _rootPath,
+            SpoolDirectoryName
+        );
 
         var configuredRequestPath = string.IsNullOrWhiteSpace(_options.RequestPath)
             ? FileStorageOptions.DefaultRequestPath
@@ -91,12 +130,14 @@ public sealed class LocalFileStorageService : IFileStorageService
             _options.AllowedExtensions is { Length: > 0 }
                 ? _options.AllowedExtensions
                 : [".jpg", ".jpeg", ".png", ".webp"],
-            StringComparer.OrdinalIgnoreCase);
+            StringComparer.OrdinalIgnoreCase
+        );
     }
 
     public async Task<ServiceResult<StoredFileDto>> SaveFileAsync(
         FileUploadRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Content);
@@ -115,29 +156,33 @@ public sealed class LocalFileStorageService : IFileStorageService
             return Failure(format.Message!);
         }
 
-        var maxFileSizeBytes = _options.MaxFileSizeBytes > 0
-            ? _options.MaxFileSizeBytes
-            : FileStorageOptions.DefaultMaxFileSizeBytes;
+        var maxFileSizeBytes =
+            _options.MaxFileSizeBytes > 0
+                ? _options.MaxFileSizeBytes
+                : FileStorageOptions.DefaultMaxFileSizeBytes;
 
         var webpQuality = _options.WebpQuality is >= 1 and <= 100
             ? _options.WebpQuality
             : FileStorageOptions.DefaultWebpQuality;
 
-        var maxImageDimension = _options.MaxImageDimension > 0
-            ? _options.MaxImageDimension
-            : FileStorageOptions.DefaultMaxImageDimension;
+        var maxImageDimension =
+            _options.MaxImageDimension > 0
+                ? _options.MaxImageDimension
+                : FileStorageOptions.DefaultMaxImageDimension;
 
-        var maxSourceDimension = _options.MaxSourceDimension > 0
-            ? _options.MaxSourceDimension
-            : FileStorageOptions.DefaultMaxSourceDimension;
+        var maxSourceDimension =
+            _options.MaxSourceDimension > 0
+                ? _options.MaxSourceDimension
+                : FileStorageOptions.DefaultMaxSourceDimension;
 
         var thumbnailQuality = _options.ThumbnailWebpQuality is >= 1 and <= 100
             ? _options.ThumbnailWebpQuality
             : FileStorageOptions.DefaultThumbnailWebpQuality;
 
-        var thumbnailMaxDimension = _options.ThumbnailMaxDimension > 0
-            ? _options.ThumbnailMaxDimension
-            : FileStorageOptions.DefaultThumbnailMaxDimension;
+        var thumbnailMaxDimension =
+            _options.ThumbnailMaxDimension > 0
+                ? _options.ThumbnailMaxDimension
+                : FileStorageOptions.DefaultThumbnailMaxDimension;
 
         switch (request.Content.CanSeek)
         {
@@ -171,7 +216,8 @@ public sealed class LocalFileStorageService : IFileStorageService
                 request.Content,
                 uploadPath,
                 maxFileSizeBytes,
-                cancellationToken);
+                cancellationToken
+            );
 
             if (copiedBytes < 0)
             {
@@ -193,7 +239,8 @@ public sealed class LocalFileStorageService : IFileStorageService
                 maxImageDimension,
                 thumbnailMaxDimension,
                 maxSourceDimension,
-                cancellationToken);
+                cancellationToken
+            );
 
             if (!bytesWritten.IsSuccess)
             {
@@ -212,7 +259,9 @@ public sealed class LocalFileStorageService : IFileStorageService
                     bytesWritten.Data.SizeBytes,
                     $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{thumbnailName}",
                     thumbnailName,
-                    bytesWritten.Data.ThumbnailSizeBytes));
+                    bytesWritten.Data.ThumbnailSizeBytes
+                )
+            );
         }
         finally
         {
@@ -222,18 +271,104 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
     }
 
-    private static ServiceResult<StoredFileDto> Failure(string message, ServiceErrorType errorType = ServiceErrorType.Validation) =>
-        ServiceResult<StoredFileDto>.Failure(message, errorType);
+    public async Task<ServiceResult<StoredFileDto>> ReplaceFileAsync(
+        FileUploadRequest request,
+        string fileName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Content);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var category = ResolveCategory(request.Category);
+        if (!category.IsSuccess)
+        {
+            return Failure(category.Message!);
+        }
+
+        var imageName = Path.GetFileName(fileName ?? string.Empty);
+        if (
+            !ImagePathValidatorHelper.IsStrictStoredWebpFileName(
+                imageName,
+                requireThumbnail: false
+            )
+        )
+        {
+            return Failure($"'{fileName}' is not a valid image name.");
+        }
+
+        var directory = Path.Combine(_rootPath, StorageSubfolderName, category.Data!);
+        var baseName = imageName[..^WebpExtension.Length];
+        var thumbnailName = baseName + ThumbnailSuffix + WebpExtension;
+        var targetImagePath = Path.Combine(directory, imageName);
+        var targetThumbnailPath = Path.Combine(directory, thumbnailName);
+
+        // The new pair is fully encoded before anything is published, so the swap is the only critical part.
+        var stored = await SaveFileAsync(request, cancellationToken);
+        if (!stored.IsSuccess)
+        {
+            return stored;
+        }
+
+        var newImagePath = Path.Combine(directory, stored.Data!.FileName);
+        var newThumbnailPath = Path.Combine(directory, stored.Data.ThumbnailFileName);
+
+        var gate = PhotoGateFor(category.Data!, imageName);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            // A replacement only makes sense for an image that is already stored with its thumbnail.
+            if (!File.Exists(targetImagePath) || !File.Exists(targetThumbnailPath))
+            {
+                return Failure(
+                    $"The image '{imageName}' was not found.",
+                    ServiceErrorType.NotFound
+                );
+            }
+
+            // Renaming the freshly stored pair onto the existing names keeps the previous URLs valid. Both
+            // renames run inside the photo gate, so readers of this photo wait for the whole pair.
+            File.Move(newImagePath, targetImagePath, overwrite: true);
+            File.Move(newThumbnailPath, targetThumbnailPath, overwrite: true);
+        }
+        finally
+        {
+            TryDelete(newImagePath);
+            TryDelete(newThumbnailPath);
+            gate.Release();
+        }
+
+        return ServiceResult<StoredFileDto>.Success(
+            new StoredFileDto(
+                $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{imageName}",
+                imageName,
+                stored.Data.SizeBytes,
+                $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{thumbnailName}",
+                thumbnailName,
+                stored.Data.ThumbnailSizeBytes
+            )
+        );
+    }
+
+    private static ServiceResult<StoredFileDto> Failure(
+        string message,
+        ServiceErrorType errorType = ServiceErrorType.Validation
+    ) => ServiceResult<StoredFileDto>.Failure(message, errorType);
 
     public async Task<ServiceResult<StoredImageDto>> GetImageAsync(
         string category,
         string fileName,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var resolvedCategory = ResolveCategory(category);
         if (!resolvedCategory.IsSuccess)
         {
-            return ServiceResult<StoredImageDto>.Failure(resolvedCategory.Message!, ServiceErrorType.Validation);
+            return ServiceResult<StoredImageDto>.Failure(
+                resolvedCategory.Message!,
+                ServiceErrorType.Validation
+            );
         }
 
         var imageName = Path.GetFileName(fileName ?? string.Empty);
@@ -241,31 +376,44 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             return ServiceResult<StoredImageDto>.Failure(
                 $"'{fileName}' is not a valid image name.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
         var storedPath = Path.Combine(
             _rootPath,
             StorageSubfolderName,
             resolvedCategory.Data!,
-            imageName);
+            imageName
+        );
 
-        if (!File.Exists(storedPath))
+        // The photo gate keeps a read from landing between the two renames of a replacement.
+        var gate = PhotoGateFor(resolvedCategory.Data!, imageName);
+        await gate.WaitAsync(cancellationToken);
+        try
         {
-            return ServiceResult<StoredImageDto>.Failure(
-                $"The image '{imageName}' was not found.",
-                ServiceErrorType.NotFound);
-        }
+            if (!File.Exists(storedPath))
+            {
+                return ServiceResult<StoredImageDto>.Failure(
+                    $"The image '{imageName}' was not found.",
+                    ServiceErrorType.NotFound
+                );
+            }
 
-        var content = await ReadWebpAsync(storedPath, cancellationToken);
-        if (content is null)
+            var content = await ReadWebpAsync(storedPath, cancellationToken);
+            if (content is null)
+            {
+                return ServiceResult<StoredImageDto>.Failure(
+                    "The stored image is not a readable WebP file.",
+                    ServiceErrorType.Validation);
+            }
+
+            return ServiceResult<StoredImageDto>.Success(new StoredImageDto(content, "image/webp"));
+        }
+        finally
         {
-            return ServiceResult<StoredImageDto>.Failure(
-                "The stored image is not a readable WebP file.",
-                ServiceErrorType.Validation);
+            gate.Release();
         }
-
-        return ServiceResult<StoredImageDto>.Success(new StoredImageDto(content, "image/webp"));
     }
 
     public Task<bool> ImageExistsAsync(
@@ -299,7 +447,8 @@ public sealed class LocalFileStorageService : IFileStorageService
     public Task<ServiceResult<IReadOnlyList<ImagePathPairDto>>> PromoteTempImagesAsync(
         string category,
         IReadOnlyList<ImagePathPairDto> images,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         ArgumentNullException.ThrowIfNull(images);
         cancellationToken.ThrowIfCancellationRequested();
@@ -307,15 +456,21 @@ public sealed class LocalFileStorageService : IFileStorageService
         var resolvedCategory = ResolveCategory(category);
         if (!resolvedCategory.IsSuccess)
         {
-            return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
-                resolvedCategory.Message!,
-                ServiceErrorType.Validation));
+            return Task.FromResult(
+                ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                    resolvedCategory.Message!,
+                    ServiceErrorType.Validation
+                )
+            );
         }
 
         if (images.Count == 0)
         {
-            return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(
-                Array.Empty<ImagePathPairDto>()));
+            return Task.FromResult(
+                ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(
+                    Array.Empty<ImagePathPairDto>()
+                )
+            );
         }
 
         var categoryName = resolvedCategory.Data!;
@@ -338,12 +493,16 @@ public sealed class LocalFileStorageService : IFileStorageService
                 tempDirectory,
                 permanentDirectory,
                 pendingMoves,
-                scheduledSources);
+                scheduledSources
+            );
             if (!resolvedImage.IsSuccess)
             {
-                return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
-                    resolvedImage.Message!,
-                    ServiceErrorType.Validation));
+                return Task.FromResult(
+                    ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                        resolvedImage.Message!,
+                        ServiceErrorType.Validation
+                    )
+                );
             }
 
             var resolvedThumbnail = ResolvePromotionPath(
@@ -354,12 +513,16 @@ public sealed class LocalFileStorageService : IFileStorageService
                 tempDirectory,
                 permanentDirectory,
                 pendingMoves,
-                scheduledSources);
+                scheduledSources
+            );
             if (!resolvedThumbnail.IsSuccess)
             {
-                return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
-                    resolvedThumbnail.Message!,
-                    ServiceErrorType.Validation));
+                return Task.FromResult(
+                    ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                        resolvedThumbnail.Message!,
+                        ServiceErrorType.Validation
+                    )
+                );
             }
 
             promotedPairs.Add(new ImagePathPairDto(resolvedImage.Data!, resolvedThumbnail.Data!));
@@ -391,7 +554,9 @@ public sealed class LocalFileStorageService : IFileStorageService
             }
         }
 
-        return Task.FromResult(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(promotedPairs));
+        return Task.FromResult(
+            ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(promotedPairs)
+        );
     }
 
     private static ServiceResult<string> ResolvePromotionPath(
@@ -402,12 +567,14 @@ public sealed class LocalFileStorageService : IFileStorageService
         string tempDirectory,
         string permanentDirectory,
         List<(string SourcePath, string DestPath)> pendingMoves,
-        HashSet<string> scheduledSources)
+        HashSet<string> scheduledSources
+    )
     {
         var tempFileName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
             rawPath,
             tempPrefix,
-            requireThumbnail: isThumbnail);
+            requireThumbnail: isThumbnail
+        );
         if (tempFileName is not null)
         {
             var normalizedFileName = tempFileName.ToLowerInvariant();
@@ -416,12 +583,15 @@ public sealed class LocalFileStorageService : IFileStorageService
             {
                 return ServiceResult<string>.Failure(
                     $"Temporary image '{rawPath?.Trim()}' was not found.",
-                    ServiceErrorType.Validation);
+                    ServiceErrorType.Validation
+                );
             }
 
             if (scheduledSources.Add(sourcePath))
             {
-                pendingMoves.Add((sourcePath, Path.Combine(permanentDirectory, normalizedFileName)));
+                pendingMoves.Add(
+                    (sourcePath, Path.Combine(permanentDirectory, normalizedFileName))
+                );
             }
 
             return ServiceResult<string>.Success($"{permanentPrefix}{normalizedFileName}");
@@ -430,10 +600,13 @@ public sealed class LocalFileStorageService : IFileStorageService
         var permanentFileName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
             rawPath,
             permanentPrefix,
-            requireThumbnail: isThumbnail);
+            requireThumbnail: isThumbnail
+        );
         if (permanentFileName is not null)
         {
-            return ServiceResult<string>.Success($"{permanentPrefix}{permanentFileName.ToLowerInvariant()}");
+            return ServiceResult<string>.Success(
+                $"{permanentPrefix}{permanentFileName.ToLowerInvariant()}"
+            );
         }
 
         if (!string.IsNullOrWhiteSpace(rawPath) &&
@@ -445,7 +618,8 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         return ServiceResult<string>.Failure(
             $"Image path '{rawPath?.Trim()}' is not a valid path under '{tempPrefix}' or '{permanentPrefix}'.",
-            ServiceErrorType.Validation);
+            ServiceErrorType.Validation
+        );
     }
 
     private static void TryMoveBack(string destPath, string sourcePath)
@@ -457,19 +631,18 @@ public sealed class LocalFileStorageService : IFileStorageService
                 File.Move(destPath, sourcePath, overwrite: true);
             }
         }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     /// <summary>
     /// Reads a stored `.webp` file, proves its content is WebP and returns those bytes for delivery.
     /// Returns <c>null</c> when the file is not a readable WebP image.
     /// </summary>
-    private static async Task<byte[]?> ReadWebpAsync(string storedPath, CancellationToken cancellationToken)
+    private static async Task<byte[]?> ReadWebpAsync(
+        string storedPath,
+        CancellationToken cancellationToken
+    )
     {
         // The stored bytes are read first: an SKCodec created from a stream owns and closes that stream,
         // so validation runs against a copy of the content instead of the file handle.
@@ -478,7 +651,9 @@ public sealed class LocalFileStorageService : IFileStorageService
         using var data = SKData.CreateCopy(content);
         using var codec = SKCodec.Create(data);
 
-        return codec is not null && codec.EncodedFormat == SKEncodedImageFormat.Webp ? content : null;
+        return codec is not null && codec.EncodedFormat == SKEncodedImageFormat.Webp
+            ? content
+            : null;
     }
 
     private static string SizeExceededMessage(long maxFileSizeBytes) =>
@@ -486,15 +661,18 @@ public sealed class LocalFileStorageService : IFileStorageService
 
     private static ServiceResult<string> ResolveCategory(string? category)
     {
-        if (!string.IsNullOrWhiteSpace(category)
-            && SupportedCategories.TryGetValue(category.Trim(), out var resolvedCategory))
+        if (
+            !string.IsNullOrWhiteSpace(category)
+            && SupportedCategories.TryGetValue(category.Trim(), out var resolvedCategory)
+        )
         {
             return ServiceResult<string>.Success(resolvedCategory);
         }
 
         return ServiceResult<string>.Failure(
             $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms.",
-            ServiceErrorType.Validation);
+            ServiceErrorType.Validation
+        );
     }
 
     private ServiceResult<ImageFormat> ResolveFormat(string? originalFileName, string? contentType)
@@ -505,31 +683,43 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             return ServiceResult<ImageFormat>.Failure(
                 "The uploaded file must have a .jpg, .jpeg, .png or .webp extension.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
         if (!_allowedExtensions.Contains(extension))
         {
             return ServiceResult<ImageFormat>.Failure(
                 $"File extension '{extension}' is not allowed. Allowed extensions: "
-                + string.Join(", ", _allowedExtensions.OrderBy(ext => ext, StringComparer.OrdinalIgnoreCase)) + ".",
-                ServiceErrorType.Validation);
+                    + string.Join(
+                        ", ",
+                        _allowedExtensions.OrderBy(ext => ext, StringComparer.OrdinalIgnoreCase)
+                    )
+                    + ".",
+                ServiceErrorType.Validation
+            );
         }
 
         if (!FormatsByExtension.TryGetValue(extension, out var formatByExtension))
         {
             return ServiceResult<ImageFormat>.Failure(
                 "Only JPG, PNG and WebP images are supported.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
-        if (!string.IsNullOrWhiteSpace(contentType)
-            && (!FormatsByContentType.TryGetValue(contentType, out var formatByContentType)
-                || formatByContentType != formatByExtension))
+        if (
+            !string.IsNullOrWhiteSpace(contentType)
+            && (
+                !FormatsByContentType.TryGetValue(contentType, out var formatByContentType)
+                || formatByContentType != formatByExtension
+            )
+        )
         {
             return ServiceResult<ImageFormat>.Failure(
                 "The file extension does not match the declared content type.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
         return ServiceResult<ImageFormat>.Success(formatByExtension);
@@ -543,7 +733,8 @@ public sealed class LocalFileStorageService : IFileStorageService
         Stream source,
         string destinationPath,
         long maxFileSizeBytes,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferSize);
         try
@@ -557,10 +748,17 @@ public sealed class LocalFileStorageService : IFileStorageService
                 FileAccess.Write,
                 FileShare.None,
                 CopyBufferSize,
-                FileOptions.Asynchronous);
+                FileOptions.Asynchronous
+            );
 
-            while ((bytesRead = await source.ReadAsync(
-                       buffer.AsMemory(0, CopyBufferSize), cancellationToken)) > 0)
+            while (
+                (
+                    bytesRead = await source.ReadAsync(
+                        buffer.AsMemory(0, CopyBufferSize),
+                        cancellationToken
+                    )
+                ) > 0
+            )
             {
                 totalBytes += bytesRead;
 
@@ -569,8 +767,7 @@ public sealed class LocalFileStorageService : IFileStorageService
                     return -1;
                 }
 
-                await destination.WriteAsync(
-                    buffer.AsMemory(0, bytesRead), cancellationToken);
+                await destination.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
             }
 
             return totalBytes;
@@ -597,7 +794,8 @@ public sealed class LocalFileStorageService : IFileStorageService
         int maxImageDimension,
         int thumbnailMaxDimension,
         int maxSourceDimension,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -607,22 +805,27 @@ public sealed class LocalFileStorageService : IFileStorageService
             FileAccess.Read,
             FileShare.Read,
             CopyBufferSize,
-            FileOptions.Asynchronous);
+            FileOptions.Asynchronous
+        );
 
         using var codec = SKCodec.Create(source);
         if (codec is null)
         {
             return ServiceResult<EncodedSizes>.Failure(
                 "The file content is not a valid image.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
-        if (!FormatsByEncodedFormat.TryGetValue(codec.EncodedFormat, out var detectedFormat)
-            || detectedFormat != format)
+        if (
+            !FormatsByEncodedFormat.TryGetValue(codec.EncodedFormat, out var detectedFormat)
+            || detectedFormat != format
+        )
         {
             return ServiceResult<EncodedSizes>.Failure(
                 $"The file content is not a valid {format.ToString().ToUpperInvariant()} image.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
         var sourceInfo = codec.Info;
@@ -630,7 +833,8 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             return ServiceResult<EncodedSizes>.Failure(
                 $"The image dimensions exceed the maximum allowed size of {maxSourceDimension} pixels per side.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
         using var decoded = SKBitmap.Decode(codec);
@@ -638,7 +842,8 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             return ServiceResult<EncodedSizes>.Failure(
                 "The file content could not be decoded as an image.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -648,13 +853,15 @@ public sealed class LocalFileStorageService : IFileStorageService
             destinationPath,
             maxImageDimension,
             webpQuality,
-            cancellationToken);
+            cancellationToken
+        );
 
         if (sizeBytes is null)
         {
             return ServiceResult<EncodedSizes>.Failure(
                 "The uploaded image could not be converted to a valid WebP file.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
         var thumbnailSizeBytes = await WriteWebpAsync(
@@ -662,17 +869,20 @@ public sealed class LocalFileStorageService : IFileStorageService
             thumbnailDestinationPath,
             thumbnailMaxDimension,
             thumbnailQuality,
-            cancellationToken);
+            cancellationToken
+        );
 
         if (thumbnailSizeBytes is null)
         {
             return ServiceResult<EncodedSizes>.Failure(
                 "The thumbnail could not be generated as a valid WebP file.",
-                ServiceErrorType.Validation);
+                ServiceErrorType.Validation
+            );
         }
 
         return ServiceResult<EncodedSizes>.Success(
-            new EncodedSizes(sizeBytes.Value, thumbnailSizeBytes.Value));
+            new EncodedSizes(sizeBytes.Value, thumbnailSizeBytes.Value)
+        );
     }
 
     /// <summary>
@@ -685,28 +895,35 @@ public sealed class LocalFileStorageService : IFileStorageService
         string destinationPath,
         int maxDimension,
         int quality,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        using var bitmap = ScaleToFit(source, maxDimension)
-                           ?? throw new InvalidOperationException("The image could not be resized.");
+        using var bitmap =
+            ScaleToFit(source, maxDimension)
+            ?? throw new InvalidOperationException("The image could not be resized.");
 
-        using var pixels = bitmap.PeekPixels()
-                           ?? throw new InvalidOperationException("The image could not be decoded.");
+        using var pixels =
+            bitmap.PeekPixels()
+            ?? throw new InvalidOperationException("The image could not be decoded.");
 
-        using var encoded = SKWebpEncoder.Encode(
-                                pixels,
-                                new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, quality))
-                            ?? throw new InvalidOperationException("The image could not be encoded as WebP.");
+        using var encoded =
+            SKWebpEncoder.Encode(
+                pixels,
+                new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, quality)
+            ) ?? throw new InvalidOperationException("The image could not be encoded as WebP.");
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        await using (var target = new FileStream(
-                   destinationPath,
-                   FileMode.CreateNew,
-                   FileAccess.Write,
-                   FileShare.None,
-                   CopyBufferSize,
-                   FileOptions.Asynchronous))
+        await using (
+            var target = new FileStream(
+                destinationPath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                CopyBufferSize,
+                FileOptions.Asynchronous
+            )
+        )
         {
             encoded.SaveTo(target);
             await target.FlushAsync(cancellationToken);
@@ -723,7 +940,8 @@ public sealed class LocalFileStorageService : IFileStorageService
             FileAccess.Read,
             FileShare.Read,
             CopyBufferSize,
-            FileOptions.SequentialScan);
+            FileOptions.SequentialScan
+        );
 
         using var storedCodec = SKCodec.Create(stored);
 
@@ -749,7 +967,8 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         return source.Resize(
             new SKImageInfo(width, height, source.ColorType, source.AlphaType),
-            new SKSamplingOptions(SKCubicResampler.Mitchell));
+            new SKSamplingOptions(SKCubicResampler.Mitchell)
+        );
     }
 
     /// <summary>
@@ -765,11 +984,152 @@ public sealed class LocalFileStorageService : IFileStorageService
                 File.Delete(path);
             }
         }
-        catch (IOException)
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    /// <inheritdoc />
+    public Task<ServiceResult<int>> CleanupExpiredTempFilesAsync(
+        TimeSpan? olderThan = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var retention =
+            olderThan
+            ?? TimeSpan.FromHours(
+                _options.TempFileRetentionHours > 0
+                    ? _options.TempFileRetentionHours
+                    : FileStorageOptions.DefaultTempFileRetentionHours
+            );
+
+        var cutoffUtc = DateTime.UtcNow - retention;
+        var deletedCount = 0;
+
+        // 1. Clean temporary image subfolders: _rootPath/temp/{category}/*
+        var tempRoot = Path.Combine(_rootPath, StorageSubfolderName);
+        if (Directory.Exists(tempRoot))
         {
+            try
+            {
+                foreach (var categoryDir in Directory.EnumerateDirectories(tempRoot))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    deletedCount += DeleteExpiredFilesInDirectory(
+                        categoryDir,
+                        cutoffUtc,
+                        cancellationToken
+                    );
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-        catch (UnauthorizedAccessException)
+
+        // 2. Clean spool folder: _spoolPath/*
+        if (Directory.Exists(_spoolPath))
         {
+            deletedCount += DeleteExpiredFilesInDirectory(_spoolPath, cutoffUtc, cancellationToken);
         }
+
+        return Task.FromResult(ServiceResult<int>.Success(deletedCount));
+    }
+
+    public Task<ServiceResult<int>> DeleteStoredFilesAsync(
+        IEnumerable<string> relativePaths,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (relativePaths is null)
+        {
+            return Task.FromResult(ServiceResult<int>.Success(0));
+        }
+
+        var deletedCount = 0;
+        foreach (var relativePath in relativePaths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (string.IsNullOrWhiteSpace(relativePath))
+            {
+                continue;
+            }
+
+            var cleanPath = relativePath.Trim();
+            string subPath;
+            if (cleanPath.StartsWith(_requestPath, StringComparison.OrdinalIgnoreCase))
+            {
+                subPath = cleanPath.Substring(_requestPath.Length).TrimStart('/', '\\');
+            }
+            else
+            {
+                subPath = cleanPath.TrimStart('/', '\\');
+            }
+
+            var fullPath = Path.GetFullPath(Path.Combine(_rootPath, subPath));
+
+            // Guard against directory traversal
+            if (!fullPath.StartsWith(_rootPath, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var fileName = Path.GetFileName(fullPath);
+            if (string.IsNullOrEmpty(fileName) || fileName.StartsWith('.'))
+            {
+                continue;
+            }
+
+            if (File.Exists(fullPath))
+            {
+                try
+                {
+                    File.Delete(fullPath);
+                    deletedCount++;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        return Task.FromResult(ServiceResult<int>.Success(deletedCount));
+    }
+
+    private static int DeleteExpiredFilesInDirectory(
+        string directoryPath,
+        DateTime cutoffUtc,
+        CancellationToken cancellationToken
+    )
+    {
+        var deletedCount = 0;
+
+        try
+        {
+            var dirInfo = new DirectoryInfo(directoryPath);
+            foreach (var file in dirInfo.EnumerateFiles("*", SearchOption.TopDirectoryOnly))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // Never delete .gitkeep or other hidden dotfiles
+                if (file.Name.StartsWith('.'))
+                {
+                    continue;
+                }
+
+                if (file.LastWriteTimeUtc < cutoffUtc)
+                {
+                    try
+                    {
+                        file.Delete();
+                        deletedCount++;
+                    }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+        }
+        catch (DirectoryNotFoundException) { }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+
+        return deletedCount;
     }
 }

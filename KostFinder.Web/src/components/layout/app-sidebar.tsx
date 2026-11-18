@@ -44,7 +44,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const currentPath = routerState.location.pathname;
 
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
-  const isAdmin = roles.includes("admin") || roles.length === 0;
+  const isAdmin = roles.includes("admin");
   const isHr =
     roles.includes("humanresources") || roles.includes("hr") || isAdmin;
   const isOwner = roles.includes("kostowner") || isHr || isAdmin;

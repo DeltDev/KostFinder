@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -394,6 +394,104 @@ public class ImagesControllerTests
 
         // Assert
         roles.Should().BeEquivalentTo("KostOwner", "HumanResources", "Admin");
+    }
+
+
+    [Test]
+    public async Task ReplaceReviewImageAsync_ValidFile_ReturnsOkWithStoredFile()
+    {
+        // Arrange
+        var storedFile = StoredFile("reviews", "review");
+        _fileStorageServiceMock
+            .Setup(s => s.ReplaceFileAsync(
+                It.IsAny<FileUploadRequest>(),
+                "review.webp",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Success(storedFile));
+
+        // Act
+        var result = await _controller.ReplaceReviewImageAsync(
+            "review.webp",
+            CreateFormFile(),
+            CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeOfType<StoredFileDto>().Which.Should().Be(storedFile);
+    }
+
+    [Test]
+    public async Task ReplaceReviewImageAsync_ImageNotStored_ReturnsNotFound()
+    {
+        // Arrange
+        _fileStorageServiceMock
+            .Setup(s => s.ReplaceFileAsync(
+                It.IsAny<FileUploadRequest>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<StoredFileDto>.Failure(
+                "The image 'review.webp' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.ReplaceReviewImageAsync(
+            "review.webp",
+            CreateFormFile(),
+            CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<NotFoundObjectResult>()
+            .Which.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("The image 'review.webp' was not found.");
+    }
+
+    [Test]
+    public async Task ReplaceReviewImageAsync_NoFile_ReturnsBadRequestWithoutCallingStorage()
+    {
+        // Act
+        var result = await _controller.ReplaceReviewImageAsync("review.webp", null, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>()
+            .Which.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("A non-empty image file is required.");
+
+        _fileStorageServiceMock.Verify(
+            s => s.ReplaceFileAsync(It.IsAny<FileUploadRequest>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public void ReplaceReviewImageAsync_ActionIsMapped_PutsToReviewsFileNameRoute()
+    {
+        // Act
+        var template = HttpPutTemplateOf(nameof(ImagesController.ReplaceReviewImageAsync));
+
+        // Assert
+        template.Should().Be("reviews/{fileName}");
+    }
+
+    [Test]
+    public void ReplaceReviewImageAsync_IsDecorated_RestrictsRolesToReviewAuthors()
+    {
+        // Act
+        var roles = RolesOf(nameof(ImagesController.ReplaceReviewImageAsync));
+
+        // Assert
+        roles.Should().BeEquivalentTo("User", "HumanResources", "Admin");
+    }
+
+    private static string? HttpPutTemplateOf(string actionName)
+    {
+        var action = typeof(ImagesController).GetMethod(actionName);
+
+        action.Should().NotBeNull();
+        return action!
+            .GetCustomAttributes(typeof(HttpPutAttribute), true)
+            .Cast<HttpPutAttribute>()
+            .Single()
+            .Template;
     }
 
     private static string? HttpPostTemplateOf(string actionName)

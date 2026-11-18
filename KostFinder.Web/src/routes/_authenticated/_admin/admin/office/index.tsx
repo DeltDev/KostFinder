@@ -9,7 +9,7 @@ import {
   EditOfficeDialog,
   OfficeList,
   OfficeMetrics,
-} from "@/components/offices";
+} from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
