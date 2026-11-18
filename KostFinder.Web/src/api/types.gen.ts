@@ -226,6 +226,8 @@ export type ManagedKostItemDto = {
     name?: string | null;
     type?: KostType;
     address?: string | null;
+    latitude?: number;
+    longitude?: number;
     basePriceMonthly?: number;
     primaryThumbnailUrl?: string | null;
     availableRooms?: number;

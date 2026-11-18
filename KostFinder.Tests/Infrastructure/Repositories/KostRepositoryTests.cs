@@ -2010,6 +2010,8 @@ public class KostRepositoryTests
             Name = "Kost Published Beta",
             Type = KostType.Female,
             Address = "Jl. Beta 2",
+            Latitude = -7.485552m,
+            Longitude = 110.218137m,
             BasePriceMonthly = 1200000m,
             Status = PublicationStatus.Public,
             CreatedAt = DateTime.UtcNow.AddDays(-1),
@@ -2085,6 +2087,8 @@ public class KostRepositoryTests
 
         var betaItem = allResult.Items.Single(i => i.Id == publishedAssigned.Id);
         betaItem.OwnerName.Should().Be("Budi Santoso");
+        betaItem.Latitude.Should().Be(-7.485552m);
+        betaItem.Longitude.Should().Be(110.218137m);
         betaItem.AvailableRooms.Should().Be(3);
         betaItem.RoomTypeCount.Should().Be(1);
         betaItem.OfficeName.Should().Be("Formulatrix Salatiga");
