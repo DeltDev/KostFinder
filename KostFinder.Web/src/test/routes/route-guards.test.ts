@@ -1,7 +1,9 @@
 import { useAuth } from "@/hooks";
 import { Route as AdminRoute } from "@/routes/_authenticated/_admin";
+import { Route as HrRoute } from "@/routes/_authenticated/_hr";
 import { Route as ManageRoute } from "@/routes/_authenticated/_manage";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated";
+import { Route as DashboardRoute } from "@/routes/_authenticated/dashboard";
 import { Route as LoginRoute } from "@/routes/auth/login";
 import { isRedirect } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -129,18 +131,16 @@ describe("_admin route guard", () => {
     expect(redirectTarget(AdminRoute)).toBeNull();
   });
 
-  it("allows a missing or empty roles list", () => {
-    // Current behavior: roles that are absent or empty are treated as allowed.
-    // Change this test deliberately if the access policy gets tightened.
+  it("denies a missing or empty roles list", () => {
+    // Missing or empty roles never grant access to role-gated routes.
     for (const roles of [undefined, null, []]) {
       signIn(roles);
 
-      expect(redirectTarget(AdminRoute)).toBeNull();
+      expect(redirectTarget(AdminRoute)).toBe("/dashboard");
     }
   });
 
-  it("allows an authenticated visitor without a user object", () => {
-    // `!user?.roles` is true when the user is missing, so access is granted.
+  it("denies an authenticated visitor without a user object", () => {
     useAuth.setState({
       token: "test-access-token",
       refreshToken: "test-refresh-token",
@@ -148,7 +148,7 @@ describe("_admin route guard", () => {
       isAuthenticated: true,
     });
 
-    expect(redirectTarget(AdminRoute)).toBeNull();
+    expect(redirectTarget(AdminRoute)).toBe("/dashboard");
   });
 
   it("redirects non-admin roles to the dashboard", () => {
@@ -197,13 +197,12 @@ describe("_manage route guard", () => {
     expect(redirectTarget(ManageRoute)).toBeNull();
   });
 
-  it("allows a missing or empty roles list", () => {
-    // Current behavior: roles that are absent or empty are treated as allowed.
-    // Change this test deliberately if the access policy gets tightened.
+  it("denies a missing or empty roles list", () => {
+    // Missing or empty roles never grant access to role-gated routes.
     for (const roles of [undefined, null, []]) {
       signIn(roles);
 
-      expect(redirectTarget(ManageRoute)).toBeNull();
+      expect(redirectTarget(ManageRoute)).toBe("/dashboard");
     }
   });
 
@@ -215,5 +214,104 @@ describe("_manage route guard", () => {
         "/dashboard",
       );
     }
+  });
+});
+
+describe("_hr route guard", () => {
+  it("redirects unauthenticated visitors to login even with an HR role", () => {
+    useAuth.setState({
+      token: null,
+      refreshToken: null,
+      user: { id: "user-1", roles: ["HumanResources"] },
+      isAuthenticated: false,
+    });
+
+    expect(redirectTarget(HrRoute)).toBe("/auth/login");
+  });
+
+  it("allows HR and admin roles regardless of casing", () => {
+    for (const role of [
+      "HumanResources",
+      "humanresources",
+      "HR",
+      "hr",
+      "Admin",
+    ]) {
+      signIn([role]);
+
+      expect(redirectTarget(HrRoute), `role ${role}`).toBeNull();
+    }
+  });
+
+  it("denies a missing or empty roles list", () => {
+    // Missing or empty roles never grant access to role-gated routes.
+    for (const roles of [undefined, null, []]) {
+      signIn(roles);
+
+      expect(redirectTarget(HrRoute)).toBe("/dashboard");
+    }
+  });
+
+  it("redirects roles without HR access to the dashboard", () => {
+    for (const roles of [["KostOwner"], ["User"]]) {
+      signIn(roles);
+
+      expect(redirectTarget(HrRoute), `roles ${roles.join(",")}`).toBe(
+        "/dashboard",
+      );
+    }
+  });
+});
+
+describe("dashboard route guard", () => {
+  it("redirects unauthenticated visitors to the login page", () => {
+    expect(redirectTarget(DashboardRoute)).toBe("/auth/login");
+  });
+
+  it("allows every portal role regardless of casing", () => {
+    for (const role of [
+      "Admin",
+      "HumanResources",
+      "humanresources",
+      "HR",
+      "hr",
+      "KostOwner",
+      "KOSTOWNER",
+    ]) {
+      signIn([role]);
+
+      expect(redirectTarget(DashboardRoute), `role ${role}`).toBeNull();
+    }
+  });
+
+  it("allows when at least one portal role is present", () => {
+    signIn(["User", "KostOwner"]);
+
+    expect(redirectTarget(DashboardRoute)).toBeNull();
+  });
+
+  it("redirects regular users to the public home", () => {
+    signIn(["User"]);
+
+    expect(redirectTarget(DashboardRoute)).toBe("/");
+  });
+
+  it("denies a missing or empty roles list", () => {
+    for (const roles of [undefined, null, []]) {
+      signIn(roles);
+
+      expect(redirectTarget(DashboardRoute)).toBe("/");
+    }
+  });
+
+  it("denies an authenticated visitor without a user object", () => {
+    useAuth.setState({
+      token: "test-access-token",
+      refreshToken: "test-refresh-token",
+      user: null,
+      isAuthenticated: true,
+    });
+
+    expect(redirectTarget(DashboardRoute)).toBe("/");
   });
 });

@@ -35,7 +35,7 @@ function ManageKostsPage() {
 
   const { user } = useAuth();
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
-  const isAdmin = roles.includes("admin") || roles.length === 0;
+  const isAdmin = roles.includes("admin");
   const isHr = roles.includes("humanresources") || roles.includes("hr");
   const isKostOwner = roles.includes("kostowner");
   const canAssignOwner = isAdmin || isHr;
