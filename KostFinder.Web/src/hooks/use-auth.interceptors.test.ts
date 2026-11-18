@@ -1,10 +1,10 @@
 import { client } from "@/api/client.gen";
 import {
-  getApiAuthMe,
+  getApiFacilitiesAll,
   postApiAuthRefresh,
   postApiKosts,
 } from "@/api/sdk.gen";
-import type { AuthUserDto } from "@/api/types.gen";
+import type { AuthUserDto, FacilityDto } from "@/api/types.gen";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "./use-auth";
 
@@ -16,6 +16,8 @@ const user: AuthUserDto = {
   fullName: "User Satu",
   roles: ["Admin"],
 };
+
+const facilities: FacilityDto[] = [{ id: 1, name: "WiFi" }];
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -49,20 +51,20 @@ beforeEach(() => {
 describe("auth request interceptor", () => {
   it("attaches the stored access token as a Bearer header", async () => {
     useAuth.setState({ token: "access-1", isAuthenticated: true });
-    const fetchMock = stubFetch(() => jsonResponse(user));
+    const fetchMock = stubFetch(() => jsonResponse(facilities));
 
-    const { data } = await getApiAuthMe();
+    const { data } = await getApiFacilitiesAll();
 
-    expect(data).toEqual(user);
+    expect(data).toEqual(facilities);
     const request = fetchMock.mock.calls[0][0];
-    expect(request.url).toBe(`${API_BASE_URL}/api/Auth/me`);
+    expect(request.url).toBe(`${API_BASE_URL}/api/facilities/all`);
     expect(request.headers.get("Authorization")).toBe("Bearer access-1");
   });
 
   it("omits the Authorization header when there is no token", async () => {
-    const fetchMock = stubFetch(() => jsonResponse(user));
+    const fetchMock = stubFetch(() => jsonResponse(facilities));
 
-    await getApiAuthMe();
+    await getApiFacilitiesAll();
 
     const request = fetchMock.mock.calls[0][0];
     expect(request.headers.get("Authorization")).toBeNull();
@@ -77,7 +79,7 @@ describe("401 response interceptor", () => {
       user,
       isAuthenticated: true,
     });
-    let meCalls = 0;
+    let facilityCalls = 0;
 
     const fetchMock = stubFetch((request) => {
       if (request.url.includes("/api/Auth/refresh")) {
@@ -86,15 +88,15 @@ describe("401 response interceptor", () => {
           refreshToken: "new-refresh",
         });
       }
-      meCalls += 1;
-      return meCalls === 1
+      facilityCalls += 1;
+      return facilityCalls === 1
         ? jsonResponse({ message: "expired" }, 401)
-        : jsonResponse(user);
+        : jsonResponse(facilities);
     });
 
-    const { data } = await getApiAuthMe({ throwOnError: true });
+    const { data } = await getApiFacilitiesAll({ throwOnError: true });
 
-    expect(data).toEqual(user);
+    expect(data).toEqual(facilities);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(useAuth.getState()).toMatchObject({
       token: "new-access",
@@ -143,7 +145,7 @@ describe("401 response interceptor", () => {
       jsonResponse({ message: "expired" }, 401),
     );
 
-    const result = await getApiAuthMe();
+    const result = await getApiFacilitiesAll();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.response?.status).toBe(401);
@@ -160,7 +162,7 @@ describe("401 response interceptor", () => {
       jsonResponse({ message: "unauthorized" }, 401),
     );
 
-    const result = await getApiAuthMe();
+    const result = await getApiFacilitiesAll();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.response?.status).toBe(401);
@@ -187,7 +189,7 @@ describe("401 response interceptor", () => {
       return jsonResponse({ message: "expired" }, 401);
     });
 
-    const result = await getApiAuthMe();
+    const result = await getApiFacilitiesAll();
 
     expect(result.response?.status).toBe(401);
     expect(urls.filter((url) => url.includes("/api/Auth/refresh"))).toHaveLength(

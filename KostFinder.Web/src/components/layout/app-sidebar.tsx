@@ -1,15 +1,4 @@
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -34,14 +23,18 @@ import {
   MessageSquareQuote,
   Settings,
   Sparkles,
+  Star,
+  UserRound,
   Users,
 } from "lucide-react";
 import * as React from "react";
+import { LogoutConfirmDialog } from "./logout-confirm-dialog";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
+  const [isLogoutOpen, setIsLogoutOpen] = React.useState(false);
 
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
   const isAdmin = roles.includes("admin");
@@ -215,6 +208,36 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+
+        {/* Group 5: Akun Saya */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Akun</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link to="/account/profile" />}
+                  isActive={currentPath.startsWith("/account/profile")}
+                  tooltip="Akun Saya"
+                >
+                  <UserRound />
+                  <span>Akun Saya</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link to="/account/reviews" />}
+                  isActive={currentPath.startsWith("/account/reviews")}
+                  tooltip="Review Saya"
+                >
+                  <Star />
+                  <span>Review Saya</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
 
       <SidebarSeparator />
@@ -239,37 +262,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
 
           <SidebarMenuItem>
-            <AlertDialog>
-              <AlertDialogTrigger
-                render={
-                  <SidebarMenuButton
-                    tooltip="Keluar Akun"
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  />
-                }
-              >
-                <LogOut />
-                <span>Keluar Akun</span>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Konfirmasi Keluar</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Apakah Anda yakin ingin keluar dari akun? Sesi Anda akan
-                    berakhir.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Batal</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={logout}>
-                    Keluar
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <SidebarMenuButton
+              tooltip="Keluar Akun"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => setIsLogoutOpen(true)}
+            >
+              <LogOut />
+              <span>Keluar Akun</span>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+
+      <LogoutConfirmDialog
+        open={isLogoutOpen}
+        onOpenChange={setIsLogoutOpen}
+      />
 
       {/* Expand/Collapse Draggable Rail */}
       <SidebarRail />
