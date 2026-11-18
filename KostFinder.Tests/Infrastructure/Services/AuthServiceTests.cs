@@ -366,51 +366,6 @@ public class AuthServiceTests
     }
 
     [Test]
-    public async Task GetCurrentUserAsync_ValidUserId_ReturnsAuthUserDto()
-    {
-        // Arrange
-        var userId = Guid.NewGuid();
-        var user = new ApplicationUser
-        {
-            Id = userId,
-            Email = "admin@kostfinder.com",
-            FullName = "Admin User"
-        };
-
-        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
-            .ReturnsAsync(user);
-        _userManagerMock.Setup(m => m.GetRolesAsync(user))
-            .ReturnsAsync(new List<string> { nameof(UserRole.Admin) });
-
-        // Act
-        var result = await _authService.GetCurrentUserAsync(userId);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        result.Data.Should().NotBeNull();
-        result.Data!.Id.Should().Be(userId);
-        result.Data.Email.Should().Be("admin@kostfinder.com");
-        result.Data.FullName.Should().Be("Admin User");
-        result.Data.Roles.Should().Contain(nameof(UserRole.Admin));
-    }
-
-    [Test]
-    public async Task GetCurrentUserAsync_UserNotFound_ReturnsFailure()
-    {
-        // Arrange
-        var userId = Guid.NewGuid();
-        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
-            .ReturnsAsync((ApplicationUser?)null);
-
-        // Act
-        var result = await _authService.GetCurrentUserAsync(userId);
-
-        // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.Message.Should().Be("User not found.");
-    }
-
-    [Test]
     public async Task LoginAsync_UserIsSoftDeleted_ReturnsFailure()
     {
         // Arrange
@@ -469,31 +424,6 @@ public class AuthServiceTests
 
         // Act
         var result = await _authService.RefreshTokenAsync(new RefreshTokenRequestDto { RefreshToken = "valid-refresh-token" });
-
-        // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.Message.Should().Be("User not found.");
-    }
-
-    [Test]
-    public async Task GetCurrentUserAsync_UserIsSoftDeleted_ReturnsFailure()
-    {
-        // Arrange
-        var userId = Guid.NewGuid();
-        var deletedUser = new ApplicationUser
-        {
-            Id = userId,
-            Email = "deleted@kostfinder.com",
-            FullName = "Deleted User",
-            IsDeleted = true,
-            DeletedAt = DateTime.UtcNow
-        };
-
-        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
-            .ReturnsAsync(deletedUser);
-
-        // Act
-        var result = await _authService.GetCurrentUserAsync(userId);
 
         // Assert
         result.IsSuccess.Should().BeFalse();

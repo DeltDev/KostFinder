@@ -20,11 +20,6 @@ public interface IAuthService
         CancellationToken cancellationToken = default
     );
 
-    Task<ServiceResult<AuthUserDto>> GetCurrentUserAsync(
-        Guid userId,
-        CancellationToken cancellationToken = default
-    );
-
     Task<ServiceResult<AuthUserDto>> UpdateProfileAsync(
         Guid userId,
         UpdateProfileRequestDto request,

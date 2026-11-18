@@ -63,26 +63,6 @@ public class AuthController(
     }
 
     /// <summary>
-    ///     Get details of the currently authenticated user.
-    /// </summary>
-    [HttpGet("me")]
-    [Authorize]
-    [ProducesResponseType(typeof(AuthUserDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken)
-    {
-        if (!TryGetUserId(out var userId))
-            return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
-
-        var result = await authService.GetCurrentUserAsync(userId, cancellationToken);
-        if (!result.IsSuccess)
-            return NotFound(result.ToErrorResponse());
-
-        return Ok(result.Data);
-    }
-
-    /// <summary>
     ///     Update the profile details of the currently authenticated user.
     /// </summary>
     [HttpPut("me")]

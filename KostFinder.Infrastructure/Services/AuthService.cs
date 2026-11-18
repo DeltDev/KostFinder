@@ -246,26 +246,4 @@ public class AuthService(
 
         return ServiceResult<bool>.Success(true, "Password changed successfully.");
     }
-
-    public async Task<ServiceResult<AuthUserDto>> GetCurrentUserAsync(
-        Guid userId,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user == null || user.IsDeleted)
-            return ServiceResult<AuthUserDto>.Failure("User not found.", ServiceErrorType.NotFound);
-
-        var roles = await userManager.GetRolesAsync(user);
-
-        var authUser = new AuthUserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? string.Empty,
-            FullName = user.FullName,
-            Roles = roles
-        };
-
-        return ServiceResult<AuthUserDto>.Success(authUser);
-    }
 }
