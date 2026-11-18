@@ -299,7 +299,6 @@ export function FeaturedKostsCarousel() {
             >
               {groups.map((group, index) => {
                 const isActive = index === activeIndex;
-                const label = `${group.city}${group.branchLabel ? ` — ${group.branchLabel}` : ""}`;
                 return (
                   <Button
                     key={group.officeId}
@@ -310,7 +309,7 @@ export function FeaturedKostsCarousel() {
                     aria-current={isActive ? "true" : undefined}
                     className="rounded-full"
                   >
-                    {label}
+                    {group.city}
                   </Button>
                 );
               })}
