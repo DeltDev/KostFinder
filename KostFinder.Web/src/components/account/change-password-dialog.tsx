@@ -14,15 +14,20 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
   changePasswordSchema,
@@ -51,10 +56,16 @@ export function ChangePasswordDialog({
   });
 
   const { errors } = form.formState;
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     if (!open) {
       form.reset();
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
     }
   }, [open, form]);
 
@@ -127,16 +138,35 @@ export function ChangePasswordDialog({
               <FieldLabel htmlFor="current-password">
                 Password Saat Ini
               </FieldLabel>
-              <Input
-                id="current-password"
-                type="password"
-                placeholder="Masukkan password saat ini"
-                disabled={changePasswordMutation.isPending}
-                aria-invalid={!!errors.currentPassword}
-                autoComplete="current-password"
-                autoFocus
-                {...form.register("currentPassword")}
-              />
+              <InputGroup>
+                <InputGroupInput
+                  id="current-password"
+                  type={showCurrentPassword ? "text" : "password"}
+                  placeholder="Masukkan password saat ini"
+                  disabled={changePasswordMutation.isPending}
+                  aria-invalid={!!errors.currentPassword}
+                  autoComplete="current-password"
+                  autoFocus
+                  {...form.register("currentPassword")}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    aria-label={
+                      showCurrentPassword
+                        ? "Sembunyikan password saat ini"
+                        : "Tampilkan password saat ini"
+                    }
+                    aria-pressed={showCurrentPassword}
+                    disabled={changePasswordMutation.isPending}
+                    onClick={() =>
+                      setShowCurrentPassword((visible) => !visible)
+                    }
+                  >
+                    {showCurrentPassword ? <EyeOff /> : <Eye />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
               {errors.currentPassword?.message && (
                 <FieldError
                   errors={[{ message: errors.currentPassword.message }]}
@@ -146,15 +176,32 @@ export function ChangePasswordDialog({
 
             <Field data-invalid={!!errors.newPassword}>
               <FieldLabel htmlFor="new-password">Password Baru</FieldLabel>
-              <Input
-                id="new-password"
-                type="password"
-                placeholder="Minimal 6 karakter"
-                disabled={changePasswordMutation.isPending}
-                aria-invalid={!!errors.newPassword}
-                autoComplete="new-password"
-                {...form.register("newPassword")}
-              />
+              <InputGroup>
+                <InputGroupInput
+                  id="new-password"
+                  type={showNewPassword ? "text" : "password"}
+                  placeholder="Minimal 6 karakter"
+                  disabled={changePasswordMutation.isPending}
+                  aria-invalid={!!errors.newPassword}
+                  autoComplete="new-password"
+                  {...form.register("newPassword")}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    aria-label={
+                      showNewPassword
+                        ? "Sembunyikan password baru"
+                        : "Tampilkan password baru"
+                    }
+                    aria-pressed={showNewPassword}
+                    disabled={changePasswordMutation.isPending}
+                    onClick={() => setShowNewPassword((visible) => !visible)}
+                  >
+                    {showNewPassword ? <EyeOff /> : <Eye />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
               {errors.newPassword?.message && (
                 <FieldError errors={[{ message: errors.newPassword.message }]} />
               )}
@@ -164,15 +211,34 @@ export function ChangePasswordDialog({
               <FieldLabel htmlFor="confirm-password">
                 Konfirmasi Password Baru
               </FieldLabel>
-              <Input
-                id="confirm-password"
-                type="password"
-                placeholder="Ulangi password baru"
-                disabled={changePasswordMutation.isPending}
-                aria-invalid={!!errors.confirmPassword}
-                autoComplete="new-password"
-                {...form.register("confirmPassword")}
-              />
+              <InputGroup>
+                <InputGroupInput
+                  id="confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Ulangi password baru"
+                  disabled={changePasswordMutation.isPending}
+                  aria-invalid={!!errors.confirmPassword}
+                  autoComplete="new-password"
+                  {...form.register("confirmPassword")}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    aria-label={
+                      showConfirmPassword
+                        ? "Sembunyikan konfirmasi password"
+                        : "Tampilkan konfirmasi password"
+                    }
+                    aria-pressed={showConfirmPassword}
+                    disabled={changePasswordMutation.isPending}
+                    onClick={() =>
+                      setShowConfirmPassword((visible) => !visible)
+                    }
+                  >
+                    {showConfirmPassword ? <EyeOff /> : <Eye />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
               {errors.confirmPassword?.message && (
                 <FieldError
                   errors={[{ message: errors.confirmPassword.message }]}
