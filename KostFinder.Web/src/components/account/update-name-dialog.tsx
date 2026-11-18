@@ -56,11 +56,7 @@ export function UpdateNameDialog({
     mutationFn: (values: UpdateNameFormValues) =>
       updateMyProfile({ fullName: values.fullName.trim() }),
     onSuccess: (updatedUser, values) => {
-      if (updatedUser) {
-        useAuth.setState({ user: updatedUser, isAuthenticated: true });
-      } else {
-        void useAuth.getState().refreshUser();
-      }
+      useAuth.setState({ user: updatedUser, isAuthenticated: true });
 
       toast.add({
         title: "Nama Diperbarui",

@@ -1,19 +1,5 @@
-import { client } from "@/api/client.gen";
-import type { AuthUserDto, ErrorResponse } from "@/api/types.gen";
-
-/**
- * Self-service auth endpoints are not part of the generated SDK yet, so they are
- * called through the shared client until the backend contract is published and
- * `npm run generate-api` can regenerate the types.
- */
-const AUTH_ME_URL = "/api/Auth/me";
-const AUTH_ME_PASSWORD_URL = "/api/Auth/me/password";
-
-type AuthErrorResponses = {
-  400: ErrorResponse;
-  401: ErrorResponse;
-  403: ErrorResponse;
-};
+import { putApiAuthMe, putApiAuthMePassword } from "@/api/sdk.gen";
+import type { AuthUserDto } from "@/api/types.gen";
 
 export interface UpdateProfileRequest {
   fullName: string;
@@ -27,16 +13,11 @@ export interface ChangePasswordRequest {
 export async function updateMyProfile(
   body: UpdateProfileRequest,
 ): Promise<AuthUserDto> {
-  const { data } = await client.put<
-    { 200: AuthUserDto },
-    AuthErrorResponses,
-    true
-  >({
-    url: AUTH_ME_URL,
-    body,
-    headers: { "Content-Type": "application/json" },
-    throwOnError: true,
-  });
+  const { data } = await putApiAuthMe({ body, throwOnError: true });
+
+  if (!data) {
+    throw new Error("Profile update returned no data.");
+  }
 
   return data;
 }
@@ -44,10 +25,5 @@ export async function updateMyProfile(
 export async function changeMyPassword(
   body: ChangePasswordRequest,
 ): Promise<void> {
-  await client.put<{ 200: unknown }, AuthErrorResponses, true>({
-    url: AUTH_ME_PASSWORD_URL,
-    body,
-    headers: { "Content-Type": "application/json" },
-    throwOnError: true,
-  });
+  await putApiAuthMePassword({ body, throwOnError: true });
 }
