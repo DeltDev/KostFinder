@@ -1,8 +1,11 @@
 import {
   getApiKostsByIdOptions,
-  getApiReviewsKostByKostIdOptions,
 } from "@/api/@tanstack/react-query.gen";
-import type { KostSummaryDto, OfficeResponseDto } from "@/api/types.gen";
+import type {
+  KostSummaryDto,
+  OfficeResponseDto,
+  PublicReviewDto,
+} from "@/api/types.gen";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,11 +24,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useAuth, useOsrmRoute } from "@/hooks";
+import { useAuth, useInfiniteScroll, useOsrmRoute } from "@/hooks";
 import { getImageUrl } from "@/lib/image";
 import { KostReviewDialog } from "./kost-review-dialog";
 import { DeleteKostReviewDialog } from "./delete-kost-review-dialog";
 import { KostUserReviewCard } from "./kost-user-review-card";
+import { getReviewPermissions, resolveMyReview } from "./review-identity";
+import { useKostReviews } from "./use-kost-reviews";
 import { cn } from "cn";
 import {
   AlertCircle,
@@ -35,6 +40,7 @@ import {
   Building2,
   CheckCircle2,
   ExternalLink,
+  Loader2,
   Maximize2,
   MessageCircle,
   Navigation,
@@ -43,8 +49,14 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { formatDistance, formatDuration, formatPrice } from "./utils";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  formatAverage,
+  formatDistance,
+  formatDuration,
+  formatPrice,
+  formatReviewDate,
+} from "./utils";
 
 export interface KostExplorerSidebarDetailProps {
   kost: KostSummaryDto;
@@ -79,18 +91,17 @@ export function KostExplorerSidebarDetail({
       ? osrmDistanceMeters
       : distanceMeters;
 
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
-  const [reviewToEdit, setReviewToEdit] = useState<import("@/api/types.gen").PublicReviewDto | null>(null);
+  const [isEditingReview, setIsEditingReview] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [isDeletedLocally, setIsDeletedLocally] = useState(false);
-  const [localUserReview, setLocalUserReview] = useState<import("@/api/types.gen").PublicReviewDto | null>(null);
+  const loadMoreReviewsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setLocalUserReview(null);
-    setReviewToEdit(null);
-    setIsDeletedLocally(false);
+    setIsEditingReview(false);
+    setIsReviewDialogOpen(false);
+    setIsDeleteDialogOpen(false);
   }, [kost.id]);
 
   useEffect(() => {
@@ -125,19 +136,18 @@ export function KostExplorerSidebarDetail({
     enabled: !!kost.id,
   });
 
-  // 2. Fetch live public reviews for this kost
+  // 2. Fetch the public reviews of this kost, page by page: GET /api/reviews/kost/{kostId}
   const {
-    data: reviewsPaged,
+    items: reviews,
+    totalCount: totalReviews,
+    summary: reviewSummary,
     isLoading: isLoadingReviews,
     isError: isErrorReviews,
     refetch: refetchReviews,
-  } = useQuery({
-    ...getApiReviewsKostByKostIdOptions({
-      path: { kostId: kost.id ?? "" },
-      query: { pageNumber: 1 },
-    }),
-    enabled: !!kost.id,
-  });
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useKostReviews(kost.id);
 
   // Images gallery sorted by display order
   const images = useMemo(() => {
@@ -164,50 +174,27 @@ export function KostExplorerSidebarDetail({
     return [];
   }, [images, kost.primaryThumbnailUrl, kost.name]);
 
-  // Review Summary statistics calculated from live public reviews
-  const reviews = reviewsPaged?.items ?? [];
-  const totalReviews = reviewsPaged?.totalCount ?? reviews.length;
-
-  const currentUserReview = useMemo(() => {
-    if (isDeletedLocally) return null;
-    if (localUserReview) return localUserReview;
-    if (!isAuthenticated || !user) return null;
-    return (
-      reviews.find(
-        (r) =>
-          r.userName?.trim().toLowerCase() === user.fullName?.trim().toLowerCase(),
-      ) ?? null
-    );
-  }, [isDeletedLocally, localUserReview, isAuthenticated, user, reviews]);
+  // The signed-in author's review, resolved from the public listing (see resolveMyReview).
+  const myReview = useMemo<PublicReviewDto | null>(
+    () =>
+      resolveMyReview(reviews, {
+        kostId: kost.id ?? "",
+        fullName: user?.fullName,
+      }),
+    [reviews, kost.id, user?.fullName],
+  );
 
   const otherReviews = useMemo(() => {
-    if (!currentUserReview) return reviews;
-    return reviews.filter(
-      (r) => r.id !== currentUserReview.id && r !== currentUserReview,
-    );
-  }, [reviews, currentUserReview]);
+    if (!myReview) return reviews;
+    return reviews.filter((review) => review.id !== myReview.id);
+  }, [reviews, myReview]);
 
-  const reviewSummary = useMemo(() => {
-    if (reviews.length === 0) return null;
-    const avgOverall = (
-      reviews.reduce((sum, r) => sum + (r.rating ?? 0), 0) / reviews.length
-    ).toFixed(1);
-    const avgCleanliness = (
-      reviews.reduce((sum, r) => sum + (r.cleanlinessRating ?? 0), 0) /
-      reviews.length
-    ).toFixed(1);
-    const avgSafety = (
-      reviews.reduce((sum, r) => sum + (r.safetyRating ?? 0), 0) /
-      reviews.length
-    ).toFixed(1);
+  const permissions = getReviewPermissions(user, myReview);
 
-    return {
-      averageRating: avgOverall,
-      cleanlinessRating: avgCleanliness,
-      safetyRating: avgSafety,
-      totalReviews,
-    };
-  }, [reviews, totalReviews]);
+  useInfiniteScroll(loadMoreReviewsRef, {
+    enabled: hasNextPage && !isFetchingNextPage,
+    onLoadMore: () => fetchNextPage(),
+  });
 
   // WhatsApp Contact Direct Link
   const waUrl = useMemo(() => {
@@ -237,20 +224,6 @@ export function KostExplorerSidebarDetail({
   const availableRoomsCount = rooms.filter(
     (r) => (r.availableRooms ?? 0) > 0,
   ).length;
-
-  const formatReviewDate = (isoString?: string) => {
-    if (!isoString) return "";
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-    } catch {
-      return isoString;
-    }
-  };
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-sidebar">
@@ -390,7 +363,9 @@ export function KostExplorerSidebarDetail({
             <div className="flex items-center gap-1 text-amber-500 font-semibold">
               <Star className="size-3.5 fill-amber-500 text-amber-500" />
               <span>
-                {reviewSummary ? reviewSummary.averageRating : "Baru"}
+                {totalReviews === 0
+                  ? "Baru"
+                  : formatAverage(reviewSummary.averageRating)}
               </span>
               <span className="text-muted-foreground font-normal">
                 ({totalReviews} ulasan)
@@ -657,12 +632,12 @@ export function KostExplorerSidebarDetail({
           {/* TAB 2: Ulasan & Rating */}
           <TabsContent value="reviews" className="flex flex-col gap-3">
             {/* Review Summary Card */}
-            {reviewSummary ? (
+            {totalReviews > 0 ? (
               <Card size="sm">
                 <CardContent className="flex items-center gap-4">
                   <div className="text-center px-2">
                     <div className="text-2xl font-bold text-foreground">
-                      {reviewSummary.averageRating}
+                      {formatAverage(reviewSummary.averageRating)}
                     </div>
                     <div className="flex items-center justify-center text-amber-500 mt-0.5">
                       {[...Array(5)].map((_, i) => (
@@ -673,7 +648,9 @@ export function KostExplorerSidebarDetail({
                       ))}
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">
-                      {reviewSummary.totalReviews} ulasan
+                      {hasNextPage
+                        ? `${reviewSummary.totalReviews} dari ${totalReviews} ulasan terbaru`
+                        : `${totalReviews} ulasan`}
                     </div>
                   </div>
 
@@ -686,7 +663,7 @@ export function KostExplorerSidebarDetail({
                         Kebersihan
                       </span>
                       <span className="font-semibold text-foreground">
-                        {reviewSummary.cleanlinessRating} / 5
+                        {formatAverage(reviewSummary.cleanlinessRating)} / 5
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-muted-foreground">
@@ -695,7 +672,7 @@ export function KostExplorerSidebarDetail({
                         Keamanan
                       </span>
                       <span className="font-semibold text-foreground">
-                        {reviewSummary.safetyRating} / 5
+                        {formatAverage(reviewSummary.safetyRating)} / 5
                       </span>
                     </div>
                   </div>
@@ -710,41 +687,45 @@ export function KostExplorerSidebarDetail({
             )}
 
             {/* User Review / Write Review Action */}
-            {currentUserReview ? (
+            {myReview ? (
               <div className="flex flex-col gap-1.5 pt-1">
                 <KostUserReviewCard
-                  review={currentUserReview}
-                  onEdit={() => {
-                    setReviewToEdit(currentUserReview);
-                    setIsReviewDialogOpen(true);
-                  }}
-                  onDelete={() => setIsDeleteDialogOpen(true)}
+                  review={myReview}
+                  onEdit={
+                    permissions.canEdit
+                      ? () => {
+                          setIsEditingReview(true);
+                          setIsReviewDialogOpen(true);
+                        }
+                      : undefined
+                  }
+                  onDelete={
+                    permissions.canDelete
+                      ? () => setIsDeleteDialogOpen(true)
+                      : undefined
+                  }
                 />
 
                 <DeleteKostReviewDialog
                   open={isDeleteDialogOpen}
                   onOpenChange={setIsDeleteDialogOpen}
-                  reviewId={currentUserReview.id}
+                  reviewId={myReview.id}
+                  kostId={kost.id ?? ""}
                   kostName={kost.name}
-                  onConfirm={async () => {
-                    setIsDeletedLocally(true);
-                    setLocalUserReview(null);
-                    setReviewToEdit(null);
-                    refetchReviews();
-                  }}
+                  isStaff={permissions.isStaff}
                 />
               </div>
-            ) : (
+            ) : permissions.canWrite ? (
               <div className="flex items-center justify-center py-1">
                 <Button
                   variant="outline"
                   className="gap-2 cursor-pointer"
                   onClick={() => {
-                    if (!isAuthenticated) {
+                    if (!permissions.isAuthenticated) {
                       navigate({ to: "/auth/login" });
                       return;
                     }
-                    setReviewToEdit(null);
+                    setIsEditingReview(false);
                     setIsReviewDialogOpen(true);
                   }}
                 >
@@ -752,56 +733,17 @@ export function KostExplorerSidebarDetail({
                   <span>Tulis Ulasan</span>
                 </Button>
               </div>
-            )}
+            ) : null}
 
             <KostReviewDialog
               open={isReviewDialogOpen}
               onOpenChange={(nextOpen) => {
                 setIsReviewDialogOpen(nextOpen);
-                if (!nextOpen) {
-                  setReviewToEdit(null);
-                }
+                if (!nextOpen) setIsEditingReview(false);
               }}
               kostId={kost.id ?? ""}
               kostName={kost.name}
-              review={reviewToEdit}
-              onSuccess={(reviewData) => {
-                if (reviewToEdit) {
-                  // Edit existing review
-                  setLocalUserReview({
-                    ...reviewToEdit,
-                    rating: reviewData.rating,
-                    cleanlinessRating: reviewData.cleanlinessRating,
-                    safetyRating: reviewData.safetyRating,
-                    comment: reviewData.comment,
-                    images: reviewData.images.map((img, idx) => ({
-                      id: `updated-img-${idx}`,
-                      imagePath: img.imagePath,
-                      thumbnailPath: img.thumbnailPath,
-                      caption: img.caption,
-                    })),
-                  });
-                } else {
-                  // Create new review
-                  setIsDeletedLocally(false);
-                  setLocalUserReview({
-                    id: `local-${Date.now()}`,
-                    userName: user?.fullName || "Saya",
-                    rating: reviewData.rating,
-                    cleanlinessRating: reviewData.cleanlinessRating,
-                    safetyRating: reviewData.safetyRating,
-                    comment: reviewData.comment,
-                    images: reviewData.images.map((img, idx) => ({
-                      id: `local-img-${idx}`,
-                      imagePath: img.imagePath,
-                      thumbnailPath: img.thumbnailPath,
-                      caption: img.caption,
-                    })),
-                    createdAt: new Date().toISOString(),
-                  });
-                }
-                refetchReviews();
-              }}
+              review={isEditingReview ? myReview : null}
             />
 
             {/* List of Reviews */}
@@ -839,7 +781,7 @@ export function KostExplorerSidebarDetail({
                   </AlertDescription>
                 </Alert>
               ) : otherReviews.length === 0 ? (
-                !currentUserReview && (
+                !myReview && (
                   <div className="py-6 text-center text-xs text-muted-foreground">
                     Jadilah yang pertama memberikan ulasan untuk kost ini!
                   </div>
@@ -894,6 +836,35 @@ export function KostExplorerSidebarDetail({
               )}
             </div>
 
+            {/* Auto load-more with a manual fallback */}
+            {hasNextPage && (
+              <div
+                ref={loadMoreReviewsRef}
+                className="flex flex-col items-center gap-1 pt-1"
+              >
+                {isFetchingNextPage ? (
+                  <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    Memuat ulasan lainnya...
+                  </span>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => fetchNextPage()}
+                    className="cursor-pointer text-xs"
+                  >
+                    Muat lebih banyak
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {!hasNextPage && totalReviews > 0 && otherReviews.length > 0 && (
+              <p className="text-center text-[11px] text-muted-foreground">
+                Semua ulasan sudah ditampilkan.
+              </p>
+            )}
           </TabsContent>
         </Tabs>
       </SidebarContent>

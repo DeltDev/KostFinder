@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
@@ -6,11 +6,8 @@ import { getApiKostsByIdOptions } from "@/api/@tanstack/react-query.gen";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
 import {
-  getMockReviewsForKost,
-  getMockReviewSummary,
   getMockRoomsForKost,
   KostDetailGallery,
   KostDetailHeader,
@@ -19,8 +16,8 @@ import {
   KostDetailRooms,
   KostDetailSidebar,
   MOCK_KOSTS,
-  type CreateKostReviewFormValues,
-  type MockReviewItem,
+  resolveMyReview,
+  useKostReviews,
 } from "@/components/kosts";
 
 export const Route = createFileRoute("/_public/kosts/$kostId/")({
@@ -29,8 +26,7 @@ export const Route = createFileRoute("/_public/kosts/$kostId/")({
 
 function KostDetailPage() {
   const { kostId } = Route.useParams();
-  const { user, isAuthenticated } = useAuth();
-  const [userReview, setUserReview] = useState<MockReviewItem | null>(null);
+  const { user } = useAuth();
 
   // 1. Fetch live Kost detail from backend API: GET /api/kosts/{id}
   const {
@@ -57,62 +53,19 @@ function KostDetailPage() {
     return getMockRoomsForKost(kost?.id);
   }, [kost]);
 
-  const mockReviews = useMemo(() => {
-    return getMockReviewsForKost(kost?.id);
-  }, [kost?.id]);
+  // 2. Fetch the public reviews of this kost: GET /api/reviews/kost/{kostId}
+  const reviewQuery = useKostReviews(kost?.id);
 
-  // Auto-detect if current logged-in user already wrote a review in mock data
-  useEffect(() => {
-    const fullName = user?.fullName;
-    if (isAuthenticated && fullName) {
-      const existing = mockReviews.find(
-        (r) => r.userName.toLowerCase() === fullName.toLowerCase(),
-      );
-      if (existing) {
-        setUserReview(existing);
-      }
-    }
-  }, [isAuthenticated, user?.fullName, kost?.id, mockReviews]);
-
-  // One review per user per kost: the user's own review is shown in the
-  // write-review card, so it is excluded from the public review list.
-  const reviews = userReview
-    ? mockReviews.filter((rev) => rev.id !== userReview.id)
-    : mockReviews;
-  const reviewSummary = getMockReviewSummary(kost?.id);
-
-  const handleSaveReview = (reviewData: CreateKostReviewFormValues) => {
-    const isEdit = !!userReview;
-    setUserReview({
-      id: userReview?.id ?? `local-review-${Date.now()}`,
-      kostId: kost?.id,
-      userName: user?.fullName || "Saya",
-      userRole: user?.roles?.[0] ? `${user.roles[0]} @ Formulatrix` : undefined,
-      rating: reviewData.rating,
-      cleanlinessRating: reviewData.cleanlinessRating ?? 5,
-      safetyRating: reviewData.safetyRating ?? 5,
-      comment: reviewData.comment,
-      createdAt: userReview?.createdAt ?? "Baru saja",
-      images: reviewData.images.map((img) => img.thumbnailPath || img.imagePath),
-    });
-
-    toast.add({
-      title: isEdit ? "Ulasan Diperbarui" : "Ulasan Terkirim",
-      description: isEdit
-        ? "Ulasan Anda berhasil diperbarui."
-        : "Terima kasih telah membagikan ulasan Anda.",
-      type: "success",
-    });
-  };
-
-  const handleDeleteReview = () => {
-    setUserReview(null);
-    toast.add({
-      title: "Ulasan Dihapus",
-      description: "Ulasan Anda berhasil dihapus.",
-      type: "success",
-    });
-  };
+  // One review per user in the UI: the author's review is shown in its own card, so it is excluded
+  // from the public list.
+  const myReview = useMemo(
+    () =>
+      resolveMyReview(reviewQuery.items, {
+        kostId: kost?.id ?? kostId,
+        fullName: user?.fullName,
+      }),
+    [reviewQuery.items, kost?.id, kostId, user?.fullName],
+  );
 
   // Loading skeleton while waiting for backend API
   if (isLoading && !mockFallback) {
@@ -171,8 +124,8 @@ function KostDetailPage() {
       {/* Top Header, Breadcrumbs & Kost Title Info */}
       <KostDetailHeader
         kost={kost}
-        averageRating={reviewSummary.averageRating}
-        totalReviews={reviewSummary.totalReviews}
+        averageRating={Number(reviewQuery.summary.averageRating.toFixed(1))}
+        totalReviews={reviewQuery.totalCount}
       />
 
       {/* Hero Photo Gallery */}
@@ -202,11 +155,16 @@ function KostDetailPage() {
           <KostDetailReviews
             kostId={kost.id ?? kostId}
             kostName={kost.name || "Kost"}
-            reviewSummary={reviewSummary}
-            reviews={reviews}
-            userReview={userReview}
-            onSaveReview={handleSaveReview}
-            onDeleteReview={handleDeleteReview}
+            summary={reviewQuery.summary}
+            totalCount={reviewQuery.totalCount}
+            reviews={reviewQuery.items}
+            myReview={myReview}
+            isLoading={reviewQuery.isLoading}
+            isError={reviewQuery.isError}
+            onRetry={() => reviewQuery.refetch()}
+            hasNextPage={reviewQuery.hasNextPage}
+            isFetchingNextPage={reviewQuery.isFetchingNextPage}
+            onLoadMore={() => reviewQuery.fetchNextPage()}
           />
         </div>
 

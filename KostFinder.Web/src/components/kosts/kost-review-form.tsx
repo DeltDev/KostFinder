@@ -7,6 +7,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
@@ -26,32 +27,36 @@ import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
+/** The API requires a caption on every photo, up to 255 characters. */
 export const reviewImageSchema = z.object({
   imagePath: z.string().min(1, "Path gambar wajib ada."),
   thumbnailPath: z.string().min(1, "Path thumbnail wajib ada."),
-  caption: z.string().max(255, "Keterangan maksimal 255 karakter.").default(""),
+  caption: z
+    .string()
+    .trim()
+    .min(1, "Keterangan foto wajib diisi.")
+    .max(255, "Keterangan maksimal 255 karakter."),
 });
 
 export const createKostReviewSchema = z.object({
   rating: z
-    .number({ invalid_type_error: "Pilih rating bintang." })
+    .number("Pilih rating bintang.")
     .int()
     .min(1, "Berikan rating bintang minimal 1.")
     .max(5, "Rating maksimal 5 bintang."),
-  cleanlinessRating: z.number().int().min(1).max(5).optional().nullable(),
-  safetyRating: z.number().int().min(1).max(5).optional().nullable(),
+  cleanlinessRating: z.number().int().min(1).max(5).nullable(),
+  safetyRating: z.number().int().min(1).max(5).nullable(),
   comment: z
     .string()
     .trim()
-    .max(1000, "Ulasan maksimal 1000 karakter.")
-    .default(""),
-  images: z
-    .array(reviewImageSchema)
-    .max(5, "Maksimal 5 foto ulasan.")
-    .default([]),
+    .min(1, "Ulasan wajib diisi.")
+    .max(1000, "Ulasan maksimal 1000 karakter."),
+  images: z.array(reviewImageSchema).max(5, "Maksimal 5 foto ulasan."),
 });
 
-export type CreateKostReviewFormValues = z.infer<typeof createKostReviewSchema>;
+export type CreateKostReviewFormValues = z.infer<
+  typeof createKostReviewSchema
+>;
 
 const RATING_LABELS: Record<number, string> = {
   1: "Sangat Buruk",
@@ -61,20 +66,23 @@ const RATING_LABELS: Record<number, string> = {
   5: "Sangat Bagus",
 };
 
+const MAX_IMAGES = 5;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 export interface KostReviewFormProps {
-  kostId: string;
-  initialData?: PublicReviewDto | null;
+  /** The review being edited; null or omitted writes a new one. */
+  review?: PublicReviewDto | null;
   submitLabel?: string;
-  onSuccess?: (values: CreateKostReviewFormValues) => void;
+  /** Runs the create or update request. A rejection keeps the dialog open with the user's input. */
+  onSubmit: (values: CreateKostReviewFormValues) => Promise<void> | void;
   onCancel?: () => void;
   className?: string;
 }
 
 export function KostReviewForm({
-  kostId: _kostId,
-  initialData,
+  review,
   submitLabel,
-  onSuccess,
+  onSubmit,
   onCancel,
   className,
 }: KostReviewFormProps) {
@@ -84,7 +92,7 @@ export function KostReviewForm({
   const [hoverSafety, setHoverSafety] = useState<number | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  const isEdit = !!initialData;
+  const isEdit = !!review;
 
   const {
     control,
@@ -93,55 +101,54 @@ export function KostReviewForm({
     setValue,
     watch,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<CreateKostReviewFormValues>({
     resolver: zodResolver(createKostReviewSchema),
     defaultValues: {
-      rating: initialData?.rating ?? 5,
-      cleanlinessRating: initialData?.cleanlinessRating ?? 5,
-      safetyRating: initialData?.safetyRating ?? 5,
-      comment: initialData?.comment ?? "",
-      images: (initialData?.images ?? []).map((img) => ({
-        imagePath: img.imagePath,
-        thumbnailPath: img.thumbnailPath,
+      rating: review?.rating ?? 5,
+      cleanlinessRating: review?.cleanlinessRating ?? 5,
+      safetyRating: review?.safetyRating ?? 5,
+      comment: review?.comment ?? "",
+      images: (review?.images ?? []).map((img) => ({
+        imagePath: img.imagePath ?? "",
+        thumbnailPath: img.thumbnailPath ?? "",
         caption: img.caption ?? "",
       })),
     },
   });
 
-  // Re-sync values if initialData changes
+  // Re-sync when the dialog switches to a different review. Keyed by id so a background refetch of the
+  // same review cannot wipe what the user is typing.
   useEffect(() => {
-    if (initialData) {
-      reset({
-        rating: initialData.rating ?? 5,
-        cleanlinessRating: initialData.cleanlinessRating ?? null,
-        safetyRating: initialData.safetyRating ?? null,
-        comment: initialData.comment ?? "",
-        images: (initialData.images ?? []).map((img) => ({
-          imagePath: img.imagePath,
-          thumbnailPath: img.thumbnailPath,
-          caption: img.caption ?? "",
-        })),
-      });
-    } else {
-      reset({
-        rating: 5,
-        cleanlinessRating: 5,
-        safetyRating: 5,
-        comment: "",
-        images: [],
-      });
-    }
+    reset({
+      rating: review?.rating ?? 5,
+      cleanlinessRating: review?.cleanlinessRating ?? 5,
+      safetyRating: review?.safetyRating ?? 5,
+      comment: review?.comment ?? "",
+      images: (review?.images ?? []).map((img) => ({
+        imagePath: img.imagePath ?? "",
+        thumbnailPath: img.thumbnailPath ?? "",
+        caption: img.caption ?? "",
+      })),
+    });
     setHoverRating(null);
     setHoverCleanliness(null);
     setHoverSafety(null);
-  }, [initialData, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [review?.id, reset]);
 
   const currentRating = watch("rating") || 0;
   const currentCleanliness = watch("cleanlinessRating") ?? null;
   const currentSafety = watch("safetyRating") ?? null;
   const currentImages = watch("images") || [];
   const commentValue = watch("comment") || "";
+
+  const imageCaptionError = (index: number) =>
+    (
+      errors.images?.[index] as
+        | { caption?: { message?: string } }
+        | undefined
+    )?.caption?.message;
 
   const uploadMutation = useMutation({
     ...postApiImagesReviewsMutation(),
@@ -151,11 +158,11 @@ export function KostReviewForm({
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const remainingSlots = 5 - currentImages.length;
+    const remainingSlots = MAX_IMAGES - currentImages.length;
     if (remainingSlots <= 0) {
       toast.add({
         title: "Batas Lampiran Tercapai",
-        description: "Maksimal 5 foto per ulasan.",
+        description: `Maksimal ${MAX_IMAGES} foto per ulasan.`,
         type: "error",
       });
       return;
@@ -177,7 +184,7 @@ export function KostReviewForm({
           continue;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
+        if (file.size > MAX_IMAGE_BYTES) {
           toast.add({
             title: "Ukuran Terlalu Besar",
             description: `File "${file.name}" melebihi batas 5MB.`,
@@ -201,12 +208,12 @@ export function KostReviewForm({
 
       if (uploadedImages.length > 0) {
         setValue("images", [...currentImages, ...uploadedImages], {
-          shouldValidate: true,
+          shouldValidate: false,
           shouldDirty: true,
         });
         toast.add({
           title: "Foto Berhasil Diunggah",
-          description: `${uploadedImages.length} foto berhasil ditambahkan ke ulasan.`,
+          description: `${uploadedImages.length} foto ditambahkan. Isi keterangan setiap foto sebelum mengirim ulasan.`,
           type: "success",
         });
       }
@@ -232,16 +239,12 @@ export function KostReviewForm({
     setValue("images", updated, { shouldValidate: true, shouldDirty: true });
   };
 
-  const onSubmit = (values: CreateKostReviewFormValues) => {
-    toast.add({
-      title: isEdit ? "Ulasan Diperbarui" : "Ulasan Berhasil Dikirim",
-      description: isEdit
-        ? "Perubahan ulasan Anda berhasil disimpan."
-        : "Terima kasih atas ulasan dan penilaian yang Anda berikan!",
-      type: "success",
-    });
-
-    onSuccess?.(values);
+  const submit = async (values: CreateKostReviewFormValues) => {
+    try {
+      await onSubmit(values);
+    } catch {
+      // The dialog reports the failure and keeps the form open with the user's input.
+    }
   };
 
   const activeOverallRating = hoverRating ?? currentRating;
@@ -252,7 +255,7 @@ export function KostReviewForm({
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(submit)}
       noValidate
       className={cn("flex flex-col gap-4", className)}
     >
@@ -382,8 +385,11 @@ export function KostReviewForm({
         {/* 3. Review Comment */}
         <Field data-invalid={!!errors.comment}>
           <div className="flex items-center justify-between">
-            <FieldLabel htmlFor="review-comment-input" className="text-xs font-semibold text-foreground">
-              Ulasan Anda (Opsional)
+            <FieldLabel
+              htmlFor="review-comment-input"
+              className="text-xs font-semibold text-foreground"
+            >
+              Ulasan Anda <span className="text-destructive">*</span>
             </FieldLabel>
             <span className="text-[11px] text-muted-foreground">
               {commentValue.length} / 1000
@@ -392,7 +398,7 @@ export function KostReviewForm({
           <Textarea
             id="review-comment-input"
             rows={4}
-            placeholder="Ceritakan pengalaman Anda mengenai fasilitas, lingkungan, suasana kost, dan kemudahan akses (opsional)..."
+            placeholder="Ceritakan pengalaman Anda mengenai fasilitas, lingkungan, suasana kost, dan kemudahan akses..."
             aria-invalid={!!errors.comment}
             {...register("comment")}
           />
@@ -401,14 +407,14 @@ export function KostReviewForm({
           )}
         </Field>
 
-        {/* 4. Photo Attachments */}
+        {/* 4. Photo Attachments with per-photo captions */}
         <Field>
           <div className="flex items-center justify-between">
             <FieldLabel className="text-xs font-semibold text-foreground">
               Foto Ulasan (Opsional)
             </FieldLabel>
             <span className="text-[11px] text-muted-foreground">
-              {currentImages.length} / 5 foto
+              {currentImages.length} / {MAX_IMAGES} foto
             </span>
           </div>
 
@@ -420,38 +426,56 @@ export function KostReviewForm({
             multiple
             className="hidden"
             onChange={handleImageUpload}
-            disabled={isUploading || currentImages.length >= 5}
+            disabled={isUploading || currentImages.length >= MAX_IMAGES}
           />
 
-          {/* Upload trigger & Previews */}
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
             {currentImages.map((img, idx) => (
               <div
-                key={idx}
-                className="relative size-16 rounded-md overflow-hidden border group bg-muted"
+                key={img.imagePath || idx}
+                className="flex flex-col gap-1.5 rounded-lg border bg-muted/20 p-2"
               >
-                <img
-                  src={getImageUrl(img.thumbnailPath || img.imagePath)}
-                  alt={`Foto ulasan ${idx + 1}`}
-                  className="size-full object-cover"
+                <div className="relative aspect-[4/3] overflow-hidden rounded-md border bg-muted group">
+                  <img
+                    src={getImageUrl(img.thumbnailPath || img.imagePath)}
+                    alt={`Foto ulasan ${idx + 1}`}
+                    className="size-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(idx)}
+                    className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-white cursor-pointer"
+                    title="Hapus foto"
+                    aria-label={`Hapus foto ${idx + 1}`}
+                  >
+                    <Trash2 className="size-4 text-destructive-foreground hover:text-red-400" />
+                  </button>
+                </div>
+
+                <Input
+                  placeholder="Keterangan foto (wajib)"
+                  maxLength={255}
+                  aria-invalid={!!imageCaptionError(idx)}
+                  {...register(`images.${idx}.caption`)}
                 />
-                <button
-                  type="button"
-                  onClick={() => handleRemoveImage(idx)}
-                  className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white cursor-pointer"
-                  title="Hapus foto"
-                >
-                  <Trash2 className="size-4 text-destructive-foreground hover:text-red-400" />
-                </button>
+
+                <div className="flex items-start justify-between gap-2 text-[10px] text-muted-foreground">
+                  <span className="text-destructive">
+                    {imageCaptionError(idx)}
+                  </span>
+                  <span className="shrink-0">
+                    {(img.caption ?? "").length}/255
+                  </span>
+                </div>
               </div>
             ))}
 
-            {currentImages.length < 5 && (
+            {currentImages.length < MAX_IMAGES && (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="size-16 rounded-md border border-dashed border-muted-foreground/40 hover:border-primary/60 flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-primary transition-colors cursor-pointer bg-muted/20 hover:bg-muted/40 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/40 bg-muted/10 text-muted-foreground transition-colors hover:border-primary/60 hover:bg-muted/30 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 {isUploading ? (
                   <Loader2 className="size-4 animate-spin text-primary" />
@@ -466,7 +490,8 @@ export function KostReviewForm({
           </div>
 
           <p className="text-[11px] text-muted-foreground mt-1">
-            Maksimal 5 foto (JPG, PNG, atau WEBP, maks. 5MB per berkas).
+            Maksimal {MAX_IMAGES} foto (JPG, PNG, atau WEBP, maks. 5MB per berkas).
+            Setiap foto wajib diberi keterangan.
           </p>
         </Field>
       </FieldGroup>
@@ -479,7 +504,7 @@ export function KostReviewForm({
             variant="outline"
             size="sm"
             onClick={onCancel}
-            disabled={isUploading}
+            disabled={isUploading || isSubmitting}
             className="cursor-pointer"
           >
             Batal
@@ -488,9 +513,12 @@ export function KostReviewForm({
         <Button
           type="submit"
           size="sm"
-          disabled={isUploading || (isEdit && !isDirty)}
+          disabled={isUploading || isSubmitting || (isEdit && !isDirty)}
           className="cursor-pointer"
         >
+          {isSubmitting && (
+            <Loader2 className="size-4 animate-spin" data-icon="inline-start" />
+          )}
           {submitLabel || defaultSubmitText}
         </Button>
       </div>

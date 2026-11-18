@@ -351,20 +351,6 @@ export interface MockRoomItem {
   facilities: string[];
 }
 
-export interface MockReviewItem {
-  id: string;
-  kostId?: string;
-  userName: string;
-  userRole?: string;
-  rating: number;
-  cleanlinessRating: number;
-  safetyRating: number;
-  comment: string;
-  createdAt: string;
-  avatarUrl?: string;
-  images?: string[];
-}
-
 export const MOCK_ROOMS: MockRoomItem[] = [
   {
     id: "room-1",
@@ -424,59 +410,7 @@ export const MOCK_ROOMS: MockRoomItem[] = [
   },
 ];
 
-export const MOCK_REVIEWS: MockReviewItem[] = [
-  {
-    id: "rev-1",
-    userName: "Budi Santoso",
-    userRole: "Software Engineer @ Formulatrix",
-    rating: 5,
-    cleanlinessRating: 5,
-    safetyRating: 5,
-    comment:
-      "Lokasi sangat dekat dengan kantor Formulatrix Salatiga, cuma 5 menit jalan kaki. Kamarnya bersih, sirkulasi udara bagus, dan WiFi stabil banget buat standup atau WFH.",
-    createdAt: "3 hari yang lalu",
-    images: [
-      "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=400&q=80",
-    ],
-  },
-  {
-    id: "rev-2",
-    userName: "Siti Rahmawati",
-    userRole: "QA Engineer @ Formulatrix",
-    rating: 4,
-    cleanlinessRating: 4,
-    safetyRating: 5,
-    comment:
-      "Kost-nya tenang dan aman, gerbang ada kunci akses kartu. Parkiran motor luas dan berkanopi. Dapur bersama juga selalu dirawat bersih oleh penjaga kost.",
-    createdAt: "1 minggu yang lalu",
-  },
-  {
-    id: "rev-3",
-    userName: "Dimas Anggara",
-    userRole: "Hardware Tech",
-    rating: 5,
-    cleanlinessRating: 5,
-    safetyRating: 4,
-    comment:
-      "Water heater berfungsi lancar, kasurnya empuk dan tidak bikin pegal. Ibu kost sangat ramah dan responsif kalau ada kendala fasilitas.",
-    createdAt: "2 minggu yang lalu",
-  },
-];
-
 export function getMockRoomsForKost(_kostId?: string): MockRoomItem[] {
   return MOCK_ROOMS;
-}
-
-export function getMockReviewsForKost(_kostId?: string): MockReviewItem[] {
-  return MOCK_REVIEWS;
-}
-
-export function getMockReviewSummary(_kostId?: string) {
-  return {
-    averageRating: 4.8,
-    totalReviews: 12,
-    cleanlinessRating: 4.9,
-    safetyRating: 4.8,
-  };
 }
 

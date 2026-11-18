@@ -1,4 +1,10 @@
-import type { PublicReviewDto } from "@/api/types.gen";
+import {
+  getApiReviewsKostByKostIdQueryKey,
+  getApiReviewsQueryKey,
+  postApiReviewsMutation,
+  putApiReviewsByIdMutation,
+} from "@/api/@tanstack/react-query.gen";
+import type { PublicReviewDto, ReviewDto } from "@/api/types.gen";
 import {
   Dialog,
   DialogContent,
@@ -6,18 +12,33 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "@/lib/error";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import {
   KostReviewForm,
   type CreateKostReviewFormValues,
 } from "./kost-review-form";
+import { rememberAuthoredReview } from "./review-identity";
 
 export interface KostReviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   kostId: string;
-  kostName?: string;
+  kostName?: string | null;
+  /** The review being edited; null or omitted writes a new one. */
   review?: PublicReviewDto | null;
-  onSuccess?: (values: CreateKostReviewFormValues) => void;
+  /** Called with the stored review after a successful create or update. */
+  onSuccess?: (review: ReviewDto) => void;
+}
+
+function createIdempotencyKey(): string {
+  const cryptoApi = globalThis.crypto;
+
+  if (cryptoApi?.randomUUID) return cryptoApi.randomUUID();
+
+  return `review-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 export function KostReviewDialog({
@@ -28,11 +49,104 @@ export function KostReviewDialog({
   review,
   onSuccess,
 }: KostReviewDialogProps) {
+  const queryClient = useQueryClient();
   const isEdit = !!review;
 
-  const handleSuccess = (values: CreateKostReviewFormValues) => {
-    onSuccess?.(values);
+  // Kept for the lifetime of one submission so a retry or a double submit cannot create two reviews.
+  // Cleared after success, so the next review gets its own key.
+  const idempotencyKeyRef = useRef<string | null>(null);
+
+  const handleSaved = (saved: ReviewDto) => {
+    if (saved.id) rememberAuthoredReview(kostId, saved.id);
+    idempotencyKeyRef.current = null;
+
+    queryClient.invalidateQueries({
+      queryKey: getApiReviewsKostByKostIdQueryKey({ path: { kostId } }),
+    });
+    // The moderation table lists the same reviews and should reflect the change too.
+    queryClient.invalidateQueries({ queryKey: getApiReviewsQueryKey() });
+
+    toast.add({
+      title: isEdit ? "Ulasan Diperbarui" : "Ulasan Berhasil Dikirim",
+      description: isEdit
+        ? "Perubahan ulasan Anda berhasil disimpan."
+        : "Terima kasih atas ulasan dan penilaian yang Anda berikan!",
+      type: "success",
+    });
+
+    onSuccess?.(saved);
     onOpenChange(false);
+  };
+
+  const createMutation = useMutation({
+    ...postApiReviewsMutation(),
+    onSuccess: handleSaved,
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Mengirim Ulasan",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat mengirim ulasan.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    ...putApiReviewsByIdMutation(),
+    onSuccess: handleSaved,
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Memperbarui Ulasan",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat memperbarui ulasan.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
+  const handleSubmit = async (values: CreateKostReviewFormValues) => {
+    const images = values.images.map(({ imagePath, thumbnailPath, caption }) => ({
+      imagePath,
+      thumbnailPath,
+      caption,
+    }));
+
+    if (isEdit) {
+      if (!review?.id) {
+        throw new Error("The review to edit has no id.");
+      }
+
+      await updateMutation.mutateAsync({
+        path: { id: review.id },
+        body: {
+          rating: values.rating,
+          cleanlinessRating: values.cleanlinessRating,
+          safetyRating: values.safetyRating,
+          comment: values.comment,
+          images,
+        },
+      });
+
+      return;
+    }
+
+    idempotencyKeyRef.current ??= createIdempotencyKey();
+
+    await createMutation.mutateAsync({
+      body: {
+        kostId,
+        rating: values.rating,
+        cleanlinessRating: values.cleanlinessRating,
+        safetyRating: values.safetyRating,
+        comment: values.comment,
+        images,
+      },
+      headers: { "Idempotency-Key": idempotencyKeyRef.current },
+    });
   };
 
   return (
@@ -48,9 +162,9 @@ export function KostReviewDialog({
         </DialogHeader>
 
         <KostReviewForm
-          kostId={kostId}
-          initialData={review}
-          onSuccess={handleSuccess}
+          key={review?.id ?? "new-review"}
+          review={review}
+          onSubmit={handleSubmit}
           onCancel={() => onOpenChange(false)}
         />
       </DialogContent>

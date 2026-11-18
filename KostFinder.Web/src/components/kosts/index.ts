@@ -17,6 +17,8 @@ export * from "./kost-review-dialog";
 export * from "./delete-kost-review-dialog";
 export * from "./kost-user-review-card";
 export * from "./kost-review-card";
+export * from "./review-identity";
+export * from "./use-kost-reviews";
 export * from "./detail";
 
 

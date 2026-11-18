@@ -14,12 +14,11 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
-import type { MockReviewItem } from "./mock-kosts";
 import { formatReviewDate } from "./utils";
 import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
 
 export interface KostUserReviewCardProps {
-  review: PublicReviewDto | MockReviewItem;
+  review: PublicReviewDto;
   className?: string;
   variant?: "compact" | "full";
   onEdit?: () => void;
@@ -33,32 +32,19 @@ export function KostUserReviewCard({
   onEdit,
   onDelete,
 }: KostUserReviewCardProps) {
-  // Normalize image data from either PublicReviewDto or MockReviewItem
-  const images = (review.images ?? []).map((img, idx) => {
-    if (typeof img === "string") {
-      const url = getImageUrl(img);
-      return {
-        id: `img-${idx}`,
-        url,
-        fullUrl: url,
-        caption: "Foto ulasan",
-      };
-    }
-
-    return {
-      id: img.id || `img-${idx}`,
-      url: getImageUrl(img.thumbnailPath || img.imagePath),
-      fullUrl: getImageUrl(img.imagePath || img.thumbnailPath),
-      caption: img.caption || "Foto ulasan",
-    };
-  });
+  const images = (review.images ?? []).map((img, idx) => ({
+    id: img.id || `img-${idx}`,
+    url: getImageUrl(img.thumbnailPath || img.imagePath),
+    fullUrl: getImageUrl(img.imagePath || img.thumbnailPath),
+    caption: img.caption || "Foto ulasan",
+  }));
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const rating = review.rating ?? 5;
   const userName = review.userName || "Saya";
-  const userRole = "userRole" in review ? review.userRole : undefined;
-  const formattedDate = formatReviewDate(review.createdAt) || review.createdAt || "Baru saja";
+  const formattedDate =
+    formatReviewDate(review.createdAt) || "Baru saja";
 
   const lightbox = activeIndex !== null && (
     <KostDetailGalleryLightbox
@@ -101,9 +87,6 @@ export function KostUserReviewCard({
                   <span>Ulasan Anda</span>
                 </Badge>
               </div>
-              {userRole && (
-                <div className="text-xs text-muted-foreground">{userRole}</div>
-              )}
             </div>
           </div>
 
