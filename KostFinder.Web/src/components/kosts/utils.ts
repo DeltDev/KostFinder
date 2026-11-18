@@ -1,7 +1,32 @@
 import type { PublicReviewDto } from "@/api/types.gen";
-import type { KostReviewSummary } from "./types";
+import { FORMULATRIX_OFFICES, MOCK_KOSTS } from "./mock-kosts";
+import type { FeaturedOfficeGroup, KostItem, KostReviewSummary } from "./types";
 
 export { formatDistance, formatDuration, formatPrice, formatReviewDate } from "@/lib/format";
+
+/** Distance of a kost to a given office, falling back to the last position when data is missing. */
+function distanceToOffice(kost: KostItem, officeId: string): number {
+  return (
+    kost.officeDistances.find((entry) => entry.officeId === officeId)
+      ?.distanceMeters ?? Number.MAX_SAFE_INTEGER
+  );
+}
+
+/** One group per office: available kosts in that city, nearest first, capped at three. */
+export function buildFeaturedOfficeGroups(): FeaturedOfficeGroup[] {
+  return FORMULATRIX_OFFICES.map((office) => ({
+    city: office.city,
+    office,
+    title: `Kost Pilihan Dekat Kantor ${office.city}${office.branchLabel ? ` — ${office.branchLabel}` : ""}`,
+    kosts: MOCK_KOSTS.filter(
+      (kost) =>
+        kost.availableRooms > 0 &&
+        kost.address.toLowerCase().includes(office.city.toLowerCase()),
+    )
+      .sort((a, b) => distanceToOffice(a, office.id) - distanceToOffice(b, office.id))
+      .slice(0, 3),
+  }));
+}
 
 /** Average of the values that exist; reviews that skipped a sub-rating are not counted as zero. */
 function averageOf(values: Array<number | null | undefined>): number | null {

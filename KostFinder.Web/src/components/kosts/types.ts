@@ -1,4 +1,5 @@
 import type { KostType, PublicReviewDto, ReviewImageDto } from "@/api/types.gen";
+import type { OfficeLocation } from "./mock-kosts";
 
 export type { KostType };
 
@@ -15,6 +16,13 @@ export interface KostFacility {
   iconName?: string;
 }
 
+/** One kost's precomputed distance to an office, mirroring KostOfficeDistanceDto from the API. */
+export interface KostOfficeDistanceItem {
+  officeId: string;
+  officeName?: string;
+  distanceMeters: number;
+}
+
 export interface KostItem {
   id: string;
   name: string;
@@ -23,6 +31,7 @@ export interface KostItem {
   address: string;
   area: string;
   distanceMeters: number;
+  officeDistances: KostOfficeDistanceItem[];
   basePriceMonthly: number;
   electricityIncluded: boolean;
   waterIncluded: boolean;
@@ -36,6 +45,14 @@ export interface KostItem {
   longitude: number;
   description: string;
   isRecommended?: boolean;
+}
+
+/** One carousel slide: an office and its three nearest available kosts. */
+export interface FeaturedOfficeGroup {
+  city: string;
+  office: OfficeLocation;
+  title: string;
+  kosts: KostItem[];
 }
 
 export interface KostFilterState {

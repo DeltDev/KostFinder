@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { PublicReviewDto } from "@/api/types.gen";
-import { formatAverage, summarizeReviews } from "./utils";
+import {
+  buildFeaturedOfficeGroups,
+  formatAverage,
+  summarizeReviews,
+} from "./utils";
 
 function review(values: Partial<PublicReviewDto>): PublicReviewDto {
   return {
@@ -41,6 +45,51 @@ describe("summarizeReviews", () => {
 
     expect(summary.cleanlinessRating).toBeNull();
     expect(summary.safetyRating).toBeNull();
+  });
+});
+
+describe("buildFeaturedOfficeGroups", () => {
+  const groups = buildFeaturedOfficeGroups();
+
+  it("creates one group per office with the expected headings", () => {
+    expect(groups.map((group) => group.title)).toEqual([
+      "Kost Pilihan Dekat Kantor Salatiga",
+      "Kost Pilihan Dekat Kantor Salatiga — New Building",
+      "Kost Pilihan Dekat Kantor Semarang",
+      "Kost Pilihan Dekat Kantor Bandung",
+    ]);
+  });
+
+  it("keeps only available kosts in the office city, nearest first, at most three", () => {
+    for (const group of groups) {
+      expect(group.kosts).toHaveLength(Math.min(3, group.kosts.length));
+      expect(
+        group.kosts.every(
+          (kost) =>
+            kost.availableRooms > 0 &&
+            kost.address.includes(group.city),
+        ),
+      ).toBe(true);
+      const distances = group.kosts.map(
+        (kost) =>
+          kost.officeDistances.find((entry) => entry.officeId === group.office.id)
+            ?.distanceMeters ?? Number.MAX_SAFE_INTEGER,
+      );
+      expect(distances).toEqual([...distances].sort((a, b) => a - b));
+    }
+  });
+
+  it("orders the two Salatiga offices differently", () => {
+    expect(groups[0].kosts.map((kost) => kost.name)).toEqual([
+      "Kost Putri Melati Cantika",
+      "Kost Griya Formulatrix Asri",
+      "Kost Putra Garuda Perkasa",
+    ]);
+    expect(groups[1].kosts.map((kost) => kost.name)).toEqual([
+      "Kost Griya Formulatrix Asri",
+      "Kost Putra Garuda Perkasa",
+      "Kost Putri Melati Cantika",
+    ]);
   });
 });
 
