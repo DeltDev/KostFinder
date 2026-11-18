@@ -1,5 +1,6 @@
 import { Reveal } from "@/components/animation";
 import { MOCK_KOSTS } from "@/components/kosts";
+import { getImageUrl } from "@/lib/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -885,11 +886,12 @@ function HomePage() {
 
         {/* 3 Featured Cards using standard shadcn Card */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+
           {featuredKosts.map((kost, index) => (
             <Reveal key={kost.id} delay={index * 120} className="h-full">
               <Card className="pt-0 flex flex-col h-full justify-between overflow-hidden">
                 <img
-                  src={kost.primaryImage}
+                  src={getImageUrl(kost.primaryImage)}
                   alt={kost.name}
                   className="aspect-[16/9] w-full object-cover bg-muted"
                   loading="lazy"

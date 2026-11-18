@@ -8,7 +8,7 @@ import { client } from "@/api/client.gen";
  * Otherwise, it prepends the API base URL (from client config or VITE_API_BASE_URL).
  */
 export function getImageUrl(path?: string | null): string {
-  if (!path) return "/images/placeholder.webp";
+  if (!path) return "";
 
   if (
     path.startsWith("http://") ||
@@ -16,6 +16,11 @@ export function getImageUrl(path?: string | null): string {
     path.startsWith("data:") ||
     path.startsWith("blob:")
   ) {
+    return path;
+  }
+
+  // Frontend public static assets
+  if (path === "/images/placeholder.webp" || path === "/auth-bg.jpg") {
     return path;
   }
 

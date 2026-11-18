@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { getImageUrl } from "@/lib/image";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -242,7 +243,7 @@ export function HrVerificationTable({
                   <TableCell className="px-4 py-3.5">
                     <div className="flex items-center gap-3">
                       <img
-                        src={kost.primaryImage}
+                        src={getImageUrl(kost.primaryImage)}
                         alt={kost.name}
                         className="size-10 rounded-lg object-cover shrink-0 bg-muted"
                       />

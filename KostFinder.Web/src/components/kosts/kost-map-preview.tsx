@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getImageUrl } from "@/lib/image";
 import {
   Building2,
   Compass,
@@ -161,7 +162,7 @@ export function KostMapPreview({
 
               <div className="flex gap-3 items-center">
                 <img
-                  src={selectedKost.primaryImage}
+                  src={getImageUrl(selectedKost.primaryImage)}
                   alt={selectedKost.name}
                   className="size-16 rounded-lg object-cover shrink-0"
                 />

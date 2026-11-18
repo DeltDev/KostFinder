@@ -59,6 +59,7 @@ export function KostForm({
     useState<Partial<KostFormValues> | null>(null);
 
   const hasPromptedDraftRef = useRef(false);
+  const initializedKostIdRef = useRef<string | null>(null);
 
   const createKostMutation = useMutation({
     ...postApiKostsMutation(),
@@ -168,7 +169,8 @@ export function KostForm({
   });
 
   useEffect(() => {
-    if (initialData) {
+    if (initialData && initialData.id && initializedKostIdRef.current !== initialData.id) {
+      initializedKostIdRef.current = initialData.id;
       form.reset({
         name: initialData.name ?? "",
         type: initialData.type ?? undefined,

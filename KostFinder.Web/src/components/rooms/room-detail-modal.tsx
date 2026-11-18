@@ -22,6 +22,7 @@ import {
   Wind,
 } from "lucide-react";
 import { useState } from "react";
+import { getImageUrl } from "@/lib/image";
 import type { PublicRoomTier } from "./types";
 
 export interface RoomDetailModalProps {
@@ -106,7 +107,7 @@ export function RoomDetailModal({
           <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-muted flex items-center justify-center border">
             {currentImage ? (
               <img
-                src={currentImage.imagePath}
+                src={getImageUrl(currentImage.imagePath)}
                 alt={currentImage.caption || room.name}
                 className="size-full object-cover"
               />
@@ -139,7 +140,7 @@ export function RoomDetailModal({
                   }`}
                 >
                   <img
-                    src={img.thumbnailPath || img.imagePath}
+                    src={getImageUrl(img.thumbnailPath || img.imagePath)}
                     alt={img.caption || `Foto ${idx + 1}`}
                     className="size-full object-cover"
                   />

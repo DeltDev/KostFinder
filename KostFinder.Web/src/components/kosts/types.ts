@@ -1,6 +1,12 @@
-import type { KostType } from "@/api/types.gen";
+import type { KostType, PublicReviewDto, ReviewImageDto } from "@/api/types.gen";
 
 export type { KostType };
+
+/** A review as the public kost page sees it, exactly as the backend returns it. */
+export type KostReviewItem = PublicReviewDto;
+
+/** One photo of a review: a stored image and its thumbnail, with a required caption. */
+export type KostReviewImage = ReviewImageDto;
 
 export interface KostFacility {
   id: string;
@@ -40,6 +46,23 @@ export interface KostFilterState {
   maxPrice: number | null;
   selectedFacilities: string[];
   sortBy: "distance-asc" | "price-asc" | "price-desc";
+}
+
+/**
+ * Averages over the reviews the client has loaded, not over every review of the kost: the public
+ * listing is paged (five reviews per page) and has no aggregate endpoint yet.
+ *
+ * TODO(backend): replace this page-based approximation with a summary endpoint.
+ */
+export interface KostReviewSummary {
+  /** Average overall rating; 0 when nothing is loaded or no review carries a rating. */
+  averageRating: number;
+  /** Average cleanliness rating, or null when no loaded review rated it. */
+  cleanlinessRating: number | null;
+  /** Average safety rating, or null when no loaded review rated it. */
+  safetyRating: number | null;
+  /** Number of reviews the averages were computed from (the loaded pages). */
+  totalReviews: number;
 }
 
 export type KostSortBy = "distance" | "price" | "available";
