@@ -10,7 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks";
-import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   LogIn,
@@ -18,7 +19,7 @@ import {
   MessageSquareQuote,
   UserRound,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LogoutConfirmDialog } from "./logout-confirm-dialog";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -26,8 +27,26 @@ const PORTAL_ROLES = ["admin", "humanresources", "hr", "kostowner"];
 
 export function Header() {
   const { user, isAuthenticated } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const logoutRequested = useRef(false);
+
+  const isHome = pathname === "/";
+  const isTransparent = isHome && !isScrolled;
+
+  useEffect(() => {
+    if (!isHome) {
+      setIsScrolled(false);
+      return;
+    }
+
+    const handleScroll = () => setIsScrolled(window.scrollY > 0);
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isHome]);
 
   const roles = user?.roles?.map((role) => role.toLowerCase()) ?? [];
   const isPortalUser = roles.some((role) => PORTAL_ROLES.includes(role));
@@ -36,7 +55,14 @@ export function Header() {
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur-md">
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b transition-colors duration-200",
+        isTransparent
+          ? "border-transparent bg-transparent"
+          : "border-border bg-card/95 backdrop-blur-md",
+      )}
+    >
       <div className="container max-w-7xl mx-auto flex h-14 items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6">
           <Link
