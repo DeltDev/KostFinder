@@ -34,6 +34,17 @@ describe("extractCoordsFromGmapsUrl", () => {
     ).toEqual({ lat: -6.2, lng: 106.8 });
   });
 
+  it("prefers the place marker over the viewport for a place URL", () => {
+    // The place's resolved location used by Google Maps (-7.4854922746569175,
+    // 110.21815922034494) is not part of the URL and cannot be extracted by a
+    // URL parser; only the viewport and marker coordinates are available.
+    expect(
+      extractCoordsFromGmapsUrl(
+        "https://www.google.com/maps/place/RSUD+Tidar+Kota+Magelang/@-7.4859759,110.2175991,329m/data=!3m1!1e3!4m6!3m5!1s0x2e7a8f44a39a372d:0x5ab48fd226d850c7!8m2!3d-7.4855518!4d110.2181373!16s%2Fg%2F11bvtfhpgd?entry=ttu&g_ep=EgoyMDI2MTExNS4wIKXMDSoASAFQAw%3D%3D",
+      ),
+    ).toEqual({ lat: -7.4855518, lng: 110.2181373 });
+  });
+
   it("rejects coordinates outside the valid range", () => {
     expect(
       extractCoordsFromGmapsUrl("https://www.google.com/maps/@91.0,106.8,15z"),

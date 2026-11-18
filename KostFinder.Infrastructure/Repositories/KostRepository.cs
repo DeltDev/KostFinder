@@ -200,6 +200,8 @@ public class KostRepository(AppDbContext context) : IKostRepository
                 k.Name,
                 k.Type,
                 k.Address,
+                k.Latitude,
+                k.Longitude,
                 k.BasePriceMonthly,
                 k.Images.OrderBy(i => i.DisplayOrder)
                     .Select(i =>

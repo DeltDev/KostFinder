@@ -866,6 +866,8 @@ public class KostsControllerTests
                     "Kost Mawar",
                     KostType.Female,
                     "Jl. Mawar",
+                    -7.485552m,
+                    110.218137m,
                     1000000m,
                     "/images/kosts/thumb.webp",
                     4,

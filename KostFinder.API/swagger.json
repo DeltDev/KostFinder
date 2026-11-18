@@ -6703,6 +6703,14 @@
             "type": "string",
             "nullable": true
           },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
           "basePriceMonthly": {
             "type": "number",
             "format": "double"

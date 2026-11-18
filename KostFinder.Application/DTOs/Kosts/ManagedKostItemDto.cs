@@ -7,6 +7,8 @@ public record ManagedKostItemDto(
     string Name,
     KostType Type,
     string Address,
+    decimal Latitude,
+    decimal Longitude,
     decimal BasePriceMonthly,
     string PrimaryThumbnailUrl,
     int AvailableRooms,

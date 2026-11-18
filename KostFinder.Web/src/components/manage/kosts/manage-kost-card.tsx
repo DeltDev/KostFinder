@@ -71,10 +71,17 @@ export function ManageKostCard({
     return type ?? "-";
   };
 
-  const mapsQuery =
-    kost.latitude && kost.longitude
-      ? `${kost.latitude},${kost.longitude}`
-      : encodeURIComponent(`${kost.name || ""} ${kost.address || ""}`.trim());
+  const hasCoordinates =
+    typeof kost.latitude === "number" &&
+    typeof kost.longitude === "number" &&
+    !(kost.latitude === 0 && kost.longitude === 0);
+  const mapsQuery = hasCoordinates
+    ? `${kost.latitude},${kost.longitude}`
+    : encodeURIComponent(`${kost.name || ""} ${kost.address || ""}`.trim());
+  const mapsHref =
+    hasCoordinates || !kost.gmapsUrl
+      ? `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`
+      : kost.gmapsUrl;
 
   return (
     <Card
@@ -158,10 +165,7 @@ export function ManageKostCard({
           size="sm"
           render={
             <a
-              href={
-                kost.gmapsUrl ||
-                `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`
-              }
+              href={mapsHref}
               target="_blank"
               rel="noreferrer"
             />
