@@ -34,26 +34,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Minus, Plus } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-
-const updateRoomAvailabilitySchema = z.object({
-  availableRooms: z
-    .string()
-    .trim()
-    .min(1, "Jumlah unit kamar wajib diisi.")
-    .refine(
-      (val) => Number.isInteger(Number(val)) && Number(val) >= 0,
-      "Jumlah unit kamar harus berupa bilangan bulat tidak negatif (>= 0).",
-    )
-    .refine(
-      (val) => Number(val) <= 999,
-      "Jumlah unit kamar maksimal 999 unit.",
-    ),
-});
-
-type UpdateRoomAvailabilityFormValues = z.infer<
-  typeof updateRoomAvailabilitySchema
->;
+import {
+  updateRoomAvailabilitySchema,
+  type UpdateRoomAvailabilityFormValues,
+} from "./update-room-availability-dialog.schema";
 
 export interface UpdateRoomAvailabilityDialogProps {
   open: boolean;

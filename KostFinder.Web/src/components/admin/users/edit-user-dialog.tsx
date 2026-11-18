@@ -29,23 +29,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-
-const editUserSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(1, "Nama lengkap wajib diisi.")
-    .max(150, "Nama lengkap maksimal 150 karakter."),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Email wajib diisi.")
-    .email("Format email tidak valid.")
-    .max(256, "Email maksimal 256 karakter."),
-});
-
-type EditUserFormValues = z.infer<typeof editUserSchema>;
+import {
+  editUserSchema,
+  type EditUserFormValues,
+} from "./edit-user-dialog.schema";
 
 export interface EditUserDialogProps {
   open: boolean;

@@ -11,7 +11,7 @@ import {
   EditUserRoleDialog,
   UserMetrics,
   UserTable,
-} from "@/components/users";
+} from "@/components/admin";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";

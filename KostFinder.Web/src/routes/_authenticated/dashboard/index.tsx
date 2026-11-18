@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/hooks";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
   ArrowRight,
   Building2,
@@ -18,6 +18,22 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
+  beforeLoad: () => {
+    const { isAuthenticated, user } = useAuth.getState();
+    if (!isAuthenticated) {
+      throw redirect({ to: "/auth/login" });
+    }
+
+    // Dashboard is limited to portal roles. Missing or empty roles are denied.
+    const allowed = ["admin", "humanresources", "hr", "kostowner"];
+    const canAccessDashboard =
+      user?.roles?.some((role) => allowed.includes(role.toLowerCase())) ??
+      false;
+
+    if (!canAccessDashboard) {
+      throw redirect({ to: "/" });
+    }
+  },
   component: Dashboard,
 });
 

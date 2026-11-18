@@ -58,7 +58,7 @@ public class CleanupTemporaryStorageJobTests
     }
 
     [Test]
-    public async Task ExecuteAsync_ServiceReturnsFailure_ThrowsInvalidOperationException()
+    public void ExecuteAsync_ServiceReturnsFailure_ThrowsInvalidOperationException()
     {
         // Arrange
         _fileStorageServiceMock
@@ -74,10 +74,10 @@ public class CleanupTemporaryStorageJobTests
         );
 
         // Act
-        var act = () => job.ExecuteAsync(CancellationToken.None);
+        AsyncTestDelegate act = () => job.ExecuteAsync(CancellationToken.None);
 
         // Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(act);
+        Assert.ThrowsAsync<InvalidOperationException>(act);
     }
 
     [Test]

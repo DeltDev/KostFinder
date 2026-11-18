@@ -17,17 +17,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Building2, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { loginSchema, type LoginFormValues } from "./login-form.schema";
 
-const loginSchema = z.object({
-  email: z.email("Please enter a valid email address."),
-  password: z
-    .string()
-    .min(1, "Password is required.")
-    .min(6, "Password must be at least 6 characters."),
-});
-
-export type LoginFormValues = z.infer<typeof loginSchema>;
+export type { LoginFormValues } from "./login-form.schema";
 
 export interface LoginFormProps {
   redirectTo?: string;

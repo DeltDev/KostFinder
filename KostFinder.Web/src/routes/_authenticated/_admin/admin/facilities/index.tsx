@@ -8,12 +8,12 @@ import {
 import type { CreateFacilityDto, UpdateFacilityDto } from "@/api/types.gen";
 import type {
   AdminFacility,
-  AdminFacilityCategoryFilter,
+  FacilityCategoryFilter,
 } from "@/components/admin";
 import {
-  AdminDeleteFacilityDialog,
-  AdminFacilityDialog,
-  AdminFacilityTable,
+  DeleteFacilityDialog,
+  FacilityDialog,
+  FacilityTable,
 } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -65,7 +65,7 @@ function AdminFacilitiesPage() {
   const navigate = Route.useNavigate();
 
   const activeSearch = searchParams.search ?? "";
-  const categoryFilter: AdminFacilityCategoryFilter =
+  const categoryFilter: FacilityCategoryFilter =
     searchParams.category ?? "all";
   const pageNumber = searchParams.page ?? 1;
 
@@ -191,7 +191,7 @@ function AdminFacilitiesPage() {
     },
   });
 
-  const handleCategoryChange = (value: AdminFacilityCategoryFilter) => {
+  const handleCategoryChange = (value: FacilityCategoryFilter) => {
     navigate({
       search: (prev) => ({
         ...prev,
@@ -269,7 +269,7 @@ function AdminFacilitiesPage() {
       )}
 
       {/* Main Facilities Table */}
-      <AdminFacilityTable
+      <FacilityTable
         facilities={facilities}
         isLoading={isLoading}
         searchQuery={searchInput}
@@ -294,7 +294,7 @@ function AdminFacilitiesPage() {
       />
 
       {/* Create / Edit Facility Dialog */}
-      <AdminFacilityDialog
+      <FacilityDialog
         open={isFormOpen}
         onOpenChange={(open) => {
           setIsFormOpen(open);
@@ -306,7 +306,7 @@ function AdminFacilitiesPage() {
       />
 
       {/* Delete Confirmation Alert Dialog */}
-      <AdminDeleteFacilityDialog
+      <DeleteFacilityDialog
         open={!!facilityToDelete}
         onOpenChange={(open) => !open && setFacilityToDelete(null)}
         facility={facilityToDelete}

@@ -273,3 +273,5 @@ app.MapControllers();
 app.UseHangfireWithRecurringJobs();
 
 app.Run();
+
+public partial class Program { }

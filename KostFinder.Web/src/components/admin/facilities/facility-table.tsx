@@ -53,23 +53,23 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import type { AdminFacility } from "./types";
+import type { AdminFacility } from "../types";
 
-export type AdminFacilityCategoryFilter = AdminFacility["category"] | "all";
+export type FacilityCategoryFilter = AdminFacility["category"] | "all";
 
-export interface AdminFacilityTableProps {
+export interface FacilityTableProps {
   /** Facilities of the current page, already searched, filtered and paged by the backend. */
   facilities: AdminFacility[];
   /** Facility search text; owned by the page because it drives the backend query. */
   searchQuery: string;
   /** Selected category, or "all" to let the backend return every category. */
-  categoryFilter: AdminFacilityCategoryFilter;
+  categoryFilter: FacilityCategoryFilter;
   pageNumber: number;
   pageSize: number;
   totalCount: number;
   isLoading?: boolean;
   onSearchChange: (value: string) => void;
-  onCategoryChange: (value: AdminFacilityCategoryFilter) => void;
+  onCategoryChange: (value: FacilityCategoryFilter) => void;
   onPageChange: (page: number) => void;
   onClickCreateFacility: () => void;
   onClickEditFacility: (facility: AdminFacility) => void;
@@ -77,7 +77,7 @@ export interface AdminFacilityTableProps {
   className?: string;
 }
 
-export function AdminFacilityTable({
+export function FacilityTable({
   facilities,
   searchQuery,
   categoryFilter,
@@ -92,7 +92,7 @@ export function AdminFacilityTable({
   onClickEditFacility,
   onClickDeleteFacility,
   className,
-}: AdminFacilityTableProps) {
+}: FacilityTableProps) {
   // Pagination is decided by the backend: it reports the page size and the total match count.
   const totalPages = Math.max(
     1,
@@ -200,7 +200,7 @@ export function AdminFacilityTable({
                 <DropdownMenuRadioGroup
                   value={categoryFilter}
                   onValueChange={(val) =>
-                    onCategoryChange(val as AdminFacilityCategoryFilter)
+                    onCategoryChange(val as FacilityCategoryFilter)
                   }
                 >
                   <DropdownMenuRadioItem value="all">
