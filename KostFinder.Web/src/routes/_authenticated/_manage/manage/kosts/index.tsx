@@ -1,8 +1,4 @@
-import {
-  getApiKostsManageOptions,
-  getApiKostsManageQueryKey,
-  getApiKostsManageSummaryQueryKey,
-} from "@/api/@tanstack/react-query.gen";
+import { getApiKostsManageOptions } from "@/api/@tanstack/react-query.gen";
 import type { KostType, PublicationStatus } from "@/api/types.gen";
 import {
   AssignOwnerDialog,
@@ -14,9 +10,8 @@ import {
   type ManageListingStatus,
 } from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -30,7 +25,6 @@ export const Route = createFileRoute("/_authenticated/_manage/manage/kosts/")({
 });
 
 function ManageKostsPage() {
-  const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
 
   const { user } = useAuth();
@@ -80,23 +74,6 @@ function ManageKostsPage() {
     const targetKost = rawItems.find((k) => k.id === id);
     if (!targetKost) return;
     setKostStatusToChange(targetKost);
-  };
-
-  const handleAssignOwner = (
-    kost: ManagedKost,
-    targetOwner?: { id: string; fullName: string },
-  ) => {
-    queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
-    queryClient.invalidateQueries({
-      queryKey: getApiKostsManageSummaryQueryKey(),
-    });
-    toast.add({
-      title: "Kepemilikan Ditautkan",
-      description: targetOwner
-        ? `${kost.name} berhasil ditautkan ke ${targetOwner.fullName}.`
-        : `Tautan kepemilikan ${kost.name} dicabut.`,
-      type: "success",
-    });
   };
 
   const rawItems = (pagedData?.items as ManagedKost[]) ?? [];
@@ -161,7 +138,6 @@ function ManageKostsPage() {
           if (!open) setSelectedKostToAssign(null);
         }}
         kost={selectedKostToAssign}
-        onAssign={handleAssignOwner}
       />
 
       {/* Change Publication Status Dialog */}

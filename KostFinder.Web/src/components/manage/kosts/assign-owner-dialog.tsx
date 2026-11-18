@@ -1,4 +1,9 @@
-import { getApiUsersKostOwnersOptions } from "@/api/@tanstack/react-query.gen";
+import {
+  getApiKostsManageQueryKey,
+  getApiKostsManageSummaryQueryKey,
+  getApiUsersKostOwnersOptions,
+  patchApiKostsByIdOwnerMutation,
+} from "@/api/@tanstack/react-query.gen";
 import type { KostOwnerOptionDto } from "@/api/types.gen";
 import {
   Alert,
@@ -29,9 +34,10 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/error";
-import { useQuery } from "@tanstack/react-query";
-import { AlertCircle } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ManagedKost } from "./types";
 
@@ -51,15 +57,14 @@ export interface AssignOwnerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   kost: ManagedKost | null;
-  onAssign: (kost: ManagedKost, targetOwner?: { id: string; fullName: string }) => void;
 }
 
 export function AssignOwnerDialog({
   open,
   onOpenChange,
   kost,
-  onAssign,
 }: AssignOwnerDialogProps) {
+  const queryClient = useQueryClient();
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("unassigned");
 
   useEffect(() => {
@@ -102,19 +107,47 @@ export function AssignOwnerDialog({
   const selectedOwner =
     comboboxItems.find((owner) => owner.id === selectedOwnerId) ?? null;
 
+  const assignOwnerMutation = useMutation({
+    ...patchApiKostsByIdOwnerMutation(),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsManageSummaryQueryKey(),
+      });
+
+      const isAssigned = Boolean(variables.body?.ownerId);
+      toast.add({
+        title: isAssigned ? "Kepemilikan Ditautkan" : "Kepemilikan Dicabut",
+        description: isAssigned
+          ? `${kost?.name ?? "Kost"} berhasil ditautkan ke ${data?.ownerName ?? "pemilik baru"}.`
+          : `Tautan kepemilikan ${kost?.name ?? "kost"} dicabut.`,
+        type: "success",
+      });
+      onOpenChange(false);
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Menyimpan Delegasi",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat menyimpan delegasi kepemilikan.",
+        ),
+        type: "error",
+      });
+    },
+  });
+
   const handleSave = () => {
-    if (!kost) return;
+    if (!kost?.id || assignOwnerMutation.isPending) return;
+
     const targetOwner = ownerOptions.find(
-      (owner) => owner.id === selectedOwnerId && selectedOwnerId !== "unassigned",
+      (owner) => owner.id === selectedOwnerId,
     );
 
-    onAssign(
-      kost,
-      targetOwner
-        ? { id: targetOwner.id, fullName: targetOwner.fullName }
-        : undefined,
-    );
-    onOpenChange(false);
+    assignOwnerMutation.mutate({
+      path: { id: kost.id },
+      body: { ownerId: targetOwner?.id ?? null },
+    });
   };
 
   return (
@@ -198,10 +231,20 @@ export function AssignOwnerDialog({
         </FieldGroup>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={assignOwnerMutation.isPending}
+          >
             Batal
           </Button>
-          <Button onClick={handleSave} disabled={ownersQuery.isLoading}>
+          <Button
+            onClick={handleSave}
+            disabled={ownersQuery.isLoading || assignOwnerMutation.isPending}
+          >
+            {assignOwnerMutation.isPending && (
+              <Loader2 className="animate-spin" data-icon="inline-start" />
+            )}
             Simpan Delegasi
           </Button>
         </DialogFooter>
