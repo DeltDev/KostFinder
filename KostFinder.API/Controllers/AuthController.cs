@@ -21,9 +21,9 @@ public class AuthController(
     [AllowAnonymous]
     [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
+    public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken cancellationToken)
     {
-        var result = await authService.LoginAsync(request);
+        var result = await authService.LoginAsync(request, cancellationToken);
         if (!result.IsSuccess)
             return Unauthorized(result.ToErrorResponse());
 
@@ -37,9 +37,9 @@ public class AuthController(
     [AllowAnonymous]
     [ProducesResponseType(typeof(RefreshTokenResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request)
+    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request, CancellationToken cancellationToken)
     {
-        var result = await authService.RefreshTokenAsync(request);
+        var result = await authService.RefreshTokenAsync(request, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result.ToErrorResponse());
 
@@ -53,9 +53,9 @@ public class AuthController(
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RevokeToken([FromBody] RevokeTokenRequestDto request)
+    public async Task<IActionResult> RevokeToken([FromBody] RevokeTokenRequestDto request, CancellationToken cancellationToken)
     {
-        var result = await authService.RevokeTokenAsync(request);
+        var result = await authService.RevokeTokenAsync(request, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result.ToErrorResponse());
 
@@ -70,12 +70,12 @@ public class AuthController(
     [ProducesResponseType(typeof(AuthUserDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetCurrentUser()
+    public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId))
             return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
 
-        var result = await authService.GetCurrentUserAsync(userId);
+        var result = await authService.GetCurrentUserAsync(userId, cancellationToken);
         if (!result.IsSuccess)
             return NotFound(result.ToErrorResponse());
 
@@ -91,12 +91,15 @@ public class AuthController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCurrentUser([FromBody] UpdateProfileRequestDto request)
+    public async Task<IActionResult> UpdateCurrentUser(
+        [FromBody] UpdateProfileRequestDto request,
+        CancellationToken cancellationToken
+    )
     {
         if (!TryGetUserId(out var userId))
             return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
 
-        var result = await authService.UpdateProfileAsync(userId, request);
+        var result = await authService.UpdateProfileAsync(userId, request, cancellationToken);
         if (!result.IsSuccess)
             return MapErrorResult(result);
 
