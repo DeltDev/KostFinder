@@ -32,9 +32,9 @@ import {
   Wind,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { AdminFacility } from "./types";
+import type { AdminFacility } from "../types";
 
-export interface AdminFacilityDialogProps {
+export interface FacilityDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   facility: AdminFacility | null;
@@ -62,13 +62,13 @@ const FACILITY_CATEGORY_LABELS: Record<AdminFacility["category"], string> = {
   Environment: "Keamanan & Sekitar (Environment) - CCTV, portal",
 };
 
-export function AdminFacilityDialog({
+export function FacilityDialog({
   open,
   onOpenChange,
   facility,
   onCreate,
   onUpdate,
-}: AdminFacilityDialogProps) {
+}: FacilityDialogProps) {
   const [facilityName, setFacilityName] = useState("");
   const [category, setCategory] = useState<AdminFacility["category"]>("Room");
   const [icon, setIcon] = useState<string>("Sparkles");

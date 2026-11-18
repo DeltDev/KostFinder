@@ -10,9 +10,7 @@ export const Route = createFileRoute("/_authenticated/_admin")({
 
     // Role check: Only Admin
     const hasAdmin =
-      !user?.roles ||
-      user.roles.length === 0 ||
-      user.roles.some((r) => r.toLowerCase() === "admin");
+      user?.roles?.some((role) => role.toLowerCase() === "admin") ?? false;
 
     if (!hasAdmin) {
       throw redirect({ to: "/dashboard" });

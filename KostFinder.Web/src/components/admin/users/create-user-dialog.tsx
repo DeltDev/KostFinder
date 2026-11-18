@@ -35,24 +35,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-
-const createUserSchema = z.object({
-  fullName: z
-    .string()
-    .min(1, "Nama lengkap wajib diisi.")
-    .max(100, "Nama lengkap maksimal 100 karakter."),
-  email: z.email("Format email tidak valid."),
-  password: z
-    .string()
-    .min(1, "Password wajib diisi.")
-    .min(6, "Password minimal 6 karakter."),
-  role: z.enum(["Admin", "HumanResources", "KostOwner", "User"] as const, {
-    message: "Pilih hak akses yang valid.",
-  }),
-});
-
-type CreateUserFormValues = z.infer<typeof createUserSchema>;
+import {
+  createUserSchema,
+  type CreateUserFormValues,
+} from "./create-user-dialog.schema";
 
 const ROLE_OPTIONS: Record<string, string> = {
   User: "User",

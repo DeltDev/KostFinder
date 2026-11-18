@@ -11,9 +11,8 @@ export const Route = createFileRoute("/_authenticated/_manage")({
     // Role check: KostOwner, HumanResources/HR, or Admin
     const allowed = ["kostowner", "humanresources", "hr", "admin"];
     const hasPermission =
-      !user?.roles ||
-      user.roles.length === 0 ||
-      user.roles.some((r) => allowed.includes(r.toLowerCase()));
+      user?.roles?.some((role) => allowed.includes(role.toLowerCase())) ??
+      false;
 
     if (!hasPermission) {
       throw redirect({ to: "/dashboard" });

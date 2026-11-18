@@ -40,7 +40,7 @@ function ManageReviewsPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
-  const isAdmin = roles.includes("admin") || roles.length === 0;
+  const isAdmin = roles.includes("admin");
   const isHr = roles.includes("humanresources") || roles.includes("hr");
   const canModerate = isAdmin || isHr;
 

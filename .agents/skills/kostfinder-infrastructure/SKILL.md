@@ -38,6 +38,9 @@ KostFinder.Infrastructure/
 ├── Repositories/            # Implementations of KostFinder.Application.Interfaces.Repositories
 │   ├── KostRepository.cs
 │   └── UserRepository.cs
+├── Jobs/                    # Scheduled background job implementations (scheduler entry points)
+│   ├── CleanupTemporaryStorageJob.cs
+│   └── KostSoftDeleteCleanupJob.cs
 ├── Services/                # Implementations of services coupled to external dependencies
 │   ├── AuthService.cs       # Uses Microsoft Identity (UserManager/SignInManager)
 │   └── LocalFileStorageService.cs
@@ -152,6 +155,15 @@ Houses services that require direct access to external dependencies:
   > **Why here?** The Application layer must remain free of Microsoft Identity packages. The `IAuthService` interface is declared in `KostFinder.Application.Interfaces.Services`, while its implementation lives here in `KostFinder.Infrastructure.Services`.
 - **`LocalFileStorageService`**: Implements file writing/reading directly interacting with the file system.
 - **`EmailService`**: Implements sending emails using SMTP clients or SendGrid SDK.
+
+### G. `Jobs/`
+
+Houses scheduled background job implementations that act as entry points (like controllers) triggered by the scheduler (Hangfire):
+
+- Implement contracts declared in `KostFinder.Application.Interfaces.Jobs`.
+- Keep jobs thin: business logic belongs in Application services, and EF Core/file system details stay in Infrastructure.
+- Examples: `CleanupTemporaryStorageJob`, `KostSoftDeleteCleanupJob`.
+- Register them in `DependencyInjection.cs` through their interface, not the concrete type, so the API schedules abstractions.
 
 ---
 
