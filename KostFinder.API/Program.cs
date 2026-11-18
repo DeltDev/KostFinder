@@ -114,6 +114,9 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+// KostDataSeeder downloads its seed photos before uploading them through IFileStorageService.
+builder.Services.AddHttpClient();
+
 // 3. Configure JWT Authentication
 var jwtOptions =
     builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();

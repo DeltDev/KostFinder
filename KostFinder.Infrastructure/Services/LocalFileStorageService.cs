@@ -1,4 +1,4 @@
-﻿using System.Buffers;
+using System.Buffers;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
@@ -434,6 +434,13 @@ public sealed class LocalFileStorageService : IFileStorageService
         if (permanentFileName is not null)
         {
             return ServiceResult<string>.Success($"{permanentPrefix}{permanentFileName.ToLowerInvariant()}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(rawPath) &&
+            (rawPath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+             rawPath.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+        {
+            return ServiceResult<string>.Success(rawPath.Trim());
         }
 
         return ServiceResult<string>.Failure(
