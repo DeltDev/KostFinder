@@ -25,6 +25,9 @@ public interface IKostRepository
         KostFilterQueryDto filter,
         CancellationToken cancellationToken = default
     );
+    Task<IReadOnlyList<FeaturedOfficeGroupDto>> GetFeaturedAsync(
+        CancellationToken cancellationToken = default
+    );
     Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
         ManageKostFilterQueryDto filter,
         CancellationToken cancellationToken = default
