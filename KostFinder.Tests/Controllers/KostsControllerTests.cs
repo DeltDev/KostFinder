@@ -613,6 +613,101 @@ public class KostsControllerTests
     }
 
     [Test]
+    public async Task AssignOwner_ValidRequest_ReturnsOkWithKostOwnerAssignmentResponseDto()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var updatedAt = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+        var request = new AssignKostOwnerRequestDto(ownerId);
+        var responseDto = new KostOwnerAssignmentResponseDto(
+            kostId,
+            ownerId,
+            "Budi Owner",
+            updatedAt);
+
+        _kostServiceMock
+            .Setup(s => s.AssignOwnerAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                ServiceResult<KostOwnerAssignmentResponseDto>.Success(
+                    responseDto,
+                    "Kost owner assigned successfully."));
+
+        // Act
+        var result = await _controller.AssignOwner(kostId, request, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(responseDto);
+    }
+
+    [Test]
+    public async Task AssignOwner_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new AssignKostOwnerRequestDto(Guid.Empty);
+        _kostServiceMock
+            .Setup(s => s.AssignOwnerAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                ["Owner ID must not be an empty GUID."]));
+
+        // Act
+        var result = await _controller.AssignOwner(kostId, request, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task AssignOwner_NotFoundFailure_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new AssignKostOwnerRequestDto(Guid.NewGuid());
+        _kostServiceMock
+            .Setup(s => s.AssignOwnerAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                "Kost not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.AssignOwner(kostId, request, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost not found.");
+    }
+
+    [Test]
+    public void AssignOwner_HttpPatchAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.AssignOwner));
+
+        // Act
+        var httpPatchAttribute = method?.GetCustomAttributes(typeof(HttpPatchAttribute), true)
+            .Cast<HttpPatchAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpPatchAttribute.Should().NotBeNull();
+        httpPatchAttribute!.Template.Should().Be("{id:guid}/owner");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
+    }
+
+    [Test]
     public async Task Delete_ValidRequest_ReturnsNoContent()
     {
         // Arrange

@@ -405,6 +405,90 @@ public class UserServiceTests
     }
 
     [Test]
+    public async Task GetKostOwnersAsync_OwnersExist_ReturnsSuccessWithMappedOwnerOptions()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var owners = new List<User>
+        {
+            new()
+            {
+                Id = ownerId,
+                Email = "budi@kostfinder.com",
+                FullName = "Budi Owner",
+                Role = UserRole.KostOwner,
+                CreatedAt = DateTime.UtcNow
+            }
+        };
+
+        _userRepositoryMock.Setup(r =>
+                r.GetAllByRoleAsync(UserRole.KostOwner, "budi", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(owners);
+
+        // Act
+        var result = await _userService.GetKostOwnersAsync("budi");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data.Should().HaveCount(1);
+        result.Data![0].Id.Should().Be(ownerId);
+        result.Data[0].FullName.Should().Be("Budi Owner");
+        result.Data[0].Email.Should().Be("budi@kostfinder.com");
+    }
+
+    [Test]
+    public async Task GetKostOwnersAsync_NoOwners_ReturnsSuccessWithEmptyList()
+    {
+        // Arrange
+        _userRepositoryMock.Setup(r =>
+                r.GetAllByRoleAsync(UserRole.KostOwner, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // Act
+        var result = await _userService.GetKostOwnersAsync();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetKostOwnersAsync_CancellationTokenProvided_PassesTokenToRepository()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        _userRepositoryMock.Setup(r =>
+                r.GetAllByRoleAsync(UserRole.KostOwner, null, cts.Token))
+            .ReturnsAsync([]);
+
+        // Act
+        await _userService.GetKostOwnersAsync(null, cts.Token);
+
+        // Assert
+        _userRepositoryMock.Verify(
+            r => r.GetAllByRoleAsync(UserRole.KostOwner, null, cts.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void GetKostOwnersAsync_RepositoryThrows_ExceptionPropagates()
+    {
+        // Arrange
+        _userRepositoryMock.Setup(r =>
+                r.GetAllByRoleAsync(UserRole.KostOwner, null, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("DB error"));
+
+        // Act
+        Func<Task> act = () => _userService.GetKostOwnersAsync();
+
+        // Assert
+        act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("DB error");
+    }
+
+    [Test]
     public async Task GetUserSummaryAsync_SummaryExists_ReturnsSuccessWithSummary()
     {
         // Arrange
