@@ -1,3 +1,4 @@
+import { putApiAuthMePassword } from "@/api/sdk.gen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +17,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
-import { changeMyPassword } from "@/lib/account-api";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -60,9 +60,12 @@ export function ChangePasswordDialog({
 
   const changePasswordMutation = useMutation({
     mutationFn: (values: ChangePasswordFormValues) =>
-      changeMyPassword({
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
+      putApiAuthMePassword({
+        body: {
+          currentPassword: values.currentPassword,
+          newPassword: values.newPassword,
+        },
+        throwOnError: true,
       }),
     onSuccess: async () => {
       onOpenChange(false);

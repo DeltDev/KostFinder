@@ -1,3 +1,4 @@
+import { putApiAuthMe } from "@/api/sdk.gen";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +17,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
-import { updateMyProfile } from "@/lib/account-api";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -53,8 +53,14 @@ export function UpdateNameDialog({
   }, [open, user?.fullName, form]);
 
   const updateNameMutation = useMutation({
-    mutationFn: (values: UpdateNameFormValues) =>
-      updateMyProfile({ fullName: values.fullName.trim() }),
+    mutationFn: async (values: UpdateNameFormValues) => {
+      const { data } = await putApiAuthMe({
+        body: { fullName: values.fullName.trim() },
+        throwOnError: true,
+      });
+
+      return data;
+    },
     onSuccess: (updatedUser, values) => {
       useAuth.setState({ user: updatedUser, isAuthenticated: true });
 
