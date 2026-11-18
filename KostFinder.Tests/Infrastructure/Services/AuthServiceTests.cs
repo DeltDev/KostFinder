@@ -1,8 +1,10 @@
 using FluentAssertions;
+using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Application.Validators.Auth;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
@@ -47,7 +49,8 @@ public class AuthServiceTests
             _userManagerMock.Object,
             _jwtTokenServiceMock.Object,
             _jwtOptions,
-            _refreshTokenRepositoryMock.Object
+            _refreshTokenRepositoryMock.Object,
+            new UpdateProfileRequestDtoValidator()
         );
     }
 
@@ -494,5 +497,109 @@ public class AuthServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Be("User not found.");
+    }
+
+    [Test]
+    public async Task UpdateProfileAsync_ValidRequest_UpdatesFullNameAndReturnsAuthUserDto()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "owner@kostfinder.com",
+            FullName = "Old Name"
+        };
+        var request = new UpdateProfileRequestDto("  New Name  ");
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.UpdateAsync(user))
+            .ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.GetRolesAsync(user))
+            .ReturnsAsync(new List<string> { nameof(UserRole.KostOwner) });
+
+        // Act
+        var result = await _authService.UpdateProfileAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(userId);
+        result.Data.Email.Should().Be("owner@kostfinder.com");
+        result.Data.FullName.Should().Be("New Name");
+        result.Data.Roles.Should().Contain(nameof(UserRole.KostOwner));
+        user.FullName.Should().Be("New Name");
+        user.UpdatedAt.Should().NotBeNull();
+        _userManagerMock.Verify(m => m.UpdateAsync(user), Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateProfileAsync_UserNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        // Act
+        var result = await _authService.UpdateProfileAsync(
+            userId,
+            new UpdateProfileRequestDto("New Name")
+        );
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be("User not found.");
+    }
+
+    [Test]
+    public async Task UpdateProfileAsync_EmptyFullName_ReturnsValidationFailure()
+    {
+        // Act
+        var result = await _authService.UpdateProfileAsync(
+            Guid.NewGuid(),
+            new UpdateProfileRequestDto("   ")
+        );
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("Full name is required.");
+        _userManagerMock.Verify(m => m.FindByIdAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateProfileAsync_UserManagerUpdateFails_ReturnsValidationFailure()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            Email = "owner@kostfinder.com",
+            FullName = "Old Name"
+        };
+        var failedUpdate = IdentityResult.Failed(
+            new IdentityError { Code = "UpdateFailed", Description = "Store failure." }
+        );
+
+        _userManagerMock.Setup(m => m.FindByIdAsync(userId.ToString()))
+            .ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.UpdateAsync(user))
+            .ReturnsAsync(failedUpdate);
+
+        // Act
+        var result = await _authService.UpdateProfileAsync(
+            userId,
+            new UpdateProfileRequestDto("New Name")
+        );
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Be("Failed to update profile.");
+        result.Errors.Should().Contain("Store failure.");
     }
 }

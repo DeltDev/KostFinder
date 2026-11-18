@@ -9,4 +9,5 @@ public interface IAuthService
     Task<ServiceResult<RefreshTokenResponseDto>> RefreshTokenAsync(RefreshTokenRequestDto request);
     Task<ServiceResult<bool>> RevokeTokenAsync(RevokeTokenRequestDto request);
     Task<ServiceResult<AuthUserDto>> GetCurrentUserAsync(Guid userId);
+    Task<ServiceResult<AuthUserDto>> UpdateProfileAsync(Guid userId, UpdateProfileRequestDto request);
 }

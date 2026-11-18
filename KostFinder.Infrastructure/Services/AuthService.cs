@@ -1,3 +1,4 @@
+using FluentValidation;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
@@ -14,7 +15,8 @@ public class AuthService(
     UserManager<ApplicationUser> userManager,
     IJwtTokenService jwtTokenService,
     IOptions<JwtOptions> jwtOptions,
-    IRefreshTokenRepository refreshTokenRepository
+    IRefreshTokenRepository refreshTokenRepository,
+    IValidator<UpdateProfileRequestDto> updateProfileValidator
 ) : IAuthService
 {
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
@@ -130,22 +132,66 @@ public class AuthService(
         return ServiceResult<bool>.Success(true, "Token revoked successfully.");
     }
 
+    public async Task<ServiceResult<AuthUserDto>> UpdateProfileAsync(Guid userId, UpdateProfileRequestDto request)
+    {
+        var validationResult = await updateProfileValidator.ValidateAsync(request);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
+            return ServiceResult<AuthUserDto>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                errors
+            );
+        }
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user == null || user.IsDeleted)
+            return ServiceResult<AuthUserDto>.Failure("User not found.", ServiceErrorType.NotFound);
+
+        user.FullName = request.FullName.Trim();
+        user.UpdatedAt = DateTime.UtcNow;
+
+        var updateResult = await userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            var errors = updateResult.Errors.Select(e => e.Description).ToList();
+            return ServiceResult<AuthUserDto>.Failure(
+                "Failed to update profile.",
+                ServiceErrorType.Validation,
+                errors
+            );
+        }
+
+        var authUser = await ToAuthUserDtoAsync(user);
+
+        return ServiceResult<AuthUserDto>.Success(
+            authUser,
+            "Profile updated successfully."
+        );
+    }
+
     public async Task<ServiceResult<AuthUserDto>> GetCurrentUserAsync(Guid userId)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user == null || user.IsDeleted)
             return ServiceResult<AuthUserDto>.Failure("User not found.", ServiceErrorType.NotFound);
 
+        var authUser = await ToAuthUserDtoAsync(user);
+
+        return ServiceResult<AuthUserDto>.Success(authUser);
+    }
+
+    private async Task<AuthUserDto> ToAuthUserDtoAsync(ApplicationUser user)
+    {
         var roles = await userManager.GetRolesAsync(user);
 
-        var authUser = new AuthUserDto
+        return new AuthUserDto
         {
             Id = user.Id,
             Email = user.Email ?? string.Empty,
             FullName = user.FullName,
             Roles = roles
         };
-
-        return ServiceResult<AuthUserDto>.Success(authUser);
     }
 }

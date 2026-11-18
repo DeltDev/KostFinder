@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
@@ -5,6 +6,7 @@ using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 
@@ -178,5 +180,118 @@ public class AuthControllerTests
         badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
         var error = badRequestResult.Value as ErrorResponse;
         error!.Message.Should().Be("Refresh token not found.");
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_ValidRequest_ReturnsOkWithAuthUserDto()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateProfileRequestDto("Budi Santoso");
+        var authUser = new AuthUserDto
+        {
+            Id = userId,
+            Email = "budi@example.com",
+            FullName = "Budi Santoso",
+            Roles = new List<string> { nameof(UserRole.User) }
+        };
+        var serviceResult = ServiceResult<AuthUserDto>.Success(authUser, "Profile updated successfully.");
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, request))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.UpdateCurrentUser(request);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.Should().BeEquivalentTo(authUser);
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_MissingUserIdentifierClaim_ReturnsUnauthorized()
+    {
+        // Arrange
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
+
+        // Act
+        var result = await _controller.UpdateCurrentUser(
+            new UpdateProfileRequestDto("Budi Santoso")
+        );
+
+        // Assert
+        result.Should().BeOfType<UnauthorizedObjectResult>();
+        _authServiceMock.Verify(
+            s => s.UpdateProfileAsync(It.IsAny<Guid>(), It.IsAny<UpdateProfileRequestDto>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_UserNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var failureResult = ServiceResult<AuthUserDto>.Failure("User not found.", ServiceErrorType.NotFound);
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, It.IsAny<UpdateProfileRequestDto>()))
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.UpdateCurrentUser(
+            new UpdateProfileRequestDto("Budi Santoso")
+        );
+
+        // Assert
+        result.Should().BeOfType<NotFoundObjectResult>();
+        var notFoundResult = result as NotFoundObjectResult;
+        var error = notFoundResult!.Value as ErrorResponse;
+        error!.Message.Should().Be("User not found.");
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_ValidationFailure_ReturnsBadRequest()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var failureResult = ServiceResult<AuthUserDto>.Failure(
+            "Validation failed.",
+            ServiceErrorType.Validation,
+            new[] { "Full name is required." }
+        );
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, It.IsAny<UpdateProfileRequestDto>()))
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.UpdateCurrentUser(
+            new UpdateProfileRequestDto("")
+        );
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        var error = badRequestResult!.Value as ErrorResponse;
+        error!.Errors.Should().Contain("Full name is required.");
+    }
+
+    private void SetAuthenticatedUser(Guid userId)
+    {
+        var identity = new ClaimsIdentity(
+            new[] { new Claim(ClaimTypes.NameIdentifier, userId.ToString()) },
+            "TestAuthentication"
+        );
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+        };
     }
 }
