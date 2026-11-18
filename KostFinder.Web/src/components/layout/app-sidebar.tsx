@@ -34,6 +34,8 @@ import {
   MessageSquareQuote,
   Settings,
   Sparkles,
+  Star,
+  UserRound,
   Users,
 } from "lucide-react";
 import * as React from "react";
@@ -215,6 +217,36 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+
+        {/* Group 5: Akun Saya */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Akun</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link to="/account/profile" />}
+                  isActive={currentPath.startsWith("/account/profile")}
+                  tooltip="Akun Saya"
+                >
+                  <UserRound />
+                  <span>Akun Saya</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link to="/account/reviews" />}
+                  isActive={currentPath.startsWith("/account/reviews")}
+                  tooltip="Review Saya"
+                >
+                  <Star />
+                  <span>Review Saya</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
 
       <SidebarSeparator />

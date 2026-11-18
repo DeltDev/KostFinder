@@ -23,6 +23,8 @@ import { Route as PublicKostsIndexRouteImport } from './routes/_public/kosts/ind
 import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
 import { Route as AuthenticatedAdminAdminIndexRouteImport } from './routes/_authenticated/_admin/admin/index'
 import { Route as AuthenticatedHrHrIndexRouteImport } from './routes/_authenticated/_hr/hr/index'
+import { Route as AuthenticatedAccountProfileIndexRouteImport } from './routes/_authenticated/account/profile/index'
+import { Route as AuthenticatedAccountReviewsIndexRouteImport } from './routes/_authenticated/account/reviews/index'
 import { Route as PublicKostsKostIdIndexRouteImport } from './routes/_public/kosts/$kostId/index'
 import { Route as AuthenticatedAdminAdminFacilitiesIndexRouteImport } from './routes/_authenticated/_admin/admin/facilities/index'
 import { Route as AuthenticatedAdminAdminOfficeIndexRouteImport } from './routes/_authenticated/_admin/admin/office/index'
@@ -102,6 +104,18 @@ const AuthenticatedHrHrIndexRoute = AuthenticatedHrHrIndexRouteImport.update({
   path: '/hr/',
   getParentRoute: () => AuthenticatedHrRoute,
 } as any)
+const AuthenticatedAccountProfileIndexRoute =
+  AuthenticatedAccountProfileIndexRouteImport.update({
+    id: '/account/profile/',
+    path: '/account/profile/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAccountReviewsIndexRoute =
+  AuthenticatedAccountReviewsIndexRouteImport.update({
+    id: '/account/reviews/',
+    path: '/account/reviews/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const PublicKostsKostIdIndexRoute = PublicKostsKostIdIndexRouteImport.update({
   id: '/kosts/$kostId/',
   path: '/kosts/$kostId/',
@@ -183,6 +197,8 @@ export interface FileRoutesByFullPath {
   '/auth/login/': typeof AuthLoginIndexRoute
   '/admin/': typeof AuthenticatedAdminAdminIndexRoute
   '/hr/': typeof AuthenticatedHrHrIndexRoute
+  '/account/profile/': typeof AuthenticatedAccountProfileIndexRoute
+  '/account/reviews/': typeof AuthenticatedAccountReviewsIndexRoute
   '/kosts/$kostId/': typeof PublicKostsKostIdIndexRoute
   '/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
   '/admin/office/': typeof AuthenticatedAdminAdminOfficeIndexRoute
@@ -205,6 +221,8 @@ export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginIndexRoute
   '/admin': typeof AuthenticatedAdminAdminIndexRoute
   '/hr': typeof AuthenticatedHrHrIndexRoute
+  '/account/profile': typeof AuthenticatedAccountProfileIndexRoute
+  '/account/reviews': typeof AuthenticatedAccountReviewsIndexRoute
   '/kosts/$kostId': typeof PublicKostsKostIdIndexRoute
   '/admin/facilities': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
   '/admin/office': typeof AuthenticatedAdminAdminOfficeIndexRoute
@@ -234,6 +252,8 @@ export interface FileRoutesById {
   '/auth/login/': typeof AuthLoginIndexRoute
   '/_authenticated/_admin/admin/': typeof AuthenticatedAdminAdminIndexRoute
   '/_authenticated/_hr/hr/': typeof AuthenticatedHrHrIndexRoute
+  '/_authenticated/account/profile/': typeof AuthenticatedAccountProfileIndexRoute
+  '/_authenticated/account/reviews/': typeof AuthenticatedAccountReviewsIndexRoute
   '/_public/kosts/$kostId/': typeof PublicKostsKostIdIndexRoute
   '/_authenticated/_admin/admin/facilities/': typeof AuthenticatedAdminAdminFacilitiesIndexRoute
   '/_authenticated/_admin/admin/office/': typeof AuthenticatedAdminAdminOfficeIndexRoute
@@ -258,6 +278,8 @@ export interface FileRouteTypes {
     | '/auth/login/'
     | '/admin/'
     | '/hr/'
+    | '/account/profile/'
+    | '/account/reviews/'
     | '/kosts/$kostId/'
     | '/admin/facilities/'
     | '/admin/office/'
@@ -280,6 +302,8 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/admin'
     | '/hr'
+    | '/account/profile'
+    | '/account/reviews'
     | '/kosts/$kostId'
     | '/admin/facilities'
     | '/admin/office'
@@ -308,6 +332,8 @@ export interface FileRouteTypes {
     | '/auth/login/'
     | '/_authenticated/_admin/admin/'
     | '/_authenticated/_hr/hr/'
+    | '/_authenticated/account/profile/'
+    | '/_authenticated/account/reviews/'
     | '/_public/kosts/$kostId/'
     | '/_authenticated/_admin/admin/facilities/'
     | '/_authenticated/_admin/admin/office/'
@@ -428,6 +454,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/hr/'
       preLoaderRoute: typeof AuthenticatedHrHrIndexRouteImport
       parentRoute: typeof AuthenticatedHrRoute
+    }
+    '/_authenticated/account/profile/': {
+      id: '/_authenticated/account/profile/'
+      path: '/account/profile'
+      fullPath: '/account/profile/'
+      preLoaderRoute: typeof AuthenticatedAccountProfileIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/account/reviews/': {
+      id: '/_authenticated/account/reviews/'
+      path: '/account/reviews'
+      fullPath: '/account/reviews/'
+      preLoaderRoute: typeof AuthenticatedAccountReviewsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_public/kosts/$kostId/': {
       id: '/_public/kosts/$kostId/'
@@ -599,6 +639,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedHrRoute: typeof AuthenticatedHrRouteWithChildren
   AuthenticatedManageRoute: typeof AuthenticatedManageRouteWithChildren
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedAccountProfileIndexRoute: typeof AuthenticatedAccountProfileIndexRoute
+  AuthenticatedAccountReviewsIndexRoute: typeof AuthenticatedAccountReviewsIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -606,6 +648,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedHrRoute: AuthenticatedHrRouteWithChildren,
   AuthenticatedManageRoute: AuthenticatedManageRouteWithChildren,
   AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+  AuthenticatedAccountProfileIndexRoute: AuthenticatedAccountProfileIndexRoute,
+  AuthenticatedAccountReviewsIndexRoute: AuthenticatedAccountReviewsIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
