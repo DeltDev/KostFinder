@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using FluentValidation;
 using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.Common.Helpers;
@@ -17,6 +17,7 @@ public class KostService(
     IValidator<CreateKostRequestDto> createValidator,
     IValidator<UpdateKostRequestDto> updateValidator,
     IValidator<UpdateKostStatusRequestDto> updateStatusValidator,
+    IValidator<UpdateKostRecommendationRequestDto> updateRecommendationValidator,
     IValidator<KostFilterQueryDto> filterValidator,
     IValidator<ManageKostFilterQueryDto> manageFilterValidator,
     IKostRepository kostRepository,
@@ -563,6 +564,108 @@ public class KostService(
         return ServiceResult<KostDetailResponseDto>.Success(
             mapper.Map<KostDetailResponseDto>(hydratedKost),
             "Kost property restored successfully."
+        );
+    }
+
+    public async Task<ServiceResult<KostRecommendationResponseDto>> UpdateHrRecommendationAsync(
+        Guid id,
+        UpdateKostRecommendationRequestDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (id == Guid.Empty)
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation
+            );
+
+        var validationResult = await updateRecommendationValidator.ValidateAsync(
+            request,
+            cancellationToken
+        );
+        if (!validationResult.IsValid)
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
+            );
+
+        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                "Authentication is required to update a kost property recommendation.",
+                ServiceErrorType.Unauthorized
+            );
+
+        if (!IsPrivilegedCaller())
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                "You do not have permission to update a kost property recommendation.",
+                ServiceErrorType.Forbidden
+            );
+
+        var currentUserId = currentUserService.UserId.Value;
+
+        var existingKost = await kostRepository.GetByIdAsync(id, cancellationToken);
+        if (existingKost is null)
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var targetRecommendedStatus = request.IsRecommended!.Value;
+        var now = DateTime.UtcNow;
+        bool updated;
+        try
+        {
+            updated = await kostRepository.UpdateHrRecommendationAsync(
+                id,
+                targetRecommendedStatus,
+                currentUserId,
+                now,
+                cancellationToken
+            );
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                ex.Message,
+                ServiceErrorType.Conflict
+            );
+        }
+        catch (InvalidOperationException ex)
+            when (ex.Message.Contains("concurrency", StringComparison.OrdinalIgnoreCase))
+        {
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                "The kost property was modified by another user. Please reload and try again.",
+                ServiceErrorType.Conflict
+            );
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                ex.Message,
+                ServiceErrorType.Forbidden
+            );
+        }
+
+        if (!updated)
+            return ServiceResult<KostRecommendationResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var response = new KostRecommendationResponseDto
+        {
+            Id = id,
+            IsRecommended = targetRecommendedStatus,
+            UpdatedByUserId = currentUserId,
+            UpdatedAt = now,
+        };
+
+        return ServiceResult<KostRecommendationResponseDto>.Success(
+            response,
+            "Kost property recommendation updated successfully."
         );
     }
 

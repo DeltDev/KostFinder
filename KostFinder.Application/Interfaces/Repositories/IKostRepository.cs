@@ -58,4 +58,12 @@ public interface IKostRepository
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances = null,
         CancellationToken cancellationToken = default
     );
+
+    Task<bool> UpdateHrRecommendationAsync(
+        Guid id,
+        bool isRecommended,
+        Guid updatedByUserId,
+        DateTime updatedAt,
+        CancellationToken cancellationToken = default
+        );
 }

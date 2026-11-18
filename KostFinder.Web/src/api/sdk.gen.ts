@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiReviewsByIdData, DeleteApiReviewsByIdErrors, DeleteApiReviewsByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesAllData, GetApiFacilitiesAllErrors, GetApiFacilitiesAllResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesManageData, GetApiOfficesManageErrors, GetApiOfficesManageResponses, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryErrors, GetApiOfficesManageSummaryResponses, GetApiOfficesResponses, GetApiReviewsData, GetApiReviewsErrors, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdErrors, GetApiReviewsKostByKostIdResponses, GetApiReviewsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesReviewsData, PostApiImagesReviewsErrors, PostApiImagesReviewsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreErrors, PostApiKostsByIdRestoreResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiReviewsData, PostApiReviewsErrors, PostApiReviewsResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiImagesReviewsByFileNameData, PutApiImagesReviewsByFileNameErrors, PutApiImagesReviewsByFileNameResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiReviewsByIdData, PutApiReviewsByIdErrors, PutApiReviewsByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiReviewsByIdData, DeleteApiReviewsByIdErrors, DeleteApiReviewsByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiFacilitiesAllData, GetApiFacilitiesAllErrors, GetApiFacilitiesAllResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesManageData, GetApiOfficesManageErrors, GetApiOfficesManageResponses, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryErrors, GetApiOfficesManageSummaryResponses, GetApiOfficesResponses, GetApiReviewsData, GetApiReviewsErrors, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdErrors, GetApiReviewsKostByKostIdResponses, GetApiReviewsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdRecommendationData, PatchApiKostsByIdRecommendationErrors, PatchApiKostsByIdRecommendationResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesReviewsData, PostApiImagesReviewsErrors, PostApiImagesReviewsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreErrors, PostApiKostsByIdRestoreResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiReviewsData, PostApiReviewsErrors, PostApiReviewsResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiImagesReviewsByFileNameData, PutApiImagesReviewsByFileNameErrors, PutApiImagesReviewsByFileNameResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiReviewsByIdData, PutApiReviewsByIdErrors, PutApiReviewsByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -459,6 +459,39 @@ export const postApiKostsByIdRestore = <ThrowOnError extends boolean = false>(op
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Kosts/{id}/restore',
     ...options
+});
+
+/**
+ * Set or clear the HR recommended flag of a kost property.
+ *
+ * Allowed roles: HumanResources, Admin. A KostOwner may not change the recommendation of a
+ * property, even one they own.
+ *
+ * Sample request:
+ *
+ * PATCH /api/kosts/f565e8b4-bc50-4343-aecb-ff9d604c8be4/recommendation
+ *
+ * {
+ * "isRecommended": true
+ * }
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+ * "isRecommended": true,
+ * "updatedByUserId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+ * "updatedAt": "2026-11-18T06:12:45Z"
+ * }
+ */
+export const patchApiKostsByIdRecommendation = <ThrowOnError extends boolean = false>(options: Options<PatchApiKostsByIdRecommendationData, ThrowOnError>): RequestResult<PatchApiKostsByIdRecommendationResponses, PatchApiKostsByIdRecommendationErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiKostsByIdRecommendationResponses, PatchApiKostsByIdRecommendationErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Kosts/{id}/recommendation',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

@@ -168,6 +168,13 @@ export type KostOfficeDistanceDto = {
     updatedAt?: string | null;
 };
 
+export type KostRecommendationResponseDto = {
+    id?: string;
+    isRecommended?: boolean;
+    updatedByUserId?: string | null;
+    updatedAt?: string;
+};
+
 export type KostSummaryDto = {
     id?: string;
     name?: string | null;
@@ -395,6 +402,10 @@ export type UpdateFacilityDtoResponse = {
     name?: string | null;
     facilityCategory?: string | null;
     iconName?: string | null;
+};
+
+export type UpdateKostRecommendationRequestDto = {
+    isRecommended?: boolean | null;
 };
 
 export type UpdateKostRequestDto = {
@@ -1421,6 +1432,59 @@ export type PostApiKostsByIdRestoreResponses = {
 };
 
 export type PostApiKostsByIdRestoreResponse = PostApiKostsByIdRestoreResponses[keyof PostApiKostsByIdRestoreResponses];
+
+export type PatchApiKostsByIdRecommendationData = {
+    /**
+     * The new recommendation flag. Required.
+     */
+    body?: UpdateKostRecommendationRequestDto;
+    path: {
+        /**
+         * Identifier of the kost property to update.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}/recommendation';
+};
+
+export type PatchApiKostsByIdRecommendationErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PatchApiKostsByIdRecommendationError = PatchApiKostsByIdRecommendationErrors[keyof PatchApiKostsByIdRecommendationErrors];
+
+export type PatchApiKostsByIdRecommendationResponses = {
+    /**
+     * OK
+     */
+    200: KostRecommendationResponseDto;
+};
+
+export type PatchApiKostsByIdRecommendationResponse = PatchApiKostsByIdRecommendationResponses[keyof PatchApiKostsByIdRecommendationResponses];
 
 export type GetApiOfficesData = {
     body?: never;

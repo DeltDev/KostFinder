@@ -577,6 +577,42 @@ public class KostRepository(AppDbContext context) : IKostRepository
         return true;
     }
 
+    public async  Task<bool> UpdateHrRecommendationAsync(
+        Guid id, 
+        bool isRecommended,
+        Guid updatedByUserId, 
+        DateTime updatedAt,
+        CancellationToken cancellationToken)
+    {
+        var existing = await context.KostProperties.FirstOrDefaultAsync(
+            k => k.Id == id,
+            cancellationToken
+        );
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        existing.IsRecommended = isRecommended;
+        existing.UpdatedByUserId = updatedByUserId;
+        existing.UpdatedAt = updatedAt;
+        existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(
+                "The kost property has been modified by another user. Please reload and try again.",
+                ex
+            );
+        }
+
+        return true;
+    }
+
     private static IQueryable<KostProperty> ApplyFilters(
         IQueryable<KostProperty> query,
         KostFilterQueryDto filter

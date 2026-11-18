@@ -1,4 +1,4 @@
-using KostFinder.Application.Common.Models;
+﻿using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Services;
@@ -222,6 +222,53 @@ public class KostsController(IKostService kostService) : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>
+    ///     Set or clear the HR recommended flag of a kost property.
+    /// </summary>
+    /// <remarks>
+    ///     Allowed roles: HumanResources, Admin. A KostOwner may not change the recommendation of a
+    ///     property, even one they own.
+    ///
+    ///     Sample request:
+    ///
+    ///         PATCH /api/kosts/f565e8b4-bc50-4343-aecb-ff9d604c8be4/recommendation
+    ///
+    ///         {
+    ///           "isRecommended": true
+    ///         }
+    ///
+    ///     Sample response (200 OK):
+    ///
+    ///         {
+    ///           "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+    ///           "isRecommended": true,
+    ///           "updatedByUserId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+    ///           "updatedAt": "2026-11-18T06:12:45Z"
+    ///         }
+    /// </remarks>
+    /// <param name="id">Identifier of the kost property to update.</param>
+    /// <param name="request">The new recommendation flag. Required.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    [HttpPatch("{id:guid}/recommendation")]
+    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(KostRecommendationResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> UpdateHrRecommendation(
+        Guid id,
+        [FromBody] UpdateKostRecommendationRequestDto request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await kostService.UpdateHrRecommendationAsync(id, request, cancellationToken);
+        if (!result.IsSuccess) return MapErrorResult(result);
+        return Ok(result.Data);
+    }
+    
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
