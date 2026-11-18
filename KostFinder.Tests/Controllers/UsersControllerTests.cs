@@ -26,15 +26,34 @@ public class UsersControllerTests
     private Mock<IUserService> _userServiceMock = null!;
     private UsersController _controller = null!;
 
-    [Test]
-    public void UsersController_DecoratedWithAuthorizeAttribute_RestrictedToAdminRole()
+    [TestCase(nameof(UsersController.GetAll))]
+    [TestCase(nameof(UsersController.GetSummary))]
+    [TestCase(nameof(UsersController.Create))]
+    [TestCase(nameof(UsersController.Update))]
+    [TestCase(nameof(UsersController.UpdateRole))]
+    [TestCase(nameof(UsersController.Delete))]
+    public void UsersController_AdminOnlyAction_DecoratedWithAdminAuthorizeAttribute(string methodName)
     {
         // Act
-        var authAttribute = typeof(UsersController).GetCustomAttribute<AuthorizeAttribute>();
+        var method = typeof(UsersController).GetMethod(methodName);
+        var authAttribute = method?.GetCustomAttribute<AuthorizeAttribute>();
 
         // Assert
         authAttribute.Should().NotBeNull();
         authAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public void GetKostOwners_DecoratedWithAuthorizeAttribute_AllowsAdminAndHumanResources()
+    {
+        // Act
+        var method = typeof(UsersController).GetMethod(nameof(UsersController.GetKostOwners));
+        var authAttribute = method?.GetCustomAttribute<AuthorizeAttribute>();
+
+        // Assert
+        authAttribute.Should().NotBeNull();
+        authAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
     }
 
     [Test]
@@ -248,6 +267,68 @@ public class UsersControllerTests
 
         // Assert
         _userServiceMock.Verify(s => s.GetAllUsersAsync(query, cts.Token), Times.Once);
+    }
+
+    [Test]
+    public async Task GetKostOwners_ServiceSucceeds_ReturnsOkWithOwnerOptions()
+    {
+        // Arrange
+        var owners = new List<KostOwnerOptionDto>
+        {
+            new(Guid.NewGuid(), "Budi Owner", "budi@kostfinder.com"),
+            new(Guid.NewGuid(), "Siti Owner", "siti@kostfinder.com")
+        };
+        var serviceResult = ServiceResult<IReadOnlyList<KostOwnerOptionDto>>.Success(
+            owners,
+            "Kost owners retrieved successfully.");
+
+        _userServiceMock.Setup(s => s.GetKostOwnersAsync("owner", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.GetKostOwners("owner", CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(owners);
+    }
+
+    [Test]
+    public async Task GetKostOwners_ServiceFails_ReturnsBadRequest()
+    {
+        // Arrange
+        _userServiceMock.Setup(s => s.GetKostOwnersAsync(null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<KostOwnerOptionDto>>.Failure(
+                "Failed to retrieve kost owners.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.GetKostOwners(null, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Failed to retrieve kost owners.");
+    }
+
+    [Test]
+    public async Task GetKostOwners_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        var serviceResult = ServiceResult<IReadOnlyList<KostOwnerOptionDto>>.Success(
+            [],
+            "Kost owners retrieved successfully.");
+
+        _userServiceMock.Setup(s => s.GetKostOwnersAsync(null, cts.Token))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        await _controller.GetKostOwners(null, cts.Token);
+
+        // Assert
+        _userServiceMock.Verify(s => s.GetKostOwnersAsync(null, cts.Token), Times.Once);
     }
 
     [Test]

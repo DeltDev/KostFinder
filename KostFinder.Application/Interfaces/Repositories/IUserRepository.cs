@@ -14,6 +14,12 @@ public interface IUserRepository
 
     Task<UserSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<User>> GetAllByRoleAsync(
+        UserRole role,
+        string? search = null,
+        CancellationToken cancellationToken = default
+    );
+
     Task<bool> ExistsByIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<bool> ExistsInRoleAsync(
