@@ -201,6 +201,8 @@ public class KostRepository(AppDbContext context) : IKostRepository
                 k.Name,
                 k.Type,
                 k.Address,
+                k.Latitude,
+                k.Longitude,
                 k.BasePriceMonthly,
                 k.Images.OrderBy(i => i.DisplayOrder)
                     .Select(i =>
@@ -472,6 +474,47 @@ public class KostRepository(AppDbContext context) : IKostRepository
         if (existing.Status != status)
         {
             existing.Status = status;
+            existing.UpdatedByUserId = updatedByUserId;
+            existing.UpdatedAt = updatedAt;
+            existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw new ConcurrencyConflictException(
+                    "The kost property has been modified by another user. Please reload and try again.",
+                    ex
+                );
+            }
+        }
+
+        return true;
+    }
+
+    public async Task<bool> AssignOwnerAsync(
+        Guid id,
+        Guid? ownerId,
+        Guid updatedByUserId,
+        DateTime updatedAt,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var existing = await context.KostProperties.FirstOrDefaultAsync(
+            k => k.Id == id,
+            cancellationToken
+        );
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        if (existing.OwnerId != ownerId)
+        {
+            existing.OwnerId = ownerId;
             existing.UpdatedByUserId = updatedByUserId;
             existing.UpdatedAt = updatedAt;
             existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");

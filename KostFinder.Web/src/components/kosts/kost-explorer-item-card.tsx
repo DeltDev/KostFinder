@@ -1,6 +1,7 @@
 ﻿import type { KostSummaryDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { getImageUrl } from "@/lib/image";
 import { cn } from "cn";
 import { Building2, Compass, Sparkles } from "lucide-react";
 import { formatDistance, formatPrice } from "./utils";
@@ -44,7 +45,7 @@ export function KostExplorerItemCard({
         <div className="relative size-24 rounded-xl overflow-hidden shrink-0 bg-muted border border-border/60">
           {kost.primaryThumbnailUrl ? (
             <img
-              src={kost.primaryThumbnailUrl}
+              src={getImageUrl(kost.primaryThumbnailUrl)}
               alt={kost.name ?? "Kost"}
               className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
               loading="lazy"

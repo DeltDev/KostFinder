@@ -1,6 +1,7 @@
 import type { KostType } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getImageUrl } from "@/lib/image";
 import {
   Card,
   CardContent,
@@ -53,10 +54,12 @@ export function ManageKostCard({
   canDeleteKost,
   className,
 }: ManageKostCardProps) {
-  const imageUrl =
+  const imageUrl = getImageUrl(
     kost.primaryThumbnailUrl ||
-    kost.primaryImage ||
-    "/images/placeholder.webp";
+      kost.primaryImage ||
+      kost.images?.[0]?.thumbnailPath ||
+      kost.images?.[0]?.imagePath
+  );
   const kostName = kost.name ?? "Properti Kost";
   const address = kost.address || "-";
   const basePrice = kost.basePriceMonthly ?? 0;
@@ -71,10 +74,17 @@ export function ManageKostCard({
     return type ?? "-";
   };
 
-  const mapsQuery =
-    kost.latitude && kost.longitude
-      ? `${kost.latitude},${kost.longitude}`
-      : encodeURIComponent(`${kost.name || ""} ${kost.address || ""}`.trim());
+  const hasCoordinates =
+    typeof kost.latitude === "number" &&
+    typeof kost.longitude === "number" &&
+    !(kost.latitude === 0 && kost.longitude === 0);
+  const mapsQuery = hasCoordinates
+    ? `${kost.latitude},${kost.longitude}`
+    : encodeURIComponent(`${kost.name || ""} ${kost.address || ""}`.trim());
+  const mapsHref =
+    hasCoordinates || !kost.gmapsUrl
+      ? `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`
+      : kost.gmapsUrl;
 
   return (
     <Card
@@ -158,10 +168,7 @@ export function ManageKostCard({
           size="sm"
           render={
             <a
-              href={
-                kost.gmapsUrl ||
-                `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`
-              }
+              href={mapsHref}
               target="_blank"
               rel="noreferrer"
             />

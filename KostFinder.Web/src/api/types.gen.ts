@@ -4,11 +4,20 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AssignKostOwnerRequestDto = {
+    ownerId?: string | null;
+};
+
 export type AuthUserDto = {
     id?: string;
     email?: string | null;
     fullName?: string | null;
     roles?: Array<string> | null;
+};
+
+export type ChangePasswordRequestDto = {
+    currentPassword?: string | null;
+    newPassword?: string | null;
 };
 
 export type CreateFacilityDto = {
@@ -133,7 +142,6 @@ export type KostDetailResponseDto = {
     contactName?: string | null;
     contactNumber?: string | null;
     status?: PublicationStatus;
-    isRecommended?: boolean;
     createdByUserId?: string | null;
     updatedByUserId?: string | null;
     createdAt?: string;
@@ -168,11 +176,17 @@ export type KostOfficeDistanceDto = {
     updatedAt?: string | null;
 };
 
-export type KostRecommendationResponseDto = {
+export type KostOwnerAssignmentResponseDto = {
     id?: string;
-    isRecommended?: boolean;
-    updatedByUserId?: string | null;
-    updatedAt?: string;
+    ownerId?: string | null;
+    ownerName?: string | null;
+    updatedAt?: string | null;
+};
+
+export type KostOwnerOptionDto = {
+    id?: string;
+    fullName?: string | null;
+    email?: string | null;
 };
 
 export type KostSummaryDto = {
@@ -186,7 +200,6 @@ export type KostSummaryDto = {
     primaryThumbnailUrl?: string | null;
     availableRooms?: number;
     isAvailable?: boolean;
-    isRecommended?: boolean;
     officeId?: string | null;
     officeName?: string | null;
     distanceToOfficeMeters?: number | null;
@@ -230,6 +243,8 @@ export type ManagedKostItemDto = {
     name?: string | null;
     type?: KostType;
     address?: string | null;
+    latitude?: number;
+    longitude?: number;
     basePriceMonthly?: number;
     primaryThumbnailUrl?: string | null;
     availableRooms?: number;
@@ -242,7 +257,6 @@ export type ManagedKostItemDto = {
     distanceToOfficeMeters?: number | null;
     createdAt?: string;
     updatedAt?: string | null;
-    isRecommended?: boolean;
 };
 
 export type ManagedKostItemDtoPagedResult = {
@@ -404,10 +418,6 @@ export type UpdateFacilityDtoResponse = {
     iconName?: string | null;
 };
 
-export type UpdateKostRecommendationRequestDto = {
-    isRecommended?: boolean | null;
-};
-
 export type UpdateKostRequestDto = {
     ownerId?: string | null;
     name?: string | null;
@@ -435,6 +445,10 @@ export type UpdateOfficeRequestDto = {
     latitude?: number;
     longitude?: number;
     isActive?: boolean | null;
+};
+
+export type UpdateProfileRequestDto = {
+    fullName?: string | null;
 };
 
 export type UpdateReviewRequestDto = {
@@ -625,14 +639,18 @@ export type PostApiAuthRevokeResponses = {
     200: unknown;
 };
 
-export type GetApiAuthMeData = {
-    body?: never;
+export type PutApiAuthMeData = {
+    body?: UpdateProfileRequestDto;
     path?: never;
     query?: never;
     url: '/api/Auth/me';
 };
 
-export type GetApiAuthMeErrors = {
+export type PutApiAuthMeErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
     /**
      * Unauthorized
      */
@@ -643,16 +661,47 @@ export type GetApiAuthMeErrors = {
     404: ErrorResponse;
 };
 
-export type GetApiAuthMeError = GetApiAuthMeErrors[keyof GetApiAuthMeErrors];
+export type PutApiAuthMeError = PutApiAuthMeErrors[keyof PutApiAuthMeErrors];
 
-export type GetApiAuthMeResponses = {
+export type PutApiAuthMeResponses = {
     /**
      * OK
      */
     200: AuthUserDto;
 };
 
-export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
+export type PutApiAuthMeResponse = PutApiAuthMeResponses[keyof PutApiAuthMeResponses];
+
+export type PutApiAuthMePasswordData = {
+    body?: ChangePasswordRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/Auth/me/password';
+};
+
+export type PutApiAuthMePasswordErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type PutApiAuthMePasswordError = PutApiAuthMePasswordErrors[keyof PutApiAuthMePasswordErrors];
+
+export type PutApiAuthMePasswordResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
 
 export type GetApiFacilitiesAllData = {
     body?: never;
@@ -1386,6 +1435,49 @@ export type PatchApiKostsByIdStatusResponses = {
 
 export type PatchApiKostsByIdStatusResponse = PatchApiKostsByIdStatusResponses[keyof PatchApiKostsByIdStatusResponses];
 
+export type PatchApiKostsByIdOwnerData = {
+    body?: AssignKostOwnerRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}/owner';
+};
+
+export type PatchApiKostsByIdOwnerErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiKostsByIdOwnerError = PatchApiKostsByIdOwnerErrors[keyof PatchApiKostsByIdOwnerErrors];
+
+export type PatchApiKostsByIdOwnerResponses = {
+    /**
+     * OK
+     */
+    200: KostOwnerAssignmentResponseDto;
+};
+
+export type PatchApiKostsByIdOwnerResponse = PatchApiKostsByIdOwnerResponses[keyof PatchApiKostsByIdOwnerResponses];
+
 export type PostApiKostsByIdRestoreData = {
     body?: never;
     path: {
@@ -1432,59 +1524,6 @@ export type PostApiKostsByIdRestoreResponses = {
 };
 
 export type PostApiKostsByIdRestoreResponse = PostApiKostsByIdRestoreResponses[keyof PostApiKostsByIdRestoreResponses];
-
-export type PatchApiKostsByIdRecommendationData = {
-    /**
-     * The new recommendation flag. Required.
-     */
-    body?: UpdateKostRecommendationRequestDto;
-    path: {
-        /**
-         * Identifier of the kost property to update.
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/Kosts/{id}/recommendation';
-};
-
-export type PatchApiKostsByIdRecommendationErrors = {
-    /**
-     * Bad Request
-     */
-    400: ErrorResponse;
-    /**
-     * Unauthorized
-     */
-    401: ErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: ErrorResponse;
-    /**
-     * Not Found
-     */
-    404: ErrorResponse;
-    /**
-     * Conflict
-     */
-    409: ErrorResponse;
-    /**
-     * Internal Server Error
-     */
-    500: ErrorResponse;
-};
-
-export type PatchApiKostsByIdRecommendationError = PatchApiKostsByIdRecommendationErrors[keyof PatchApiKostsByIdRecommendationErrors];
-
-export type PatchApiKostsByIdRecommendationResponses = {
-    /**
-     * OK
-     */
-    200: KostRecommendationResponseDto;
-};
-
-export type PatchApiKostsByIdRecommendationResponse = PatchApiKostsByIdRecommendationResponses[keyof PatchApiKostsByIdRecommendationResponses];
 
 export type GetApiOfficesData = {
     body?: never;
@@ -2280,6 +2319,40 @@ export type PostApiUsersResponses = {
 };
 
 export type PostApiUsersResponse = PostApiUsersResponses[keyof PostApiUsersResponses];
+
+export type GetApiUsersKostOwnersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Optional text matched against full name or email.
+         */
+        search?: string;
+    };
+    url: '/api/Users/kost-owners';
+};
+
+export type GetApiUsersKostOwnersErrors = {
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator and HumanResources can view KostOwner accounts.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiUsersKostOwnersError = GetApiUsersKostOwnersErrors[keyof GetApiUsersKostOwnersErrors];
+
+export type GetApiUsersKostOwnersResponses = {
+    /**
+     * List of active KostOwner accounts retrieved successfully.
+     */
+    200: Array<KostOwnerOptionDto>;
+};
+
+export type GetApiUsersKostOwnersResponse = GetApiUsersKostOwnersResponses[keyof GetApiUsersKostOwnersResponses];
 
 export type GetApiUsersSummaryData = {
     body?: never;

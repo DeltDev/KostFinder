@@ -45,6 +45,13 @@ public interface IKostRepository
         DateTime updatedAt,
         CancellationToken cancellationToken = default
     );
+    Task<bool> AssignOwnerAsync(
+        Guid id,
+        Guid? ownerId,
+        Guid updatedByUserId,
+        DateTime updatedAt,
+        CancellationToken cancellationToken = default
+    );
     Task<bool> DeleteAsync(
         Guid id,
         Guid updatedByUserId,

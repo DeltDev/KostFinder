@@ -2,6 +2,7 @@ import type { KostType } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { getImageUrl } from "@/lib/image";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -127,11 +128,12 @@ export function ManageKostTableView({
                 <TableCell className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <img
-                      src={
+                      src={getImageUrl(
                         kost.primaryThumbnailUrl ||
-                        kost.primaryImage ||
-                        "/images/placeholder.webp"
-                      }
+                          kost.primaryImage ||
+                          kost.images?.[0]?.thumbnailPath ||
+                          kost.images?.[0]?.imagePath
+                      )}
                       alt={kost.name ?? "Kost"}
                       className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                     />

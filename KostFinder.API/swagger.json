@@ -197,11 +197,30 @@
       }
     },
     "/api/Auth/me": {
-      "get": {
+      "put": {
         "tags": [
           "Auth"
         ],
-        "summary": "Get details of the currently authenticated user.",
+        "summary": "Update the profile details of the currently authenticated user.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -219,6 +238,118 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/me/password": {
+      "put": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Change the password of the currently authenticated user.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -2606,12 +2737,12 @@
         }
       }
     },
-    "/api/Kosts/{id}/restore": {
-      "post": {
+    "/api/Kosts/{id}/owner": {
+      "patch": {
         "tags": [
           "Kosts"
         ],
-        "summary": "Restore a soft-deleted kost property by ID (KostOwner owner, HumanResources, or Admin).",
+        "summary": "Assign or unassign a KostOwner account to a kost property (Admin and HumanResources only).\r\nSend ownerId = null to detach the current owner.",
         "parameters": [
           {
             "name": "id",
@@ -2623,23 +2754,42 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignKostOwnerRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignKostOwnerRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignKostOwnerRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/KostDetailResponseDto"
+                  "$ref": "#/components/schemas/KostOwnerAssignmentResponseDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/KostDetailResponseDto"
+                  "$ref": "#/components/schemas/KostOwnerAssignmentResponseDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/KostDetailResponseDto"
+                  "$ref": "#/components/schemas/KostOwnerAssignmentResponseDto"
                 }
               }
             }
@@ -2743,42 +2893,20 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
     },
-    "/api/Kosts/{id}/recommendation": {
-      "patch": {
+    "/api/Kosts/{id}/restore": {
+      "post": {
         "tags": [
           "Kosts"
         ],
-        "summary": "Set or clear the HR recommended flag of a kost property.",
-        "description": "Allowed roles: HumanResources, Admin. A KostOwner may not change the recommendation of a\r\nproperty, even one they own.\r\n            \r\nSample request:\r\n            \r\n    PATCH /api/kosts/f565e8b4-bc50-4343-aecb-ff9d604c8be4/recommendation\r\n            \r\n    {\r\n      \"isRecommended\": true\r\n    }\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n      \"isRecommended\": true,\r\n      \"updatedByUserId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n      \"updatedAt\": \"2026-11-18T06:12:45Z\"\r\n    }",
+        "summary": "Restore a soft-deleted kost property by ID (KostOwner owner, HumanResources, or Admin).",
         "parameters": [
           {
             "name": "id",
             "in": "path",
-            "description": "Identifier of the kost property to update.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2786,43 +2914,23 @@
             }
           }
         ],
-        "requestBody": {
-          "description": "The new recommendation flag. Required.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateKostRecommendationRequestDto"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateKostRecommendationRequestDto"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateKostRecommendationRequestDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/KostRecommendationResponseDto"
+                  "$ref": "#/components/schemas/KostDetailResponseDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/KostRecommendationResponseDto"
+                  "$ref": "#/components/schemas/KostDetailResponseDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/KostRecommendationResponseDto"
+                  "$ref": "#/components/schemas/KostDetailResponseDto"
                 }
               }
             }
@@ -5465,6 +5573,96 @@
         }
       }
     },
+    "/api/Users/kost-owners": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get every active KostOwner account without pagination, optionally filtered by search text.",
+        "description": "Returns every user with the KostOwner role, ordered by full name. Soft-deleted users are excluded.\r\nAvailable to Administrator and HumanResources so both roles can populate the owner picker when\r\nassigning a kost owner.\r\n            \r\n- `search` matches the full name or email, case-insensitively and trimmed. Omit it to return\r\n  every KostOwner.\r\n            \r\nSample request:\r\n            \r\n    GET /api/Users/kost-owners?search=budi\r\n            \r\nSample response (200 OK):\r\n            \r\n    [\r\n      { \"id\": \"0c4d2f6e-...\", \"fullName\": \"Budi\", \"email\": \"budi@example.com\" }\r\n    ]",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Optional text matched against full name or email.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of active KostOwner accounts retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KostOwnerOptionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KostOwnerOptionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KostOwnerOptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Administrator and HumanResources can view KostOwner accounts.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Users/summary": {
       "get": {
         "tags": [
@@ -5965,6 +6163,17 @@
   },
   "components": {
     "schemas": {
+      "AssignKostOwnerRequestDto": {
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "AuthUserDto": {
         "type": "object",
         "properties": {
@@ -5985,6 +6194,20 @@
             "items": {
               "type": "string"
             },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangePasswordRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "nullable": true
+          },
+          "newPassword": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -6425,9 +6648,6 @@
           "status": {
             "$ref": "#/components/schemas/PublicationStatus"
           },
-          "isRecommended": {
-            "type": "boolean"
-          },
           "createdByUserId": {
             "type": "string",
             "format": "uuid",
@@ -6556,24 +6776,44 @@
         },
         "additionalProperties": false
       },
-      "KostRecommendationResponseDto": {
+      "KostOwnerAssignmentResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "isRecommended": {
-            "type": "boolean"
-          },
-          "updatedByUserId": {
+          "ownerId": {
             "type": "string",
             "format": "uuid",
             "nullable": true
           },
+          "ownerName": {
+            "type": "string",
+            "nullable": true
+          },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "KostOwnerOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -6617,9 +6857,6 @@
             "format": "int32"
           },
           "isAvailable": {
-            "type": "boolean"
-          },
-          "isRecommended": {
             "type": "boolean"
           },
           "officeId": {
@@ -6769,6 +7006,14 @@
             "type": "string",
             "nullable": true
           },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
           "basePriceMonthly": {
             "type": "number",
             "format": "double"
@@ -6819,9 +7064,6 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
-          },
-          "isRecommended": {
-            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -7380,16 +7622,6 @@
         },
         "additionalProperties": false
       },
-      "UpdateKostRecommendationRequestDto": {
-        "type": "object",
-        "properties": {
-          "isRecommended": {
-            "type": "boolean",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "UpdateKostRequestDto": {
         "type": "object",
         "properties": {
@@ -7489,6 +7721,16 @@
           },
           "isActive": {
             "type": "boolean",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateProfileRequestDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
             "nullable": true
           }
         },

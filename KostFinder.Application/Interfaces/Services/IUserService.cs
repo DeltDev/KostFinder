@@ -28,6 +28,11 @@ public interface IUserService
         CancellationToken cancellationToken = default
     );
 
+    Task<ServiceResult<IReadOnlyList<KostOwnerOptionDto>>> GetKostOwnersAsync(
+        string? search = null,
+        CancellationToken cancellationToken = default
+    );
+
     Task<ServiceResult<UserSummaryDto>> GetUserSummaryAsync(
         CancellationToken cancellationToken = default
     );

@@ -1459,6 +1459,287 @@ public class KostRepositoryTests
     }
 
     [Test]
+    public async Task AssignOwnerAsync_ExistingKostWithoutOwner_AssignsOwnerAndRotatesStamp()
+    {
+        // Arrange
+        var owner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "assign-owner@test.com",
+            FullName = "Assign Owner",
+        };
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "assign-modifier@test.com",
+            FullName = "Assign Modifier",
+        };
+        _context.Users.AddRange(owner, modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Assign",
+                Type = KostType.Mixed,
+                Address = "Jl. Assign",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                BasePriceMonthly = 1200000m,
+                ContactNumber = "6281111111111",
+                Status = PublicationStatus.Private,
+            }
+        );
+
+        var originalStamp = (await _repository.GetByIdAsync(kostId))!.ConcurrencyStamp;
+        _context.ChangeTracker.Clear();
+        var updatedAt = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var updated = await _repository.AssignOwnerAsync(
+            kostId,
+            owner.Id,
+            modifier.Id,
+            updatedAt
+        );
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded.Should().NotBeNull();
+        loaded!.OwnerId.Should().Be(owner.Id);
+        loaded.UpdatedByUserId.Should().Be(modifier.Id);
+        loaded.UpdatedAt.Should().Be(updatedAt);
+        loaded.ConcurrencyStamp.Should().NotBeNullOrWhiteSpace();
+        loaded.ConcurrencyStamp.Should().NotBe(originalStamp);
+    }
+
+    [Test]
+    public async Task AssignOwnerAsync_ExistingKostWithOwner_ReplacesOwner()
+    {
+        // Arrange
+        var previousOwner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "previous-owner@test.com",
+            FullName = "Previous Owner",
+        };
+        var newOwner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "new-owner@test.com",
+            FullName = "New Owner",
+        };
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "replace-modifier@test.com",
+            FullName = "Replace Modifier",
+        };
+        _context.Users.AddRange(previousOwner, newOwner, modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Replace Owner",
+                Type = KostType.Mixed,
+                Address = "Jl. Replace",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111",
+                OwnerId = previousOwner.Id,
+            }
+        );
+
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var updated = await _repository.AssignOwnerAsync(
+            kostId,
+            newOwner.Id,
+            modifier.Id,
+            DateTime.UtcNow
+        );
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded!.OwnerId.Should().Be(newOwner.Id);
+    }
+
+    [Test]
+    public async Task AssignOwnerAsync_NullOwnerId_ClearsOwner()
+    {
+        // Arrange
+        var owner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "clear-owner@test.com",
+            FullName = "Clear Owner",
+        };
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "clear-modifier@test.com",
+            FullName = "Clear Modifier",
+        };
+        _context.Users.AddRange(owner, modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Clear Owner",
+                Type = KostType.Mixed,
+                Address = "Jl. Clear",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111",
+                OwnerId = owner.Id,
+            }
+        );
+
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var updated = await _repository.AssignOwnerAsync(
+            kostId,
+            null,
+            modifier.Id,
+            DateTime.UtcNow
+        );
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded!.OwnerId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task AssignOwnerAsync_SameOwner_ReturnsTrueWithoutRotatingStamp()
+    {
+        // Arrange
+        var owner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "same-owner@test.com",
+            FullName = "Same Owner",
+        };
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "same-modifier@test.com",
+            FullName = "Same Modifier",
+        };
+        _context.Users.AddRange(owner, modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Same Owner",
+                Type = KostType.Mixed,
+                Address = "Jl. Same",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111",
+                OwnerId = owner.Id,
+            }
+        );
+
+        var original = await _repository.GetByIdAsync(kostId);
+        var originalStamp = original!.ConcurrencyStamp;
+        var originalUpdatedAt = original.UpdatedAt;
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var updated = await _repository.AssignOwnerAsync(
+            kostId,
+            owner.Id,
+            modifier.Id,
+            DateTime.UtcNow
+        );
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded!.OwnerId.Should().Be(owner.Id);
+        loaded.ConcurrencyStamp.Should().Be(originalStamp);
+        loaded.UpdatedAt.Should().Be(originalUpdatedAt);
+    }
+
+    [Test]
+    public async Task AssignOwnerAsync_KostDoesNotExist_ReturnsFalse()
+    {
+        // Act
+        var updated = await _repository.AssignOwnerAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow
+        );
+
+        // Assert
+        updated.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AssignOwnerAsync_SoftDeletedKost_ReturnsFalse()
+    {
+        // Arrange
+        var owner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "deleted-kost-owner@test.com",
+            FullName = "Deleted Kost Owner",
+        };
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "deleted-kost-modifier@test.com",
+            FullName = "Deleted Kost Modifier",
+        };
+        _context.Users.AddRange(owner, modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Deleted",
+                Type = KostType.Mixed,
+                Address = "Jl. Deleted",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111",
+            }
+        );
+        await _repository.DeleteAsync(kostId, modifier.Id, DateTime.UtcNow);
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var updated = await _repository.AssignOwnerAsync(
+            kostId,
+            owner.Id,
+            modifier.Id,
+            DateTime.UtcNow
+        );
+
+        // Assert
+        updated.Should().BeFalse();
+    }
+
+    [Test]
     public async Task DeleteAsync_ExistingKost_SetsDeletedAtAuditFieldsAndPreservesRowAndRelations()
     {
         // Arrange
@@ -2010,6 +2291,8 @@ public class KostRepositoryTests
             Name = "Kost Published Beta",
             Type = KostType.Female,
             Address = "Jl. Beta 2",
+            Latitude = -7.485552m,
+            Longitude = 110.218137m,
             BasePriceMonthly = 1200000m,
             Status = PublicationStatus.Public,
             CreatedAt = DateTime.UtcNow.AddDays(-1),
@@ -2085,6 +2368,8 @@ public class KostRepositoryTests
 
         var betaItem = allResult.Items.Single(i => i.Id == publishedAssigned.Id);
         betaItem.OwnerName.Should().Be("Budi Santoso");
+        betaItem.Latitude.Should().Be(-7.485552m);
+        betaItem.Longitude.Should().Be(110.218137m);
         betaItem.AvailableRooms.Should().Be(3);
         betaItem.RoomTypeCount.Should().Be(1);
         betaItem.OfficeName.Should().Be("Formulatrix Salatiga");

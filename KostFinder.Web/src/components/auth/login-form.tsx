@@ -8,6 +8,12 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
 import { getErrorMessage } from "@/lib/error";
@@ -15,7 +21,8 @@ import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Building2, Loader2 } from "lucide-react";
+import { Building2, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { loginSchema, type LoginFormValues } from "./login-form.schema";
 
@@ -29,6 +36,7 @@ export interface LoginFormProps {
 export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
   const navigate = useNavigate();
   const auth = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -125,15 +133,30 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
 
               <Field data-invalid={!!errors.password}>
                 <FieldLabel htmlFor="password">Password</FieldLabel>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  disabled={loginMutation.isPending}
-                  aria-invalid={!!errors.password}
-                  autoComplete="current-password"
-                  {...register("password")}
-                />
+                <InputGroup>
+                  <InputGroupInput
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    disabled={loginMutation.isPending}
+                    aria-invalid={!!errors.password}
+                    autoComplete="current-password"
+                    {...register("password")}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      size="icon-xs"
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      aria-pressed={showPassword}
+                      disabled={loginMutation.isPending}
+                      onClick={() => setShowPassword((visible) => !visible)}
+                    >
+                      {showPassword ? <EyeOff /> : <Eye />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
                 {errors.password?.message && (
                   <FieldError errors={[{ message: errors.password.message }]} />
                 )}
