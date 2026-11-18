@@ -21,7 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useAuth } from "@/hooks";
+import { useAuth, useOsrmRoute } from "@/hooks";
 import { getImageUrl } from "@/lib/image";
 import { KostReviewDialog } from "./kost-review-dialog";
 import { DeleteKostReviewDialog } from "./delete-kost-review-dialog";
@@ -44,7 +44,7 @@ import {
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { formatDistance, formatPrice } from "./utils";
+import { formatDistance, formatDuration, formatPrice } from "./utils";
 
 export interface KostExplorerSidebarDetailProps {
   kost: KostSummaryDto;
@@ -67,6 +67,17 @@ export function KostExplorerSidebarDetail({
   const activeTab = controlledActiveTab ?? internalTab;
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const {
+    distanceMeters: osrmDistanceMeters,
+    durationSeconds: osrmDurationSeconds,
+    isFallback: isRouteFallback,
+  } = useOsrmRoute(selectedOffice, kost);
+
+  const displayDistanceMeters =
+    !isRouteFallback && osrmDistanceMeters != null
+      ? osrmDistanceMeters
+      : distanceMeters;
 
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -391,8 +402,11 @@ export function KostExplorerSidebarDetail({
             <div className="flex items-center gap-1 text-primary font-medium truncate max-w-[240px]">
               <Navigation className="size-3 shrink-0" />
               <span className="truncate">
-                {formatDistance(distanceMeters)}{" "}
+                {formatDistance(displayDistanceMeters)}{" "}
                 {selectedOffice ? `ke ${selectedOffice.name}` : ""}
+                {osrmDurationSeconds != null && !isRouteFallback
+                  ? ` (~${formatDuration(osrmDurationSeconds)})`
+                  : ""}
               </span>
             </div>
           </div>

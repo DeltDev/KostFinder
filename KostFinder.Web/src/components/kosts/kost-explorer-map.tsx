@@ -50,9 +50,15 @@ export function KostExplorerMap({
 }: KostExplorerMapProps) {
   const {
     coordinates: routeCoordinates,
+    distanceMeters: routeDistanceMeters,
     durationSeconds: routeDurationSeconds,
     isFallback: isRouteFallback,
   } = useOsrmRoute(selectedOffice, selectedKost);
+
+  const displayRouteDistanceMeters =
+    !isRouteFallback && routeDistanceMeters != null
+      ? routeDistanceMeters
+      : (selectedKost?.distanceToOfficeMeters ?? 0);
 
   return (
     <SidebarInset className="relative flex-1 h-full overflow-hidden bg-muted/20">
@@ -82,7 +88,7 @@ export function KostExplorerMap({
               <span className="size-2 rounded-full bg-primary animate-pulse" />
               <span className="text-foreground font-medium truncate max-w-[160px] sm:max-w-xs">
                 Rute: <strong>{selectedKost.name}</strong> (
-                {formatDistance(selectedKost.distanceToOfficeMeters ?? 0)}
+                {formatDistance(displayRouteDistanceMeters)}
                 {routeDurationSeconds != null && !isRouteFallback
                   ? ` • ~${formatDuration(routeDurationSeconds)}`
                   : ""}
