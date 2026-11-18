@@ -42,6 +42,12 @@ public interface IKostService
         CancellationToken cancellationToken = default
     );
 
+    Task<ServiceResult<KostOwnerAssignmentResponseDto>> AssignOwnerAsync(
+        Guid id,
+        AssignKostOwnerRequestDto request,
+        CancellationToken cancellationToken = default
+    );
+
     Task<ServiceResult<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<ServiceResult<KostDetailResponseDto>> RestoreAsync(

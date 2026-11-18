@@ -131,7 +131,8 @@ public class UserRepository(AppDbContext context) : IUserRepository
             join u in context.Users.AsNoTracking() on ur.UserId equals u.Id
             join r in context.Roles.AsNoTracking() on ur.RoleId equals r.Id
             where !string.IsNullOrEmpty(r.Name)
-            group ur by r.Name into g
+            group ur by r.Name
+            into g
             select new { RoleName = g.Key!, Count = g.Count() }
         ).ToDictionaryAsync(x => x.RoleName, x => x.Count, cancellationToken);
 
@@ -151,6 +152,35 @@ public class UserRepository(AppDbContext context) : IUserRepository
         return await context.Users
             .AsNoTracking()
             .AnyAsync(u => u.Id == userId, cancellationToken);
+    }
+
+    public async Task<bool> ExistsInRoleAsync(
+        Guid userId,
+        UserRole role,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var roleName = role.ToString();
+
+        return await (
+            from userRole in context.UserRoles.AsNoTracking()
+            join targetRole in context.Roles.AsNoTracking() on userRole.RoleId equals targetRole.Id
+            join user in context.Users.AsNoTracking() on userRole.UserId equals user.Id
+            where userRole.UserId == userId && targetRole.Name == roleName
+            select userRole.UserId
+        ).AnyAsync(cancellationToken);
+    }
+
+    public async Task<string?> GetFullNameByIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.FullName)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<bool> ExistsByEmailAsync(
