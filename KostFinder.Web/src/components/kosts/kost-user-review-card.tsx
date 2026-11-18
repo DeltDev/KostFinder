@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { PublicReviewDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -5,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { getImageUrl } from "@/lib/image";
 import { cn } from "cn";
 import {
+  Maximize2,
   Pencil,
   ShieldCheck,
   Sparkles,
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 import type { MockReviewItem } from "./mock-kosts";
 import { formatReviewDate } from "./utils";
+import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
 
 export interface KostUserReviewCardProps {
   review: PublicReviewDto | MockReviewItem;
@@ -33,19 +36,42 @@ export function KostUserReviewCard({
   // Normalize image data from either PublicReviewDto or MockReviewItem
   const images = (review.images ?? []).map((img, idx) => {
     if (typeof img === "string") {
-      return { id: `img-${idx}`, url: getImageUrl(img), caption: "Foto ulasan" };
+      const url = getImageUrl(img);
+      return {
+        id: `img-${idx}`,
+        url,
+        fullUrl: url,
+        caption: "Foto ulasan",
+      };
     }
+
     return {
       id: img.id || `img-${idx}`,
       url: getImageUrl(img.thumbnailPath || img.imagePath),
+      fullUrl: getImageUrl(img.imagePath || img.thumbnailPath),
       caption: img.caption || "Foto ulasan",
     };
   });
+
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const rating = review.rating ?? 5;
   const userName = review.userName || "Saya";
   const userRole = "userRole" in review ? review.userRole : undefined;
   const formattedDate = formatReviewDate(review.createdAt) || review.createdAt || "Baru saja";
+
+  const lightbox = activeIndex !== null && (
+    <KostDetailGalleryLightbox
+      images={images.map((img) => ({ src: img.fullUrl, caption: img.caption }))}
+      index={activeIndex}
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen) setActiveIndex(null);
+      }}
+      onIndexChange={setActiveIndex}
+      title={`Foto ulasan ${userName}`}
+    />
+  );
 
   // Full variant for Kost Detail Page
   if (variant === "full") {
@@ -149,13 +175,23 @@ export function KostUserReviewCard({
         {/* Photos */}
         {images.length > 0 && (
           <div className="flex gap-2 pt-1 overflow-x-auto">
-            {images.map((img) => (
-              <img
+            {images.map((img, idx) => (
+              <button
                 key={img.id}
-                src={img.url}
-                alt={img.caption}
-                className="size-16 rounded-lg object-cover border bg-muted"
-              />
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Perbesar foto ulasan ${idx + 1}`}
+                className="group relative size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <img
+                  src={img.url}
+                  alt={img.caption}
+                  className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <Maximize2 className="size-4" />
+                </span>
+              </button>
             ))}
           </div>
         )}
@@ -164,6 +200,8 @@ export function KostUserReviewCard({
         <div className="text-[11px] text-muted-foreground/80">
           Diulas pada {formattedDate}
         </div>
+
+        {lightbox}
       </Card>
     );
   }
@@ -233,13 +271,23 @@ export function KostUserReviewCard({
         {/* Photo Gallery Attachments */}
         {images.length > 0 && (
           <div className="flex gap-1.5 pt-0.5 overflow-x-auto no-scrollbar">
-            {images.map((img) => (
-              <img
+            {images.map((img, idx) => (
+              <button
                 key={img.id}
-                src={img.url}
-                alt={img.caption}
-                className="size-14 rounded-md object-cover border bg-muted"
-              />
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Perbesar foto ulasan ${idx + 1}`}
+                className="group relative size-14 shrink-0 cursor-zoom-in overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <img
+                  src={img.url}
+                  alt={img.caption}
+                  className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <Maximize2 className="size-3.5" />
+                </span>
+              </button>
             ))}
           </div>
         )}
@@ -271,6 +319,8 @@ export function KostUserReviewCard({
             <span>Hapus Ulasan</span>
           </Button>
         </div>
+
+        {lightbox}
       </CardContent>
     </Card>
   );

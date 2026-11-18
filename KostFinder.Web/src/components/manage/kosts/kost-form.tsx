@@ -35,11 +35,15 @@ const kostImageItemSchema = z.object({
   url: z
     .string()
     .refine(
-      (val) =>
-        val.startsWith("/images/temp/kosts/") ||
-        val.startsWith("/images/kosts/") ||
-        val.startsWith("http://") ||
-        val.startsWith("https://"),
+      (val) => {
+        const lower = val.trim().toLowerCase();
+        return (
+          lower.startsWith("/images/temp/kosts/") ||
+          lower.startsWith("/images/kosts/") ||
+          lower.startsWith("http://") ||
+          lower.startsWith("https://")
+        );
+      },
       "Foto harus berupa URL yang valid atau diunggah ke server.",
     ),
   thumbnailUrl: z.string().optional(),
@@ -114,6 +118,7 @@ export function KostForm({
     useState<Partial<KostFormValues> | null>(null);
 
   const hasPromptedDraftRef = useRef(false);
+  const initializedKostIdRef = useRef<string | null>(null);
 
   const createKostMutation = useMutation({
     ...postApiKostsMutation(),
@@ -223,7 +228,8 @@ export function KostForm({
   });
 
   useEffect(() => {
-    if (initialData) {
+    if (initialData && initialData.id && initializedKostIdRef.current !== initialData.id) {
+      initializedKostIdRef.current = initialData.id;
       form.reset({
         name: initialData.name ?? "",
         type: initialData.type ?? undefined,

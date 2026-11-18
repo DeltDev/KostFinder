@@ -1,8 +1,10 @@
-import { ShieldCheck, Sparkles, Star } from "lucide-react";
+import { useState } from "react";
+import { Maximize2, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { getImageUrl } from "@/lib/image";
 import type { MockReviewItem } from "./mock-kosts";
 import { cn } from "cn";
+import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
 
 export interface KostReviewCardProps {
   review: MockReviewItem;
@@ -10,6 +12,12 @@ export interface KostReviewCardProps {
 }
 
 export function KostReviewCard({ review, className }: KostReviewCardProps) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const images = (review.images ?? [])
+    .map((img) => ({ src: getImageUrl(img) }))
+    .filter((image) => Boolean(image.src));
+
   return (
     <Card
       className={cn("p-5 border-border/70 shadow-none space-y-3", className)}
@@ -69,15 +77,25 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
         </span>
       </div>
 
-      {review.images && review.images.length > 0 && (
+      {images.length > 0 && (
         <div className="flex gap-2 pt-1 overflow-x-auto">
-          {review.images.map((img, idx) => (
-            <img
-              key={idx}
-              src={getImageUrl(img)}
-              alt="Foto ulasan"
-              className="size-16 rounded-lg object-cover border"
-            />
+          {images.map((image, idx) => (
+            <button
+              key={`${image.src}-${idx}`}
+              type="button"
+              onClick={() => setActiveIndex(idx)}
+              aria-label={`Perbesar foto ulasan ${idx + 1}`}
+              className="group relative size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <img
+                src={image.src}
+                alt="Foto ulasan"
+                className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                <Maximize2 className="size-4" />
+              </span>
+            </button>
           ))}
         </div>
       )}
@@ -85,6 +103,19 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
       <div className="text-[11px] text-muted-foreground/80 pt-1">
         Diulas pada {review.createdAt}
       </div>
+
+      {activeIndex !== null && (
+        <KostDetailGalleryLightbox
+          images={images}
+          index={activeIndex}
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setActiveIndex(null);
+          }}
+          onIndexChange={setActiveIndex}
+          title={`Foto ulasan ${review.userName}`}
+        />
+      )}
     </Card>
   );
 }

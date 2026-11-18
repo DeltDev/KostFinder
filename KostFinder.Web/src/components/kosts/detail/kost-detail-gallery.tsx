@@ -1,6 +1,15 @@
+import { useState } from "react";
+import { Images } from "lucide-react";
 import type { KostImageDto } from "@/api/types.gen";
 import { getImageUrl } from "@/lib/image";
 import { cn } from "cn";
+import {
+  KostDetailGalleryLightbox,
+  type KostDetailGalleryImage,
+} from "./kost-detail-gallery-lightbox";
+
+const PLACEHOLDER_IMAGE = "/images/placeholder.webp";
+const MAX_MOSAIC_TILES = 5;
 
 export interface KostDetailGalleryProps {
   kostName?: string | null;
@@ -8,64 +17,137 @@ export interface KostDetailGalleryProps {
   className?: string;
 }
 
+/**
+ * Picks a layout that stays balanced for any number of photos:
+ * 1 = hero, 2 = split, 3 = hero + 2 stacked, 4 = 2x2, 5+ = hero + 4 tiles.
+ */
+function getContainerClass(count: number) {
+  if (count <= 1) return "grid-cols-1";
+  if (count === 2) return "grid-cols-1 sm:grid-cols-2";
+  if (count === 3) return "grid-cols-1 sm:grid-cols-3 sm:grid-rows-2";
+  if (count === 4) return "grid-cols-1 sm:grid-cols-2 sm:grid-rows-2";
+  return "grid-cols-1 sm:grid-cols-4 sm:grid-rows-2";
+}
+
+function getHeroTileClass(count: number) {
+  return count === 3 || count >= MAX_MOSAIC_TILES
+    ? "sm:col-span-2 sm:row-span-2"
+    : "";
+}
+
 export function KostDetailGallery({
   kostName = "Kost",
   images,
   className,
 }: KostDetailGalleryProps) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
   // Normalize images from either string URLs or backend KostImageDto
   const normalizedImages = (images ?? [])
     .map((img) => {
-      if (typeof img === "string") return getImageUrl(img);
-      return getImageUrl(img.imagePath || img.thumbnailPath);
+      if (typeof img === "string") {
+        return { src: getImageUrl(img), caption: undefined };
+      }
+
+      return {
+        src: getImageUrl(img.imagePath || img.thumbnailPath),
+        caption: img.caption?.trim() || undefined,
+      };
     })
-    .filter(Boolean);
+    .filter((image) => Boolean(image.src));
 
-  const displayList =
-    normalizedImages.length > 0
-      ? normalizedImages
-      : ["/images/placeholder.webp"];
-
-  const primaryImage = displayList[0];
-  const thumbnailImages = displayList.slice(1, 5);
+  const hasImages = normalizedImages.length > 0;
+  const displayList: KostDetailGalleryImage[] = hasImages
+    ? normalizedImages
+    : [{ src: PLACEHOLDER_IMAGE }];
+  const totalImages = displayList.length;
+  const visibleImages = displayList.slice(0, MAX_MOSAIC_TILES);
+  const hiddenCount = Math.max(0, totalImages - MAX_MOSAIC_TILES);
 
   return (
-    <div
-      className={cn(
-        "grid grid-cols-1 md:grid-cols-4 gap-3 h-[320px] sm:h-[420px] rounded-2xl overflow-hidden border border-border/80 shadow-sm bg-muted",
-        className,
-      )}
-    >
-      {/* Main large photo */}
-      <div className="md:col-span-2 h-full relative group overflow-hidden bg-muted">
-        <img
-          src={primaryImage}
-          alt={kostName || "Foto Utama"}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
+    <>
+      <div
+        className={cn(
+          "relative grid h-[260px] gap-2 overflow-hidden rounded-2xl border border-border/80 bg-muted shadow-sm sm:h-[400px] sm:gap-3 lg:h-[460px]",
+          getContainerClass(totalImages),
+          className,
+        )}
+      >
+        {visibleImages.map((image, index) => {
+          const isLastVisible = index === visibleImages.length - 1;
+          const showMoreOverlay = hiddenCount > 0 && isLastVisible;
+
+          return (
+            <button
+              key={`${image.src}-${index}`}
+              type="button"
+              disabled={!hasImages}
+              onClick={() => setActiveIndex(index)}
+              aria-label={
+                hasImages
+                  ? `Lihat foto ${index + 1} dari ${totalImages}`
+                  : "Belum ada foto"
+              }
+              className={cn(
+                "group relative overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                // On mobile the first photo is the cover; the rest live in the lightbox
+                index > 0 && "hidden sm:block",
+                hasImages ? "cursor-pointer" : "cursor-default",
+                getHeroTileClass(totalImages),
+              )}
+            >
+              <img
+                src={image.src}
+                alt={
+                  image.caption || `${kostName || "Kost"} - Foto ${index + 1}`
+                }
+                loading={index === 0 ? "eager" : "lazy"}
+                className={cn(
+                  "h-full w-full object-cover transition-transform duration-300",
+                  hasImages && "group-hover:scale-105",
+                )}
+              />
+
+              {showMoreOverlay ? (
+                <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/55 text-white backdrop-blur-[1px]">
+                  <span className="text-xl font-semibold">+{hiddenCount}</span>
+                  <span className="text-xs">foto lainnya</span>
+                </span>
+              ) : (
+                hasImages && (
+                  <span className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/10" />
+                )
+              )}
+            </button>
+          );
+        })}
+
+        {/* Mobile: all photos are reachable through the lightbox */}
+        {hasImages && totalImages > 1 && (
+          <button
+            type="button"
+            onClick={() => setActiveIndex(0)}
+            className="absolute right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm sm:hidden"
+            aria-label={`Lihat semua ${totalImages} foto`}
+          >
+            <Images className="size-3.5" />
+            {totalImages} foto
+          </button>
+        )}
       </div>
 
-      {/* 4 smaller thumbnail photos */}
-      <div className="hidden md:grid md:col-span-2 grid-cols-2 gap-3 h-full">
-        {thumbnailImages.map((imgUrl, idx) => (
-          <div key={idx} className="relative group overflow-hidden bg-muted">
-            <img
-              src={imgUrl}
-              alt={`${kostName || "Kost"} - ${idx + 2}`}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
-        ))}
-        {/* If fewer than 4 thumbnails, fill empty spots with placeholder */}
-        {[...Array(Math.max(0, 4 - thumbnailImages.length))].map((_, idx) => (
-          <div
-            key={`placeholder-${idx}`}
-            className="relative bg-muted/40 border border-border/40 flex items-center justify-center text-xs text-muted-foreground/60"
-          >
-            Foto Kost
-          </div>
-        ))}
-      </div>
-    </div>
+      {hasImages && (
+        <KostDetailGalleryLightbox
+          images={displayList}
+          index={activeIndex ?? 0}
+          open={activeIndex !== null}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setActiveIndex(null);
+          }}
+          onIndexChange={setActiveIndex}
+          title={kostName}
+        />
+      )}
+    </>
   );
 }
