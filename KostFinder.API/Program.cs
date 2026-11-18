@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using KostFinder.API.Extensions;
@@ -121,6 +121,9 @@ builder.Services.AddScoped<IOfficeRepository, OfficeRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+
+// KostDataSeeder downloads its seed photos before uploading them through IFileStorageService.
+builder.Services.AddHttpClient();
 
 // 3. Configure JWT Authentication
 var jwtOptions =
@@ -247,6 +250,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors();
+
 var storageRootPath =
     app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RootPath")
     ?? FileStorageOptions.DefaultRootPath;
@@ -267,8 +272,6 @@ app.UseStaticFiles(
         RequestPath = "/" + storageRequestPath.Trim('/'),
     }
 );
-
-app.UseCors();
 
 app.UseHttpsRedirection();
 

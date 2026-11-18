@@ -1,4 +1,6 @@
 using KostFinder.Application.Common.Helpers;
+using KostFinder.Application.DTOs.Files;
+using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
@@ -10,21 +12,31 @@ namespace KostFinder.Infrastructure.Persistence.Seeders;
 
 public class KostDataSeeder(
     AppDbContext context,
+    IFileStorageService fileStorageService,
+    HttpClient httpClient,
     ILogger<KostDataSeeder> logger
 )
 {
+    /// <summary>Storage category the seeded kost photos are uploaded to, the same folder the upload endpoint uses.</summary>
+    private const string KostImageCategory = "kosts";
+
+    /// <summary>Prefix of the remote photos the seed definitions point at.</summary>
+    private const string ExternalImagePrefix = "https://images.unsplash.com/";
+
+    private const string DefaultImageContentType = "image/jpeg";
+
     private record RoomSeedDefinition(
         string Name,
         int AvailableRooms,
         decimal PriceMonthly,
         decimal? Length,
         decimal? Width,
-        string Description
+        string Description,
+        string[] FacilityNames
     );
 
     private record ImageSeedDefinition(
-        string ImagePath,
-        string ThumbnailPath,
+        string SourceUrl,
         string Caption,
         int DisplayOrder
     );
@@ -51,7 +63,7 @@ public class KostDataSeeder(
     [
         new(
             "Kost Griya Formulatrix Asri",
-            "Kost modern dan nyaman tepat di dekat pabrik Formulatrix Salatiga. Dilengkapi dengan fasilitas lengkap, kamar mandi dalam, AC, dan Wi-Fi cepat.",
+            "Kost modern dan nyaman tepat di dekat pabrik Formulatrix Salatiga. Dilengkapi dengan fasilitas bersama lengkap, Wi-Fi cepat, area parkir, dan keamanan terjaga.",
             KostType.Mixed,
             "Jl. Soekarno Hatta No. 42, Cebongan, Argomulyo, Salatiga",
             -7.357800m,
@@ -62,21 +74,35 @@ public class KostDataSeeder(
             "081234567890",
             PublicationStatus.Public,
             "kostowner@kostfinder.com",
-            ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Lemari", "Parkir Mobil", "Akses 24 Jam"],
+            ["Wi-Fi", "Parkir Mobil", "Parkir Motor", "Akses 24 Jam", "CCTV", "Dapur Bersama"],
             [
-                new("Kamar Standard", 2, 1250000m, 3.5m, 3.0m, "Kamar nyaman dengan kasur springbed dan meja kerja."),
-                new("Kamar Deluxe AC", 1, 1600000m, 4.0m, 3.5m, "Kamar luas dengan fasilitas AC dan water heater.")
+                new(
+                    "Kamar Standard",
+                    2,
+                    1250000m,
+                    3.5m,
+                    3.0m,
+                    "Kamar nyaman dengan kasur springbed dan meja kerja.",
+                    ["Kasur", "Lemari", "Meja Kerja"]
+                ),
+                new(
+                    "Kamar Deluxe AC",
+                    1,
+                    1600000m,
+                    4.0m,
+                    3.5m,
+                    "",
+                    ["Kamar Mandi Dalam", "AC", "Kasur", "Lemari", "Meja Kerja", "Pemanas Air"]
+                )
             ],
             [
                 new(
                     "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80",
-                    "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=300&q=80",
                     "Tampak Depan Properti",
                     0
                 ),
                 new(
                     "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80",
-                    "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=300&q=80",
                     "Area Kamar & Tempat Tidur",
                     1
                 )
@@ -95,14 +121,21 @@ public class KostDataSeeder(
             "082134567891",
             PublicationStatus.Public,
             "kostowner@kostfinder.com",
-            ["Kamar Mandi Dalam", "Wi-Fi", "Kasur", "Lemari", "Dapur Bersama", "CCTV"],
+            ["Wi-Fi", "Dapur Bersama", "CCTV", "Akses 24 Jam", "Kulkas", "Mesin Cuci", "Jam Malam"],
             [
-                new("Kamar Tipe Melati", 3, 850000m, 3.0m, 3.0m, "Kamar single bersih dengan jendela sirkulasi udara baik.")
+                new(
+                    "Kamar Tipe Melati",
+                    3,
+                    850000m,
+                    3.0m,
+                    3.0m,
+                    "Kamar single bersih dengan jendela sirkulasi udara baik.",
+                    ["Kamar Mandi Dalam", "Kasur", "Lemari"]
+                )
             ],
             [
                 new(
                     "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80",
-                    "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=300&q=80",
                     "Kamar Tidur Nyaman",
                     0
                 )
@@ -121,14 +154,21 @@ public class KostDataSeeder(
             "085234567892",
             PublicationStatus.Public,
             "kostowner@kostfinder.com",
-            ["Kamar Mandi Dalam", "Kasur", "Meja Kerja", "Wi-Fi", "Akses 24 Jam", "Parkir Motor"],
+            ["Wi-Fi", "Akses 24 Jam", "Parkir Motor", "Ruang Tamu", "Boleh Merokok"],
             [
-                new("Kamar Superior Putra", 4, 900000m, 3.5m, 3.0m, "Kamar luas dengan kasur, meja belajar, dan lemari.")
+                new(
+                    "Kamar Superior Putra",
+                    4,
+                    900000m,
+                    3.5m,
+                    3.0m,
+                    "",
+                    ["Kamar Mandi Dalam", "Kasur", "Lemari", "Meja Kerja"]
+                )
             ],
             [
                 new(
                     "https://images.unsplash.com/photo-1540518614846-7ede433c4ef3?auto=format&fit=crop&w=800&q=80",
-                    "https://images.unsplash.com/photo-1540518614846-7ede433c4ef3?auto=format&fit=crop&w=300&q=80",
                     "Kamar Putra Minimalis",
                     0
                 )
@@ -136,7 +176,7 @@ public class KostDataSeeder(
         ),
         new(
             "Kost Mahkota Semarang Tugu",
-            "Kost eksklusif dekat kawasan industri Tugu Wijaya Semarang. Fasilitas setara hotel dengan AC, smart TV, dan parkir mobil terlindung kanopi.",
+            "Kost eksklusif dekat kawasan industri Tugu Wijaya Semarang. Fasilitas bersama lengkap dengan dapur bersama, kulkas, keamanan 24 jam, dan parkir mobil terlindung kanopi.",
             KostType.Mixed,
             "Jl. Walisongo No. 88, Randu Garut, Tugu, Kota Semarang",
             -6.968500m,
@@ -147,14 +187,21 @@ public class KostDataSeeder(
             "081398765432",
             PublicationStatus.Public,
             "admin@kostfinder.com",
-            ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Lemari", "Meja Kerja", "Pemanas Air", "Parkir Mobil", "Keamanan 24 Jam"],
+            ["Wi-Fi", "Parkir Mobil", "Parkir Motor", "Keamanan 24 Jam", "CCTV", "Dapur Bersama", "Kulkas"],
             [
-                new("Studio Executive", 2, 1500000m, 4.0m, 4.0m, "Kamar studio lengkap dengan AC, meja kerja ergonomis, dan water heater.")
+                new(
+                    "Studio Executive",
+                    2,
+                    1500000m,
+                    4.0m,
+                    4.0m,
+                    "Kamar studio lengkap dengan AC, meja kerja ergonomis, dan water heater.",
+                    ["Kamar Mandi Dalam", "AC", "Kasur", "Lemari", "Meja Kerja", "Pemanas Air"]
+                )
             ],
             [
                 new(
                     "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80",
-                    "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=300&q=80",
                     "Studio Kamar Tidur",
                     0
                 )
@@ -173,14 +220,21 @@ public class KostDataSeeder(
             "081122334455",
             PublicationStatus.Public,
             "kostowner@kostfinder.com",
-            ["Kamar Mandi Dalam", "AC", "Wi-Fi", "Kasur", "Meja Kerja", "Dapur Bersama", "Kulkas", "Mesin Cuci", "Akses 24 Jam"],
+            ["Wi-Fi", "Dapur Bersama", "Kulkas", "Mesin Cuci", "Akses 24 Jam", "Ruang Tamu", "Guest Allowed"],
             [
-                new("Deluxe Single", 3, 1750000m, 3.5m, 3.5m, "Kamar berdesain scandinavian dengan pencahayaan alami.")
+                new(
+                    "Deluxe Single",
+                    3,
+                    1750000m,
+                    3.5m,
+                    3.5m,
+                    "",
+                    ["Kamar Mandi Dalam", "AC", "Kasur", "Lemari", "Meja Kerja"]
+                )
             ],
             [
                 new(
                     "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80",
-                    "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=300&q=80",
                     "Ruang Kamar Scandinavian",
                     0
                 )
@@ -199,14 +253,21 @@ public class KostDataSeeder(
             "087812345678",
             PublicationStatus.Private,
             null,
-            ["Wi-Fi", "Parkir Motor"],
+            ["Wi-Fi", "Parkir Motor", "Akses 24 Jam"],
             [
-                new("Kamar Prototype", 0, 1100000m, 3.0m, 3.0m, "Kamar masih dalam persiapan perabotan.")
+                new(
+                    "Kamar Prototype",
+                    0,
+                    1100000m,
+                    3.0m,
+                    3.0m,
+                    "",
+                    ["Kasur"]
+                )
             ],
             [
                 new(
                     "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
-                    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=300&q=80",
                     "Gedung Properti",
                     0
                 )
@@ -225,14 +286,21 @@ public class KostDataSeeder(
             "089912345678",
             PublicationStatus.Private,
             "kostowner@kostfinder.com",
-            ["Kasur", "Lemari"],
+            ["Parkir Motor", "Akses 24 Jam"],
             [
-                new("Kamar Standar Lama", 0, 700000m, 3.0m, 2.5m, "Kamar standar sederhana.")
+                new(
+                    "Kamar Standar Lama",
+                    0,
+                    700000m,
+                    3.0m,
+                    2.5m,
+                    "Kamar standar sederhana tanpa perabotan tambahan.",
+                    ["Kasur", "Lemari"]
+                )
             ],
             [
                 new(
                     "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80",
-                    "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=300&q=80",
                     "Arsip Foto Properti",
                     0
                 )
@@ -240,12 +308,17 @@ public class KostDataSeeder(
         )
     ];
 
-    public async Task SeedAsync()
+    public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
+        // The same photo is reused by more than one kost, so each source URL is uploaded only once.
+        var uploadedImages = new Dictionary<string, ImagePathPairDto>(StringComparer.OrdinalIgnoreCase);
+
+        await MigrateExternalImagesAsync(uploadedImages, cancellationToken);
+
         var existingNames = await context.KostProperties
             .IgnoreQueryFilters()
             .Select(k => k.Name)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var existingNameSet = existingNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var kostsToSeed = DefaultKosts
@@ -261,18 +334,18 @@ public class KostDataSeeder(
         var users = await context.Users
             .IgnoreQueryFilters()
             .Select(u => new { u.Id, u.Email })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var userEmailToIdMap = users
             .Where(u => !string.IsNullOrEmpty(u.Email))
             .ToDictionary(u => u.Email!, u => u.Id, StringComparer.OrdinalIgnoreCase);
 
-        var facilities = await context.Facilities.ToListAsync();
-        var facilityMap = facilities.ToDictionary(f => f.Name, f => f.Id, StringComparer.OrdinalIgnoreCase);
+        var facilities = await context.Facilities.ToListAsync(cancellationToken);
+        var facilityMap = facilities.ToDictionary(f => f.Name, f => f, StringComparer.OrdinalIgnoreCase);
 
         var activeOffices = await context.Offices
             .Where(o => o.IsActive)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var now = DateTime.UtcNow;
 
@@ -312,7 +385,7 @@ public class KostDataSeeder(
 
             foreach (var roomDef in def.Rooms)
             {
-                kost.Rooms.Add(new Room
+                var room = new Room
                 {
                     Id = Guid.NewGuid(),
                     KostId = kostId,
@@ -323,17 +396,46 @@ public class KostDataSeeder(
                     Width = roomDef.Width,
                     Description = roomDef.Description,
                     CreatedAt = now
-                });
+                };
+
+                foreach (var facilityName in roomDef.FacilityNames)
+                {
+                    if (facilityMap.TryGetValue(facilityName, out var facility) &&
+                        facility.Category == FacilityCategory.Room)
+                    {
+                        room.RoomFacilities.Add(new RoomFacility
+                        {
+                            RoomId = room.Id,
+                            FacilityId = facility.Id
+                        });
+                    }
+                    else if (facility != null && facility.Category != FacilityCategory.Room)
+                    {
+                        logger.LogWarning(
+                            "Facility '{FacilityName}' has category '{Category}' and cannot be assigned to Room '{RoomName}'.",
+                            facilityName,
+                            facility.Category,
+                            roomDef.Name);
+                    }
+                }
+
+                kost.Rooms.Add(room);
             }
 
             foreach (var imageDef in def.Images)
             {
+                var storedImage = await UploadImageAsync(imageDef.SourceUrl, uploadedImages, cancellationToken);
+                if (storedImage is null)
+                {
+                    continue;
+                }
+
                 kost.Images.Add(new KostImage
                 {
                     Id = Guid.NewGuid(),
                     KostId = kostId,
-                    ImagePath = imageDef.ImagePath,
-                    ThumbnailPath = imageDef.ThumbnailPath,
+                    ImagePath = storedImage.ImagePath,
+                    ThumbnailPath = storedImage.ThumbnailPath,
                     Caption = imageDef.Caption,
                     DisplayOrder = imageDef.DisplayOrder
                 });
@@ -341,13 +443,21 @@ public class KostDataSeeder(
 
             foreach (var facilityName in def.FacilityNames)
             {
-                if (facilityMap.TryGetValue(facilityName, out var facilityId))
+                if (facilityMap.TryGetValue(facilityName, out var facility) &&
+                    facility.Category != FacilityCategory.Room)
                 {
                     kost.KostFacilities.Add(new KostFacility
                     {
                         KostId = kostId,
-                        FacilityId = facilityId
+                        FacilityId = facility.Id
                     });
+                }
+                else if (facility != null && facility.Category == FacilityCategory.Room)
+                {
+                    logger.LogWarning(
+                        "Facility '{FacilityName}' is a Room-category facility and cannot be assigned to Kost '{KostName}'.",
+                        facilityName,
+                        def.Name);
                 }
             }
 
@@ -367,10 +477,147 @@ public class KostDataSeeder(
                 }
             }
 
-            await context.KostProperties.AddAsync(kost);
+            await context.KostProperties.AddAsync(kost, cancellationToken);
         }
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded {Count} default kost properties.", kostsToSeed.Count);
     }
+
+    /// <summary>
+    ///     Moves kost photos that earlier seeding stored as remote Unsplash URLs into local storage, so an
+    ///     already seeded database is fixed the next time the application starts.
+    /// </summary>
+    private async Task MigrateExternalImagesAsync(
+        Dictionary<string, ImagePathPairDto> uploadedImages,
+        CancellationToken cancellationToken)
+    {
+        var externalImages = await context.KostImages
+            .IgnoreQueryFilters()
+            .Where(image => image.ImagePath.StartsWith(ExternalImagePrefix))
+            .ToListAsync(cancellationToken);
+
+        if (externalImages.Count == 0)
+        {
+            return;
+        }
+
+        var migratedCount = 0;
+
+        foreach (var image in externalImages)
+        {
+            var storedImage = await UploadImageAsync(image.ImagePath, uploadedImages, cancellationToken);
+            if (storedImage is null)
+            {
+                continue;
+            }
+
+            image.ImagePath = storedImage.ImagePath;
+            image.ThumbnailPath = storedImage.ThumbnailPath;
+            migratedCount++;
+        }
+
+        if (migratedCount == 0)
+        {
+            return;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        logger.LogInformation(
+            "Moved {Count} kost images from their remote source into local storage.",
+            migratedCount);
+    }
+
+    /// <summary>
+    ///     Downloads a seed photo and stores it through the same pipeline as the image upload endpoint:
+    ///     validated, converted to WebP, thumbnailed and promoted out of the temporary folder. Returns
+    ///     <c>null</c> when the photo cannot be downloaded or stored, so seeding continues without it
+    ///     instead of persisting a remote URL.
+    /// </summary>
+    private async Task<ImagePathPairDto?> UploadImageAsync(
+        string sourceUrl,
+        Dictionary<string, ImagePathPairDto> uploadedImages,
+        CancellationToken cancellationToken)
+    {
+        if (uploadedImages.TryGetValue(sourceUrl, out var cachedImage))
+        {
+            return cachedImage;
+        }
+
+        // A remote asset that is unavailable must never stop the application from starting, so every
+        // failure below is logged and the photo is skipped.
+        try
+        {
+            using var response = await httpClient.GetAsync(
+                sourceUrl,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning(
+                    "Seed image '{SourceUrl}' could not be downloaded: {StatusCode}.",
+                    sourceUrl,
+                    response.StatusCode);
+                return null;
+            }
+
+            var contentType = response.Content.Headers.ContentType?.MediaType ?? DefaultImageContentType;
+
+            await using var content = await response.Content.ReadAsStreamAsync(cancellationToken);
+
+            var storedFile = await fileStorageService.SaveFileAsync(
+                new FileUploadRequest(
+                    content,
+                    $"seed-image{ExtensionFor(contentType)}",
+                    contentType,
+                    KostImageCategory),
+                cancellationToken);
+
+            if (!storedFile.IsSuccess)
+            {
+                logger.LogWarning(
+                    "Seed image '{SourceUrl}' could not be stored: {Message}",
+                    sourceUrl,
+                    storedFile.Message);
+                return null;
+            }
+
+            var promoted = await fileStorageService.PromoteTempImagesAsync(
+                KostImageCategory,
+                [new ImagePathPairDto(storedFile.Data!.Url, storedFile.Data.ThumbnailUrl)],
+                cancellationToken);
+
+            if (!promoted.IsSuccess)
+            {
+                logger.LogWarning(
+                    "Seed image '{SourceUrl}' could not be promoted to permanent storage: {Message}",
+                    sourceUrl,
+                    promoted.Message);
+                return null;
+            }
+
+            var image = promoted.Data![0];
+            uploadedImages[sourceUrl] = image;
+
+            return image;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Seed image '{SourceUrl}' could not be downloaded and stored.", sourceUrl);
+            return null;
+        }
+    }
+
+    private static string ExtensionFor(string? contentType) =>
+        contentType?.ToLowerInvariant() switch
+        {
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            _ => ".jpg"
+        };
 }

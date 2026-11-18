@@ -1,5 +1,6 @@
 import {
   getApiFacilitiesAllOptions,
+  getApiKostsByIdOptions,
   getApiKostsOptions,
   getApiOfficesOptions,
 } from "@/api/@tanstack/react-query.gen";
@@ -111,14 +112,26 @@ function KostsExplorerContent() {
     ...getApiOfficesOptions(),
   });
 
+  // Fetch specific kost directly if kostId is in URL to ensure availability
+  const { data: directKostDetail } = useQuery({
+    ...getApiKostsByIdOptions({ path: { id: searchParams.kostId! } }),
+    enabled: !!searchParams.kostId,
+  });
+
   const selectedOffice = useMemo<OfficeResponseDto | null>(() => {
     if (offices.length === 0) return null;
     if (searchParams.officeId) {
       const found = offices.find((o) => o.id === searchParams.officeId);
       if (found) return found;
     }
+    // If a kost is specified in URL without explicit officeId, pick its closest office
+    if (searchParams.kostId && directKostDetail?.officeDistances?.[0]?.officeId) {
+      const nearestOfficeId = directKostDetail.officeDistances[0].officeId;
+      const matched = offices.find((o) => o.id === nearestOfficeId);
+      if (matched) return matched;
+    }
     return offices[0];
-  }, [offices, searchParams.officeId]);
+  }, [offices, searchParams.officeId, searchParams.kostId, directKostDetail]);
 
   // 2. Fetch Master Facilities (for active filter badge labels)
   const { data: facilitiesData } = useQuery({
@@ -188,8 +201,37 @@ function KostsExplorerContent() {
   // Selected kost derived from URL search parameter (e.g. ?kostId=...)
   const selectedKost = useMemo<KostSummaryDto | null>(() => {
     if (!searchParams.kostId) return null;
-    return kostList.find((k) => k.id === searchParams.kostId) ?? null;
-  }, [kostList, searchParams.kostId]);
+    const found = kostList.find((k) => k.id === searchParams.kostId);
+    if (found) return found;
+    if (directKostDetail && directKostDetail.id === searchParams.kostId) {
+      const nearestOffice = directKostDetail.officeDistances?.[0];
+      return {
+        id: directKostDetail.id,
+        name: directKostDetail.name,
+        type: directKostDetail.type,
+        address: directKostDetail.address,
+        latitude: directKostDetail.latitude,
+        longitude: directKostDetail.longitude,
+        basePriceMonthly: directKostDetail.basePriceMonthly,
+        primaryThumbnailUrl:
+          directKostDetail.images?.[0]?.thumbnailPath ?? "",
+        availableRooms:
+          directKostDetail.rooms?.reduce(
+            (sum, r) => sum + (r.availableRooms ?? 0),
+            0,
+          ) ?? 0,
+        isAvailable:
+          (directKostDetail.rooms?.reduce(
+            (sum, r) => sum + (r.availableRooms ?? 0),
+            0,
+          ) ?? 0) > 0,
+        officeId: nearestOffice?.officeId,
+        officeName: nearestOffice?.officeName,
+        distanceToOfficeMeters: nearestOffice?.distanceMeters,
+      };
+    }
+    return null;
+  }, [kostList, searchParams.kostId, directKostDetail]);
 
   // Center camera and fit bounds when selected kost changes
   useEffect(() => {

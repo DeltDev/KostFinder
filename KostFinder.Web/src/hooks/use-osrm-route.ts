@@ -15,7 +15,7 @@ interface OsrmRouteResult {
 }
 
 const OSRM_API_BASE = "https://router.project-osrm.org";
-const OSRM_TIMEOUT_MS = 4000;
+const OSRM_TIMEOUT_MS = 8000;
 
 export function useOsrmRoute(
   origin?: LatLngPoint | null,

@@ -1,6 +1,7 @@
 import type { KostType } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getImageUrl } from "@/lib/image";
 import {
   Card,
   CardContent,
@@ -53,10 +54,12 @@ export function ManageKostCard({
   canDeleteKost,
   className,
 }: ManageKostCardProps) {
-  const imageUrl =
+  const imageUrl = getImageUrl(
     kost.primaryThumbnailUrl ||
-    kost.primaryImage ||
-    "/images/placeholder.webp";
+      kost.primaryImage ||
+      kost.images?.[0]?.thumbnailPath ||
+      kost.images?.[0]?.imagePath
+  );
   const kostName = kost.name ?? "Properti Kost";
   const address = kost.address || "-";
   const basePrice = kost.basePriceMonthly ?? 0;
