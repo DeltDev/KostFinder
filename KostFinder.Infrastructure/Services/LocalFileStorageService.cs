@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using System.Collections.Concurrent;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
@@ -27,6 +28,29 @@ public sealed class LocalFileStorageService : IFileStorageService
     /// Sizes of the two files produced from a single upload.
     /// </summary>
     private readonly record struct EncodedSizes(long SizeBytes, long ThumbnailSizeBytes);
+
+    /// <summary>
+    /// One gate per stored photo. Publishing a replacement renames the image and its thumbnail inside the
+    /// gate, and serving a photo takes the same gate, so a reader never observes a half-swapped pair.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _photoGates = new(
+        StringComparer.OrdinalIgnoreCase
+    );
+
+    /// <summary>
+    ///     Returns the gate that guards one stored photo and its thumbnail. The thumbnail name resolves to the
+    ///     same gate as the image it belongs to.
+    /// </summary>
+    internal SemaphoreSlim PhotoGateFor(string category, string fileName)
+    {
+        var baseName = Path.GetFileNameWithoutExtension(fileName ?? string.Empty);
+        if (baseName.EndsWith(ThumbnailSuffix, StringComparison.Ordinal))
+        {
+            baseName = baseName[..^ThumbnailSuffix.Length];
+        }
+
+        return _photoGates.GetOrAdd($"{category}/{baseName}", _ => new SemaphoreSlim(1, 1));
+    }
 
     private static readonly Dictionary<string, string> SupportedCategories = new(
         StringComparer.OrdinalIgnoreCase
@@ -247,6 +271,86 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
     }
 
+    public async Task<ServiceResult<StoredFileDto>> ReplaceFileAsync(
+        FileUploadRequest request,
+        string fileName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Content);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var category = ResolveCategory(request.Category);
+        if (!category.IsSuccess)
+        {
+            return Failure(category.Message!);
+        }
+
+        var imageName = Path.GetFileName(fileName ?? string.Empty);
+        if (
+            !ImagePathValidatorHelper.IsStrictStoredWebpFileName(
+                imageName,
+                requireThumbnail: false
+            )
+        )
+        {
+            return Failure($"'{fileName}' is not a valid image name.");
+        }
+
+        var directory = Path.Combine(_rootPath, StorageSubfolderName, category.Data!);
+        var baseName = imageName[..^WebpExtension.Length];
+        var thumbnailName = baseName + ThumbnailSuffix + WebpExtension;
+        var targetImagePath = Path.Combine(directory, imageName);
+        var targetThumbnailPath = Path.Combine(directory, thumbnailName);
+
+        // The new pair is fully encoded before anything is published, so the swap is the only critical part.
+        var stored = await SaveFileAsync(request, cancellationToken);
+        if (!stored.IsSuccess)
+        {
+            return stored;
+        }
+
+        var newImagePath = Path.Combine(directory, stored.Data!.FileName);
+        var newThumbnailPath = Path.Combine(directory, stored.Data.ThumbnailFileName);
+
+        var gate = PhotoGateFor(category.Data!, imageName);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            // A replacement only makes sense for an image that is already stored with its thumbnail.
+            if (!File.Exists(targetImagePath) || !File.Exists(targetThumbnailPath))
+            {
+                return Failure(
+                    $"The image '{imageName}' was not found.",
+                    ServiceErrorType.NotFound
+                );
+            }
+
+            // Renaming the freshly stored pair onto the existing names keeps the previous URLs valid. Both
+            // renames run inside the photo gate, so readers of this photo wait for the whole pair.
+            File.Move(newImagePath, targetImagePath, overwrite: true);
+            File.Move(newThumbnailPath, targetThumbnailPath, overwrite: true);
+        }
+        finally
+        {
+            TryDelete(newImagePath);
+            TryDelete(newThumbnailPath);
+            gate.Release();
+        }
+
+        return ServiceResult<StoredFileDto>.Success(
+            new StoredFileDto(
+                $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{imageName}",
+                imageName,
+                stored.Data.SizeBytes,
+                $"{_requestPath}/{StorageSubfolderName}/{category.Data}/{thumbnailName}",
+                thumbnailName,
+                stored.Data.ThumbnailSizeBytes
+            )
+        );
+    }
+
     private static ServiceResult<StoredFileDto> Failure(
         string message,
         ServiceErrorType errorType = ServiceErrorType.Validation
@@ -283,24 +387,33 @@ public sealed class LocalFileStorageService : IFileStorageService
             imageName
         );
 
-        if (!File.Exists(storedPath))
+        // The photo gate keeps a read from landing between the two renames of a replacement.
+        var gate = PhotoGateFor(resolvedCategory.Data!, imageName);
+        await gate.WaitAsync(cancellationToken);
+        try
         {
-            return ServiceResult<StoredImageDto>.Failure(
-                $"The image '{imageName}' was not found.",
-                ServiceErrorType.NotFound
-            );
-        }
+            if (!File.Exists(storedPath))
+            {
+                return ServiceResult<StoredImageDto>.Failure(
+                    $"The image '{imageName}' was not found.",
+                    ServiceErrorType.NotFound
+                );
+            }
 
-        var content = await ReadWebpAsync(storedPath, cancellationToken);
-        if (content is null)
+            var content = await ReadWebpAsync(storedPath, cancellationToken);
+            if (content is null)
+            {
+                return ServiceResult<StoredImageDto>.Failure(
+                    "The stored image is not a readable WebP file.",
+                    ServiceErrorType.Validation);
+            }
+
+            return ServiceResult<StoredImageDto>.Success(new StoredImageDto(content, "image/webp"));
+        }
+        finally
         {
-            return ServiceResult<StoredImageDto>.Failure(
-                "The stored image is not a readable WebP file.",
-                ServiceErrorType.Validation
-            );
+            gate.Release();
         }
-
-        return ServiceResult<StoredImageDto>.Success(new StoredImageDto(content, "image/webp"));
     }
 
     public Task<bool> ImageExistsAsync(

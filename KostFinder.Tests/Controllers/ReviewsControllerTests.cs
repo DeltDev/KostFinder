@@ -428,6 +428,81 @@ public class ReviewsControllerTests
         forwardedKey.Should().Be("submit-42");
     }
 
+
+    [Test]
+    public async Task UpdateReviewAsync_ServiceSucceeds_ReturnsOkWithReview()
+    {
+        // Arrange
+        var review = new ReviewDto { Id = Guid.NewGuid(), Rating = 4, Comment = "Kamar bersih." };
+        _reviewServiceMock
+            .Setup(service => service.UpdateReviewAsync(
+                review.Id,
+                It.IsAny<UpdateReviewRequestDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(review));
+
+        // Act
+        var result = await _controller.UpdateReviewAsync(
+            review.Id,
+            new UpdateReviewRequestDto { Rating = 4 },
+            CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(review);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_NotAuthor_ReturnsForbidden()
+    {
+        // Arrange
+        _reviewServiceMock
+            .Setup(service => service.UpdateReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<UpdateReviewRequestDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Failure(
+                "Only the author can edit this review.",
+                ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.UpdateReviewAsync(
+            Guid.NewGuid(),
+            new UpdateReviewRequestDto { Rating = 4 },
+            CancellationToken.None);
+
+        // Assert
+        var forbiddenResult = result.Should().BeOfType<ObjectResult>().Subject;
+        forbiddenResult.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+    }
+
+    [Test]
+    public void UpdateReviewAsync_ActionIsDecorated_AllowsReviewAuthorsOnly()
+    {
+        // Arrange
+        var action = typeof(ReviewsController)
+            .GetMethod(nameof(ReviewsController.UpdateReviewAsync));
+
+        // Act
+        var authorizeAttribute = action?
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        var httpPutAttribute = action?
+            .GetCustomAttributes(typeof(HttpPutAttribute), true)
+            .Cast<HttpPutAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        action.Should().NotBeNull();
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be("User,HumanResources,Admin");
+        httpPutAttribute.Should().NotBeNull();
+        httpPutAttribute!.Template.Should().Be("{id:guid}");
+    }
+
     private static PagedResult<ReviewDto> CreatePage()
     {
         return new PagedResult<ReviewDto>

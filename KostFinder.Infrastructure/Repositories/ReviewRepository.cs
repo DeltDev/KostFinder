@@ -148,6 +148,39 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public Task<Review?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return context.Reviews
+            .Include(review => review.Images)
+            .FirstOrDefaultAsync(review => review.Id == id, cancellationToken);
+    }
+
+    public async Task UpdateAsync(Review review, CancellationToken cancellationToken = default)
+    {
+        // A photo added to an already tracked review carries a client-generated Guid, so EF guesses it is
+        // an existing row and issues an UPDATE that would affect nothing. Ask the database which of the
+        // review's photos are genuinely new and insert those instead.
+        foreach (var image in review.Images.ToList())
+        {
+            var entry = context.Entry(image);
+            if (entry.State is EntityState.Added or EntityState.Deleted)
+            {
+                continue;
+            }
+
+            var isStored = await context.ReviewImages
+                .AsNoTracking()
+                .AnyAsync(stored => stored.Id == image.Id, cancellationToken);
+
+            if (!isStored)
+            {
+                entry.State = EntityState.Added;
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteAsync(Review review, CancellationToken cancellationToken = default)
     {
         context.Reviews.Remove(review);

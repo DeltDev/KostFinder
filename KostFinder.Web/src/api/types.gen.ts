@@ -423,6 +423,14 @@ export type UpdateOfficeRequestDto = {
     isActive?: boolean | null;
 };
 
+export type UpdateReviewRequestDto = {
+    rating?: number;
+    cleanlinessRating?: number | null;
+    safetyRating?: number | null;
+    comment?: string | null;
+    images?: Array<CreateReviewImageDto> | null;
+};
+
 export type UpdateRoomAvailabilityRequestDto = {
     availableRooms?: number;
 };
@@ -959,6 +967,58 @@ export type PostApiImagesReviewsResponses = {
 };
 
 export type PostApiImagesReviewsResponse = PostApiImagesReviewsResponses[keyof PostApiImagesReviewsResponses];
+
+export type PutApiImagesReviewsByFileNameData = {
+    body?: {
+        file?: Blob | File;
+    };
+    path: {
+        /**
+         * Name of the stored review photo to replace, e.g. `{guid}.webp`.
+         */
+        fileName: string;
+    };
+    query?: never;
+    url: '/api/images/reviews/{fileName}';
+};
+
+export type PutApiImagesReviewsByFileNameErrors = {
+    /**
+     * The file is missing, empty, unsupported or oversized, or the name is not a stored image name.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ProblemDetails;
+    /**
+     * The caller role may not upload review photos.
+     */
+    403: ErrorResponse;
+    /**
+     * No review photo is stored under that name.
+     */
+    404: ErrorResponse;
+    /**
+     * The request body exceeds the maximum accepted request size.
+     */
+    413: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PutApiImagesReviewsByFileNameError = PutApiImagesReviewsByFileNameErrors[keyof PutApiImagesReviewsByFileNameErrors];
+
+export type PutApiImagesReviewsByFileNameResponses = {
+    /**
+     * The photo and its thumbnail were overwritten; the body holds their unchanged URLs.
+     */
+    200: StoredFileDto;
+};
+
+export type PutApiImagesReviewsByFileNameResponse = PutApiImagesReviewsByFileNameResponses[keyof PutApiImagesReviewsByFileNameResponses];
 
 export type GetImagesTempByCategoryByFileNameData = {
     body?: never;
@@ -1829,6 +1889,55 @@ export type DeleteApiReviewsByIdResponses = {
 };
 
 export type DeleteApiReviewsByIdResponse = DeleteApiReviewsByIdResponses[keyof DeleteApiReviewsByIdResponses];
+
+export type PutApiReviewsByIdData = {
+    /**
+     * The new ratings, comment and complete photo list of the review.
+     */
+    body?: UpdateReviewRequestDto;
+    path: {
+        /**
+         * Identifier of the review to edit.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/reviews/{id}';
+};
+
+export type PutApiReviewsByIdErrors = {
+    /**
+     * The request failed validation, for example an out-of-range rating, a duplicate photo or a photo that is not in storage.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not write reviews, or the caller did not write this one.
+     */
+    403: ErrorResponse;
+    /**
+     * No review exists with the supplied id.
+     */
+    404: ErrorResponse;
+    /**
+     * The review could not be updated.
+     */
+    500: ErrorResponse;
+};
+
+export type PutApiReviewsByIdError = PutApiReviewsByIdErrors[keyof PutApiReviewsByIdErrors];
+
+export type PutApiReviewsByIdResponses = {
+    /**
+     * The review was updated; the body holds the stored review.
+     */
+    200: ReviewDto;
+};
+
+export type PutApiReviewsByIdResponse = PutApiReviewsByIdResponses[keyof PutApiReviewsByIdResponses];
 
 export type DeleteApiRoomsByIdData = {
     body?: never;
