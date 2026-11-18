@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/animation";
 import { MOCK_KOSTS } from "@/components/kosts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -707,36 +708,43 @@ function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Column: Heading, Subtitle, CTA & Social Proof */}
             <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center">
-              <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-foreground leading-[1.12]">
-                Cari Kost Dekat Kantor Lebih Mudah
-              </h1>
+              <Reveal>
+                <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-foreground leading-[1.12]">
+                  Cari Kost Dekat Kantor Lebih Mudah
+                </h1>
+              </Reveal>
 
-              <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
-                Direktori hunian resmi bagi seluruh tim PT Formulatrix
-                Indonesia. Akses informasi lokasi, fasilitas, dan ketersediaan
-                kamar secara transparan.
-              </p>
+              <Reveal delay={100}>
+                <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
+                  Direktori hunian resmi bagi seluruh tim PT Formulatrix
+                  Indonesia. Akses informasi lokasi, fasilitas, dan ketersediaan
+                  kamar secara transparan.
+                </p>
+              </Reveal>
 
               {/* Action Buttons */}
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Button size="lg" render={<Link to="/kosts" />}>
-                  Mulai Cari Kost
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => {
-                    document
-                      .getElementById("alur-pendaftaran-kost")
-                      ?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                >
-                  Daftarkan Kost
-                </Button>
-              </div>
+              <Reveal delay={200}>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Button size="lg" render={<Link to="/kosts" />}>
+                    Mulai Cari Kost
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      document
+                        .getElementById("alur-pendaftaran-kost")
+                        ?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  >
+                    Daftarkan Kost
+                  </Button>
+                </div>
+              </Reveal>
 
               {/* Bottom Social Proof & Quick Info */}
-              <div className="mt-12 flex flex-wrap items-center gap-6 pt-6 border-t border-border/60">
+              <Reveal delay={300}>
+                <div className="mt-12 flex flex-wrap items-center gap-6 pt-6 border-t border-border/60">
                 {/* Direct & Verified Trust Badge */}
                 <div className="flex items-center gap-3">
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-muted/60 text-foreground shadow-2xs">
@@ -778,6 +786,7 @@ function HomePage() {
                   </div>
                 </div>
               </div>
+              </Reveal>
             </div>
 
             {/* Right Column: Bento Collage Grid */}
@@ -788,43 +797,53 @@ function HomePage() {
               {/* Bento Grid */}
               <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
                 {/* 1. Top Card: Horizontal with Isometric Kost Building */}
-                <div className="col-span-2 rounded-3xl border bg-muted/30 p-6 flex items-center justify-center min-h-[160px] sm:min-h-[185px] relative overflow-hidden group hover:border-foreground/20 transition-all">
-                  <IsometricKostBuilding className="w-36 sm:w-44 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
-                </div>
+                <Reveal className="col-span-2" delay={100}>
+                  <div className="rounded-3xl border bg-muted/30 p-6 flex items-center justify-center min-h-[160px] sm:min-h-[185px] relative overflow-hidden group hover:border-foreground/20 transition-all">
+                    <IsometricKostBuilding className="w-36 sm:w-44 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
+                  </div>
+                </Reveal>
 
                 {/* 2. Middle-Left: 99% Stat Card with Signal Bars */}
-                <div className="rounded-3xl border bg-muted/30 p-5 sm:p-6 flex flex-col justify-between min-h-[170px] sm:min-h-[195px] group hover:border-foreground/20 transition-all">
-                  <div className="flex items-start justify-between">
-                    <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-                      99%
-                    </span>
-                    <div className="flex items-end gap-1 h-6">
-                      <div className="w-1.5 h-2 rounded-xs bg-foreground" />
-                      <div className="w-1.5 h-3.5 rounded-xs bg-foreground" />
-                      <div className="w-1.5 h-5 rounded-xs bg-foreground" />
-                      <div className="w-1.5 h-6 rounded-xs bg-foreground" />
+                <Reveal delay={200}>
+                  <div className="rounded-3xl border bg-muted/30 p-5 sm:p-6 flex flex-col justify-between min-h-[170px] sm:min-h-[195px] group hover:border-foreground/20 transition-all">
+                    <div className="flex items-start justify-between">
+                      <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+                        99%
+                      </span>
+                      <div className="flex items-end gap-1 h-6">
+                        <div className="w-1.5 h-2 rounded-xs bg-foreground" />
+                        <div className="w-1.5 h-3.5 rounded-xs bg-foreground" />
+                        <div className="w-1.5 h-5 rounded-xs bg-foreground" />
+                        <div className="w-1.5 h-6 rounded-xs bg-foreground" />
+                      </div>
                     </div>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-4">
+                      Data kost akurat &amp; terverifikasi langsung terhadap titik
+                      lokasi kantor
+                    </p>
                   </div>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-4">
-                    Data kost akurat &amp; terverifikasi langsung terhadap titik
-                    lokasi kantor
-                  </p>
-                </div>
+                </Reveal>
 
                 {/* 3. Middle-Right: Isometric Kost Room Interior */}
-                <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[170px] sm:min-h-[195px] group hover:border-foreground/20 transition-all">
-                  <IsometricRoom className="w-28 sm:w-32 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
-                </div>
+                <Reveal delay={300}>
+                  <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[170px] sm:min-h-[195px] group hover:border-foreground/20 transition-all">
+                    <IsometricRoom className="w-28 sm:w-32 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
+                  </div>
+                </Reveal>
 
                 {/* 4. Bottom-Left: Isometric Location Radar */}
-                <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[105px] group hover:border-foreground/20 transition-all">
-                  <IsometricLocationRadar className="w-20 sm:w-24 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
-                </div>
+                <Reveal delay={400}>
+                  <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[105px] group hover:border-foreground/20 transition-all">
+                    <IsometricLocationRadar className="w-20 sm:w-24 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
+                  </div>
+                </Reveal>
 
                 {/* 5. Bottom-Right: Isometric Verified Shield */}
-                <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[105px] group hover:border-foreground/20 transition-all">
-                  <IsometricKeyAccess className="w-20 sm:w-24 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
-                </div>
+                <Reveal delay={500}>
+                  <div className="rounded-3xl border bg-muted/30 p-5 flex items-center justify-center min-h-[105px] group hover:border-foreground/20 transition-all">
+                    <IsometricKeyAccess className="w-20 sm:w-24 h-auto text-foreground transition-transform duration-500 group-hover:scale-105" />
+                  </div>
+                </Reveal>
               </div>
 
               {/* Hand-drawn Spring Squiggle Doodle */}
@@ -840,113 +859,115 @@ function HomePage() {
         className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10 md:gap-14 scroll-mt-20"
       >
         {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Kost Pilihan Dekat Kantor
-            </h2>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Rekomendasi hunian siap huni dengan jarak terdekat ke kantor PT
-              Formulatrix Indonesia.
-            </p>
-          </div>
+        <Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                Kost Pilihan Dekat Kantor
+              </h2>
+              <p className="text-sm sm:text-base text-muted-foreground">
+                Rekomendasi hunian siap huni dengan jarak terdekat ke kantor PT
+                Formulatrix Indonesia.
+              </p>
+            </div>
 
-          <Button
-            variant="outline"
-            size="default"
-            render={<Link to="/kosts" />}
-            className="shrink-0 self-start sm:self-auto gap-2"
-          >
-            <Compass className="size-4" />
-            <span>Lihat Semua di Peta</span>
-          </Button>
-        </div>
+            <Button
+              variant="outline"
+              size="default"
+              render={<Link to="/kosts" />}
+              className="shrink-0 self-start sm:self-auto gap-2"
+            >
+              <Compass className="size-4" />
+              <span>Lihat Semua di Peta</span>
+            </Button>
+          </div>
+        </Reveal>
 
         {/* 3 Featured Cards using standard shadcn Card */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-          {featuredKosts.map((kost) => (
-            <Card
-              key={kost.id}
-              className="pt-0 flex flex-col h-full justify-between overflow-hidden"
-            >
-              <img
-                src={kost.primaryImage}
-                alt={kost.name}
-                className="aspect-[16/9] w-full object-cover bg-muted"
-                loading="lazy"
-              />
+          {featuredKosts.map((kost, index) => (
+            <Reveal key={kost.id} delay={index * 120} className="h-full">
+              <Card className="pt-0 flex flex-col h-full justify-between overflow-hidden">
+                <img
+                  src={kost.primaryImage}
+                  alt={kost.name}
+                  className="aspect-[16/9] w-full object-cover bg-muted"
+                  loading="lazy"
+                />
 
-              <CardHeader className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <Badge variant="outline" className="shrink-0 font-medium">
-                    {kost.type === "Male"
-                      ? "Putra"
-                      : kost.type === "Female"
-                        ? "Putri"
-                        : "Campur"}
-                  </Badge>
-                  <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground shrink-0">
-                    <MapPin className="size-3 text-primary shrink-0" />
-                    {kost.distanceMeters} m ke kantor
-                  </span>
-                </div>
-
-                <div>
-                  <CardTitle className="text-base font-bold leading-snug line-clamp-1">
-                    {kost.name}
-                  </CardTitle>
-                  <CardDescription className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
-                    {kost.address}
-                  </CardDescription>
-                </div>
-              </CardHeader>
-
-              <CardContent className="flex-1 space-y-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {kost.facilities.slice(0, 3).map((f) => (
-                    <Badge
-                      key={f}
-                      variant="secondary"
-                      className="text-xs font-normal"
-                    >
-                      {f}
+                <CardHeader className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="outline" className="shrink-0 font-medium">
+                      {kost.type === "Male"
+                        ? "Putra"
+                        : kost.type === "Female"
+                          ? "Putri"
+                          : "Campur"}
                     </Badge>
-                  ))}
-                </div>
-              </CardContent>
+                    <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground shrink-0">
+                      <MapPin className="size-3 text-primary shrink-0" />
+                      {kost.distanceMeters} m ke kantor
+                    </span>
+                  </div>
 
-              <CardFooter className="flex items-center justify-between mt-auto">
-                <div>
-                  <div className="text-base font-bold leading-tight">
-                    {formatPrice(kost.basePriceMonthly)}
+                  <div>
+                    <CardTitle className="text-base font-bold leading-snug line-clamp-1">
+                      {kost.name}
+                    </CardTitle>
+                    <CardDescription className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                      {kost.address}
+                    </CardDescription>
                   </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    {kost.availableRooms} kamar kosong
+                </CardHeader>
+
+                <CardContent className="flex-1 space-y-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {kost.facilities.slice(0, 3).map((f) => (
+                      <Badge
+                        key={f}
+                        variant="secondary"
+                        className="text-xs font-normal"
+                      >
+                        {f}
+                      </Badge>
+                    ))}
                   </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const msg = encodeURIComponent(
-                      `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`,
-                    );
-                    window.open(
-                      `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
-                      "_blank",
-                    );
-                  }}
-                >
-                  <MessageCircle className="size-4" />
-                  Hubungi
-                </Button>
-              </CardFooter>
-            </Card>
+                </CardContent>
+
+                <CardFooter className="flex items-center justify-between mt-auto">
+                  <div>
+                    <div className="text-base font-bold leading-tight">
+                      {formatPrice(kost.basePriceMonthly)}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {kost.availableRooms} kamar kosong
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const msg = encodeURIComponent(
+                        `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`,
+                      );
+                      window.open(
+                        `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
+                        "_blank",
+                      );
+                    }}
+                  >
+                    <MessageCircle className="size-4" />
+                    Hubungi
+                  </Button>
+                </CardFooter>
+              </Card>
+            </Reveal>
           ))}
         </div>
 
         {/* Bento Explorer Card with Isometric Map Graphic matching Hero */}
-        <div className="relative overflow-hidden rounded-3xl border bg-card p-6 sm:p-8 md:p-10 shadow-xs">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-3xl border bg-card p-6 sm:p-8 md:p-10 shadow-xs">
           {/* Subtle SVG Grid Background */}
           <div
             aria-hidden="true"
@@ -975,50 +996,59 @@ function HomePage() {
                 fill="url(#explorer-grid)"
               />
             </svg>
-            <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-primary/10 blur-3xl" />
+            <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-primary/10 blur-3xl animate-pulse-slow motion-reduce:animate-none" />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Left Content */}
-            <div className="lg:col-span-8 space-y-5">
-              <div className="space-y-2">
-                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                  Lihat Sebaran Seluruh Kost di Peta Interaktif
-                </h3>
-                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl">
-                  Buka tampilan peta interaktif untuk membandingkan jarak riil
-                  setiap hunian terhadap berbagai lokasi kantor PT Formulatrix
-                  Indonesia, lengkap dengan filter tipe kamar, fasilitas, dan
-                  anggaran.
-                </p>
-              </div>
+            <Reveal className="lg:col-span-8">
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                    Lihat Sebaran Seluruh Kost di Peta Interaktif
+                  </h3>
+                  <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl">
+                    Buka tampilan peta interaktif untuk membandingkan jarak riil
+                    setiap hunian terhadap berbagai lokasi kantor PT Formulatrix
+                    Indonesia, lengkap dengan filter tipe kamar, fasilitas, dan
+                    anggaran.
+                  </p>
+                </div>
 
-              <div className="pt-2">
-                <Button render={<Link to="/kosts" />} className="gap-2">
-                  <MapPin className="size-4" />
-                  <span>Buka Peta Interaktif & Seluruh Kost</span>
-                </Button>
+                <div className="pt-2">
+                  <Button render={<Link to="/kosts" />} className="gap-2">
+                    <MapPin className="size-4" />
+                    <span>Buka Peta Interaktif & Seluruh Kost</span>
+                  </Button>
+                </div>
               </div>
-            </div>
+            </Reveal>
 
             {/* Right Graphic: Isometric Map Board in Bento Card */}
             <div className="lg:col-span-4 flex justify-center relative">
               <DoodleArrow className="absolute -left-6 -top-6 w-14 h-12 text-muted-foreground/60 pointer-events-none hidden xl:block -rotate-12" />
 
-              <div className="w-full max-w-[280px] rounded-3xl border bg-muted/30 p-6 flex flex-col items-center justify-center text-center relative group hover:border-foreground/20 transition-all">
-                <IsometricMapBoard className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
-                <div className="mt-4 space-y-1">
-                  <div className="text-xs font-semibold text-foreground">
-                    Titik Kantor Formulatrix
-                  </div>
-                  <div className="text-[11px] text-muted-foreground">
-                    Salatiga, Semarang & Bandung
+              <Reveal
+                className="w-full max-w-[280px]"
+                direction="right"
+                delay={150}
+              >
+                <div className="w-full rounded-3xl border bg-muted/30 p-6 flex flex-col items-center justify-center text-center relative group hover:border-foreground/20 transition-all">
+                  <IsometricMapBoard className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
+                  <div className="mt-4 space-y-1">
+                    <div className="text-xs font-semibold text-foreground">
+                      Titik Kantor Formulatrix
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      Salatiga, Semarang & Bandung
+                    </div>
                   </div>
                 </div>
-              </div>
+              </Reveal>
             </div>
           </div>
         </div>
+        </Reveal>
       </section>
 
       {/* Pendaftaran Kost Baru Section */}
@@ -1027,32 +1057,36 @@ function HomePage() {
         className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 space-y-10 md:space-y-14"
       >
         {/* Centered Section Header */}
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            Pendaftaran Kost Baru
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Punya properti kost di sekitar kantor Formulatrix? Daftarkan hunian
-            Anda melalui tim HRD via email untuk verifikasi resmi dan penayangan
-            langsung di direktori.
-          </p>
-        </div>
+        <Reveal>
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Pendaftaran Kost Baru
+            </h2>
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              Punya properti kost di sekitar kantor Formulatrix? Daftarkan hunian
+              Anda melalui tim HRD via email untuk verifikasi resmi dan
+              penayangan langsung di direktori.
+            </p>
+          </div>
+        </Reveal>
 
         {/* 2-Column Layout: Graphic on Left, Workflow Steps on Right */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left Column: Decorative Visual / Image */}
           <div className="lg:col-span-4 flex justify-center relative">
-            <div className="w-full max-w-[280px] rounded-3xl border bg-muted/30 p-6 flex flex-col items-center justify-center text-center relative group hover:border-foreground/20 transition-all">
-              <IsometricMail className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
-              <div className="mt-4 space-y-1">
-                <div className="text-xs font-semibold text-foreground">
-                  hrd-salatiga@formulatrix.com
-                </div>
-                <div className="text-[11px] text-muted-foreground">
-                  Verifikasi Resmi Formulatrix
+            <Reveal direction="left" className="w-full max-w-[280px]">
+              <div className="w-full rounded-3xl border bg-muted/30 p-6 flex flex-col items-center justify-center text-center relative group hover:border-foreground/20 transition-all">
+                <IsometricMail className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
+                <div className="mt-4 space-y-1">
+                  <div className="text-xs font-semibold text-foreground">
+                    hrd-salatiga@formulatrix.com
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    Verifikasi Resmi Formulatrix
+                  </div>
                 </div>
               </div>
-            </div>
+            </Reveal>
 
             {/* Hand-drawn arrow doodle pointing from image towards the steps on the right */}
             <DoodleArrow className="absolute -right-6 top-8 w-14 h-12 text-muted-foreground/60 pointer-events-none hidden xl:block scale-x-[-1] rotate-12" />
@@ -1062,70 +1096,78 @@ function HomePage() {
           <div className="lg:col-span-8 space-y-6">
             {/* 3-Step Workflow */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="relative rounded-2xl border bg-muted/20 p-4 space-y-1.5">
-                <span className="text-xs font-bold text-muted-foreground">
-                  01
-                </span>
-                <div className="font-semibold text-xs text-foreground">
-                  Kirim Email ke HRD
+              <Reveal>
+                <div className="relative h-full rounded-2xl border bg-muted/20 p-4 space-y-1.5">
+                  <span className="text-xs font-bold text-muted-foreground">
+                    01
+                  </span>
+                  <div className="font-semibold text-xs text-foreground">
+                    Kirim Email ke HRD
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Kirim rincian nama kost, alamat, tipe kamar, fasilitas,
+                    rentang harga, dan kontak WhatsApp.
+                  </p>
+                  {/* Vector Arrow 1 -> 2 */}
+                  <DoodleStepArrow className="absolute -right-4.5 top-4 z-20 w-7 h-4 text-muted-foreground/60 hidden sm:block pointer-events-none translate-x-1/2" />
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Kirim rincian nama kost, alamat, tipe kamar, fasilitas,
-                  rentang harga, dan kontak WhatsApp.
-                </p>
-                {/* Vector Arrow 1 -> 2 */}
-                <DoodleStepArrow className="absolute -right-4.5 top-4 z-20 w-7 h-4 text-muted-foreground/60 hidden sm:block pointer-events-none translate-x-1/2" />
-              </div>
+              </Reveal>
 
-              <div className="relative rounded-2xl border bg-muted/20 p-4 space-y-1.5">
-                <span className="text-xs font-bold text-muted-foreground">
-                  02
-                </span>
-                <div className="font-semibold text-xs text-foreground">
-                  Verifikasi HRD
+              <Reveal delay={100}>
+                <div className="relative h-full rounded-2xl border bg-muted/20 p-4 space-y-1.5">
+                  <span className="text-xs font-bold text-muted-foreground">
+                    02
+                  </span>
+                  <div className="font-semibold text-xs text-foreground">
+                    Verifikasi HRD
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Tim HRD meninjau keabsahan dan kelayakan jarak riil terhadap
+                    kantor PT Formulatrix Indonesia.
+                  </p>
+                  {/* Vector Arrow 2 -> 3 (Bottom Arc) */}
+                  <DoodleStepArrowBottom className="absolute -right-4.5 bottom-4 z-20 w-8 h-4 text-muted-foreground/60 hidden sm:block pointer-events-none translate-x-1/2 rotate-3" />
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Tim HRD meninjau keabsahan dan kelayakan jarak riil terhadap
-                  kantor PT Formulatrix Indonesia.
-                </p>
-                {/* Vector Arrow 2 -> 3 (Bottom Arc) */}
-                <DoodleStepArrowBottom className="absolute -right-4.5 bottom-4 z-20 w-8 h-4 text-muted-foreground/60 hidden sm:block pointer-events-none translate-x-1/2 rotate-3" />
-              </div>
+              </Reveal>
 
-              <div className="relative rounded-2xl border bg-muted/20 p-4 space-y-1.5">
-                <span className="text-xs font-bold text-muted-foreground">
-                  03
-                </span>
-                <div className="font-semibold text-xs text-foreground">
-                  Akun Dibuatkan Admin
+              <Reveal delay={200}>
+                <div className="relative h-full rounded-2xl border bg-muted/20 p-4 space-y-1.5">
+                  <span className="text-xs font-bold text-muted-foreground">
+                    03
+                  </span>
+                  <div className="font-semibold text-xs text-foreground">
+                    Akun Dibuatkan Admin
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Admin membuatkan kredensial login portal dan properti Anda
+                    otomatis tampil di direktori.
+                  </p>
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Admin membuatkan kredensial login portal dan properti Anda
-                  otomatis tampil di direktori.
-                </p>
-              </div>
+              </Reveal>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button
-                size="lg"
-                render={
-                  <a href="mailto:hrd-salatiga@formulatrix.com?subject=Pengajuan%20Pendaftaran%20Kost%20Baru%20-%20Formulatrix%20Salatiga&body=Halo%20Tim%20HRD%20Formulatrix%20Salatiga,%0A%0ASaya%20ingin%20mengajukan%20pendaftaran%20kost%20untuk%20katalog%20KostFinder.%0A%0A-%20Nama%20Kost:%20%0A-%20Alamat%20Lengkap:%20%0A-%20Estimasi%20Jarak%20ke%20Kantor:%20%0A-%20Tipe%20(Putra/Putri/Campur):%20%0A-%20Fasilitas%20Utama:%20%0A-%20Rentang%20Harga:%20%0A-%20Nomor%20WhatsApp%20Pemilik:%20%0A%0ATerima%20kasih." />
-                }
-              >
-                <Mail className="size-4" />
-                <span>Kirim Pengajuan via Email</span>
-              </Button>
+            <Reveal delay={300}>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Button
+                  size="lg"
+                  render={
+                    <a href="mailto:hrd-salatiga@formulatrix.com?subject=Pengajuan%20Pendaftaran%20Kost%20Baru%20-%20Formulatrix%20Salatiga&body=Halo%20Tim%20HRD%20Formulatrix%20Salatiga,%0A%0ASaya%20ingin%20mengajukan%20pendaftaran%20kost%20untuk%20katalog%20KostFinder.%0A%0A-%20Nama%20Kost:%20%0A-%20Alamat%20Lengkap:%20%0A-%20Estimasi%20Jarak%20ke%20Kantor:%20%0A-%20Tipe%20(Putra/Putri/Campur):%20%0A-%20Fasilitas%20Utama:%20%0A-%20Rentang%20Harga:%20%0A-%20Nomor%20WhatsApp%20Pemilik:%20%0A%0ATerima%20kasih." />
+                  }
+                >
+                  <Mail className="size-4" />
+                  <span>Kirim Pengajuan via Email</span>
+                </Button>
 
-              <Button
-                variant="outline"
-                size="lg"
-                render={<Link to="/auth/login" />}
-              >
-                Sudah Punya Akun? Masuk
-              </Button>
-            </div>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  render={<Link to="/auth/login" />}
+                >
+                  Sudah Punya Akun? Masuk
+                </Button>
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
