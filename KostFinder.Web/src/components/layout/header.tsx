@@ -7,16 +7,48 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks";
-import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
+import { Link, useRouter } from "@tanstack/react-router";
+import {
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  MessageSquareQuote,
+  UserRound,
+} from "lucide-react";
+import { useRef, useState } from "react";
 import { ThemeToggle } from "./theme-toggle";
+
+const PORTAL_ROLES = ["admin", "humanresources", "hr", "kostowner"];
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth();
+  const router = useRouter();
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
+  const logoutRequested = useRef(false);
+
+  const roles = user?.roles?.map((role) => role.toLowerCase()) ?? [];
+  const isPortalUser = roles.some((role) => PORTAL_ROLES.includes(role));
+
+  const displayName = user?.fullName || user?.email || "Pengguna";
+  const initial = displayName.charAt(0).toUpperCase();
+
+  const handleLogout = async () => {
+    await logout();
+    await router.invalidate();
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur-md">
@@ -35,28 +67,85 @@ export function Header() {
           <ThemeToggle />
 
           {isAuthenticated && user ? (
-            <div className="flex items-center gap-2">
-              <Button
-                render={<Link to="/dashboard" />}
+            <>
+              <DropdownMenu
+                onOpenChangeComplete={(open) => {
+                  if (!open && logoutRequested.current) {
+                    logoutRequested.current = false;
+                    setIsLogoutOpen(true);
+                  }
+                }}
               >
-                <LayoutDashboard className="size-4" />
-                <span className="hidden sm:inline">Buka Dashboard</span>
-                <span className="sm:hidden">Dashboard</span>
-              </Button>
-
-              <AlertDialog>
-                <AlertDialogTrigger
+                <DropdownMenuTrigger
                   render={
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="icon"
-                      className="text-muted-foreground hover:text-destructive"
-                      title="Keluar akun"
+                      className="rounded-full"
+                      aria-label="Menu akun"
                     />
                   }
                 >
-                  <LogOut className="size-4" />
-                </AlertDialogTrigger>
+                  <Avatar size="sm">
+                    <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
+                      {initial}
+                    </AvatarFallback>
+                  </Avatar>
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="p-0 font-normal">
+                      <div className="flex flex-col gap-0.5 px-1.5 py-1">
+                        <span className="truncate text-sm font-medium text-foreground">
+                          {user.fullName || "Pengguna"}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {user.email || "-"}
+                        </span>
+                      </div>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+
+                  <DropdownMenuSeparator />
+
+                  <DropdownMenuGroup>
+                    {isPortalUser ? (
+                      <DropdownMenuItem render={<Link to="/dashboard" />}>
+                        <LayoutDashboard />
+                        <span>Buka Dashboard</span>
+                      </DropdownMenuItem>
+                    ) : (
+                      <>
+                        <DropdownMenuItem render={<Link to="/profile" />}>
+                          <UserRound />
+                          <span>Profil Saya</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem render={<Link to="/my-reviews" />}>
+                          <MessageSquareQuote />
+                          <span>Review Saya</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuGroup>
+
+                  <DropdownMenuSeparator />
+
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => {
+                        logoutRequested.current = true;
+                      }}
+                    >
+                      <LogOut />
+                      <span>Keluar</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <AlertDialog open={isLogoutOpen} onOpenChange={setIsLogoutOpen}>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>Konfirmasi Keluar</AlertDialogTitle>
@@ -67,17 +156,21 @@ export function Header() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Batal</AlertDialogCancel>
-                    <AlertDialogAction variant="destructive" onClick={logout}>
+                    <AlertDialogAction
+                      variant="destructive"
+                      onClick={() => {
+                        setIsLogoutOpen(false);
+                        void handleLogout();
+                      }}
+                    >
                       Keluar
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-            </div>
+            </>
           ) : (
-            <Button
-              render={<Link to="/auth/login" />}
-            >
+            <Button render={<Link to="/auth/login" />}>
               <LogIn className="size-4" />
               <span>Masuk Akun</span>
             </Button>

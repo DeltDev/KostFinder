@@ -9,12 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AccountRouteImport } from './routes/_account'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/_admin'
 import { Route as AuthenticatedHrRouteImport } from './routes/_authenticated/_hr'
 import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/_manage'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as AccountMyReviewsIndexRouteImport } from './routes/_account/my-reviews/index'
+import { Route as AccountProfileIndexRouteImport } from './routes/_account/profile/index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as PublicKostsIndexRouteImport } from './routes/_public/kosts/index'
 import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
@@ -33,6 +36,10 @@ import { Route as AuthenticatedManageManageKostsKostIdRoomsIndexRouteImport } fr
 import { Route as AuthenticatedManageManageKostsKostIdRoomsCreateIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/$kostId/rooms/create/index'
 import { Route as AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRouteImport } from './routes/_authenticated/_manage/manage/kosts/$kostId/rooms/$roomId/edit/index'
 
+const AccountRoute = AccountRouteImport.update({
+  id: '/_account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
@@ -57,6 +64,16 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => PublicRoute,
+} as any)
+const AccountMyReviewsIndexRoute = AccountMyReviewsIndexRouteImport.update({
+  id: '/my-reviews/',
+  path: '/my-reviews/',
+  getParentRoute: () => AccountRoute,
+} as any)
+const AccountProfileIndexRoute = AccountProfileIndexRouteImport.update({
+  id: '/profile/',
+  path: '/profile/',
+  getParentRoute: () => AccountRoute,
 } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
@@ -159,6 +176,8 @@ const AuthenticatedManageManageKostsKostIdRoomsRoomIdEditIndexRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
+  '/my-reviews/': typeof AccountMyReviewsIndexRoute
+  '/profile/': typeof AccountProfileIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/kosts/': typeof PublicKostsIndexRoute
   '/auth/login/': typeof AuthLoginIndexRoute
@@ -179,6 +198,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
+  '/my-reviews': typeof AccountMyReviewsIndexRoute
+  '/profile': typeof AccountProfileIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/kosts': typeof PublicKostsIndexRoute
   '/auth/login': typeof AuthLoginIndexRoute
@@ -199,12 +220,15 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_account': typeof AccountRouteWithChildren
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
   '/_authenticated/_admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/_hr': typeof AuthenticatedHrRouteWithChildren
   '/_authenticated/_manage': typeof AuthenticatedManageRouteWithChildren
   '/_public/': typeof PublicIndexRoute
+  '/_account/my-reviews/': typeof AccountMyReviewsIndexRoute
+  '/_account/profile/': typeof AccountProfileIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_public/kosts/': typeof PublicKostsIndexRoute
   '/auth/login/': typeof AuthLoginIndexRoute
@@ -227,6 +251,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/my-reviews/'
+    | '/profile/'
     | '/dashboard/'
     | '/kosts/'
     | '/auth/login/'
@@ -247,6 +273,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/my-reviews'
+    | '/profile'
     | '/dashboard'
     | '/kosts'
     | '/auth/login'
@@ -266,12 +294,15 @@ export interface FileRouteTypes {
     | '/manage/kosts/$kostId/rooms/$roomId/edit'
   id:
     | '__root__'
+    | '/_account'
     | '/_authenticated'
     | '/_public'
     | '/_authenticated/_admin'
     | '/_authenticated/_hr'
     | '/_authenticated/_manage'
     | '/_public/'
+    | '/_account/my-reviews/'
+    | '/_account/profile/'
     | '/_authenticated/dashboard/'
     | '/_public/kosts/'
     | '/auth/login/'
@@ -292,6 +323,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AccountRoute: typeof AccountRouteWithChildren
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   PublicRoute: typeof PublicRouteWithChildren
   AuthLoginIndexRoute: typeof AuthLoginIndexRoute
@@ -299,6 +331,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_account': {
+      id: '/_account'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
@@ -340,6 +379,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof PublicIndexRouteImport
       parentRoute: typeof PublicRoute
+    }
+    '/_account/my-reviews/': {
+      id: '/_account/my-reviews/'
+      path: '/my-reviews'
+      fullPath: '/my-reviews/'
+      preLoaderRoute: typeof AccountMyReviewsIndexRouteImport
+      parentRoute: typeof AccountRoute
+    }
+    '/_account/profile/': {
+      id: '/_account/profile/'
+      path: '/profile'
+      fullPath: '/profile/'
+      preLoaderRoute: typeof AccountProfileIndexRouteImport
+      parentRoute: typeof AccountRoute
     }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
@@ -463,6 +516,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AccountRouteChildren {
+  AccountMyReviewsIndexRoute: typeof AccountMyReviewsIndexRoute
+  AccountProfileIndexRoute: typeof AccountProfileIndexRoute
+}
+
+const AccountRouteChildren: AccountRouteChildren = {
+  AccountMyReviewsIndexRoute: AccountMyReviewsIndexRoute,
+  AccountProfileIndexRoute: AccountProfileIndexRoute,
+}
+
+const AccountRouteWithChildren =
+  AccountRoute._addFileChildren(AccountRouteChildren)
+
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAdminIndexRoute: typeof AuthenticatedAdminAdminIndexRoute
   AuthenticatedAdminAdminFacilitiesIndexRoute: typeof AuthenticatedAdminAdminFacilitiesIndexRoute
@@ -562,6 +628,7 @@ const PublicRouteWithChildren =
   PublicRoute._addFileChildren(PublicRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  AccountRoute: AccountRouteWithChildren,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
   AuthLoginIndexRoute: AuthLoginIndexRoute,
