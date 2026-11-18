@@ -314,6 +314,77 @@ public class ReviewsController(
         return Created($"/api/reviews/kost/{request.KostId}", result.Data);
     }
 
+    /// <summary>
+    ///     Edit a review the caller wrote: its ratings, its comment and its captioned photos.
+    /// </summary>
+    /// <remarks>
+    ///     Only the author of the review may edit it; staff can read and delete reviews but not rewrite
+    ///     someone else's words. A review that does not exist, or whose kost was deleted, answers 404.
+    ///
+    ///     `images` is the complete list of photos the review should end up with, not a patch:
+    ///
+    ///     - a photo that is already on the review and still listed keeps its row, with the caption and
+    ///       thumbnail path from the request;
+    ///     - a listed photo the review does not have yet is added, which is how a photo is attached;
+    ///     - a stored photo that is left out of the list is removed from the review.
+    ///
+    ///     To change the picture behind an existing photo without changing its URL, upload the new file over it
+    ///     first with `PUT /api/images/reviews/{fileName}`, then send the same `imagePath` and `thumbnailPath`
+    ///     here with the new caption. The stored file keeps its name, so nothing else about the review changes.
+    ///
+    ///     Request rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are
+    ///     optional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,
+    ///     and every photo path must already exist in storage. The kost cannot be changed by an edit.
+    ///
+    ///     Sample request:
+    ///
+    ///         PUT /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
+    ///
+    ///         {
+    ///           "rating": 4,
+    ///           "cleanlinessRating": 4,
+    ///           "safetyRating": 4,
+    ///           "comment": "Kamar bersih, hanya air panasnya agak lama.",
+    ///           "images": [
+    ///             {
+    ///               "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///               "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///               "caption": "Kamar tidur setelah dirapikan ulang"
+    ///             }
+    ///           ]
+    ///         }
+    ///
+    ///     Sample response (200 OK): the updated review, in the same shape as the moderation listing.
+    /// </remarks>
+    /// <param name="id">Identifier of the review to edit.</param>
+    /// <param name="request">The new ratings, comment and complete photo list of the review.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="200">The review was updated; the body holds the stored review.</response>
+    /// <response code="400">The request failed validation, for example an out-of-range rating, a duplicate photo or a photo that is not in storage.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller's role may not write reviews, or the caller did not write this one.</response>
+    /// <response code="404">No review exists with the supplied id.</response>
+    /// <response code="500">The review could not be updated.</response>
+    [HttpPut("{id:guid}")]
+    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(ReviewDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> UpdateReviewAsync(
+        Guid id,
+        [FromBody] UpdateReviewRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await reviewService.UpdateReviewAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
     private IActionResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch

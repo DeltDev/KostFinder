@@ -22,5 +22,10 @@ public interface IReviewService
         string? idempotencyKey = null
     );
 
+    Task<ServiceResult<ReviewDto>> UpdateReviewAsync(
+        Guid id,
+        UpdateReviewRequestDto request,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<bool>> DeleteReviewAsync(Guid id, CancellationToken cancellationToken = default);
 }
