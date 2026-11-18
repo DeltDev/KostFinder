@@ -1,13 +1,3 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks";
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   LogIn,
@@ -29,13 +19,13 @@ import {
   UserRound,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { LogoutConfirmDialog } from "./logout-confirm-dialog";
 import { ThemeToggle } from "./theme-toggle";
 
 const PORTAL_ROLES = ["admin", "humanresources", "hr", "kostowner"];
 
 export function Header() {
-  const { user, isAuthenticated, logout } = useAuth();
-  const router = useRouter();
+  const { user, isAuthenticated } = useAuth();
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const logoutRequested = useRef(false);
 
@@ -44,11 +34,6 @@ export function Header() {
 
   const displayName = user?.fullName || user?.email || "Pengguna";
   const initial = displayName.charAt(0).toUpperCase();
-
-  const handleLogout = async () => {
-    await logout();
-    await router.invalidate();
-  };
 
   return (
     <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur-md">
@@ -145,29 +130,10 @@ export function Header() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <AlertDialog open={isLogoutOpen} onOpenChange={setIsLogoutOpen}>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Konfirmasi Keluar</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Apakah Anda yakin ingin keluar dari akun? Sesi Anda akan
-                      berakhir.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Batal</AlertDialogCancel>
-                    <AlertDialogAction
-                      variant="destructive"
-                      onClick={() => {
-                        setIsLogoutOpen(false);
-                        void handleLogout();
-                      }}
-                    >
-                      Keluar
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              <LogoutConfirmDialog
+                open={isLogoutOpen}
+                onOpenChange={setIsLogoutOpen}
+              />
             </>
           ) : (
             <Button render={<Link to="/auth/login" />}>
