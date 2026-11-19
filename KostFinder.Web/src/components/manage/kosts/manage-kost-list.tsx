@@ -1,4 +1,4 @@
-import { PageSizeSelect } from "@/components/pagination";
+import { TablePagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,15 +17,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { manageKostMessages } from "@/i18n/messages/manage-kosts";
 import { getRouteApi } from "@tanstack/react-router";
 import { Filter, LayoutGrid, LayoutList, Search, X } from "lucide-react";
@@ -36,22 +27,6 @@ import { ManageKostTableView } from "./manage-kost-table-view";
 import type { ManagedKost, ManageListingStatus } from "./types";
 
 const routeApi = getRouteApi("/_authenticated/_manage/manage/kosts/");
-
-const getVisiblePages = (
-  current: number,
-  total: number,
-): (number | "ellipsis")[] => {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  if (current <= 4) {
-    return [1, 2, 3, 4, 5, "ellipsis", total];
-  }
-  if (current >= total - 3) {
-    return [1, "ellipsis", total - 4, total - 3, total - 2, total - 1, total];
-  }
-  return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
-};
 
 export interface ManageKostListProps {
   kosts: ManagedKost[];
@@ -222,6 +197,22 @@ export function ManageKostList({
   const safeCurrentPage = Math.min(
     Math.max(1, currentPage),
     resolvedTotalPages,
+  );
+
+  const range = (
+    <>
+      {intl.formatMessage(manageKostMessages.paginationShowing)}{" "}
+      <span className="font-medium text-foreground">
+        {resolvedTotalCount === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1}
+      </span>
+      {" - "}
+      <span className="font-medium text-foreground">
+        {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
+      </span>{" "}
+      {intl.formatMessage(manageKostMessages.paginationOf)}{" "}
+      <span className="font-medium text-foreground">{resolvedTotalCount}</span>{" "}
+      {intl.formatMessage(manageKostMessages.paginationProperties)}
+    </>
   );
 
   return (
@@ -434,90 +425,16 @@ export function ManageKostList({
       )}
 
       {/* Pagination (Below Card / Grid) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <PageSizeSelect
-            label={intl.formatMessage(manageKostMessages.rowsPerPage)}
-            value={pageSize}
-            onValueChange={handlePageSizeChange}
-          />
-          <div>
-            {intl.formatMessage(manageKostMessages.paginationShowing)}{" "}
-            <span className="font-medium text-foreground">
-              {resolvedTotalCount === 0
-                ? 0
-                : (safeCurrentPage - 1) * pageSize + 1}
-            </span>
-            {" - "}
-            <span className="font-medium text-foreground">
-              {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
-            </span>{" "}
-            {intl.formatMessage(manageKostMessages.paginationOf)}{" "}
-            <span className="font-medium text-foreground">
-              {resolvedTotalCount}
-            </span>{" "}
-            {intl.formatMessage(manageKostMessages.paginationProperties)}
-          </div>
-        </div>
-
-        {resolvedTotalPages > 1 && (
-          <Pagination className="mx-0 w-auto justify-end">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (safeCurrentPage > 1)
-                      handlePageChange(safeCurrentPage - 1);
-                  }}
-                  className={
-                    safeCurrentPage === 1
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer"
-                  }
-                />
-              </PaginationItem>
-
-              {getVisiblePages(safeCurrentPage, resolvedTotalPages).map(
-                (p, idx) =>
-                  p === "ellipsis" ? (
-                    <PaginationItem key={`ellipsis-${idx}`}>
-                      <PaginationEllipsis />
-                    </PaginationItem>
-                  ) : (
-                    <PaginationItem key={p}>
-                      <PaginationLink
-                        isActive={safeCurrentPage === p}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handlePageChange(p);
-                        }}
-                        className="cursor-pointer"
-                      >
-                        {p}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ),
-              )}
-
-              <PaginationItem>
-                <PaginationNext
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (safeCurrentPage < resolvedTotalPages)
-                      handlePageChange(safeCurrentPage + 1);
-                  }}
-                  className={
-                    safeCurrentPage === resolvedTotalPages
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer"
-                  }
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        )}
-      </div>
+      <TablePagination
+        pageNumber={safeCurrentPage}
+        pageSize={pageSize}
+        totalCount={resolvedTotalCount}
+        totalPages={resolvedTotalPages}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        rowsPerPageLabel={intl.formatMessage(manageKostMessages.rowsPerPage)}
+        range={range}
+      />
     </div>
   );
 }

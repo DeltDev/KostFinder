@@ -1,3 +1,4 @@
+import { useId } from "react";
 import {
   Select,
   SelectContent,
@@ -25,9 +26,11 @@ export function PageSizeSelect({
   value,
   onValueChange,
 }: PageSizeSelectProps) {
+  const selectId = useId();
+
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor="page-size-select" className="whitespace-nowrap">
+      <label htmlFor={selectId} className="whitespace-nowrap">
         {label}
       </label>
       <Select
@@ -37,7 +40,7 @@ export function PageSizeSelect({
           if (next) onValueChange(Number(next));
         }}
       >
-        <SelectTrigger id="page-size-select" className="w-20">
+        <SelectTrigger id={selectId} className="w-20">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
