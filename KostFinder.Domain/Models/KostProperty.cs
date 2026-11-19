@@ -1,4 +1,4 @@
-using KostFinder.Domain.Enums;
+﻿using KostFinder.Domain.Enums;
 
 namespace KostFinder.Domain.Models;
 
@@ -17,6 +17,7 @@ public class KostProperty
     public string ContactName { get; set; } = string.Empty;
     public string ContactNumber { get; set; } = string.Empty;
     public PublicationStatus Status { get; set; } = PublicationStatus.Private;
+    public bool IsRecommended { get; set; }
     public Guid? CreatedByUserId { get; set; }
     public Guid? UpdatedByUserId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

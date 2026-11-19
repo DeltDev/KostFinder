@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -47,12 +47,13 @@ import {
 } from "@/components/ui/table";
 import { commonMessages } from "@/i18n/messages";
 import { hrMessages, hrValueMessages } from "@/i18n/messages/hr";
+import { publicKostValueMessages } from "@/i18n/messages/public-kosts";
 import {
   Compass,
   Filter,
   MapPin,
   MoreVertical,
-  Phone,
+  User,
   Search,
   Sparkles,
   X,
@@ -97,7 +98,7 @@ export function HrVerificationTable({
         q === "" ||
         k.name.toLowerCase().includes(q) ||
         k.address.toLowerCase().includes(q) ||
-        k.area.toLowerCase().includes(q);
+        k.officeName.toLowerCase().includes(q);
 
       const matchStatus =
         statusFilter === "all" ||
@@ -278,11 +279,13 @@ export function HrVerificationTable({
                     <div className="flex flex-col gap-0.5">
                       <span className="font-medium text-foreground flex items-center gap-1">
                         <Compass className="size-3 text-muted-foreground" />
-                        {kost.distanceMeters} m
+                        {kost.distanceMeters != null
+                          ? `${kost.distanceMeters} m`
+                          : "—"}
                       </span>
                       <span className="text-muted-foreground text-[11px] flex items-center gap-1">
                         <MapPin className="size-3 text-muted-foreground" />
-                        {kost.area}
+                        {kost.officeName || "—"}
                       </span>
                     </div>
                   </TableCell>
@@ -294,25 +297,20 @@ export function HrVerificationTable({
                         {formatPrice(kost.basePriceMonthly)}
                       </span>
                       <span className="text-[11px] text-muted-foreground">
-                        {intl.formatMessage(hrValueMessages.tableRooms, {
-                          available: kost.availableRooms,
-                          total: kost.totalRooms,
-                        })}
+                        {intl.formatMessage(
+                          publicKostValueMessages.commonRoomsAvailable,
+                          { count: kost.availableRooms }
+                        )}
                       </span>
                     </div>
                   </TableCell>
 
                   {/* Contact */}
                   <TableCell className="px-4 py-3.5 whitespace-nowrap text-xs">
-                    <a
-                      href={`https://wa.me/62${kost.contactWhatsApp.replace(/^0/, "")}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-foreground hover:text-primary hover:underline flex items-center gap-1"
-                    >
-                      <Phone className="size-3 text-muted-foreground" />
-                      <span>{kost.contactWhatsApp}</span>
-                    </a>
+                    <div className="flex items-center gap-1 text-foreground">
+                      <User className="size-3 text-muted-foreground" />
+                      <span>{kost.ownerName ?? "—"}</span>
+                    </div>
                   </TableCell>
 
                   {/* Status Badge */}

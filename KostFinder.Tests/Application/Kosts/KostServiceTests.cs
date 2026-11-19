@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using FluentAssertions;
 using FluentValidation;
 using KostFinder.Application.Common.Exceptions;
@@ -2945,7 +2945,8 @@ public class KostServiceTests
                     string.Empty,
                     null,
                     DateTime.UtcNow,
-                    null
+                    null,
+                    false
                 )
             ],
             PageNumber = 1,
@@ -3054,5 +3055,236 @@ public class KostServiceTests
             r => r.GetManageSummaryAsync(ownerId, It.IsAny<CancellationToken>()),
             Times.Once
         );
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_NullRequest_ThrowsArgumentNullException()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
+
+        // Act
+        var act = () =>
+            _service.UpdateHrRecommendationAsync(
+                Guid.NewGuid(),
+                null!,
+                CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentNullException>();
+        _kostRepositoryMock.Verify(
+            r => r.UpdateHrRecommendationAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_UnauthenticatedCaller_ReturnsUnauthorizedWithoutPersisting()
+    {
+        // Arrange
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+
+        // Act
+        var result = await _service.UpdateHrRecommendationAsync(
+            Guid.NewGuid(),
+            request,
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateHrRecommendationAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_KostOwnerCaller_ReturnsForbiddenWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+
+        // Act
+        var result = await _service.UpdateHrRecommendationAsync(
+            Guid.NewGuid(),
+            request,
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateHrRecommendationAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_EmptyId_ReturnsValidationWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.Admin));
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+
+        // Act
+        var result = await _service.UpdateHrRecommendationAsync(
+            Guid.Empty,
+            request,
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _kostRepositoryMock.Verify(
+            r => r.UpdateHrRecommendationAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_IsRecommendedMissing_ReturnsValidationWithoutPersisting()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = null };
+
+        // Act
+        var result = await _service.UpdateHrRecommendationAsync(
+            Guid.NewGuid(),
+            request,
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Errors.Should().Contain("IsRecommended is required.");
+        _kostRepositoryMock.Verify(
+            r => r.UpdateHrRecommendationAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [TestCase(nameof(UserRole.Admin), true)]
+    [TestCase(nameof(UserRole.HumanResources), true)]
+    [TestCase(nameof(UserRole.Admin), false)]
+    [TestCase(nameof(UserRole.HumanResources), false)]
+    public async Task UpdateHrRecommendationAsync_PrivilegedCaller_PersistsFlagAndReturnsUpdatedRecommendation(
+        string role,
+        bool isRecommended)
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        SetupCurrentUser(userId, role);
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = isRecommended };
+
+        _kostRepositoryMock
+            .Setup(r => r.UpdateHrRecommendationAsync(
+                kostId,
+                isRecommended,
+                userId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await _service.UpdateHrRecommendationAsync(
+            kostId,
+            request,
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().Be(kostId);
+        result.Data.IsRecommended.Should().Be(isRecommended);
+        result.Data.UpdatedByUserId.Should().Be(userId);
+        result.Data.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        _kostRepositoryMock.Verify(
+            r => r.UpdateHrRecommendationAsync(
+                kostId,
+                isRecommended,
+                userId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_KostDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+
+        _kostRepositoryMock
+            .Setup(r => r.UpdateHrRecommendationAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.UpdateHrRecommendationAsync(
+            kostId,
+            request,
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_RepositoryThrowsConcurrencyConflict_ReturnsConflict()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.HumanResources));
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+
+        _kostRepositoryMock
+            .Setup(r => r.UpdateHrRecommendationAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyConflictException("The kost property has been modified by another user."));
+
+        // Act
+        var result = await _service.UpdateHrRecommendationAsync(
+            kostId,
+            request,
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
     }
 }

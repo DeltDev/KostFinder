@@ -1,13 +1,20 @@
-import {
-  HrVerificationTable,
-  MOCK_HR_LISTINGS,
-} from "@/components/hr";
+﻿import {
+  getApiKostsManageOptions,
+  getApiKostsManageQueryKey,
+  getApiKostsManageSummaryQueryKey,
+  patchApiKostsByIdRecommendationMutation,
+} from "@/api/@tanstack/react-query.gen";
+import type { ManagedKostItemDto } from "@/api/types.gen";
+import { HrVerificationTable } from "@/components/hr";
 import type { HrKostListing } from "@/components/hr";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { hrMessages, hrValueMessages } from "@/i18n/messages/hr";
+import { getErrorMessage } from "@/lib/error";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 export const Route = createFileRoute(
@@ -16,37 +23,90 @@ export const Route = createFileRoute(
   component: HrRecommendationsPage,
 });
 
+const PAGE_SIZE = 50;
+
+function toHrListing(kost: ManagedKostItemDto): HrKostListing {
+  return {
+    id: kost.id ?? "",
+    name: kost.name ?? "",
+    type: kost.type ?? "Mixed",
+    address: kost.address ?? "",
+    officeName: kost.officeName ?? "",
+    distanceMeters: kost.distanceToOfficeMeters ?? null,
+    basePriceMonthly: kost.basePriceMonthly ?? 0,
+    availableRooms: kost.availableRooms ?? 0,
+    ownerName: kost.ownerName ?? null,
+    isRecommended: kost.isRecommended ?? false,
+    primaryImage: kost.primaryThumbnailUrl ?? "",
+  };
+}
+
 function HrRecommendationsPage() {
   const intl = useIntl();
-  const [listings, setListings] = useState<HrKostListing[]>(MOCK_HR_LISTINGS);
+  const queryClient = useQueryClient();
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    ...getApiKostsManageOptions({
+      query: { PageSize: PAGE_SIZE, SortBy: "newest" },
+    }),
+  });
+
+  const listings = useMemo<HrKostListing[]>(
+    () => (data?.items ?? []).map(toHrListing),
+    [data?.items]
+  );
+
+  const updateRecommendationMutation = useMutation({
+    ...patchApiKostsByIdRecommendationMutation(),
+    onSuccess: (result, variables) => {
+      queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsManageSummaryQueryKey(),
+      });
+
+      const nextVal =
+        result?.isRecommended ?? variables.body?.isRecommended ?? false;
+      const name =
+        listings.find((l) => l.id === variables.path.id)?.name ?? "Kost";
+
+      toast.add({
+        title: intl.formatMessage(
+          nextVal
+            ? hrMessages.recommendationsToastMarkedTitle
+            : hrMessages.recommendationsToastUnmarkedTitle
+        ),
+        description: intl.formatMessage(
+          nextVal
+            ? hrValueMessages.recommendationsToastMarkedDescription
+            : hrValueMessages.recommendationsToastUnmarkedDescription,
+          { name }
+        ),
+        type: nextVal ? "success" : "info",
+      });
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Mengubah Rekomendasi",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat memperbarui rekomendasi kost."
+        ),
+        type: "error",
+      });
+    },
+  });
 
   const recommendedCount = listings.filter((l) => l.isRecommended).length;
   const regularCount = listings.length - recommendedCount;
 
   const handleToggleRecommend = (id: string) => {
-    setListings((prev) =>
-      prev.map((l) => {
-        if (l.id === id) {
-          const nextVal = !l.isRecommended;
-          toast.add({
-            title: intl.formatMessage(
-              nextVal
-                ? hrMessages.recommendationsToastMarkedTitle
-                : hrMessages.recommendationsToastUnmarkedTitle
-            ),
-            description: intl.formatMessage(
-              nextVal
-                ? hrValueMessages.recommendationsToastMarkedDescription
-                : hrValueMessages.recommendationsToastUnmarkedDescription,
-              { name: l.name }
-            ),
-            type: nextVal ? "success" : "info",
-          });
-          return { ...l, isRecommended: nextVal };
-        }
-        return l;
-      })
-    );
+    const listing = listings.find((l) => l.id === id);
+    if (!listing || updateRecommendationMutation.isPending) return;
+
+    updateRecommendationMutation.mutate({
+      path: { id },
+      body: { isRecommended: !listing.isRecommended },
+    });
   };
 
   return (
@@ -100,6 +160,29 @@ function HrRecommendationsPage() {
         </Card>
       </div>
 
+      {/* Live Data State */}
+      {isLoading && (
+        <p className="text-xs text-muted-foreground">Memuat data kost...</p>
+      )}
+
+      {isError && (
+        <Card className="p-4">
+          <CardContent className="p-0 flex items-center justify-between gap-3">
+            <span className="text-xs text-muted-foreground">
+              Gagal memuat data kost.
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              className="cursor-pointer"
+            >
+              Coba Lagi
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Verification / Recommendation Table */}
       <HrVerificationTable
         listings={listings}
@@ -108,4 +191,3 @@ function HrRecommendationsPage() {
     </div>
   );
 }
-
