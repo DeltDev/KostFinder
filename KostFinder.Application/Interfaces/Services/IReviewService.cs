@@ -18,7 +18,7 @@ public interface IReviewService
 
     Task<ServiceResult<ReviewDto>> GetReviewAsync(
         Guid id,
-        Guid? ownerId = null,
+        Guid? callerId = null,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<ReviewDto>> CreateReviewAsync(

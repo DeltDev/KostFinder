@@ -237,7 +237,7 @@ public class ReviewsControllerTests
         var route = routeAttribute?.Template;
 
         // Assert
-        route.Should().Be("api/reviews");
+        route.Should().Be("api/[controller]");
     }
 
     [Test]
@@ -592,6 +592,29 @@ public class ReviewsControllerTests
     }
 
     [Test]
+    public async Task GetReviewByIdAsync_UserCaller_ScopesQueryToTheCaller()
+    {
+        // Arrange
+        Guid? capturedCallerId = null;
+        var callerId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(service => service.IsInRole(nameof(UserRole.User))).Returns(true);
+        _currentUserServiceMock.Setup(service => service.UserId).Returns(callerId);
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<Guid, Guid?, CancellationToken>((_, id, _) => capturedCallerId = id)
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
+
+        // Act
+        await _controller.GetReviewByIdAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        capturedCallerId.Should().Be(callerId);
+    }
+
+    [Test]
     public void GetReviewByIdAsync_ActionIsDecorated_RestrictsRolesToReviewReaders()
     {
         // Arrange
@@ -612,7 +635,7 @@ public class ReviewsControllerTests
         // Assert
         action.Should().NotBeNull();
         authorizeAttribute.Should().NotBeNull();
-        authorizeAttribute!.Roles.Should().Be("KostOwner,HumanResources,Admin");
+        authorizeAttribute!.Roles.Should().Be("User,KostOwner,HumanResources,Admin");
         httpGetAttribute!.Template.Should().Be("{id:guid}");
     }
 

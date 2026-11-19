@@ -169,9 +169,10 @@ public class ReviewsController(
     ///     The body has the same shape as one item of the moderation listing, so the moderation screen can open a
     ///     single review without refetching the page it came from.
     ///
-    ///     Callers holding only the KostOwner role read the reviews of the kosts they own; a review of someone
-    ///     else's kost answers 404, exactly like a review that does not exist, so the endpoint never discloses
-    ///     which reviews exist on other properties. Admin and HumanResources read every review.
+    ///     Admin and HumanResources read every review. A caller holding only the User role reads the reviews they
+    ///     wrote, and one holding only the KostOwner role reads the reviews of the kosts they own; any other review
+    ///     answers 404, exactly like a review that does not exist, so the endpoint never discloses which reviews
+    ///     exist elsewhere.
     ///
     ///     Sample request:
     ///
@@ -203,7 +204,7 @@ public class ReviewsController(
     /// <response code="404">No review visible to the caller exists with the supplied id.</response>
     /// <response code="500">The review could not be read.</response>
     [HttpGet("{id:guid}")]
-    [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [ProducesResponseType(typeof(ReviewDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
@@ -211,12 +212,12 @@ public class ReviewsController(
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetReviewByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        // Staff read every review; a kost owner only reads the reviews of the properties they own.
+        // Staff read every review; anyone else reads only the review they wrote or one on a kost they own.
         var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
             || currentUserService.IsInRole(nameof(UserRole.HumanResources));
-        var ownerId = isStaff ? (Guid?)null : currentUserService.UserId;
+        var callerId = isStaff ? (Guid?)null : currentUserService.UserId;
 
-        var result = await reviewService.GetReviewAsync(id, ownerId, cancellationToken);
+        var result = await reviewService.GetReviewAsync(id, callerId, cancellationToken);
         if (!result.IsSuccess)
             return MapErrorResult(result);
 

@@ -827,6 +827,41 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task GetReviewAsync_AuthorReadsOwnReview_ReturnsReview()
+    {
+        // Arrange
+        var callerId = Guid.NewGuid();
+        var review = new ReviewDto { Id = Guid.NewGuid(), UserId = callerId, KostOwnerId = Guid.NewGuid() };
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+
+        // Act
+        var result = await _service.GetReviewAsync(review.Id, callerId);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(review);
+    }
+
+    [Test]
+    public async Task GetReviewAsync_UserReadsAnotherUsersReview_ReturnsNotFound()
+    {
+        // Arrange
+        var review = new ReviewDto { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), KostOwnerId = Guid.NewGuid() };
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+
+        // Act
+        var result = await _service.GetReviewAsync(review.Id, Guid.NewGuid());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
     public async Task UpdateReviewAsync_PhotoLeftOut_DeletesItsStoredFiles()
     {
         // Arrange

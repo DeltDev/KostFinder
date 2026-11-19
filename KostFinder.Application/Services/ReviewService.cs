@@ -52,14 +52,16 @@ public class ReviewService(
 
     public async Task<ServiceResult<ReviewDto>> GetReviewAsync(
         Guid id,
-        Guid? ownerId = null,
+        Guid? callerId = null,
         CancellationToken cancellationToken = default)
     {
         var review = await reviewRepository.GetReviewDtoAsync(id, cancellationToken);
 
-        // A kost owner only reads the reviews of the properties they own. Someone else's review answers
-        // exactly like a missing one, so the endpoint never discloses which reviews exist elsewhere.
-        if (review is null || (ownerId is not null && review.KostOwnerId != ownerId))
+        // Staff read every review. Anyone else reads the review they wrote or one left on a kost they own;
+        // every other review answers exactly like a missing one, so the endpoint never discloses which
+        // reviews exist elsewhere.
+        if (review is null
+            || (callerId is not null && review.UserId != callerId && review.KostOwnerId != callerId))
         {
             return ServiceResult<ReviewDto>.Failure(
                 $"Review with id '{id}' was not found.",
