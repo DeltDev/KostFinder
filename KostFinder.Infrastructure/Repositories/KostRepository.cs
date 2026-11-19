@@ -179,6 +179,76 @@ public class KostRepository(AppDbContext context) : IKostRepository
         };
     }
 
+    public async Task<IReadOnlyList<FeaturedOfficeGroupDto>> GetFeaturedAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var offices = await context
+            .Offices.AsNoTracking()
+            .Where(o => o.IsActive)
+            .Select(o => new { o.Id, o.Name, o.City })
+            .ToListAsync(cancellationToken);
+
+        var candidates = await (
+            from kost in context.KostProperties.AsNoTracking()
+            where kost.Status == PublicationStatus.Public && kost.Rooms.Any(r => r.AvailableRooms > 0)
+            from distance in kost.KostOfficeDistances
+            where distance.Office != null && distance.Office.IsActive
+            select new
+            {
+                distance.OfficeId,
+                distance.DistanceMeters,
+                kost.Id,
+                kost.Name,
+                kost.Type,
+                kost.Address,
+                kost.BasePriceMonthly,
+                kost.ContactNumber,
+                AvailableRooms = kost.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                PrimaryThumbnailUrl = kost.Images.OrderBy(i => i.DisplayOrder)
+                    .Select(i =>
+                        !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath
+                    )
+                    .FirstOrDefault() ?? string.Empty,
+            }
+        ).ToListAsync(cancellationToken);
+
+        var facilityNames = await context
+            .KostFacilities.AsNoTracking()
+            .Select(kf => new { kf.KostId, Name = kf.Facility!.Name })
+            .ToListAsync(cancellationToken);
+
+        return offices
+            .Select(office => new FeaturedOfficeGroupDto
+            {
+                OfficeId = office.Id,
+                OfficeName = office.Name,
+                City = office.City,
+                Kosts = candidates
+                    .Where(c => c.OfficeId == office.Id)
+                    .OrderBy(c => c.DistanceMeters)
+                    .Take(3)
+                    .Select(c => new FeaturedKostDto
+                    {
+                        Id = c.Id,
+                        Name = c.Name,
+                        Type = c.Type,
+                        Address = c.Address,
+                        PrimaryThumbnailUrl = c.PrimaryThumbnailUrl,
+                        DistanceToOfficeMeters = c.DistanceMeters,
+                        BasePriceMonthly = c.BasePriceMonthly,
+                        AvailableRooms = c.AvailableRooms,
+                        Facilities = facilityNames
+                            .Where(f => f.KostId == c.Id)
+                            .Select(f => f.Name)
+                            .ToList(),
+                        ContactNumber = c.ContactNumber,
+                    })
+                    .ToList(),
+            })
+            .ToList();
+    }
+
     public async Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
         ManageKostFilterQueryDto filter,
         CancellationToken cancellationToken = default

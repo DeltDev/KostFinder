@@ -760,6 +760,16 @@ public class KostService(
         return ServiceResult<PagedResult<KostSummaryDto>>.Success(result);
     }
 
+    public async Task<ServiceResult<FeaturedKostsResponseDto>> GetFeaturedAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var groups = await kostRepository.GetFeaturedAsync(cancellationToken);
+        return ServiceResult<FeaturedKostsResponseDto>.Success(
+            new FeaturedKostsResponseDto { Offices = groups }
+        );
+    }
+
     public async Task<ServiceResult<PagedResult<ManagedKostItemDto>>> GetManagedAsync(
         ManageKostFilterQueryDto query,
         CancellationToken cancellationToken = default

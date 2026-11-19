@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { PublicReviewDto } from "@/api/types.gen";
-import { formatAverage, summarizeReviews } from "./utils";
+import type { FeaturedOfficeGroupDto, PublicReviewDto } from "@/api/types.gen";
+import {
+  buildFeaturedOfficeGroups,
+  formatAverage,
+  summarizeReviews,
+} from "./utils";
 
 function review(values: Partial<PublicReviewDto>): PublicReviewDto {
   return {
@@ -41,6 +45,80 @@ describe("summarizeReviews", () => {
 
     expect(summary.cleanlinessRating).toBeNull();
     expect(summary.safetyRating).toBeNull();
+  });
+});
+
+describe("buildFeaturedOfficeGroups", () => {
+  const offices: FeaturedOfficeGroupDto[] = [
+    {
+      officeId: "salatiga-1",
+      officeName: "PT. Formulatrix Indonesia Salatiga",
+      city: "Salatiga",
+      kosts: [
+        {
+          id: "kost-a",
+          name: "Kost A",
+          type: "Female",
+          address: "Jl. Contoh, Salatiga",
+          primaryThumbnailUrl: "/images/a.webp",
+          distanceToOfficeMeters: 566,
+          basePriceMonthly: 850000,
+          availableRooms: 2,
+          facilities: ["Wi-Fi"],
+          contactNumber: "6281234567890",
+        },
+      ],
+    },
+    {
+      officeId: "salatiga-2",
+      officeName: "Formulatrix New Building (PT. Promanufacture Indonesia) Salatiga",
+      city: "Salatiga",
+      kosts: [],
+    },
+    {
+      officeId: "semarang",
+      officeName: "PT. Promanufacture Indonesia Semarang",
+      city: "Semarang",
+      kosts: [],
+    },
+    {
+      officeId: "bandung",
+      officeName: "Formulatrix Bandung Innovation Lab",
+      city: "Bandung",
+      kosts: [],
+    },
+  ];
+  const groups = buildFeaturedOfficeGroups(offices);
+
+  it("creates one group per office with the expected headings", () => {
+    expect(groups.map((group) => group.title)).toEqual([
+      "Kost Pilihan Dekat Kantor Salatiga",
+      "Kost Pilihan Dekat Kantor Salatiga",
+      "Kost Pilihan Dekat Kantor Semarang",
+      "Kost Pilihan Dekat Kantor Bandung",
+    ]);
+  });
+
+  it("maps each kost with its per-office distance and contact number", () => {
+    expect(groups[0].kosts).toEqual([
+      {
+        id: "kost-a",
+        name: "Kost A",
+        type: "Female",
+        address: "Jl. Contoh, Salatiga",
+        primaryImage: "/images/a.webp",
+        distanceMeters: 566,
+        basePriceMonthly: 850000,
+        availableRooms: 2,
+        facilities: ["Wi-Fi"],
+        contactNumber: "6281234567890",
+      },
+    ]);
+  });
+
+  it("returns no groups when the response has no offices", () => {
+    expect(buildFeaturedOfficeGroups()).toEqual([]);
+    expect(buildFeaturedOfficeGroups(null)).toEqual([]);
   });
 });
 
