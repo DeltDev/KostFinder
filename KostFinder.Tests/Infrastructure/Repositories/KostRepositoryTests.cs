@@ -794,6 +794,120 @@ public class KostRepositoryTests
         recommendation.Rating.Should().Be(0m);
     }
 
+    [Test]
+    public async Task GetOwnerDashboardKostsAsync_MixedOwners_ReturnsOnlyOwnerKostsWithMetrics()
+    {
+        // Arrange
+        var owner = await SeedOwnerAsync("owner.a@kostfinder.com", "Kost Owner A");
+        var otherOwner = await SeedOwnerAsync("owner.b@kostfinder.com", "Kost Owner B");
+
+        var publicKost = CreateKost(
+            "Kost Griya Salatiga",
+            isRecommended: false,
+            status: PublicationStatus.Public,
+            availableRooms: 2,
+            basePriceMonthly: 1450000m,
+            address: "Jl. Diponegoro No. 42, Salatiga"
+        );
+        publicKost.OwnerId = owner.Id;
+        publicKost.Rooms.Add(
+            new Room
+            {
+                Id = Guid.NewGuid(),
+                KostId = publicKost.Id,
+                Name = "Deluxe",
+                AvailableRooms = 0,
+                PriceMonthly = 1600000m,
+            }
+        );
+        await _repository.AddAsync(publicKost);
+
+        var privateKost = CreateKost(
+            "Kost Cendana",
+            isRecommended: false,
+            status: PublicationStatus.Private,
+            availableRooms: 0,
+            basePriceMonthly: 1100000m
+        );
+        privateKost.OwnerId = owner.Id;
+        await _repository.AddAsync(privateKost);
+
+        var foreignKost = CreateKost(
+            "Kost Melati",
+            isRecommended: false,
+            status: PublicationStatus.Public,
+            availableRooms: 5
+        );
+        foreignKost.OwnerId = otherOwner.Id;
+        await _repository.AddAsync(foreignKost);
+
+        // Act
+        var kosts = await _repository.GetOwnerDashboardKostsAsync(owner.Id, 4);
+
+        // Assert
+        kosts.Should().HaveCount(2);
+        kosts.Should().NotContain(kost => kost.Name == "Kost Melati");
+
+        var griya = kosts.Single(kost => kost.Name == "Kost Griya Salatiga");
+        griya.Address.Should().Be("Jl. Diponegoro No. 42, Salatiga");
+        griya.Status.Should().Be(PublicationStatus.Public);
+        griya.AvailableRooms.Should().Be(2);
+        griya.TotalRooms.Should().Be(2);
+        griya.MonthlyPrice.Should().Be(1450000m);
+
+        var cendana = kosts.Single(kost => kost.Name == "Kost Cendana");
+        cendana.Status.Should().Be(PublicationStatus.Private);
+        cendana.AvailableRooms.Should().Be(0);
+        cendana.TotalRooms.Should().Be(1);
+    }
+
+    [Test]
+    public async Task GetOwnerDashboardKostsAsync_MoreKostsThanLimit_ReturnsNewestFirst()
+    {
+        // Arrange
+        var owner = await SeedOwnerAsync("owner.a@kostfinder.com", "Kost Owner A");
+
+        for (var index = 1; index <= 5; index++)
+        {
+            var kost = CreateKost($"Kost {index}", isRecommended: false);
+            kost.OwnerId = owner.Id;
+            kost.CreatedAt = new DateTime(2026, 11, index, 0, 0, 0, DateTimeKind.Utc);
+            await _repository.AddAsync(kost);
+        }
+
+        // Act
+        var kosts = await _repository.GetOwnerDashboardKostsAsync(owner.Id, 4);
+
+        // Assert
+        kosts.Should().HaveCount(4);
+        kosts
+            .Select(kost => kost.Name)
+            .Should()
+            .ContainInOrder("Kost 5", "Kost 4", "Kost 3", "Kost 2");
+    }
+
+    [Test]
+    public async Task GetOwnerDashboardKostsAsync_SoftDeletedKost_ExcludesIt()
+    {
+        // Arrange
+        var owner = await SeedOwnerAsync("owner.a@kostfinder.com", "Kost Owner A");
+
+        var active = CreateKost("Kost Aktif", isRecommended: false);
+        active.OwnerId = owner.Id;
+        await _repository.AddAsync(active);
+
+        var deleted = CreateKost("Kost Terhapus", isRecommended: false);
+        deleted.OwnerId = owner.Id;
+        deleted.DeletedAt = DateTime.UtcNow;
+        await _repository.AddAsync(deleted);
+
+        // Act
+        var kosts = await _repository.GetOwnerDashboardKostsAsync(owner.Id, 4);
+
+        // Assert
+        kosts.Should().ContainSingle().Which.Name.Should().Be("Kost Aktif");
+    }
+
     private static KostProperty CreateKost(
         string name,
         bool isRecommended,
@@ -842,6 +956,24 @@ public class KostRepositoryTests
                 },
             ],
         };
+    }
+
+    private async Task<ApplicationUser> SeedOwnerAsync(string email, string fullName)
+    {
+        var owner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = email,
+            NormalizedUserName = email.ToUpperInvariant(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            FullName = fullName,
+        };
+
+        _context.Users.Add(owner);
+        await _context.SaveChangesAsync();
+
+        return owner;
     }
 
     private async Task<(

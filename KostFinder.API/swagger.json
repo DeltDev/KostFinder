@@ -579,6 +579,97 @@
         }
       }
     },
+    "/api/Dashboard/owner": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get every metric shown on the Kost Owner dashboard in a single response (Kost Owner only).",
+        "description": "The payload only contains data scoped to the authenticated owner:\r\n            \r\n- `summary`: owned kost and room totals, plus the average rating and review count across\r\n  every owned property.\r\n- `kosts`: up to four newest owned properties with their publication status, room\r\n  availability and monthly price.\r\n- `recentReviews`: up to four newest reviews on the owned properties with the reviewer\r\n  name and kost name.\r\n            \r\nSample request:\r\n            \r\n    GET /api/Dashboard/owner\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"summary\": {\r\n        \"totalKosts\": 4, \"publicCount\": 3, \"privateCount\": 1,\r\n        \"totalRooms\": 28, \"availableRooms\": 14, \"occupiedRooms\": 14,\r\n        \"averageRating\": 4.6, \"reviewCount\": 18\r\n      },\r\n      \"kosts\": [\r\n        { \"id\": \"0c4d2f6e-...\", \"name\": \"Kost Griya Salatiga\",\r\n          \"address\": \"Jl. Diponegoro No. 42, Salatiga\", \"status\": \"Public\",\r\n          \"availableRooms\": 6, \"totalRooms\": 10, \"monthlyPrice\": 1450000 }\r\n      ],\r\n      \"recentReviews\": [\r\n        { \"id\": \"5a1b7c2d-...\", \"reviewerName\": \"Ratna Puspita\",\r\n          \"kostName\": \"Kost Griya Salatiga\", \"rating\": 5,\r\n          \"comment\": \"Kamar bersih dan pemilik responsif.\",\r\n          \"createdAt\": \"2026-11-18T09:30:00Z\" }\r\n      ]\r\n    }",
+        "responses": {
+          "200": {
+            "description": "Kost Owner dashboard metrics retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerDashboardResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerDashboardResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerDashboardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failed to retrieve the Kost Owner dashboard metrics.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Kost Owner can view the owner dashboard.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/facilities/all": {
       "get": {
         "tags": [
@@ -7917,6 +8008,134 @@
           }
         },
         "additionalProperties": false
+      },
+      "OwnerDashboardKostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/PublicationStatus"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A kost owned by the authenticated Kost Owner, shown in the dashboard preview list."
+      },
+      "OwnerDashboardResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/OwnerDashboardSummaryDto"
+          },
+          "kosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnerDashboardKostDto"
+            },
+            "nullable": true
+          },
+          "recentReviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnerDashboardReviewDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Every metric shown on the Kost Owner dashboard in a single payload."
+      },
+      "OwnerDashboardReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "kostName": {
+            "type": "string",
+            "nullable": true
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A review on one of the authenticated Kost Owner's properties."
+      },
+      "OwnerDashboardSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalKosts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publicCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "privateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "occupiedRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "double"
+          },
+          "reviewCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Kost, room and review totals scoped to the authenticated Kost Owner."
       },
       "ProblemDetails": {
         "type": "object",

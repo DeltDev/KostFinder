@@ -445,6 +445,31 @@ public class KostRepository(AppDbContext context) : IKostRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<OwnerDashboardKostDto>> GetOwnerDashboardKostsAsync(
+        Guid ownerId,
+        int limit,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context
+            .KostProperties.AsNoTracking()
+            .Where(k => k.OwnerId == ownerId)
+            .OrderByDescending(k => k.CreatedAt)
+            .ThenBy(k => k.Name)
+            .ThenBy(k => k.Id)
+            .Take(limit)
+            .Select(k => new OwnerDashboardKostDto(
+                k.Id,
+                k.Name,
+                k.Address,
+                k.Status,
+                k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                k.Rooms.Count,
+                k.BasePriceMonthly
+            ))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,

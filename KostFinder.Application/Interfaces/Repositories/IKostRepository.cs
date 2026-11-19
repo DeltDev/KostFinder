@@ -42,6 +42,11 @@ public interface IKostRepository
         int limit,
         CancellationToken cancellationToken = default
     );
+    Task<IReadOnlyList<OwnerDashboardKostDto>> GetOwnerDashboardKostsAsync(
+        Guid ownerId,
+        int limit,
+        CancellationToken cancellationToken = default
+    );
     Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,

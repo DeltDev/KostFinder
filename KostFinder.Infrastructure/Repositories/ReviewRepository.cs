@@ -1,4 +1,5 @@
 ﻿using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Dashboard;
 using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Models;
@@ -63,6 +64,50 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
                     .ThenBy(review => review.Id)
                     .Take(limit)
             )
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<OwnerDashboardReviewStatsDto> GetOwnerReviewStatsAsync(
+        Guid ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        var reviews = context.Reviews
+            .AsNoTracking()
+            .Where(review => review.Kost != null && review.Kost.OwnerId == ownerId);
+
+        var reviewCount = await reviews.CountAsync(cancellationToken);
+        var averageRating = await reviews
+            .Select(review => (double?)review.Rating)
+            .AverageAsync(cancellationToken) ?? 0d;
+
+        return new OwnerDashboardReviewStatsDto(
+            ReviewCount: reviewCount,
+            AverageRating: Math.Round((decimal)averageRating, 1)
+        );
+    }
+
+    public async Task<IReadOnlyList<OwnerDashboardReviewDto>> GetRecentByOwnerAsync(
+        Guid ownerId,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        return await context.Reviews
+            .AsNoTracking()
+            .Where(review => review.Kost != null && review.Kost.OwnerId == ownerId)
+            .OrderByDescending(review => review.CreatedAt)
+            .ThenBy(review => review.Id)
+            .Take(limit)
+            .Select(review => new OwnerDashboardReviewDto(
+                review.Id,
+                context.Users
+                    .Where(user => user.Id == review.UserId)
+                    .Select(user => user.FullName)
+                    .FirstOrDefault() ?? string.Empty,
+                review.Kost != null ? review.Kost.Name : string.Empty,
+                review.Rating,
+                review.Comment,
+                review.CreatedAt
+            ))
             .ToListAsync(cancellationToken);
     }
 

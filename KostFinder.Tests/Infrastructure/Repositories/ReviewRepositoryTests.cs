@@ -693,6 +693,97 @@ public class ReviewRepositoryTests
         found.UserEmail.Should().Be("user@kostfinder.com");
     }
 
+    [Test]
+    public async Task GetOwnerReviewStatsAsync_ReviewsAcrossOwnedKosts_ReturnsAggregateRatingAndCount()
+    {
+        // Arrange
+        var melati = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var anggrek = await SeedKostAsync("Kost Anggrek Salatiga", OwnerId);
+        var foreign = await SeedKostAsync("Kost Cempaka", OtherOwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        await SeedReviewAsync(melati.Id, author.Id, 5, "Bersih.", DateTime.UtcNow.AddDays(-1));
+        await SeedReviewAsync(melati.Id, author.Id, 4, "Nyaman.", DateTime.UtcNow.AddDays(-2));
+        await SeedReviewAsync(anggrek.Id, author.Id, 3, "Cukup.", DateTime.UtcNow.AddDays(-3));
+        await SeedReviewAsync(foreign.Id, author.Id, 1, "Kotor.", DateTime.UtcNow.AddDays(-1));
+
+        // Act
+        var stats = await _repository.GetOwnerReviewStatsAsync(OwnerId);
+
+        // Assert
+        stats.ReviewCount.Should().Be(3);
+        stats.AverageRating.Should().Be(4m);
+    }
+
+    [Test]
+    public async Task GetOwnerReviewStatsAsync_OwnerHasNoReviews_ReturnsZeroedStats()
+    {
+        // Arrange
+        await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+
+        // Act
+        var stats = await _repository.GetOwnerReviewStatsAsync(OwnerId);
+
+        // Assert
+        stats.ReviewCount.Should().Be(0);
+        stats.AverageRating.Should().Be(0m);
+    }
+
+    [Test]
+    public async Task GetRecentByOwnerAsync_MixedOwners_ReturnsNewestOwnerReviewsWithNames()
+    {
+        // Arrange
+        var owned = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var foreign = await SeedKostAsync("Kost Anggrek Salatiga", OtherOwnerId);
+        var author = await SeedUserAsync("Sari Wulandari", "sari@kostfinder.com");
+        var newest = await SeedReviewAsync(
+            owned.Id,
+            author.Id,
+            5,
+            "Kamar bersih.",
+            DateTime.UtcNow.AddDays(-1)
+        );
+        var older = await SeedReviewAsync(
+            owned.Id,
+            author.Id,
+            2,
+            "Air panas mati.",
+            DateTime.UtcNow.AddDays(-2)
+        );
+        await SeedReviewAsync(
+            foreign.Id,
+            author.Id,
+            1,
+            "Tidak sesuai foto.",
+            DateTime.UtcNow
+        );
+
+        // Act
+        var reviews = await _repository.GetRecentByOwnerAsync(OwnerId, 4);
+
+        // Assert
+        reviews.Should().HaveCount(2);
+        reviews.Select(review => review.Id).Should().ContainInOrder(newest.Id, older.Id);
+        reviews.Should().OnlyContain(review => review.KostName == "Kost Melati Salatiga");
+        reviews.Should().OnlyContain(review => review.ReviewerName == "Sari Wulandari");
+        reviews[0].Rating.Should().Be(5);
+        reviews[0].Comment.Should().Be("Kamar bersih.");
+    }
+
+    [Test]
+    public async Task GetRecentByOwnerAsync_LimitRequested_ReturnsAtMostThatManyItems()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        await SeedReviewsAsync(kost.Id, author.Id, 5);
+
+        // Act
+        var reviews = await _repository.GetRecentByOwnerAsync(OwnerId, 2);
+
+        // Assert
+        reviews.Should().HaveCount(2);
+    }
+
     private static Review CreateReview(Guid kostId, Guid userId, string? idempotencyKey)
     {
         return new Review

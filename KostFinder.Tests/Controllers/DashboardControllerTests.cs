@@ -17,6 +17,7 @@ public class DashboardControllerTests
 {
     private Mock<IAdminDashboardService> _adminDashboardServiceMock = null!;
     private Mock<IHrDashboardService> _hrDashboardServiceMock = null!;
+    private Mock<IOwnerDashboardService> _ownerDashboardServiceMock = null!;
     private DashboardController _controller = null!;
 
     [SetUp]
@@ -24,9 +25,11 @@ public class DashboardControllerTests
     {
         _adminDashboardServiceMock = new Mock<IAdminDashboardService>();
         _hrDashboardServiceMock = new Mock<IHrDashboardService>();
+        _ownerDashboardServiceMock = new Mock<IOwnerDashboardService>();
         _controller = new DashboardController(
             _adminDashboardServiceMock.Object,
-            _hrDashboardServiceMock.Object
+            _hrDashboardServiceMock.Object,
+            _ownerDashboardServiceMock.Object
         );
     }
 
@@ -249,5 +252,114 @@ public class DashboardControllerTests
         badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
         var errorResponse = badRequestResult.Value as ErrorResponse;
         errorResponse!.Message.Should().Be("HR dashboard could not be retrieved.");
+    }
+
+    [Test]
+    public void GetOwnerDashboard_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(DashboardController).GetMethod(
+            nameof(DashboardController.GetOwnerDashboard)
+        );
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("owner");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.KostOwner));
+    }
+
+    [Test]
+    public async Task GetOwnerDashboard_ServiceSucceeds_ReturnsOkWithDashboard()
+    {
+        // Arrange
+        var dashboard = new OwnerDashboardResponseDto
+        {
+            Summary = new OwnerDashboardSummaryDto(
+                TotalKosts: 4,
+                PublicCount: 3,
+                PrivateCount: 1,
+                TotalRooms: 28,
+                AvailableRooms: 14,
+                OccupiedRooms: 14,
+                AverageRating: 4.6m,
+                ReviewCount: 18
+            ),
+            Kosts =
+            [
+                new OwnerDashboardKostDto(
+                    Id: Guid.NewGuid(),
+                    Name: "Kost Griya Salatiga",
+                    Address: "Jl. Diponegoro No. 42, Salatiga",
+                    Status: PublicationStatus.Public,
+                    AvailableRooms: 6,
+                    TotalRooms: 10,
+                    MonthlyPrice: 1450000m
+                ),
+            ],
+            RecentReviews =
+            [
+                new OwnerDashboardReviewDto(
+                    Id: Guid.NewGuid(),
+                    ReviewerName: "Ratna Puspita",
+                    KostName: "Kost Griya Salatiga",
+                    Rating: 5,
+                    Comment: "Kamar bersih dan pemilik responsif.",
+                    CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
+                ),
+            ],
+        };
+
+        _ownerDashboardServiceMock
+            .Setup(service => service.GetOwnerDashboardAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                ServiceResult<OwnerDashboardResponseDto>.Success(
+                    dashboard,
+                    "Owner dashboard retrieved successfully."
+                )
+            );
+
+        // Act
+        var result = await _controller.GetOwnerDashboard(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.Should().BeSameAs(dashboard);
+
+        _ownerDashboardServiceMock.Verify(
+            service => service.GetOwnerDashboardAsync(It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GetOwnerDashboard_ServiceFails_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _ownerDashboardServiceMock
+            .Setup(service => service.GetOwnerDashboardAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                ServiceResult<OwnerDashboardResponseDto>.Failure(
+                    "Owner dashboard could not be retrieved.",
+                    ServiceErrorType.Unauthorized
+                )
+            );
+
+        // Act
+        var result = await _controller.GetOwnerDashboard(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
+        var errorResponse = badRequestResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("Owner dashboard could not be retrieved.");
     }
 }
