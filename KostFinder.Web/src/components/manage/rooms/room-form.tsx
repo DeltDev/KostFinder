@@ -23,14 +23,6 @@ import {
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Field,
   FieldError,
   FieldGroup,
@@ -50,20 +42,12 @@ import { getImageUrl } from "@/lib/image";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  History,
-  ImagePlus,
-  Loader2,
-  Save,
-  Trash2,
-  UploadCloud,
-} from "lucide-react";
+import { ImagePlus, Loader2, Save, Trash2, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useIntl } from "react-intl";
 import {
   clearRoomDraft,
-  formatDraftTime,
   getRoomDraftKey,
   readRoomDraft,
   toRoomFacilityIds,
@@ -73,6 +57,7 @@ import {
   type RoomDraft,
 } from "@/lib/room-draft";
 import { roomFormSchema, type RoomFormValues } from "./room-form.schema";
+import { RoomDraftRestoreDialog } from "./room-draft-restore-dialog";
 
 export interface RoomFormProps {
   kostId: string;
@@ -199,29 +184,8 @@ export function RoomForm({
     canPersistDraftRef.current = true;
   }, [draftKey, isDraftEnabled]);
 
-  // Keep the draft across refresh/reconnect, but drop it when the user leaves
-  // this form for another route in the same tab. Edits have no draft at all.
-  const isPageUnloadingRef = useRef(false);
-  useEffect(() => {
-    if (!isDraftEnabled) return;
-
-    const markPageUnloading = () => {
-      isPageUnloadingRef.current = true;
-    };
-
-    window.addEventListener("beforeunload", markPageUnloading);
-    window.addEventListener("pagehide", markPageUnloading);
-
-    return () => {
-      window.removeEventListener("beforeunload", markPageUnloading);
-      window.removeEventListener("pagehide", markPageUnloading);
-
-      if (!isPageUnloadingRef.current) {
-        clearRoomDraft(draftKey);
-      }
-    };
-  }, [draftKey, isDraftEnabled]);
-
+  // The draft stays in localStorage until it is submitted, discarded, or
+  // cancelled, so navigating away unexpectedly can be resumed later.
   const handleContinueDraft = () => {
     if (pendingDraft) {
       reset(pendingDraft.values);
@@ -232,6 +196,13 @@ export function RoomForm({
     canPersistDraftRef.current = true;
     setPendingDraft(null);
     setIsDraftPromptOpen(false);
+    toast.add({
+      title: intl.formatMessage(manageRoomMessages.formDraftRestoredTitle),
+      description: intl.formatMessage(
+        manageRoomMessages.formDraftRestoredDescription,
+      ),
+      type: "success",
+    });
   };
 
   const handleDiscardDraft = () => {
@@ -239,6 +210,20 @@ export function RoomForm({
     canPersistDraftRef.current = true;
     setPendingDraft(null);
     setIsDraftPromptOpen(false);
+    toast.add({
+      title: intl.formatMessage(manageRoomMessages.formDraftDiscardedTitle),
+      description: intl.formatMessage(
+        manageRoomMessages.formDraftDiscardedDescription,
+      ),
+      type: "info",
+    });
+  };
+
+  const handleDraftDialogOpenChange = (open: boolean) => {
+    setIsDraftPromptOpen(open);
+    // Dismissing the prompt means the user keeps editing this form, so later
+    // changes are safe to persist over the stored draft.
+    if (!open) canPersistDraftRef.current = true;
   };
 
   const persistDraft = useCallback(() => {
@@ -987,69 +972,13 @@ export function RoomForm({
         </Button>
       </div>
 
-      {/* Unsaved draft recovery prompt (new rooms only, after a refresh/navigation) */}
-      <Dialog
+      {/* Unsaved draft recovery prompt (new rooms only) */}
+      <RoomDraftRestoreDialog
         open={isDraftEnabled && isDraftPromptOpen}
-        onOpenChange={() => {}}
-      >
-        <DialogContent className="max-w-md" showCloseButton={false}>
-          <DialogHeader>
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary shrink-0">
-                <History className="size-5" />
-              </div>
-              <div>
-                <DialogTitle className="text-base font-semibold">
-                  {intl.formatMessage(manageRoomMessages.draftTitle)}
-                </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  {intl.formatMessage(manageRoomMessages.draftDescription)}
-                </DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
-
-          <div className="flex flex-col gap-2 py-2 text-xs">
-            <p className="text-foreground leading-relaxed">
-              {intl.formatMessage(manageRoomValueMessages.formDraftMessage, {
-                savedAt: formatDraftTime(pendingDraft?.savedAt),
-                strong: (chunks) => (
-                  <span className="font-semibold text-foreground">
-                    {chunks}
-                  </span>
-                ),
-              })}
-            </p>
-            <p className="text-muted-foreground leading-relaxed">
-              {intl.formatMessage(manageRoomValueMessages.formDraftHint, {
-                strong: (chunks) => (
-                  <strong className="text-foreground">{chunks}</strong>
-                ),
-              })}
-            </p>
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleDiscardDraft}
-            >
-              {intl.formatMessage(manageRoomMessages.draftStartNew)}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="gap-2"
-              onClick={handleContinueDraft}
-            >
-              <History className="size-3.5" />
-              <span>{intl.formatMessage(manageRoomMessages.draftContinue)}</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={handleDraftDialogOpenChange}
+        onConfirm={handleContinueDraft}
+        onDiscard={handleDiscardDraft}
+      />
     </form>
   );
 }
