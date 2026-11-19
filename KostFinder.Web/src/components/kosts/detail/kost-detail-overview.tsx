@@ -18,12 +18,15 @@ export interface KostDetailOverviewProps {
 
 export function KostDetailOverview({ kost, className }: KostDetailOverviewProps) {
   const intl = useIntl();
+  const rooms = "rooms" in kost ? kost.rooms : undefined;
+
   const totalRooms =
     "totalRooms" in kost && typeof kost.totalRooms === "number"
       ? kost.totalRooms
-      : (kost.rooms?.length ?? 0);
+      : (rooms?.length ?? 0);
 
-  const nearestOffice = kost.officeDistances?.[0];
+  const nearestOffice =
+    "officeDistances" in kost ? kost.officeDistances?.[0] : undefined;
   const distance =
     nearestOffice?.distanceMeters ??
     ("distanceMeters" in kost ? kost.distanceMeters : undefined);

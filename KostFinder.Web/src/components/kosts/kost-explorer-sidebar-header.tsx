@@ -63,7 +63,6 @@ export interface KostExplorerSidebarHeaderProps {
   onClearSearch: () => void;
   activeFilter: KostExplorerFilterState;
   activeFilterCount: number;
-  totalKosts: number;
   facilityMap: Record<string, string>;
   onOpenSortDialog: () => void;
   onOpenFilterDialog: () => void;
@@ -88,7 +87,6 @@ export function KostExplorerSidebarHeader({
   onClearSearch,
   activeFilter,
   activeFilterCount,
-  totalKosts,
   facilityMap,
   onOpenSortDialog,
   onOpenFilterDialog,

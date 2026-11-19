@@ -57,10 +57,6 @@ export const manageReviewMessages = defineMessages({
     id: "manageReviews.empty",
     defaultMessage: "Tidak ada ulasan yang cocok dengan kriteria.",
   },
-  photosAttached: {
-    id: "manageReviews.photosAttached",
-    defaultMessage: "{count} Foto Terlampir",
-  },
   actionsMenu: {
     id: "manageReviews.actions.menu",
     defaultMessage: "Menu Aksi",
@@ -158,10 +154,6 @@ export const manageReviewMessages = defineMessages({
     id: "manageReviews.detail.commentLabel",
     defaultMessage: "Isi Ulasan:",
   },
-  photosLabel: {
-    id: "manageReviews.detail.photosLabel",
-    defaultMessage: "Foto Lampiran ({count})",
-  },
   photoAlt: {
     id: "manageReviews.detail.photoAlt",
     defaultMessage: "Foto lampiran ulasan",
@@ -247,6 +239,14 @@ export const manageReviewMessages = defineMessages({
 });
 
 export const manageReviewValueMessages = {
+  photosAttached: {
+    id: "manageReviews.photosAttached",
+    defaultMessage: "{count} Foto Terlampir",
+  },
+  photosLabel: {
+    id: "manageReviews.detail.photosLabel",
+    defaultMessage: "Foto Lampiran ({count})",
+  },
   ratingCleanliness: {
     id: "manageReviews.rating.cleanliness",
     defaultMessage: "Bersih {value}/5",

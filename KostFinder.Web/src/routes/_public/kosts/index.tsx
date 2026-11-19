@@ -342,7 +342,10 @@ function KostsExplorerContent() {
     navigate({
       search: (prev) => ({
         ...prev,
-        type: newFilter.type === "All" ? undefined : newFilter.type,
+        type:
+          newFilter.type === "All" || newFilter.type === "Unknown"
+            ? undefined
+            : newFilter.type,
         minPrice: newFilter.minPrice,
         maxPrice: newFilter.maxPrice,
         maxDistance: newFilter.maxDistanceMeters,
@@ -435,7 +438,6 @@ function KostsExplorerContent() {
               }}
               activeFilter={activeFilter}
               activeFilterCount={activeFilterCount}
-              totalKosts={kostList.length}
               facilityMap={facilityMap}
               onOpenSortDialog={() => setShowSortModal(true)}
               onOpenFilterDialog={() => setShowFiltersModal(true)}

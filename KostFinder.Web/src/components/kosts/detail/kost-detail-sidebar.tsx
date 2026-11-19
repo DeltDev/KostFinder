@@ -18,19 +18,21 @@ export interface KostDetailSidebarProps {
 
 export function KostDetailSidebar({ kost, className }: KostDetailSidebarProps) {
   const intl = useIntl();
+  const rooms = "rooms" in kost ? kost.rooms : undefined;
+
   const availableRooms =
     "availableRooms" in kost && typeof kost.availableRooms === "number"
       ? kost.availableRooms
-      : (kost.rooms?.reduce((acc, r) => acc + (r.availableRooms ?? 0), 0) ?? 0);
+      : (rooms?.reduce((acc, r) => acc + (r.availableRooms ?? 0), 0) ?? 0);
 
   const rawPhone =
     ("contactWhatsApp" in kost ? kost.contactWhatsApp : undefined) ||
-    kost.contactNumber ||
+    ("contactNumber" in kost ? kost.contactNumber : undefined) ||
     "";
   const cleanPhone = rawPhone.replace(/\D/g, "").replace(/^0/, "62");
-  const contactName = kost.contactName || intl.formatMessage(
-    kostDetailMessages.ownerFallback,
-  );
+  const contactName =
+    ("contactName" in kost ? kost.contactName : undefined) ||
+    intl.formatMessage(kostDetailMessages.ownerFallback);
 
   return (
     <div className={cn("sticky top-20 z-10", className)}>

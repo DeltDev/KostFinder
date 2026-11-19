@@ -33,6 +33,18 @@ export const commonMessages = defineMessages({
     id: "header.switchToIndonesian",
     defaultMessage: "Ganti ke Bahasa Indonesia",
   },
+  language: {
+    id: "header.language",
+    defaultMessage: "Bahasa",
+  },
+  languageIndonesian: {
+    id: "header.languageIndonesian",
+    defaultMessage: "Indonesian",
+  },
+  languageEnglish: {
+    id: "header.languageEnglish",
+    defaultMessage: "English",
+  },
   logout: {
     id: "common.logout",
     defaultMessage: "Keluar",

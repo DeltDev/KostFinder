@@ -451,7 +451,7 @@ export const manageRoomMessages = defineMessages({
     id: "manageRooms.availabilityDialog.title",
     defaultMessage: "Ubah Ketersediaan Kamar",
   },
-  availabilityLabel: {
+  availabilityDialogLabel: {
     id: "manageRooms.availabilityDialog.label",
     defaultMessage: "Jumlah Kamar Siap Huni (Unit)",
   },

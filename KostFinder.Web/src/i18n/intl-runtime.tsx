@@ -16,7 +16,11 @@ export function translateMessage(descriptor: MessageDescriptor): string {
     return activeIntl.formatMessage(descriptor);
   }
 
-  return descriptor.defaultMessage ?? descriptor.id;
+  if (typeof descriptor.defaultMessage === "string") {
+    return descriptor.defaultMessage;
+  }
+
+  return descriptor.id ?? "";
 }
 
 export function IntlRuntimeBridge() {

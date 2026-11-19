@@ -7,7 +7,6 @@ import {
   ManageKostMetrics,
   ToggleKostStatusDialog,
   type ManagedKost,
-  type ManageListingStatus,
 } from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks";

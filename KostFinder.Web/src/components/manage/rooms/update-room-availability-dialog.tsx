@@ -189,7 +189,7 @@ export function UpdateRoomAvailabilityDialog({
                     <FormItem>
                       <FormLabel>
                         {intl.formatMessage(
-                          manageRoomMessages.availabilityLabel,
+                          manageRoomMessages.availabilityDialogLabel,
                         )}
                       </FormLabel>
                       <FormControl>

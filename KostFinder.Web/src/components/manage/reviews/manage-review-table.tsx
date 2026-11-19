@@ -387,7 +387,7 @@ export function ManageReviewTable({
                         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                           <ImageIcon className="size-3" />
                           {intl.formatMessage(
-                            manageReviewMessages.photosAttached,
+                            manageReviewValueMessages.photosAttached,
                             { count: review.images.length },
                           )}
                         </span>
@@ -729,7 +729,7 @@ export function ManageReviewTable({
                 selectedReviewForDetail.images.length > 0 && (
                   <div className="flex flex-col gap-1.5">
                     <span className="font-semibold text-foreground">
-                      {intl.formatMessage(manageReviewMessages.photosLabel, {
+                      {intl.formatMessage(manageReviewValueMessages.photosLabel, {
                         count: selectedReviewForDetail.images.length,
                       })}
                     </span>

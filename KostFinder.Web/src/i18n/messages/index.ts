@@ -10,4 +10,3 @@ export * from "./manage-rooms";
 export * from "./portal";
 export * from "./public-kosts";
 export * from "./validation";
-export * from "./validation";

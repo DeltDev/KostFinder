@@ -63,8 +63,7 @@ export function ManageKostCard({
   const imageUrl = getImageUrl(
     kost.primaryThumbnailUrl ||
       kost.primaryImage ||
-      kost.images?.[0]?.thumbnailPath ||
-      kost.images?.[0]?.imagePath,
+      kost.images?.[0],
   );
   const kostName =
     kost.name || intl.formatMessage(manageKostMessages.cardFallbackName);

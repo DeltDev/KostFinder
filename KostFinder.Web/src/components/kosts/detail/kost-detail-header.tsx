@@ -55,17 +55,20 @@ export function KostDetailHeader({
 
   const isRecommended = "isRecommended" in kost ? kost.isRecommended : false;
 
+  const rooms = "rooms" in kost ? kost.rooms : undefined;
+
   const totalRooms =
     "totalRooms" in kost && typeof kost.totalRooms === "number"
       ? kost.totalRooms
-      : (kost.rooms?.length ?? 0);
+      : (rooms?.length ?? 0);
 
   const availableRooms =
     "availableRooms" in kost && typeof kost.availableRooms === "number"
       ? kost.availableRooms
-      : (kost.rooms?.reduce((acc, r) => acc + (r.availableRooms ?? 0), 0) ?? 0);
+      : (rooms?.reduce((acc, r) => acc + (r.availableRooms ?? 0), 0) ?? 0);
 
-  const nearestOffice = kost.officeDistances?.[0];
+  const nearestOffice =
+    "officeDistances" in kost ? kost.officeDistances?.[0] : undefined;
   const distance =
     distanceMeters ??
     nearestOffice?.distanceMeters ??

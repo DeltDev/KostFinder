@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import IntlMessageFormat from "intl-messageformat";
 import { describe, expect, it } from "vitest";

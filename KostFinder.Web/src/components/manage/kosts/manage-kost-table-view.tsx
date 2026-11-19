@@ -149,8 +149,7 @@ export function ManageKostTableView({
                       src={getImageUrl(
                         kost.primaryThumbnailUrl ||
                           kost.primaryImage ||
-                          kost.images?.[0]?.thumbnailPath ||
-                          kost.images?.[0]?.imagePath,
+                          kost.images?.[0],
                       )}
                       alt={
                         kost.name ||

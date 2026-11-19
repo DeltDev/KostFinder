@@ -50,8 +50,9 @@ function KostDetailPage() {
   const kost = liveKost ?? mockFallback;
 
   const rooms = useMemo(() => {
-    if (kost?.rooms && kost.rooms.length > 0) {
-      return kost.rooms;
+    const kostRooms = kost && "rooms" in kost ? kost.rooms : undefined;
+    if (kostRooms && kostRooms.length > 0) {
+      return kostRooms;
     }
     return getMockRoomsForKost(kost?.id);
   }, [kost]);
@@ -146,9 +147,9 @@ function KostDetailPage() {
             rooms={rooms}
             contactWhatsApp={
               ("contactWhatsApp" in kost ? kost.contactWhatsApp : undefined) ||
-              kost.contactNumber
+              ("contactNumber" in kost ? kost.contactNumber : undefined)
             }
-            contactName={kost.contactName}
+            contactName={"contactName" in kost ? kost.contactName : undefined}
             kostName={kost.name}
           />
 

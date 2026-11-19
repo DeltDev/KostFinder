@@ -538,7 +538,7 @@ export function KostExplorerSidebarDetail({
             <div className="flex flex-wrap gap-1.5">
               {kostDetail.facilities.map((fac) => (
                 <Badge
-                  key={fac.id || fac.facilityId}
+                  key={fac.id ?? fac.name}
                   variant="secondary"
                   className="gap-1 font-normal"
                 >
@@ -666,7 +666,7 @@ export function KostExplorerSidebarDetail({
                             {roomThumb ? (
                               <img
                                 src={getImageUrl(roomThumb)}
-                                alt={room.name}
+                                alt={room.name ?? ""}
                                 className="size-full object-cover"
                               />
                             ) : (
@@ -726,7 +726,7 @@ export function KostExplorerSidebarDetail({
                           <div className="flex flex-wrap gap-1 border-t pt-2">
                             {room.facilities.slice(0, 3).map((fac) => (
                               <Badge
-                                key={fac.id || fac.facilityId}
+                                key={fac.id ?? fac.name}
                                 variant="outline"
                               >
                                 {fac.name}
