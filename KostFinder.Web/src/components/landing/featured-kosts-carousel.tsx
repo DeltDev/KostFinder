@@ -302,7 +302,7 @@ export function FeaturedKostsCarousel() {
             <CarouselContent>
               {groups.map((group) => (
                 <CarouselItem key={group.officeId}>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch place-items-center">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch place-items-center p-1">
                     {group.kosts.length > 0 ? (
                       group.kosts.map((kost, index) => (
                         <Reveal
