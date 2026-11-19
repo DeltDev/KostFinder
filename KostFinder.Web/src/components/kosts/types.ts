@@ -65,8 +65,6 @@ export interface FeaturedOfficeGroup {
   officeId: string;
   officeName: string;
   city: string;
-  /** Derived from officeName; the featured API intentionally has no branchLabel field. */
-  branchLabel?: string;
   title: string;
   kosts: FeaturedKostCardItem[];
 }

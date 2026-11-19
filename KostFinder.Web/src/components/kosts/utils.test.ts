@@ -93,7 +93,7 @@ describe("buildFeaturedOfficeGroups", () => {
   it("creates one group per office with the expected headings", () => {
     expect(groups.map((group) => group.title)).toEqual([
       "Kost Pilihan Dekat Kantor Salatiga",
-      "Kost Pilihan Dekat Kantor Salatiga — New Building",
+      "Kost Pilihan Dekat Kantor Salatiga",
       "Kost Pilihan Dekat Kantor Semarang",
       "Kost Pilihan Dekat Kantor Bandung",
     ]);

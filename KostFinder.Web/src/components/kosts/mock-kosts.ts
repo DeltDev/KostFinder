@@ -4,8 +4,6 @@ export interface OfficeLocation {
   id: string;
   name: string;
   shortName: string;
-  /** Distinguishes two offices in the same city in the featured carousel heading. */
-  branchLabel?: string;
   address: string;
   city: string;
   latitude: number;
@@ -27,7 +25,6 @@ export const FORMULATRIX_OFFICES: OfficeLocation[] = [
     id: "fmlx-salatiga-2",
     name: "Formulatrix New Building (PT. Promanufacture Indonesia) Salatiga",
     shortName: "Formulatrix New Building (Argomulyo)",
-    branchLabel: "New Building",
     address: "Jl. Soekarno Hatta No.14, Cebongan, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
     city: "Salatiga",
     latitude: -7.354570946569807,

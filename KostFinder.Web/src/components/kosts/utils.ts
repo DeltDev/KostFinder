@@ -11,16 +11,6 @@ import type {
 
 export { formatDistance, formatDuration, formatPrice, formatReviewDate } from "@/lib/format";
 
-/**
- * The New Building office shares Salatiga's city, so city alone cannot tell the two slides apart.
- * The featured API has no branchLabel field; recover the suffix from the office name instead.
- */
-function branchLabelFor(officeName: string): string | undefined {
-  return officeName.toLowerCase().includes("new building")
-    ? "New Building"
-    : undefined;
-}
-
 function toCardItem(kost: FeaturedKostDto): FeaturedKostCardItem {
   return {
     id: kost.id ?? "",
@@ -41,16 +31,13 @@ export function buildFeaturedOfficeGroups(
   offices?: FeaturedOfficeGroupDto[] | null,
 ): FeaturedOfficeGroup[] {
   return (offices ?? []).map((office) => {
-    const officeName = office.officeName ?? "";
     const city = office.city ?? "";
-    const branchLabel = branchLabelFor(officeName);
 
     return {
       officeId: office.officeId ?? "",
-      officeName,
+      officeName: office.officeName ?? "",
       city,
-      branchLabel,
-      title: `Kost Pilihan Dekat Kantor ${city}${branchLabel ? ` — ${branchLabel}` : ""}`,
+      title: `Kost Pilihan Dekat Kantor ${city}`,
       kosts: (office.kosts ?? []).map(toCardItem),
     };
   });

@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/carousel";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Compass, MapPin, MessageCircle } from "lucide-react";
+import { Building2, Compass, MapPin, MessageCircle } from "lucide-react";
 import {
   useEffect,
   useMemo,
@@ -46,13 +46,24 @@ interface FeaturedKostCardProps {
 
 function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
   return (
-    <Card className="pt-0 flex flex-col h-full justify-between overflow-hidden">
-      <img
-        src={getImageUrl(kost.primaryImage || "/images/placeholder.webp")}
-        alt={kost.name}
-        className="aspect-[16/9] w-full object-cover bg-muted"
-        loading="lazy"
-      />
+    <Card className="relative pt-0 flex flex-col h-full justify-between">
+      <div className="relative aspect-[16/9] w-full bg-muted">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+          <Building2 className="size-10 opacity-30" />
+          <span className="text-xs">Foto kost belum tersedia</span>
+        </div>
+        {kost.primaryImage ? (
+          <img
+            src={getImageUrl(kost.primaryImage)}
+            alt={kost.name}
+            className="relative size-full rounded-t-xl object-cover"
+            loading="lazy"
+            onError={(event) => {
+              event.currentTarget.style.display = "none";
+            }}
+          />
+        ) : null}
+      </div>
 
       <CardHeader className="space-y-2">
         <div className="flex items-center justify-between gap-2">
@@ -105,6 +116,7 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
         <Button
           variant="outline"
           size="sm"
+          className="relative z-20"
           onClick={() => {
             const msg = encodeURIComponent(
               `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`,
@@ -119,6 +131,12 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
           Hubungi
         </Button>
       </CardFooter>
+      <Link
+        to="/kosts"
+        search={{ kostId: kost.id }}
+        aria-label={`Lihat detail ${kost.name}`}
+        className="absolute inset-0 z-10 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      />
     </Card>
   );
 }
