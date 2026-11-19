@@ -113,7 +113,7 @@ export function AdminDashboard() {
   );
 
   return (
-    <div className="container mx-auto flex flex-col gap-6 p-4 py-6 md:p-8">
+    <div className="container mx-auto flex flex-col gap-3 p-4 py-6 md:p-8">
       <DashboardHeader
         name={displayName}
         roleLabel={intl.formatMessage(dashboardMessages.roleAdmin)}
@@ -143,7 +143,7 @@ export function AdminDashboard() {
           </CardContent>
         </Card>
       ) : isLoading ? (
-        <div className="flex flex-col gap-6" role="status" aria-busy="true">
+        <div className="flex flex-col gap-3" role="status" aria-busy="true">
           <span className="sr-only">
             {intl.formatMessage(dashboardMessages.adminLoading)}
           </span>
@@ -160,12 +160,12 @@ export function AdminDashboard() {
             ))}
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-3 lg:grid-cols-3">
             <Skeleton className="h-72 rounded-xl lg:col-span-2" />
             <Skeleton className="h-72 rounded-xl" />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-3 lg:grid-cols-3">
             <Skeleton className="h-72 rounded-xl lg:col-span-2" />
             <Skeleton className="h-72 rounded-xl" />
           </div>
@@ -217,7 +217,7 @@ export function AdminDashboard() {
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-3 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <DashboardActionList
                 items={healthItems}
@@ -239,7 +239,7 @@ export function AdminDashboard() {
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-3 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <DashboardUserList
                 users={recentUsers}

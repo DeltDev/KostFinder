@@ -24,7 +24,7 @@ export function DashboardHeader({
   });
 
   return (
-    <header className="flex flex-col gap-4 border-b pb-6 md:flex-row md:items-end md:justify-between">
+    <header className="flex flex-col gap-4 pb-6 md:flex-row md:items-end md:justify-between">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">{roleLabel}</Badge>
