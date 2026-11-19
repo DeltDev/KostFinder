@@ -7,13 +7,13 @@ using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Mappings;
+using KostFinder.Application.Services;
 using KostFinder.Application.Validators.Facilities;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
-using KostFinder.Infrastructure.Services;
 using Moq;
 
-namespace KostFinder.Tests.Infrastructure.Services;
+namespace KostFinder.Tests.Application.Facilities;
 
 [TestFixture]
 public class FacilityServiceTests

@@ -9,7 +9,7 @@ using KostFinder.Application.Validators.Facilities;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 
-namespace KostFinder.Infrastructure.Services;
+namespace KostFinder.Application.Services;
 
 public class FacilityService(
     IFacilityRepository facilityRepository,
