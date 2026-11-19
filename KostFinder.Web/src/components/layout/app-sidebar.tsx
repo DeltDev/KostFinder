@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks";
 import { navMessages } from "@/i18n/messages/portal";
+import { getPortalRole } from "@/lib/portal-role";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Building2,
@@ -40,6 +41,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [isLogoutOpen, setIsLogoutOpen] = React.useState(false);
 
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
+  const portalRole = getPortalRole(user?.roles);
   const isAdmin = roles.includes("admin");
   const isHr = roles.includes("humanresources") || roles.includes("hr");
   const isOwner = roles.includes("kostowner") || isHr || isAdmin;
@@ -49,7 +51,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       {/* Sidebar Header: App Brand */}
       <SidebarHeader className="h-14 justify-center px-4">
         <Link
-          to="/dashboard"
+          to={portalRole ? "/dashboard" : "/"}
           className="font-semibold text-base tracking-tight text-foreground transition-colors hover:text-primary group-data-[collapsible=icon]:hidden"
         >
           KostFinder
@@ -67,19 +69,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  render={<Link to="/dashboard" />}
-                  isActive={
-                    currentPath === "/dashboard" ||
-                    currentPath === "/dashboard/"
-                  }
-                  tooltip={intl.formatMessage(navMessages.dashboard)}
-                >
-                  <LayoutDashboard />
-                  <span>{intl.formatMessage(navMessages.dashboard)}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {portalRole ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    render={<Link to="/dashboard" />}
+                    isActive={
+                      currentPath === "/dashboard" ||
+                      currentPath === "/dashboard/"
+                    }
+                    tooltip={intl.formatMessage(navMessages.dashboard)}
+                  >
+                    <LayoutDashboard />
+                    <span>{intl.formatMessage(navMessages.dashboard)}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
 
               <SidebarMenuItem>
                 <SidebarMenuButton

@@ -272,94 +272,6 @@ export const accountValueMessages = {
   },
 } satisfies Record<string, MessageDescriptor>;
 
-export const dashboardMessages = defineMessages({
-  subtitle: {
-    id: "dashboard.subtitle",
-    defaultMessage:
-      "Pusat kendali dan dashboard multi-role Formulatrix Kost Finder Platform.",
-  },
-  quickAccess: {
-    id: "dashboard.quickAccess",
-    defaultMessage: "Akses Cepat Modul Berdasarkan Wewenang",
-  },
-  kostsTitle: {
-    id: "dashboard.kosts.title",
-    defaultMessage: "Kelola Properti Kost",
-  },
-  kostsDescription: {
-    id: "dashboard.kosts.description",
-    defaultMessage:
-      "Daftarkan hunian baru, edit foto & harga, serta ubah ketersediaan kamar kosong secara instan.",
-  },
-  kostsOpen: {
-    id: "dashboard.kosts.open",
-    defaultMessage: "Buka Kelola Kost",
-  },
-  kostsCreate: {
-    id: "dashboard.kosts.create",
-    defaultMessage: "+ Tambah Kost Baru",
-  },
-  hrTitle: {
-    id: "dashboard.hr.title",
-    defaultMessage: "Kurasi Rekomendasi HR",
-  },
-  hrDescription: {
-    id: "dashboard.hr.description",
-    defaultMessage:
-      "Kelola rekomendasi hunian rekanan resmi Formulatrix untuk karyawan baru dan mahasiswa magang.",
-  },
-  hrOpen: {
-    id: "dashboard.hr.open",
-    defaultMessage: "Buka Rekomendasi HR",
-  },
-  adminTitle: {
-    id: "dashboard.admin.title",
-    defaultMessage: "Admin & GA Control",
-  },
-  adminDescription: {
-    id: "dashboard.admin.description",
-    defaultMessage:
-      "Manajemen akun pengguna, penetapan peran RBAC, moderasi global, serta titik acuan kantor FMLX.",
-  },
-  adminOpen: {
-    id: "dashboard.admin.open",
-    defaultMessage: "Buka Admin Center",
-  },
-  accountTitle: {
-    id: "dashboard.account.title",
-    defaultMessage: "Profil Akun Aktif",
-  },
-  accountDescription: {
-    id: "dashboard.account.description",
-    defaultMessage: "Identitas dan hak otorisasi sesi saat ini",
-  },
-  securityTitle: {
-    id: "dashboard.security.title",
-    defaultMessage: "Keamanan & Sesi",
-  },
-  securityDescription: {
-    id: "dashboard.security.description",
-    defaultMessage: "Token JWT Bearer dan hak akses endpoint",
-  },
-  securityBody: {
-    id: "dashboard.security.body",
-    defaultMessage:
-      "Autentikasi dikelola dengan aman di browser local storage dan otomatis disematkan pada setiap request API KostFinder.",
-  },
-  securityTip: {
-    id: "dashboard.security.tip",
-    defaultMessage:
-      "Untuk berganti akun dengan role berbeda (Admin / HR / Owner), gunakan tombol Logout di navbar.",
-  },
-});
-
-export const dashboardValueMessages = {
-  welcome: {
-    id: "dashboard.welcome",
-    defaultMessage: "Selamat Datang, {name}!",
-  },
-} satisfies Record<string, MessageDescriptor>;
-
 export const navMessages = defineMessages({
   groupMain: {
     id: "nav.group.main",
@@ -367,7 +279,7 @@ export const navMessages = defineMessages({
   },
   dashboard: {
     id: "nav.dashboard",
-    defaultMessage: "Dashboard Hub",
+    defaultMessage: "Dashboard",
   },
   catalog: {
     id: "nav.catalog",
@@ -446,7 +358,7 @@ export const navMessages = defineMessages({
 export const pageTitleMessages = defineMessages({
   dashboard: {
     id: "nav.pageTitle.dashboard",
-    defaultMessage: "Dashboard Hub",
+    defaultMessage: "Dashboard",
   },
   kostsCreate: {
     id: "nav.pageTitle.kostsCreate",
