@@ -257,6 +257,7 @@ public class ReviewServiceTests
         persisted.CleanlinessRating.Should().Be(4);
         persisted.SafetyRating.Should().Be(5);
         persisted.Comment.Should().Be("Kamar bersih dan tenang.");
+        persisted.UpdatedAt.Should().BeNull();
 
         var image = persisted.Images.Should().ContainSingle().Subject;
         image.ReviewId.Should().Be(persisted.Id);
@@ -628,6 +629,7 @@ public class ReviewServiceTests
         review.CleanlinessRating.Should().Be(4);
         review.SafetyRating.Should().Be(5);
         review.Comment.Should().Be("Kamar bersih dan tenang.");
+        review.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
         review.Images.Should().ContainSingle()
             .Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
 

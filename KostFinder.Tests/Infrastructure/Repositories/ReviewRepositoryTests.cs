@@ -315,6 +315,7 @@ public class ReviewRepositoryTests
 
         var loaded = await _repository.GetForUpdateAsync(review.Id);
         loaded!.Comment = "Kamar bersih dan tenang.";
+        loaded.UpdatedAt = DateTime.UtcNow;
         loaded.Images.Remove(loaded.Images.Single(image => image.Id == removed.Id));
         loaded.Images.Single(image => image.Id == kept.Id).Caption = "Caption baru";
 
@@ -325,6 +326,7 @@ public class ReviewRepositoryTests
         _context.ChangeTracker.Clear();
         var stored = await _context.Reviews.Include(item => item.Images).SingleAsync(item => item.Id == review.Id);
         stored.Comment.Should().Be("Kamar bersih dan tenang.");
+        stored.UpdatedAt.Should().NotBeNull();
         stored.Images.Should().ContainSingle()
             .Which.Caption.Should().Be("Caption baru");
     }
@@ -573,7 +575,27 @@ public class ReviewRepositoryTests
         dto.UserName.Should().Be("Normal User Demo");
         dto.UserEmail.Should().Be("user@kostfinder.com");
         dto.Rating.Should().Be(5);
+        dto.UpdatedAt.Should().BeNull();
         dto.Images.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
+    }
+
+    [Test]
+    public async Task GetReviewDtoAsync_UpdatedReview_ReturnsUpdatedAtTimestamp()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var updatedAt = DateTime.UtcNow;
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih dan tenang.", DateTime.UtcNow);
+        review.UpdatedAt = updatedAt;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var dto = await _repository.GetReviewDtoAsync(review.Id);
+
+        // Assert
+        dto.Should().NotBeNull();
+        dto!.UpdatedAt.Should().Be(updatedAt);
     }
 
     [Test]

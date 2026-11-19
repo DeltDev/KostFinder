@@ -77,7 +77,8 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
                         Caption = image.Caption
                     })
                     .ToList(),
-                CreatedAt = review.CreatedAt
+                CreatedAt = review.CreatedAt,
+                UpdatedAt = review.UpdatedAt
             })
             .ToListAsync(cancellationToken);
 
@@ -115,7 +116,8 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
 
         try
         {
-            await context.SaveChangesAsync(cancellationToken);
+            review.UpdatedAt = DateTime.UtcNow;
+await context.SaveChangesAsync(cancellationToken);
             return true;
         }
         catch (DbUpdateException exception) when (IsIdempotencyKeyConflict(exception))
@@ -205,13 +207,15 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
             }
         }
 
-        await context.SaveChangesAsync(cancellationToken);
+        review.UpdatedAt = DateTime.UtcNow;
+await context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteAsync(Review review, CancellationToken cancellationToken = default)
     {
         context.Reviews.Remove(review);
-        await context.SaveChangesAsync(cancellationToken);
+        review.UpdatedAt = DateTime.UtcNow;
+await context.SaveChangesAsync(cancellationToken);
     }
 
     private IQueryable<ReviewDto> ProjectToDto(IQueryable<Review> reviews)
@@ -245,7 +249,8 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
                     Caption = image.Caption
                 })
                 .ToList(),
-            CreatedAt = review.CreatedAt
+            CreatedAt = review.CreatedAt,
+            UpdatedAt = review.UpdatedAt
         });
     }
 

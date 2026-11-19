@@ -257,6 +257,7 @@ public class ReviewService(
         review.CleanlinessRating = request.CleanlinessRating;
         review.SafetyRating = request.SafetyRating;
         review.Comment = request.Comment.Trim();
+        review.UpdatedAt = DateTime.UtcNow;
 
         var removedImageFiles = new List<string>();
         ReconcileImages(
