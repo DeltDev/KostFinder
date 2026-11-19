@@ -111,6 +111,10 @@ export const adminUserMessages = defineMessages({
     id: "admin.users.actions.delete",
     defaultMessage: "Hapus Pengguna",
   },
+  rowsPerPage: {
+    id: "admin.users.pagination.rowsPerPage",
+    defaultMessage: "Baris per halaman:",
+  },
   paginationShowing: {
     id: "admin.users.pagination.showing",
     defaultMessage: "Menampilkan",

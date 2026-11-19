@@ -1,4 +1,5 @@
-﻿import {
+﻿import { PageSizeSelect } from "@/components/pagination";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -104,6 +105,7 @@ export interface ManageReviewTableProps {
   onRatingFilterChange: (value: ManageReviewRatingFilter) => void;
   onKostFilterChange: (value: string) => void;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   onDeleteReview?: (id: string) => void;
   canModerate?: boolean; // Admin and HR can delete; Kost Owner is read-only
   availableKosts?: { id: string; name: string }[];
@@ -128,6 +130,7 @@ export function ManageReviewTable({
   onRatingFilterChange,
   onKostFilterChange,
   onPageChange,
+  onPageSizeChange,
   onDeleteReview,
   canModerate = false,
   availableKosts = [],
@@ -467,18 +470,25 @@ export function ManageReviewTable({
 
       {/* Pagination */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
-        <div>
-          {intl.formatMessage(manageReviewMessages.paginationShowing)}{" "}
-          <span className="font-medium text-foreground">
-            {totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1}
-          </span>
-          {" - "}
-          <span className="font-medium text-foreground">
-            {(pageNumber - 1) * pageSize + reviews.length}
-          </span>{" "}
-          {intl.formatMessage(manageReviewMessages.paginationOf)}{" "}
-          <span className="font-medium text-foreground">{totalCount}</span>{" "}
-          {intl.formatMessage(manageReviewMessages.paginationUnit)}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <PageSizeSelect
+            label={intl.formatMessage(manageReviewMessages.rowsPerPage)}
+            value={pageSize}
+            onValueChange={onPageSizeChange}
+          />
+          <div>
+            {intl.formatMessage(manageReviewMessages.paginationShowing)}{" "}
+            <span className="font-medium text-foreground">
+              {totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1}
+            </span>
+            {" - "}
+            <span className="font-medium text-foreground">
+              {(pageNumber - 1) * pageSize + reviews.length}
+            </span>{" "}
+            {intl.formatMessage(manageReviewMessages.paginationOf)}{" "}
+            <span className="font-medium text-foreground">{totalCount}</span>{" "}
+            {intl.formatMessage(manageReviewMessages.paginationUnit)}
+          </div>
         </div>
 
         {totalPages > 1 && (

@@ -1,3 +1,4 @@
+import { PageSizeSelect } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -86,7 +87,7 @@ export function ManageKostList({
   const typeFilter = search.type ?? "All";
   const assignmentFilter = search.assigned ?? "All";
   const currentPage = search.page ?? 1;
-  const pageSize = search.pageSize ?? 6;
+  const pageSize = search.pageSize ?? 10;
 
   const [searchInput, setSearchInput] = useState(activeSearch);
   const viewMode: "table" | "grid" = search.view ?? "table";
@@ -199,6 +200,16 @@ export function ManageKostList({
       search: (prev) => ({
         ...prev,
         page: newPage === 1 ? undefined : newPage,
+      }),
+    });
+  };
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        pageSize: newPageSize === 10 ? undefined : newPageSize,
+        page: undefined,
       }),
     });
   };
@@ -424,22 +435,29 @@ export function ManageKostList({
 
       {/* Pagination (Below Card / Grid) */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
-        <div>
-          {intl.formatMessage(manageKostMessages.paginationShowing)}{" "}
-          <span className="font-medium text-foreground">
-            {resolvedTotalCount === 0
-              ? 0
-              : (safeCurrentPage - 1) * pageSize + 1}
-          </span>
-          {" - "}
-          <span className="font-medium text-foreground">
-            {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
-          </span>{" "}
-          {intl.formatMessage(manageKostMessages.paginationOf)}{" "}
-          <span className="font-medium text-foreground">
-            {resolvedTotalCount}
-          </span>{" "}
-          {intl.formatMessage(manageKostMessages.paginationProperties)}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <PageSizeSelect
+            label={intl.formatMessage(manageKostMessages.rowsPerPage)}
+            value={pageSize}
+            onValueChange={handlePageSizeChange}
+          />
+          <div>
+            {intl.formatMessage(manageKostMessages.paginationShowing)}{" "}
+            <span className="font-medium text-foreground">
+              {resolvedTotalCount === 0
+                ? 0
+                : (safeCurrentPage - 1) * pageSize + 1}
+            </span>
+            {" - "}
+            <span className="font-medium text-foreground">
+              {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
+            </span>{" "}
+            {intl.formatMessage(manageKostMessages.paginationOf)}{" "}
+            <span className="font-medium text-foreground">
+              {resolvedTotalCount}
+            </span>{" "}
+            {intl.formatMessage(manageKostMessages.paginationProperties)}
+          </div>
         </div>
 
         {resolvedTotalPages > 1 && (

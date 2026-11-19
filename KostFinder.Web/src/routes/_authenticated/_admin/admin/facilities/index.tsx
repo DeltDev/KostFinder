@@ -52,6 +52,13 @@ const facilitySearchSchema = z.object({
     .optional()
     .transform((val) => (val === 1 ? undefined : val))
     .catch(undefined),
+  pageSize: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .transform((val) => (val && val !== 10 ? val : undefined))
+    .catch(undefined),
 });
 
 export const Route = createFileRoute(
@@ -71,6 +78,7 @@ function AdminFacilitiesPage() {
   const categoryFilter: FacilityCategoryFilter =
     searchParams.category ?? "all";
   const pageNumber = searchParams.page ?? 1;
+  const pageSize = searchParams.pageSize ?? 10;
 
   // Local state for search input
   const [searchInput, setSearchInput] = useState(activeSearch);
@@ -109,6 +117,7 @@ function AdminFacilitiesPage() {
         SearchTerm: activeSearch || undefined,
         Category: categoryFilter === "all" ? undefined : categoryFilter,
         PageNumber: pageNumber,
+        PageSize: pageSize,
       },
     }),
     placeholderData: keepPreviousData,
@@ -227,6 +236,16 @@ function AdminFacilitiesPage() {
     });
   };
 
+  const handlePageSizeChange = (size: number) => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        pageSize: size === 10 ? undefined : size,
+        page: undefined,
+      }),
+    });
+  };
+
   const handleDelete = async (id: number) => {
     await deleteFacilityMutation.mutateAsync({ path: { id } });
 
@@ -249,7 +268,6 @@ function AdminFacilitiesPage() {
   );
 
   const totalCount = data?.totalCount ?? 0;
-  const pageSize = data?.pageSize ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -300,6 +318,7 @@ function AdminFacilitiesPage() {
         onSearchChange={setSearchInput}
         onCategoryChange={handleCategoryChange}
         onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
         onClickCreateFacility={() => {
           setFacilityToEdit(null);
           setIsFormOpen(true);

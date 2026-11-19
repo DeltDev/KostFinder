@@ -1,4 +1,5 @@
 import type { UserResponseDto, UserRole } from "@/api/types.gen";
+import { PageSizeSelect } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -172,6 +173,17 @@ export function UserTable({
       search: (prev) => ({
         ...prev,
         page: newPage,
+      }),
+      replace: true,
+    });
+  };
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        pageSize: newPageSize,
+        page: 1,
       }),
       replace: true,
     });
@@ -478,23 +490,30 @@ export function UserTable({
 
       {/* Pagination (Below Card) */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
-        <div>
-          {intl.formatMessage(adminUserMessages.paginationShowing)}{" "}
-          <span className="font-medium text-foreground">
-            {resolvedTotalCount === 0
-              ? 0
-              : (safeCurrentPage - 1) * pageSize + 1}
-          </span>
-          {" - "}
-          <span className="font-medium text-foreground">
-            {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
-          </span>
-          {" "}
-          {intl.formatMessage(adminUserMessages.paginationOf)}{" "}
-          <span className="font-medium text-foreground">
-            {resolvedTotalCount}
-          </span>{" "}
-          {intl.formatMessage(adminUserMessages.paginationUsers)}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <PageSizeSelect
+            label={intl.formatMessage(adminUserMessages.rowsPerPage)}
+            value={pageSize}
+            onValueChange={handlePageSizeChange}
+          />
+          <div>
+            {intl.formatMessage(adminUserMessages.paginationShowing)}{" "}
+            <span className="font-medium text-foreground">
+              {resolvedTotalCount === 0
+                ? 0
+                : (safeCurrentPage - 1) * pageSize + 1}
+            </span>
+            {" - "}
+            <span className="font-medium text-foreground">
+              {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
+            </span>
+            {" "}
+            {intl.formatMessage(adminUserMessages.paginationOf)}{" "}
+            <span className="font-medium text-foreground">
+              {resolvedTotalCount}
+            </span>{" "}
+            {intl.formatMessage(adminUserMessages.paginationUsers)}
+          </div>
         </div>
 
         {resolvedTotalPages > 1 && (

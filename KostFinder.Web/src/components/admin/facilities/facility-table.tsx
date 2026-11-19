@@ -1,3 +1,4 @@
+import { PageSizeSelect } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -73,6 +74,7 @@ export interface FacilityTableProps {
   onSearchChange: (value: string) => void;
   onCategoryChange: (value: FacilityCategoryFilter) => void;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   onClickCreateFacility: () => void;
   onClickEditFacility: (facility: AdminFacility) => void;
   onClickDeleteFacility: (facility: AdminFacility) => void;
@@ -90,6 +92,7 @@ export function FacilityTable({
   onSearchChange,
   onCategoryChange,
   onPageChange,
+  onPageSizeChange,
   onClickCreateFacility,
   onClickEditFacility,
   onClickDeleteFacility,
@@ -396,15 +399,22 @@ export function FacilityTable({
 
       {/* Pagination (Below Card) */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
-        <div>
-          {intl.formatMessage(adminMessages.facilitiesPaginationShowing)}{" "}
-          <span className="font-medium text-foreground">{firstRowOnPage}</span>
-          {" - "}
-          <span className="font-medium text-foreground">{lastRowOnPage}</span>
-          {" "}
-          {intl.formatMessage(adminMessages.facilitiesPaginationOf)}{" "}
-          <span className="font-medium text-foreground">{totalCount}</span>{" "}
-          {intl.formatMessage(adminMessages.facilitiesPaginationUnit)}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <PageSizeSelect
+            label={intl.formatMessage(adminMessages.facilitiesRowsPerPage)}
+            value={pageSize}
+            onValueChange={onPageSizeChange}
+          />
+          <div>
+            {intl.formatMessage(adminMessages.facilitiesPaginationShowing)}{" "}
+            <span className="font-medium text-foreground">{firstRowOnPage}</span>
+            {" - "}
+            <span className="font-medium text-foreground">{lastRowOnPage}</span>
+            {" "}
+            {intl.formatMessage(adminMessages.facilitiesPaginationOf)}{" "}
+            <span className="font-medium text-foreground">{totalCount}</span>{" "}
+            {intl.formatMessage(adminMessages.facilitiesPaginationUnit)}
+          </div>
         </div>
 
         {totalPages > 1 && (

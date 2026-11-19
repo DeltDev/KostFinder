@@ -57,6 +57,7 @@ function ManageReviewsPage() {
     useState<ManageReviewRatingFilter>("all");
   const [kostFilter, setKostFilter] = useState("all");
   const [pageNumber, setPageNumber] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => {
     const trimmed = searchInput.trim();
@@ -83,6 +84,7 @@ function ManageReviewsPage() {
         SearchTerm: searchTerm || undefined,
         KostId: kostFilter === "all" ? undefined : kostFilter,
         PageNumber: pageNumber,
+        PageSize: pageSize,
         ...ratingQuery,
       },
     }),
@@ -141,6 +143,11 @@ function ManageReviewsPage() {
     setPageNumber(1);
   };
 
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setPageNumber(1);
+  };
+
   const reviews: KostReview[] = data?.items ?? [];
 
   const availableKosts = useMemo(
@@ -152,7 +159,6 @@ function ManageReviewsPage() {
   );
 
   const totalCount = data?.totalCount ?? 0;
-  const pageSize = data?.pageSize ?? 0;
   const totalPages = data?.totalPages ?? 0;
 
   return (
@@ -265,6 +271,7 @@ function ManageReviewsPage() {
         onRatingFilterChange={handleRatingFilterChange}
         onKostFilterChange={handleKostFilterChange}
         onPageChange={setPageNumber}
+        onPageSizeChange={handlePageSizeChange}
         onDeleteReview={canModerate ? handleDeleteReview : undefined}
         canModerate={canModerate}
         availableKosts={availableKosts}
