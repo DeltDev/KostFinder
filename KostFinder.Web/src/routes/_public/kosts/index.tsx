@@ -116,7 +116,7 @@ function KostsExplorerContent() {
   });
 
   // Fetch specific kost directly if kostId is in URL to ensure availability
-  const { data: directKostDetail } = useQuery({
+  const { data: directKostDetail, isLoading: isLoadingDirectKost } = useQuery({
     ...getApiKostsByIdOptions({ path: { id: searchParams.kostId! } }),
     enabled: !!searchParams.kostId,
   });
@@ -135,6 +135,26 @@ function KostsExplorerContent() {
     }
     return offices[0];
   }, [offices, searchParams.officeId, searchParams.kostId, directKostDetail]);
+
+  // Keep the resolved office in the URL so the initial selection is shareable.
+  // Wait for the direct kost lookup first, otherwise the nearest office for
+  // ?kostId=... would be replaced by the first office before it loads.
+  useEffect(() => {
+    if (!selectedOffice) return;
+    if (searchParams.kostId && isLoadingDirectKost) return;
+    if (searchParams.officeId === selectedOffice.id) return;
+
+    navigate({
+      search: (prev) => ({ ...prev, officeId: selectedOffice.id }),
+      replace: true,
+    });
+  }, [
+    selectedOffice,
+    searchParams.officeId,
+    searchParams.kostId,
+    isLoadingDirectKost,
+    navigate,
+  ]);
 
   // 2. Fetch Master Facilities (for active filter badge labels)
   const { data: facilitiesData } = useQuery({

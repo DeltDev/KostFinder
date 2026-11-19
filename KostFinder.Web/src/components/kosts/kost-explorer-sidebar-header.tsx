@@ -1,5 +1,5 @@
 import type { OfficeResponseDto } from "@/api/types.gen";
-import { ThemeToggle } from "@/components/layout";
+import { LanguageToggle, ThemeToggle } from "@/components/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -123,6 +123,7 @@ export function KostExplorerSidebarHeader({
         </Link>
 
         <div className="flex items-center gap-1">
+          <LanguageToggle />
           <ThemeToggle />
           <SidebarTrigger
             className="size-8 cursor-pointer text-muted-foreground hover:text-foreground"
