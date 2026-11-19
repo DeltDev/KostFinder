@@ -1,15 +1,20 @@
 using AutoMapper;
+using FluentValidation;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Application.Validators.Facilities;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 
 namespace KostFinder.Infrastructure.Services;
 
-public class FacilityService(IFacilityRepository facilityRepository, IMapper mapper)
+public class FacilityService(
+    IFacilityRepository facilityRepository,
+    IMapper mapper,
+    IValidator<FacilityQueryDto> queryValidator)
     : IFacilityService
 {
     public async Task<ServiceResult<PagedResult<FacilityDto>>> GetFacilitiesAsync(
@@ -18,6 +23,14 @@ public class FacilityService(IFacilityRepository facilityRepository, IMapper map
     )
     {
         ArgumentNullException.ThrowIfNull(query);
+
+        var validationResult = await queryValidator.ValidateAsync(query, cancellationToken);
+        if (!validationResult.IsValid)
+            return ServiceResult<PagedResult<FacilityDto>>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
+            );
 
         var page = await facilityRepository.GetPagedAsync(query, cancellationToken);
 

@@ -493,8 +493,16 @@
           "Facility"
         ],
         "summary": "Get a page of the public facility master data, filtered by search text and category.",
-        "description": "Search and category filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the facility name, case-insensitively and trimmed; an empty or omitted value\r\n  returns every facility.\r\n- `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send \"All categories\"\r\n  from the UI) to return every category.\r\n- `pageNumber` is one-based and defaults to 1; a value below 1 is treated as page 1. Every page holds\r\n  5 facilities, ordered by name.\r\n            \r\nThe response carries the page, its number and size, the total number of matches and the derived\r\n`totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without\r\nrecounting. The endpoint is anonymous because catalog filters are shown before the user signs in.\r\n            \r\nSample request:\r\n            \r\n    GET /api/facilities?searchTerm=ac&category=Room&pageNumber=2\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        { \"id\": 17, \"name\": \"AC\", \"iconName\": \"air-vent\", \"facilityCategory\": \"Room\" }\r\n      ],\r\n      \"pageNumber\": 2,\r\n      \"pageSize\": 5,\r\n      \"totalCount\": 6,\r\n      \"totalPages\": 2,\r\n      \"hasPreviousPage\": true,\r\n      \"hasNextPage\": false\r\n    }",
+        "description": "Search and category filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the facility name, case-insensitively and trimmed; an empty or omitted value\r\n  returns every facility.\r\n- `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send \"All categories\"\r\n  from the UI) to return every category.\r\n- `pageNumber` is one-based and defaults to 1, and must be at least 1.\r\n- `pageSize` defaults to 100 and cannot exceed 1000. Facilities are ordered by name.\r\n            \r\nThe response carries the page, its number and size, the total number of matches and the derived\r\n`totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without\r\nrecounting. The endpoint is anonymous because catalog filters are shown before the user signs in.\r\n            \r\nSample request:\r\n            \r\n    GET /api/facilities?searchTerm=ac&category=Room&pageNumber=2\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        { \"id\": 17, \"name\": \"AC\", \"iconName\": \"air-vent\", \"facilityCategory\": \"Room\" }\r\n      ],\r\n      \"pageNumber\": 2,\r\n      \"pageSize\": 100,\r\n      \"totalCount\": 6,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": true,\r\n      \"hasNextPage\": false\r\n    }",
         "parameters": [
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
           {
             "name": "SearchTerm",
             "in": "query",
@@ -4053,8 +4061,16 @@
           "Reviews"
         ],
         "summary": "Get a page of reviews for the moderation screen, filtered by search text, rating and kost.",
-        "description": "Search and filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the reviewer's name and email, the kost name and the comment,\r\n  case-insensitively and trimmed; an empty or omitted value returns every review.\r\n- `kostId` narrows the list to one property; omit it to return every property.\r\n- `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews\r\n  rated at most that many stars, which is how the \"low rating\" filter is expressed.\r\n- `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first.\r\n            \r\nCallers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources\r\nsee every review. The response carries the page, its number and size, the total number of matches and\r\nthe derived `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination\r\nwithout recounting.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews?searchTerm=melati&maxRating=2&pageNumber=1\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        {\r\n          \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n          \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n          \"kostName\": \"Kost Melati Salatiga\",\r\n          \"kostOwnerId\": null,\r\n          \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n          \"userName\": \"Normal User Demo\",\r\n          \"userEmail\": \"user@kostfinder.com\",\r\n          \"rating\": 5,\r\n          \"cleanlinessRating\": 5,\r\n          \"safetyRating\": 4,\r\n          \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n          \"images\": [\r\n            {\r\n              \"id\": \"0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10\",\r\n              \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n              \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n              \"caption\": \"Kamar tidur setelah dirapikan\"\r\n            }\r\n          ],\r\n          \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n        }\r\n      ],\r\n      \"pageNumber\": 1,\r\n      \"pageSize\": 5,\r\n      \"totalCount\": 1,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": false,\r\n      \"hasNextPage\": false\r\n    }",
+        "description": "Search and filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the reviewer's name and email, the kost name and the comment,\r\n  case-insensitively and trimmed; an empty or omitted value returns every review.\r\n- `kostId` narrows the list to one property; omit it to return every property.\r\n- `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews\r\n  rated at most that many stars, which is how the \"low rating\" filter is expressed.\r\n- `pageNumber` is one-based and defaults to 1, and must be at least 1.\r\n- `pageSize` defaults to 100 and cannot exceed 1000. Reviews are ordered newest first.\r\n            \r\nCallers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources\r\nsee every review. The response carries the page, its number and size, the total number of matches and\r\nthe derived `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination\r\nwithout recounting.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews?searchTerm=melati&maxRating=2&pageNumber=1\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        {\r\n          \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n          \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n          \"kostName\": \"Kost Melati Salatiga\",\r\n          \"kostOwnerId\": null,\r\n          \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n          \"userName\": \"Normal User Demo\",\r\n          \"userEmail\": \"user@kostfinder.com\",\r\n          \"rating\": 5,\r\n          \"cleanlinessRating\": 5,\r\n          \"safetyRating\": 4,\r\n          \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n          \"images\": [\r\n            {\r\n              \"id\": \"0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10\",\r\n              \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n              \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n              \"caption\": \"Kamar tidur setelah dirapikan\"\r\n            }\r\n          ],\r\n          \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n        }\r\n      ],\r\n      \"pageNumber\": 1,\r\n      \"pageSize\": 100,\r\n      \"totalCount\": 1,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": false,\r\n      \"hasNextPage\": false\r\n    }",
         "parameters": [
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
           {
             "name": "SearchTerm",
             "in": "query",
@@ -4112,6 +4128,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReviewDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query parameters are invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
