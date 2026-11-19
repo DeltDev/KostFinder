@@ -12,11 +12,16 @@ import {
   UserMetrics,
   UserTable,
 } from "@/components/admin";
+import {
+  adminUserMessages,
+  adminUserValueMessages,
+} from "@/i18n/messages/admin-users";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { useState } from "react";
+import { useIntl } from "react-intl";
 import { z } from "zod";
 
 const userSearchSchema = z.object({
@@ -36,6 +41,7 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/users/")({
 });
 
 function AdminUsersPage() {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
 
@@ -78,11 +84,10 @@ function AdminUsersPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Manajemen Pengguna
+          {intl.formatMessage(adminUserMessages.pageTitle)}
         </h1>
         <p className="text-xs text-muted-foreground">
-          Kelola akun terdaftar dan otorisasi RBAC (Admin, HR, Kost Owner,
-          User).
+          {intl.formatMessage(adminUserMessages.pageDescription)}
         </p>
       </div>
 
@@ -92,8 +97,12 @@ function AdminUsersPage() {
           <div className="flex items-center gap-2">
             <AlertCircle className="size-4 shrink-0" />
             <span>
-              Gagal memuat data pengguna:{" "}
-              {getErrorMessage(error, "Terjadi kesalahan saat memuat data.")}
+              {intl.formatMessage(adminUserValueMessages.loadError, {
+                message: getErrorMessage(
+                  error,
+                  intl.formatMessage(adminUserMessages.loadErrorFallback),
+                ),
+              })}
             </span>
           </div>
           <Button
@@ -102,7 +111,7 @@ function AdminUsersPage() {
             onClick={handleRefresh}
             disabled={isFetching}
           >
-            Coba Lagi
+            {intl.formatMessage(adminUserMessages.retry)}
           </Button>
         </div>
       )}

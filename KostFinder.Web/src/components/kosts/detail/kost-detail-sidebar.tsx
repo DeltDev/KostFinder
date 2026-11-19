@@ -3,8 +3,12 @@ import type { KostDetailResponseDto } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
+import { useIntl } from "react-intl";
 import type { KostItem } from "../types";
-import { formatPrice } from "../utils";
 import { cn } from "cn";
 
 export interface KostDetailSidebarProps {
@@ -13,6 +17,7 @@ export interface KostDetailSidebarProps {
 }
 
 export function KostDetailSidebar({ kost, className }: KostDetailSidebarProps) {
+  const intl = useIntl();
   const availableRooms =
     "availableRooms" in kost && typeof kost.availableRooms === "number"
       ? kost.availableRooms
@@ -23,22 +28,33 @@ export function KostDetailSidebar({ kost, className }: KostDetailSidebarProps) {
     kost.contactNumber ||
     "";
   const cleanPhone = rawPhone.replace(/\D/g, "").replace(/^0/, "62");
-  const contactName = kost.contactName || "Pemilik";
+  const contactName = kost.contactName || intl.formatMessage(
+    kostDetailMessages.ownerFallback,
+  );
 
   return (
     <div className={cn("sticky top-20 z-10", className)}>
       <Card className="p-6 border-border/80 shadow-md space-y-5 bg-card">
         <div>
-          <div className="text-xs text-muted-foreground">Harga mulai dari</div>
+          <div className="text-xs text-muted-foreground">
+            {intl.formatMessage(kostDetailMessages.sidebarPriceFrom)}
+          </div>
           <div className="text-2xl font-extrabold text-foreground tracking-tight">
-            {formatPrice(kost.basePriceMonthly ?? 0)}
+            {intl.formatNumber(kost.basePriceMonthly ?? 0, {
+              style: "currency",
+              currency: "IDR",
+              maximumFractionDigits: 0,
+            })}
             <span className="text-xs font-normal text-muted-foreground">
               {" "}
-              / bulan
+              {intl.formatMessage(kostDetailMessages.perMonth)}
             </span>
           </div>
           <div className="text-xs text-emerald-600 font-semibold mt-1">
-            ✓ {availableRooms} Kamar Masih Tersedia
+            ✓{" "}
+            {intl.formatMessage(kostDetailValueMessages.roomsLeft, {
+              count: availableRooms,
+            })}
           </div>
         </div>
 
@@ -50,7 +66,10 @@ export function KostDetailSidebar({ kost, className }: KostDetailSidebarProps) {
             <>
               <a
                 href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                  `Halo ${contactName}, saya melihat kost ${kost.name || ""} di KostFinder dan ingin menanyakan ketersediaan kamar.`,
+                  intl.formatMessage(kostDetailValueMessages.kostInquiry, {
+                    contactName,
+                    kostName: kost.name || "",
+                  }),
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -58,7 +77,11 @@ export function KostDetailSidebar({ kost, className }: KostDetailSidebarProps) {
               >
                 <Button className="w-full gap-2 font-bold cursor-pointer h-10 shadow-sm">
                   <MessageCircle className="size-4" />
-                  <span>Hubungi via WhatsApp</span>
+                  <span>
+                    {intl.formatMessage(
+                      kostDetailMessages.sidebarContactWhatsApp,
+                    )}
+                  </span>
                 </Button>
               </a>
 
@@ -68,7 +91,12 @@ export function KostDetailSidebar({ kost, className }: KostDetailSidebarProps) {
                   className="w-full gap-2 font-semibold cursor-pointer h-10"
                 >
                   <Phone className="size-4" />
-                  <span>Telepon {contactName}</span>
+                  <span>
+                    {intl.formatMessage(
+                      kostDetailValueMessages.callContact,
+                      { contactName },
+                    )}
+                  </span>
                 </Button>
               </a>
             </>
@@ -81,15 +109,15 @@ export function KostDetailSidebar({ kost, className }: KostDetailSidebarProps) {
         <div className="space-y-2 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             <Check className="size-4 text-emerald-500 shrink-0" />
-            <span>Akses gerbang bebas 24 jam</span>
+            <span>{intl.formatMessage(kostDetailMessages.sidebarGateAccess)}</span>
           </div>
           <div className="flex items-center gap-2">
             <Check className="size-4 text-emerald-500 shrink-0" />
-            <span>Tidak ada biaya admin tambahan</span>
+            <span>{intl.formatMessage(kostDetailMessages.sidebarNoAdminFee)}</span>
           </div>
           <div className="flex items-center gap-2">
             <Check className="size-4 text-emerald-500 shrink-0" />
-            <span>Dekat rute shuttle / jalan kaki ke kantor</span>
+            <span>{intl.formatMessage(kostDetailMessages.sidebarNearShuttle)}</span>
           </div>
         </div>
       </Card>

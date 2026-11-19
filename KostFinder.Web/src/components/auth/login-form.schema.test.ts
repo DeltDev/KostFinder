@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { validationMessages } from "@/i18n/messages/validation";
 import { loginSchema } from "./login-form.schema";
 
 function firstError(result: ReturnType<typeof loginSchema.safeParse>) {
@@ -20,13 +21,13 @@ describe("loginSchema", () => {
       firstError(
         loginSchema.safeParse({ email: "not-an-email", password: "secret123" }),
       ),
-    ).toBe("Please enter a valid email address.");
+    ).toBe(validationMessages.emailInvalid.defaultMessage);
   });
 
   it("requires a password", () => {
     expect(
       firstError(loginSchema.safeParse({ email: "user@example.com", password: "" })),
-    ).toBe("Password is required.");
+    ).toBe(validationMessages.passwordRequired.defaultMessage);
   });
 
   it("requires at least six password characters", () => {
@@ -34,6 +35,6 @@ describe("loginSchema", () => {
       firstError(
         loginSchema.safeParse({ email: "user@example.com", password: "12345" }),
       ),
-    ).toBe("Password must be at least 6 characters.");
+    ).toBe(validationMessages.passwordMinLength.defaultMessage);
   });
 });

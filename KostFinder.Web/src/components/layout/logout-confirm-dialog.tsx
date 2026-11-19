@@ -9,7 +9,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks";
+import { commonMessages } from "@/i18n/messages";
 import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useIntl } from "react-intl";
 
 export interface LogoutConfirmDialogProps {
   open: boolean;
@@ -20,6 +22,7 @@ export function LogoutConfirmDialog({
   open,
   onOpenChange,
 }: LogoutConfirmDialogProps) {
+  const intl = useIntl();
   const { logout } = useAuth();
   const navigate = useNavigate();
   const router = useRouter();
@@ -35,20 +38,24 @@ export function LogoutConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Konfirmasi Keluar</AlertDialogTitle>
+          <AlertDialogTitle>
+            {intl.formatMessage(commonMessages.logoutTitle)}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Apakah Anda yakin ingin keluar dari akun? Sesi Anda akan berakhir.
+            {intl.formatMessage(commonMessages.logoutDescription)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Batal</AlertDialogCancel>
+          <AlertDialogCancel>
+            {intl.formatMessage(commonMessages.cancel)}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
               void handleLogout();
             }}
           >
-            Keluar
+            {intl.formatMessage(commonMessages.logout)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

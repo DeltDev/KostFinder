@@ -7,10 +7,12 @@ import { RoomForm } from "@/components/manage/rooms";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { manageRoomMessages } from "@/i18n/messages/manage-rooms";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export const Route = createFileRoute(
   "/_authenticated/_manage/manage/kosts/$kostId/rooms/$roomId/edit/"
@@ -21,6 +23,7 @@ export const Route = createFileRoute(
 function EditKostRoomPage() {
   const { kostId, roomId } = Route.useParams();
   const navigate = useNavigate();
+  const intl = useIntl();
 
   // Query 1: Fetch Room Details
   const {
@@ -79,12 +82,14 @@ function EditKostRoomPage() {
           </div>
           <div className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold text-foreground">
-              Tipe Kamar Tidak Ditemukan
+              {intl.formatMessage(manageRoomMessages.notFoundRoomTitle)}
             </h2>
             <p className="text-xs text-muted-foreground">
               {getErrorMessage(
                 roomError,
-                "Data tipe kamar tidak ditemukan atau gagal dimuat dari server."
+                intl.formatMessage(
+                  manageRoomMessages.notFoundRoomDescription,
+                ),
               )}
             </p>
           </div>
@@ -96,7 +101,7 @@ function EditKostRoomPage() {
               className="gap-1.5"
             >
               <ArrowLeft className="size-4" />
-              <span>Kembali</span>
+              <span>{intl.formatMessage(manageRoomMessages.back)}</span>
             </Button>
             <Button
               size="sm"
@@ -104,7 +109,7 @@ function EditKostRoomPage() {
               className="gap-1.5"
             >
               <RefreshCw className="size-4" />
-              <span>Coba Lagi</span>
+              <span>{intl.formatMessage(manageRoomMessages.retry)}</span>
             </Button>
           </div>
         </Card>

@@ -1,13 +1,16 @@
 import { getApiUsersSummaryOptions } from "@/api/@tanstack/react-query.gen";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { adminUserMessages } from "@/i18n/messages/admin-users";
 import { useQuery } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 
 export interface UserMetricsProps {
   className?: string;
 }
 
 export function UserMetrics({ className }: UserMetricsProps = {}) {
+  const intl = useIntl();
   const { data: summary, isLoading } = useQuery({
     ...getApiUsersSummaryOptions(),
   });
@@ -25,7 +28,7 @@ export function UserMetrics({ className }: UserMetricsProps = {}) {
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Total Akun
+            {intl.formatMessage(adminUserMessages.metricsTotal)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
@@ -39,7 +42,9 @@ export function UserMetrics({ className }: UserMetricsProps = {}) {
 
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground font-medium">User</span>
+          <span className="text-xs text-muted-foreground font-medium">
+            {intl.formatMessage(adminUserMessages.roleUser)}
+          </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
           ) : (
@@ -53,7 +58,7 @@ export function UserMetrics({ className }: UserMetricsProps = {}) {
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Kost Owner
+            {intl.formatMessage(adminUserMessages.roleKostOwner)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
@@ -68,7 +73,7 @@ export function UserMetrics({ className }: UserMetricsProps = {}) {
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            HR Onboarding
+            {intl.formatMessage(adminUserMessages.roleHr)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
@@ -83,7 +88,7 @@ export function UserMetrics({ className }: UserMetricsProps = {}) {
       <Card className="p-4 col-span-2 sm:col-span-1">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Administrator
+            {intl.formatMessage(adminUserMessages.roleAdmin)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />

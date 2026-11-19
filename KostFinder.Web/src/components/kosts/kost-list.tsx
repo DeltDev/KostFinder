@@ -1,5 +1,9 @@
 import { Button } from "@/components/ui/button";
 import {
+  publicKostMessages,
+  publicKostValueMessages,
+} from "@/i18n/messages/public-kosts";
+import {
   Grid3X3,
   Map,
   RotateCcw,
@@ -9,6 +13,7 @@ import { KostCard } from "./kost-card";
 import { KostMapPreview } from "./kost-map-preview";
 import type { KostItem } from "./types";
 import { useState } from "react";
+import { useIntl } from "react-intl";
 
 export type ViewMode = "grid" | "split" | "map";
 
@@ -25,6 +30,7 @@ export function KostList({
   onResetFilter,
   className,
 }: KostListProps) {
+  const intl = useIntl();
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [selectedKost, setSelectedKost] = useState<KostItem | null>(null);
 
@@ -34,10 +40,13 @@ export function KostList({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-baseline gap-2">
           <h2 className="text-xl font-bold tracking-tight text-foreground">
-            Daftar Kost Rekomendasi
+            {intl.formatMessage(publicKostMessages.listTitle)}
           </h2>
           <span className="text-sm text-muted-foreground">
-            ({kosts.length} dari {totalAllCount} properti)
+            ({intl.formatMessage(publicKostValueMessages.listResultSummary, {
+              shown: kosts.length,
+              total: totalAllCount,
+            })})
           </span>
         </div>
 
@@ -53,7 +62,7 @@ export function KostList({
             }`}
           >
             <Grid3X3 className="size-3.5" />
-            <span>Katalog Grid</span>
+            <span>{intl.formatMessage(publicKostMessages.listGridView)}</span>
           </button>
 
           <button
@@ -66,7 +75,7 @@ export function KostList({
             }`}
           >
             <SlidersHorizontal className="size-3.5" />
-            <span>Split View</span>
+            <span>{intl.formatMessage(publicKostMessages.listSplitView)}</span>
           </button>
 
           <button
@@ -79,7 +88,7 @@ export function KostList({
             }`}
           >
             <Map className="size-3.5" />
-            <span>Peta Lokasi</span>
+            <span>{intl.formatMessage(publicKostMessages.listMapView)}</span>
           </button>
         </div>
       </div>
@@ -91,11 +100,10 @@ export function KostList({
             <SlidersHorizontal className="size-6" />
           </div>
           <h3 className="text-lg font-semibold text-foreground">
-            Tidak ada kost yang cocok
+            {intl.formatMessage(publicKostMessages.listEmptyTitle)}
           </h3>
           <p className="mt-1 max-w-md text-sm text-muted-foreground">
-            Coba kurangi filter jarak, ubah rentang harga, atau reset pencarian
-            untuk melihat seluruh pilihan hunian di sekitar Formulatrix.
+            {intl.formatMessage(publicKostMessages.listEmptyDescription)}
           </p>
           {onResetFilter && (
             <Button
@@ -104,7 +112,7 @@ export function KostList({
               className="mt-5 gap-2"
             >
               <RotateCcw className="size-4" />
-              Reset Semua Filter
+              {intl.formatMessage(publicKostMessages.commonResetAllFilters)}
             </Button>
           )}
         </div>
@@ -163,7 +171,7 @@ export function KostList({
               {/* Quick Horizontal Scroll for Kosts under Map */}
               <div className="flex flex-col gap-2">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Kost di Area Peta
+                  {intl.formatMessage(publicKostMessages.listMapAreaTitle)}
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                   {kosts.map((kost) => (

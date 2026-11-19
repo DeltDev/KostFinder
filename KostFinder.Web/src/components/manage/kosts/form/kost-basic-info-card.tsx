@@ -22,20 +22,31 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { KOST_TYPE_OPTIONS } from "@/constants";
 import type { KostType } from "@/api";
+import { manageKostMessages } from "@/i18n/messages/manage-kosts";
 import { useFormContext } from "react-hook-form";
+import { useIntl } from "react-intl";
 import type { KostFormValues } from "../kost-form";
 
 export function KostBasicInfoCard() {
+  const intl = useIntl();
   const form = useFormContext<KostFormValues>();
+
+  const kostTypeOptions: Record<KostType, string> = {
+    Unknown: intl.formatMessage(manageKostMessages.kostTypeUnknownOption),
+    Male: intl.formatMessage(manageKostMessages.kostTypeMaleOption),
+    Female: intl.formatMessage(manageKostMessages.kostTypeFemaleOption),
+    Mixed: intl.formatMessage(manageKostMessages.kostTypeMixedOption),
+  };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>1. Informasi Dasar Kost</CardTitle>
+        <CardTitle>
+          {intl.formatMessage(manageKostMessages.formBasicTitle)}
+        </CardTitle>
         <CardDescription>
-          Nama properti, tipe penghuni, dan deskripsi singkat
+          {intl.formatMessage(manageKostMessages.formBasicDescription)}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -44,10 +55,14 @@ export function KostBasicInfoCard() {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nama Kost</FormLabel>
+              <FormLabel>
+                {intl.formatMessage(manageKostMessages.formBasicNameLabel)}
+              </FormLabel>
               <FormControl>
                 <Input
-                  placeholder="Contoh: Kost Griya Asri Noborejo"
+                  placeholder={intl.formatMessage(
+                    manageKostMessages.formBasicNamePlaceholder,
+                  )}
                   {...field}
                 />
               </FormControl>
@@ -61,9 +76,11 @@ export function KostBasicInfoCard() {
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tipe Penghuni Kost</FormLabel>
+              <FormLabel>
+                {intl.formatMessage(manageKostMessages.formBasicTypeLabel)}
+              </FormLabel>
               <Select
-                items={KOST_TYPE_OPTIONS}
+                items={kostTypeOptions}
                 value={field.value ?? ""}
                 onValueChange={(val) => {
                   if (val) {
@@ -73,18 +90,24 @@ export function KostBasicInfoCard() {
               >
                 <FormControl>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Pilih tipe penghuni...">
+                    <SelectValue
+                      placeholder={intl.formatMessage(
+                        manageKostMessages.formBasicTypePlaceholder,
+                      )}
+                    >
                       {(value: string | null) =>
-                        value && value in KOST_TYPE_OPTIONS
-                          ? (KOST_TYPE_OPTIONS[value as KostType] ?? value)
-                          : "Pilih tipe penghuni..."
+                        value && value in kostTypeOptions
+                          ? (kostTypeOptions[value as KostType] ?? value)
+                          : intl.formatMessage(
+                              manageKostMessages.formBasicTypePlaceholder,
+                            )
                       }
                     </SelectValue>
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
                   <SelectGroup>
-                    {Object.entries(KOST_TYPE_OPTIONS).map(([val, label]) => (
+                    {Object.entries(kostTypeOptions).map(([val, label]) => (
                       <SelectItem key={val} value={val}>
                         {label}
                       </SelectItem>
@@ -102,11 +125,17 @@ export function KostBasicInfoCard() {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Deskripsi Kost & Lingkungan</FormLabel>
+              <FormLabel>
+                {intl.formatMessage(
+                  manageKostMessages.formBasicDescriptionLabel,
+                )}
+              </FormLabel>
               <FormControl>
                 <Textarea
                   rows={3}
-                  placeholder="Ceritakan kelebihan kost, suasana lingkungan, jarak ke warung makan, dsb..."
+                  placeholder={intl.formatMessage(
+                    manageKostMessages.formBasicDescriptionPlaceholder,
+                  )}
                   {...field}
                 />
               </FormControl>

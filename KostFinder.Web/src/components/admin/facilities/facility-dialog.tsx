@@ -18,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { adminMessages } from "@/i18n/messages/admin";
+import { commonMessages } from "@/i18n/messages/common";
 import {
   Bath,
   Bike,
@@ -32,6 +34,7 @@ import {
   Wind,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useIntl } from "react-intl";
 import type { AdminFacility } from "../types";
 
 export interface FacilityDialogProps {
@@ -43,24 +46,31 @@ export interface FacilityDialogProps {
 }
 
 const AVAILABLE_ICONS = [
-  { name: "Sparkles", label: "Fitur", icon: Sparkles },
-  { name: "Bath", label: "K. Mandi", icon: Bath },
-  { name: "Wind", label: "AC / Kipas", icon: Wind },
-  { name: "Wifi", label: "WiFi", icon: Wifi },
-  { name: "Car", label: "Mobil", icon: Car },
-  { name: "Bike", label: "Motor", icon: Bike },
-  { name: "Utensils", label: "Dapur", icon: Utensils },
-  { name: "Clock", label: "24 Jam", icon: Clock },
-  { name: "ShieldAlert", label: "Keamanan", icon: ShieldAlert },
-  { name: "Video", label: "CCTV", icon: Video },
+  { name: "Sparkles", labelKey: "facilitiesIconFeature", icon: Sparkles },
+  { name: "Bath", labelKey: "facilitiesIconBathroom", icon: Bath },
+  { name: "Wind", labelKey: "facilitiesIconClimate", icon: Wind },
+  { name: "Wifi", labelKey: "facilitiesIconWifi", icon: Wifi },
+  { name: "Car", labelKey: "facilitiesIconCar", icon: Car },
+  { name: "Bike", labelKey: "facilitiesIconMotorcycle", icon: Bike },
+  { name: "Utensils", labelKey: "facilitiesIconKitchen", icon: Utensils },
+  { name: "Clock", labelKey: "facilitiesIconHours24", icon: Clock },
+  { name: "ShieldAlert", labelKey: "facilitiesIconSecurity", icon: ShieldAlert },
+  { name: "Video", labelKey: "facilitiesIconCctv", icon: Video },
+] as const;
+
+const FACILITY_CATEGORY_VALUES: AdminFacility["category"][] = [
+  "Room",
+  "Shared",
+  "Environment",
+  "Policy",
 ];
 
-const FACILITY_CATEGORY_LABELS: Record<AdminFacility["category"], string> = {
-  Room: "Kamar (Room) - Pribadi dalam kamar",
-  Shared: "Fasilitas Bersama (Shared) - Digunakan bersama",
-  Policy: "Kebijakan & Akses (Policy) - Jam malam, akses 24 jam",
-  Environment: "Keamanan & Sekitar (Environment) - CCTV, portal",
-};
+const FACILITY_CATEGORY_MESSAGE_KEYS = {
+  Room: "facilitiesDialogCategoryRoom",
+  Shared: "facilitiesDialogCategoryShared",
+  Policy: "facilitiesDialogCategoryPolicy",
+  Environment: "facilitiesDialogCategoryEnvironment",
+} as const;
 
 export function FacilityDialog({
   open,
@@ -69,10 +79,21 @@ export function FacilityDialog({
   onCreate,
   onUpdate,
 }: FacilityDialogProps) {
+  const intl = useIntl();
   const [facilityName, setFacilityName] = useState("");
   const [category, setCategory] = useState<AdminFacility["category"]>("Room");
   const [icon, setIcon] = useState<string>("Sparkles");
   const [isSaving, setIsSaving] = useState(false);
+
+  const facilityCategoryLabels = FACILITY_CATEGORY_VALUES.reduce(
+    (labels, value) => {
+      labels[value] = intl.formatMessage(
+        adminMessages[FACILITY_CATEGORY_MESSAGE_KEYS[value]],
+      );
+      return labels;
+    },
+    {} as Record<AdminFacility["category"], string>,
+  );
 
   useEffect(() => {
     if (open) {
@@ -123,33 +144,43 @@ export function FacilityDialog({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>
-              {isEditing ? "Ubah Fasilitas" : "Tambah Fasilitas Baru"}
+              {isEditing
+                ? intl.formatMessage(adminMessages.facilitiesDialogEditTitle)
+                : intl.formatMessage(adminMessages.facilitiesDialogCreateTitle)}
             </DialogTitle>
             <DialogDescription>
               {isEditing
-                ? "Perbarui informasi fasilitas master yang digunakan pada filter dan profil kost."
-                : "Tambahkan opsi fasilitas master yang dapat dipilih oleh pemilik kost dan menjadi opsi filter pencarian."}
+                ? intl.formatMessage(
+                    adminMessages.facilitiesDialogEditDescription,
+                  )
+                : intl.formatMessage(
+                    adminMessages.facilitiesDialogCreateDescription,
+                  )}
             </DialogDescription>
           </DialogHeader>
 
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="facility-name">Nama Fasilitas</FieldLabel>
+              <FieldLabel htmlFor="facility-name">
+                {intl.formatMessage(adminMessages.facilitiesDialogNameLabel)}
+              </FieldLabel>
               <Input
                 id="facility-name"
                 value={facilityName}
                 onChange={(e) => setFacilityName(e.target.value)}
-                placeholder="Contoh: Mesin Cuci Bersama, Water Heater, dll."
+                placeholder={intl.formatMessage(
+                  adminMessages.facilitiesDialogNamePlaceholder,
+                )}
                 required
               />
             </Field>
 
             <Field>
               <FieldLabel htmlFor="facility-category">
-                Kategori Fasilitas
+                {intl.formatMessage(adminMessages.facilitiesDialogCategoryLabel)}
               </FieldLabel>
               <Select
-                items={FACILITY_CATEGORY_LABELS}
+                items={facilityCategoryLabels}
                 value={category}
                 onValueChange={(val) => {
                   if (val) {
@@ -158,40 +189,42 @@ export function FacilityDialog({
                 }}
               >
                 <SelectTrigger id="facility-category" className="w-full">
-                  <SelectValue placeholder="Pilih kategori...">
+                  <SelectValue
+                    placeholder={intl.formatMessage(
+                      adminMessages.facilitiesDialogCategoryPlaceholder,
+                    )}
+                  >
                     {(value: string | null) =>
                       value
-                        ? FACILITY_CATEGORY_LABELS[
+                        ? facilityCategoryLabels[
                             value as AdminFacility["category"]
                           ]
-                        : "Pilih kategori..."
+                        : intl.formatMessage(
+                            adminMessages.facilitiesDialogCategoryPlaceholder,
+                          )
                     }
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value="Room">
-                      Kamar (Room) - Pribadi dalam kamar
-                    </SelectItem>
-                    <SelectItem value="Shared">
-                      Fasilitas Bersama (Shared) - Digunakan bersama
-                    </SelectItem>
-                    <SelectItem value="Environment">
-                      Keamanan & Sekitar (Environment) - CCTV, portal
-                    </SelectItem>
-                    <SelectItem value="Policy">
-                      Kebijakan & Akses (Policy) - Jam malam, akses 24 jam
-                    </SelectItem>
+                    {FACILITY_CATEGORY_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {facilityCategoryLabels[value]}
+                      </SelectItem>
+                    ))}
                   </SelectGroup>
                 </SelectContent>
               </Select>
             </Field>
 
             <Field>
-              <FieldLabel>Pilih Ikon Representatif</FieldLabel>
+              <FieldLabel>
+                {intl.formatMessage(adminMessages.facilitiesDialogIconLabel)}
+              </FieldLabel>
               <div className="grid grid-cols-5 gap-2">
-                {AVAILABLE_ICONS.map(({ name, label, icon: IconComponent }) => {
+                {AVAILABLE_ICONS.map(({ name, labelKey, icon: IconComponent }) => {
                   const isSelected = icon === name;
+                  const label = intl.formatMessage(adminMessages[labelKey]);
                   return (
                     <button
                       key={name}
@@ -221,13 +254,15 @@ export function FacilityDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Batal
+              {intl.formatMessage(commonMessages.cancel)}
             </Button>
             <Button type="submit" disabled={isSaving}>
               {isSaving && (
                 <Loader2 className="animate-spin" data-icon="inline-start" />
               )}
-              {isEditing ? "Simpan Perubahan" : "Simpan Fasilitas"}
+              {isEditing
+                ? intl.formatMessage(adminMessages.saveChanges)
+                : intl.formatMessage(adminMessages.facilitiesDialogSaveCreate)}
             </Button>
           </DialogFooter>
         </form>

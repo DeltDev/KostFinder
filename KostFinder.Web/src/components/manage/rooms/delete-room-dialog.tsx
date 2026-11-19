@@ -14,9 +14,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages/common";
+import {
+  manageRoomMessages,
+  manageRoomValueMessages,
+} from "@/i18n/messages/manage-rooms";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export interface DeleteRoomDialogProps {
   open: boolean;
@@ -33,6 +39,7 @@ export function DeleteRoomDialog({
   kostId,
   isLastRoom = false,
 }: DeleteRoomDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
 
   const deleteRoomMutation = useMutation({
@@ -45,18 +52,21 @@ export function DeleteRoomDialog({
         queryKey: getApiKostsQueryKey(),
       });
       toast.add({
-        title: "Tipe Kamar Dihapus",
-        description: `Tipe kamar "${room?.name ?? ""}" berhasil dihapus.`,
+        title: intl.formatMessage(manageRoomMessages.deleteSuccessTitle),
+        description: intl.formatMessage(
+          manageRoomValueMessages.deleteSuccessDescription,
+          { roomName: room?.name ?? "" },
+        ),
         type: "success",
       });
       onOpenChange(false);
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menghapus Tipe Kamar",
+        title: intl.formatMessage(manageRoomMessages.deleteErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menghapus tipe kamar."
+          intl.formatMessage(manageRoomMessages.deleteErrorDescription),
         ),
         type: "error",
       });
@@ -82,10 +92,10 @@ export function DeleteRoomDialog({
             </div>
             <div>
               <DialogTitle className="text-base font-semibold">
-                Hapus Tipe Kamar
+                {intl.formatMessage(manageRoomMessages.deleteTitle)}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                Konfirmasi penghapusan unit tipe kamar
+                {intl.formatMessage(manageRoomMessages.deleteSubtitle)}
               </DialogDescription>
             </div>
           </div>
@@ -93,22 +103,41 @@ export function DeleteRoomDialog({
 
         <div className="flex flex-col gap-3 py-2 text-xs">
           <p className="text-foreground">
-            Apakah Anda yakin ingin menghapus tipe kamar{" "}
-            <span className="font-semibold text-foreground">"{room.name}"</span>?
+            {intl.formatMessage(
+              manageRoomValueMessages.deleteConfirmation,
+              {
+                roomName: room.name,
+                strong: (chunks) => (
+                  <strong className="font-semibold text-foreground">
+                    {chunks}
+                  </strong>
+                ),
+              },
+            )}
           </p>
 
           {isLastRoom ? (
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-amber-700 dark:text-amber-300">
               <p className="font-semibold text-[11px] mb-1">
-                ⚠️ Peringatan: Ini Adalah Tipe Kamar Terakhir
+                {intl.formatMessage(manageRoomMessages.deleteLastRoomTitle)}
               </p>
               <p className="text-[11px] leading-relaxed">
-                Menghapus tipe kamar terakhir akan mereset tarif termurah kost menjadi Rp 0, dan otomatis mengembalikan status tayang kost menjadi <strong>Draft</strong>.
+                {intl.formatMessage(
+                  manageRoomValueMessages.deleteLastRoomDescription,
+                  {
+                    strong: (chunks) => <strong>{chunks}</strong>,
+                  },
+                )}
               </p>
             </div>
           ) : (
             <p className="text-muted-foreground leading-relaxed">
-              Harga termurah kost (<span className="italic">Base Price Monthly</span>) akan otomatis dikalkulasi ulang berdasarkan sisa tipe kamar yang masih aktif.
+              {intl.formatMessage(
+                manageRoomValueMessages.deleteRecalculateDescription,
+                {
+                  em: (chunks) => <em>{chunks}</em>,
+                },
+              )}
             </p>
           )}
         </div>
@@ -121,7 +150,7 @@ export function DeleteRoomDialog({
             onClick={() => onOpenChange(false)}
             disabled={deleteRoomMutation.isPending}
           >
-            Batal
+            {intl.formatMessage(commonMessages.cancel)}
           </Button>
           <Button
             type="button"
@@ -134,10 +163,12 @@ export function DeleteRoomDialog({
             {deleteRoomMutation.isPending ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                <span>Menghapus...</span>
+                <span>
+                  {intl.formatMessage(manageRoomMessages.deleting)}
+                </span>
               </>
             ) : (
-              "Ya, Hapus Kamar"
+              intl.formatMessage(manageRoomMessages.confirmDelete)
             )}
           </Button>
         </DialogFooter>

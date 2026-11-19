@@ -2,8 +2,10 @@ import { getApiKostsByIdOptions } from "@/api/@tanstack/react-query.gen";
 import { KostForm } from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { manageKostMessages } from "@/i18n/messages/manage-kosts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useIntl } from "react-intl";
 
 export const Route = createFileRoute(
   "/_authenticated/_manage/manage/kosts/$kostId/edit/",
@@ -12,6 +14,7 @@ export const Route = createFileRoute(
 });
 
 function EditKostPage() {
+  const intl = useIntl();
   const { kostId } = Route.useParams();
 
   const {
@@ -33,14 +36,13 @@ function EditKostPage() {
     return (
       <div className="container mx-auto p-4 py-8 md:p-8 text-center space-y-4">
         <h2 className="text-xl font-bold text-foreground">
-          Properti Tidak Ditemukan
+          {intl.formatMessage(manageKostMessages.notFoundTitle)}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Properti kost dengan ID tersebut tidak dapat ditemukan atau telah
-          dihapus.
+          {intl.formatMessage(manageKostMessages.notFoundDescription)}
         </p>
         <Button render={<Link to="/manage/kosts" />}>
-          Kembali ke Kelola Kost
+          {intl.formatMessage(manageKostMessages.backToList)}
         </Button>
       </div>
     );

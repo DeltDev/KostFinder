@@ -13,6 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
+import {
+  manageReviewMessages,
+  manageReviewValueMessages,
+} from "@/i18n/messages/manage-reviews";
 import { getErrorMessage } from "@/lib/error";
 import {
   keepPreviousData,
@@ -23,6 +27,7 @@ import {
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useIntl } from "react-intl";
 
 export const Route = createFileRoute("/_authenticated/_manage/manage/reviews/")(
   {
@@ -37,6 +42,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 const KOST_FILTER_PAGE_SIZE = 50;
 
 function ManageReviewsPage() {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
@@ -95,17 +101,21 @@ function ManageReviewsPage() {
       queryClient.invalidateQueries({ queryKey: getApiReviewsQueryKey() });
 
       toast.add({
-        title: "Ulasan Dihapus",
-        description: "Ulasan berhasil dihapus dari sistem.",
+        title: intl.formatMessage(manageReviewMessages.toastDeletedTitle),
+        description: intl.formatMessage(
+          manageReviewMessages.toastDeletedDescription,
+        ),
         type: "success",
       });
     },
     onError: (mutationError) => {
       toast.add({
-        title: "Gagal Menghapus Ulasan",
+        title: intl.formatMessage(manageReviewMessages.toastDeleteErrorTitle),
         description: getErrorMessage(
           mutationError,
-          "Terjadi kesalahan saat menghapus ulasan.",
+          intl.formatMessage(
+            manageReviewMessages.toastDeleteErrorFallback,
+          ),
         ),
         type: "error",
       });
@@ -150,12 +160,14 @@ function ManageReviewsPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {canModerate ? "Moderasi Ulasan" : "Ulasan Penghuni"}
+          {canModerate
+            ? intl.formatMessage(manageReviewMessages.pageTitleModerate)
+            : intl.formatMessage(manageReviewMessages.pageTitleOwner)}
         </h1>
         <p className="text-xs text-muted-foreground">
           {canModerate
-            ? "Pantau dan moderasi ulasan, keluhan, serta rating kepuasan penghuni di seluruh properti kost."
-            : "Pantau ulasan dan rating kepuasan penghuni pada properti kost Anda."}
+            ? intl.formatMessage(manageReviewMessages.pageDescriptionModerate)
+            : intl.formatMessage(manageReviewMessages.pageDescriptionOwner)}
         </p>
       </div>
 
@@ -165,8 +177,12 @@ function ManageReviewsPage() {
           <div className="flex items-center gap-2">
             <AlertCircle className="size-4 shrink-0" />
             <span>
-              Gagal memuat data ulasan:{" "}
-              {getErrorMessage(error, "Terjadi kesalahan saat memuat data.")}
+              {intl.formatMessage(manageReviewValueMessages.loadError, {
+                message: getErrorMessage(
+                  error,
+                  intl.formatMessage(manageReviewMessages.loadErrorFallback),
+                ),
+              })}
             </span>
           </div>
           <Button
@@ -175,7 +191,7 @@ function ManageReviewsPage() {
             onClick={() => refetch()}
             disabled={isFetching}
           >
-            Coba Lagi
+            {intl.formatMessage(manageReviewMessages.retry)}
           </Button>
         </div>
       )}
@@ -185,15 +201,15 @@ function ManageReviewsPage() {
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Total Ulasan
+              {intl.formatMessage(manageReviewMessages.metricsTotal)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {totalCount}
             </div>
             <span className="text-[11px] text-muted-foreground">
               {searchTerm || ratingFilter !== "all" || kostFilter !== "all"
-                ? "Sesuai pencarian dan filter"
-                : "Seluruh ulasan"}
+                ? intl.formatMessage(manageReviewMessages.metricsFiltered)
+                : intl.formatMessage(manageReviewMessages.metricsAll)}
             </span>
           </CardContent>
         </Card>
@@ -201,13 +217,17 @@ function ManageReviewsPage() {
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Halaman
+              {intl.formatMessage(manageReviewMessages.metricsPage)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {totalPages === 0 ? 0 : pageNumber} / {totalPages}
             </div>
             <span className="text-[11px] text-muted-foreground">
-              {pageSize > 0 ? `${pageSize} ulasan per halaman` : "—"}
+              {pageSize > 0
+                ? intl.formatMessage(manageReviewValueMessages.metricsPerPage, {
+                    count: pageSize,
+                  })
+                : "—"}
             </span>
           </CardContent>
         </Card>
@@ -215,17 +235,17 @@ function ManageReviewsPage() {
         <Card className="p-4 col-span-2 sm:col-span-1">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Filter Aktif
+              {intl.formatMessage(manageReviewMessages.metricsFilterActive)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {ratingFilter === "all"
-                ? "Semua"
+                ? intl.formatMessage(manageReviewMessages.metricsAllFilter)
                 : ratingFilter === "low"
                   ? "≤ 2★"
                   : `${ratingFilter}★`}
             </div>
             <span className="text-[11px] text-muted-foreground">
-              Diterapkan oleh server
+              {intl.formatMessage(manageReviewMessages.metricsAppliedByServer)}
             </span>
           </CardContent>
         </Card>

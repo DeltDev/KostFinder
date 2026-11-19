@@ -24,10 +24,12 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { publicKostValueMessages } from "@/i18n/messages/public-kosts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { List } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useIntl } from "react-intl";
 import { kostsSearchSchema } from "@/lib/route-search";
 
 export type { KostsSearchParams } from "@/lib/route-search";
@@ -56,6 +58,7 @@ function KostsMapExplorerPage() {
 }
 
 function KostsExplorerContent() {
+  const intl = useIntl();
   const { isMobile, setOpenMobile, open, toggleSidebar } = useSidebar();
   const searchParams = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -506,7 +509,11 @@ function KostsExplorerContent() {
           className="shadow-xl bg-foreground text-background hover:bg-foreground/90 font-medium text-xs px-4 py-2 gap-2 cursor-pointer"
         >
           <List className="size-4" />
-          <span>Lihat Daftar Kost ({kostList.length})</span>
+          <span>
+            {intl.formatMessage(publicKostValueMessages.mobileListButton, {
+              count: kostList.length,
+            })}
+          </span>
         </Button>
       </div>
 

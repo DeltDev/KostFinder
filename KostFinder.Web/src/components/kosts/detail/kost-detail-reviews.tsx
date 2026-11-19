@@ -3,6 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth, useInfiniteScroll } from "@/hooks";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
 import { cn } from "cn";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -14,6 +18,7 @@ import {
   Star,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { useIntl } from "react-intl";
 import { DeleteKostReviewDialog } from "../delete-kost-review-dialog";
 import { KostReviewCard } from "../kost-review-card";
 import { KostReviewDialog } from "../kost-review-dialog";
@@ -56,6 +61,7 @@ export function KostDetailReviews({
   onLoadMore,
   className,
 }: KostDetailReviewsProps) {
+  const intl = useIntl();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
@@ -100,11 +106,12 @@ export function KostDetailReviews({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-foreground">
-            Ulasan Penghuni ({totalCount})
+            {intl.formatMessage(kostDetailValueMessages.reviewsHeading, {
+              count: totalCount,
+            })}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Testimoni asli dari rekan karyawan Formulatrix yang pernah atau
-            sedang tinggal
+            {intl.formatMessage(kostDetailMessages.reviewsSubtitle)}
           </p>
         </div>
       </div>
@@ -121,7 +128,7 @@ export function KostDetailReviews({
           <div className="flex items-center justify-between gap-3 text-sm text-destructive">
             <div className="flex items-center gap-2">
               <AlertCircle className="size-4 shrink-0" />
-              <span>Gagal memuat ulasan kost ini.</span>
+              <span>{intl.formatMessage(kostDetailMessages.reviewsLoadError)}</span>
             </div>
             <Button
               variant="outline"
@@ -129,7 +136,7 @@ export function KostDetailReviews({
               onClick={() => onRetry?.()}
               className="cursor-pointer"
             >
-              Coba Lagi
+              {intl.formatMessage(kostDetailMessages.retry)}
             </Button>
           </div>
         </Card>
@@ -150,16 +157,22 @@ export function KostDetailReviews({
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
                     {isPartial
-                      ? `Berdasarkan ${loadedCount} dari ${totalCount} ulasan terbaru`
-                      : `Berdasarkan ${totalCount} ulasan`}
+                      ? intl.formatMessage(
+                          kostDetailValueMessages.reviewsBasedOnPartial,
+                          { loaded: loadedCount, total: totalCount },
+                        )
+                      : intl.formatMessage(
+                          kostDetailValueMessages.reviewsBasedOn,
+                          { count: totalCount },
+                        )}
                   </div>
                 </div>
 
                 <div className="md:col-span-2 space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 text-muted-foreground">
-                      <Star className="size-3.5 text-amber-500" /> Penilaian
-                      Keseluruhan
+                      <Star className="size-3.5 text-amber-500" />{" "}
+                      {intl.formatMessage(kostDetailMessages.reviewsOverall)}
                     </span>
                     <span className="font-bold text-foreground">
                       {formatAverage(summary.averageRating)} / 5.0
@@ -168,7 +181,8 @@ export function KostDetailReviews({
 
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 text-muted-foreground">
-                      <Sparkles className="size-3.5 text-primary" /> Kebersihan
+                      <Sparkles className="size-3.5 text-primary" />{" "}
+                      {intl.formatMessage(kostDetailMessages.reviewsCleanliness)}
                     </span>
                     <span className="font-bold text-foreground">
                       {formatAverage(summary.cleanlinessRating)} / 5.0
@@ -178,7 +192,7 @@ export function KostDetailReviews({
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 text-muted-foreground">
                       <ShieldCheck className="size-3.5 text-emerald-500" />{" "}
-                      Keamanan
+                      {intl.formatMessage(kostDetailMessages.reviewsSafety)}
                     </span>
                     <span className="font-bold text-foreground">
                       {formatAverage(summary.safetyRating)} / 5.0
@@ -189,7 +203,7 @@ export function KostDetailReviews({
             </Card>
           ) : (
             <div className="py-6 text-center text-sm text-muted-foreground border border-dashed rounded-lg p-4">
-              Kost ini belum memiliki ulasan dari penghuni.
+              {intl.formatMessage(kostDetailMessages.reviewsEmpty)}
             </div>
           )}
 
@@ -214,16 +228,18 @@ export function KostDetailReviews({
                   </div>
                   <div className="space-y-0.5">
                     <div className="font-bold text-sm text-foreground">
-                      Pernah Tinggal di Kost Ini?
+                      {intl.formatMessage(kostDetailMessages.reviewsCtaTitle)}
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      Bagikan pengalaman Anda dengan memberi Penilaian
-                      Keseluruhan, Kebersihan, dan Keamanan untuk membantu rekan
-                      Formulatrix memilih hunian.
+                      {intl.formatMessage(
+                        kostDetailMessages.reviewsCtaDescription,
+                      )}
                     </p>
                     {!permissions.isAuthenticated && (
                       <p className="text-[11px] text-amber-600 font-medium pt-0.5">
-                        Anda harus masuk terlebih dahulu untuk menulis ulasan.
+                        {intl.formatMessage(
+                          kostDetailMessages.reviewsLoginRequired,
+                        )}
                       </p>
                     )}
                   </div>
@@ -236,7 +252,7 @@ export function KostDetailReviews({
                   className="gap-1.5 shrink-0 font-semibold cursor-pointer"
                 >
                   <Star className="size-4 fill-amber-500 text-amber-500" />
-                  <span>Tulis Ulasan</span>
+                  <span>{intl.formatMessage(kostDetailMessages.reviewsWrite)}</span>
                 </Button>
               </div>
             </Card>
@@ -280,7 +296,7 @@ export function KostDetailReviews({
               {isFetchingNextPage ? (
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Loader2 className="size-4 animate-spin" />
-                  Memuat ulasan lainnya...
+                  {intl.formatMessage(kostDetailMessages.reviewsLoadingMore)}
                 </span>
               ) : (
                 <Button
@@ -289,7 +305,7 @@ export function KostDetailReviews({
                   onClick={() => onLoadMore?.()}
                   className="cursor-pointer"
                 >
-                  Muat lebih banyak
+                  {intl.formatMessage(kostDetailMessages.reviewsLoadMore)}
                 </Button>
               )}
             </div>
@@ -297,7 +313,7 @@ export function KostDetailReviews({
 
           {!hasNextPage && totalCount > 0 && otherReviews.length > 0 && (
             <p className="pt-1 text-center text-[11px] text-muted-foreground">
-              Semua ulasan sudah ditampilkan.
+              {intl.formatMessage(kostDetailMessages.reviewsAllShown)}
             </p>
           )}
         </>

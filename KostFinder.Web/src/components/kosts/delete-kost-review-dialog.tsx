@@ -14,9 +14,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import { FormattedMessage, useIntl } from "react-intl";
 import { forgetAuthoredReview } from "./review-identity";
 
 export interface DeleteKostReviewDialogProps {
@@ -48,6 +54,7 @@ export function DeleteKostReviewDialog({
   kostName,
   isStaff = false,
 }: DeleteKostReviewDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
 
   const refreshReviews = () => {
@@ -69,7 +76,10 @@ export function DeleteKostReviewDialog({
       if (!response || !response.ok || error) {
         throw new ReviewDeleteError(
           response?.status ?? 0,
-          getErrorMessage(error, "Gagal menghapus ulasan."),
+          getErrorMessage(
+            error,
+            intl.formatMessage(kostDetailMessages.deleteDefaultError),
+          ),
         );
       }
 
@@ -79,8 +89,8 @@ export function DeleteKostReviewDialog({
       forgetAuthoredReview(kostId);
       refreshReviews();
       toast.add({
-        title: "Ulasan Dihapus",
-        description: "Ulasan berhasil dihapus.",
+        title: intl.formatMessage(kostDetailMessages.deletedTitle),
+        description: intl.formatMessage(kostDetailMessages.deletedDescription),
         type: "success",
       });
       onOpenChange(false);
@@ -90,19 +100,18 @@ export function DeleteKostReviewDialog({
 
       if (status === 403 && !isStaff) {
         toast.add({
-          title: "Gagal Menghapus Ulasan",
-          description:
-            "Penghapusan ulasan oleh penulis belum didukung server. Silakan hubungi admin untuk menghapus ulasan ini.",
+          title: intl.formatMessage(kostDetailMessages.deleteFailedTitle),
+          description: intl.formatMessage(kostDetailMessages.deleteNotSupported),
           type: "error",
         });
         return;
       }
 
       toast.add({
-        title: "Gagal Menghapus Ulasan",
+        title: intl.formatMessage(kostDetailMessages.deleteFailedTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menghapus ulasan.",
+          intl.formatMessage(kostDetailMessages.deleteFailedDescription),
         ),
         type: "error",
       });
@@ -126,19 +135,25 @@ export function DeleteKostReviewDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Hapus Ulasan?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {intl.formatMessage(kostDetailMessages.deleteTitle)}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Apakah Anda yakin ingin menghapus ulasan untuk{" "}
-            <span className="font-medium text-foreground">
-              {kostName || "kost ini"}
-            </span>
-            ? Tindakan ini akan menghapus penilaian dan foto yang telah
-            dibagikan.
+            <FormattedMessage
+              {...kostDetailValueMessages.deleteDescription}
+              values={{
+                kostName:
+                  kostName || intl.formatMessage(kostDetailMessages.thisKost),
+                name: (chunks) => (
+                  <span className="font-medium text-foreground">{chunks}</span>
+                ),
+              }}
+            />
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteMutation.isPending}>
-            Batal
+            {intl.formatMessage(commonMessages.cancel)}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -149,7 +164,7 @@ export function DeleteKostReviewDialog({
             {deleteMutation.isPending && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}
-            <span>Hapus Ulasan</span>
+            <span>{intl.formatMessage(kostDetailMessages.deleteConfirm)}</span>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -19,6 +19,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { formatPrice } from "@/lib/format";
 import { Link } from "@tanstack/react-router";
 import {
@@ -33,6 +37,7 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
+import { useIntl } from "react-intl";
 import type { ManagedKost, ManageListingStatus } from "./types";
 
 export interface ManageKostCardProps {
@@ -54,23 +59,28 @@ export function ManageKostCard({
   canDeleteKost,
   className,
 }: ManageKostCardProps) {
+  const intl = useIntl();
   const imageUrl = getImageUrl(
     kost.primaryThumbnailUrl ||
       kost.primaryImage ||
       kost.images?.[0]?.thumbnailPath ||
-      kost.images?.[0]?.imagePath
+      kost.images?.[0]?.imagePath,
   );
-  const kostName = kost.name ?? "Properti Kost";
+  const kostName =
+    kost.name || intl.formatMessage(manageKostMessages.cardFallbackName);
   const address = kost.address || "-";
   const basePrice = kost.basePriceMonthly ?? 0;
   const distance = kost.distanceToOfficeMeters ?? kost.distanceMeters ?? 0;
-  const officeName = kost.officeName || "kantor";
+  const officeName =
+    kost.officeName || intl.formatMessage(manageKostMessages.officeFallback);
   const status = kost.status ?? "Draft";
 
   const formatKostType = (type?: KostType) => {
-    if (type === "Male") return "Putra";
-    if (type === "Female") return "Putri";
-    if (type === "Mixed") return "Campur";
+    if (type === "Male") return intl.formatMessage(manageKostMessages.kostTypeMale);
+    if (type === "Female")
+      return intl.formatMessage(manageKostMessages.kostTypeFemale);
+    if (type === "Mixed")
+      return intl.formatMessage(manageKostMessages.kostTypeMixed);
     return type ?? "-";
   };
 
@@ -102,7 +112,8 @@ export function ManageKostCard({
             <div>
               {kost.isOfficialPartner && (
                 <Badge variant="default" className="gap-1 text-[10px]">
-                  <Sparkles className="size-3" /> Mitra FMLX
+                  <Sparkles className="size-3" />{" "}
+                  {intl.formatMessage(manageKostMessages.partnerBadge)}
                 </Badge>
               )}
             </div>
@@ -128,7 +139,10 @@ export function ManageKostCard({
           <div className="flex items-center gap-1.5 pt-1 text-xs text-primary font-medium">
             <Compass className="size-3.5 shrink-0" />
             <span className="line-clamp-2">
-              {distance} m dari {officeName}
+              {intl.formatMessage(manageKostValueMessages.distanceFromOffice, {
+                distance,
+                officeName,
+              })}
             </span>
           </div>
         </CardHeader>
@@ -136,26 +150,30 @@ export function ManageKostCard({
         <CardContent className="px-4 py-3 text-xs flex-1 flex flex-col justify-end">
           <div className="flex flex-col gap-1.5 border-t pt-3 text-muted-foreground">
             <div className="flex items-center justify-between gap-2">
-              <span>Harga Sewa:</span>
+              <span>{intl.formatMessage(manageKostMessages.cardRentPrice)}</span>
               <span className="font-semibold text-foreground">
                 {formatPrice(basePrice)}{" "}
                 <span className="font-normal text-muted-foreground text-[11px]">
-                  / bln
+                  {intl.formatMessage(manageKostMessages.perMonth)}
                 </span>
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span>Pemilik:</span>
+              <span>{intl.formatMessage(manageKostMessages.cardOwner)}</span>
               <span className="font-medium text-foreground truncate max-w-[180px]">
-                {kost.ownerId ? kost.ownerName : "Belum Ditautkan"}
+                {kost.ownerId
+                  ? kost.ownerName
+                  : intl.formatMessage(manageKostMessages.notLinked)}
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span>Status:</span>
+              <span>{intl.formatMessage(manageKostMessages.cardStatus)}</span>
               <span className="font-medium text-foreground">
-                {status === "Public" ? "Publik" : "Privat"}
+                {status === "Public"
+                  ? intl.formatMessage(manageKostMessages.statusPublic)
+                  : intl.formatMessage(manageKostMessages.statusPrivate)}
               </span>
             </div>
           </div>
@@ -189,11 +207,15 @@ export function ManageKostCard({
             }
           >
             <MoreVertical />
-            <span className="sr-only">Menu Aksi</span>
+            <span className="sr-only">
+              {intl.formatMessage(manageKostMessages.actionMenu)}
+            </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Aksi Properti</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                {intl.formatMessage(manageKostMessages.propertyActions)}
+              </DropdownMenuLabel>
               <DropdownMenuItem
                 render={
                   kost.id ? (
@@ -206,7 +228,7 @@ export function ManageKostCard({
                 className="cursor-pointer"
               >
                 <DoorOpen />
-                <span>Kelola Ruangan</span>
+                <span>{intl.formatMessage(manageKostMessages.manageRooms)}</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 render={
@@ -220,28 +242,29 @@ export function ManageKostCard({
                 className="cursor-pointer"
               >
                 <Edit2 />
-                <span>Ubah Informasi</span>
+                <span>{intl.formatMessage(manageKostMessages.editInfo)}</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 render={<Link to="/" />}
                 className="cursor-pointer"
               >
                 <ExternalLink />
-                <span>Lihat di Katalog</span>
+                <span>
+                  {intl.formatMessage(manageKostMessages.viewInCatalog)}
+                </span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() =>
                   kost.id &&
-                  onToggleStatus(
-                    kost.id,
-                    kost.status ?? "Private",
-                  )
+                  onToggleStatus(kost.id, kost.status ?? "Private")
                 }
                 className="cursor-pointer"
               >
                 <Power />
-                <span>Ubah Status</span>
+                <span>
+                  {intl.formatMessage(manageKostMessages.changeStatus)}
+                </span>
               </DropdownMenuItem>
               {canAssignOwner && (
                 <DropdownMenuItem
@@ -250,7 +273,11 @@ export function ManageKostCard({
                 >
                   <UserCheck />
                   <span>
-                    {kost.ownerId ? "Ganti Pemilik" : "Tautkan Pemilik"}
+                    {intl.formatMessage(
+                      kost.ownerId
+                        ? manageKostMessages.changeOwner
+                        : manageKostMessages.linkOwner,
+                    )}
                   </span>
                 </DropdownMenuItem>
               )}
@@ -265,7 +292,9 @@ export function ManageKostCard({
                     className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                   >
                     <Trash2 />
-                    <span>Hapus Kost</span>
+                    <span>
+                      {intl.formatMessage(manageKostMessages.deleteKost)}
+                    </span>
                   </DropdownMenuItem>
                 </>
               )}

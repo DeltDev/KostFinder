@@ -12,6 +12,11 @@ import {
 import type { KostDetailResponseDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
+import { useIntl } from "react-intl";
 import type { KostItem } from "../types";
 import { formatDistance } from "../utils";
 
@@ -32,6 +37,7 @@ export function KostDetailHeader({
   officeName,
   className,
 }: KostDetailHeaderProps) {
+  const intl = useIntl();
   const [isCopied, setIsCopied] = useState(false);
 
   const handleShare = () => {
@@ -42,10 +48,10 @@ export function KostDetailHeader({
 
   const typeLabel =
     kost.type === "Male"
-      ? "Putra"
+      ? intl.formatMessage(kostDetailMessages.kostTypeMale)
       : kost.type === "Female"
-        ? "Putri"
-        : "Campur";
+        ? intl.formatMessage(kostDetailMessages.kostTypeFemale)
+        : intl.formatMessage(kostDetailMessages.kostTypeMixed);
 
   const isRecommended = "isRecommended" in kost ? kost.isRecommended : false;
 
@@ -78,7 +84,7 @@ export function KostDetailHeader({
           className="gap-2 text-muted-foreground hover:text-foreground cursor-pointer -ml-2"
         >
           <ArrowLeft className="size-4" />
-          <span>Kembali ke Peta Pencarian</span>
+          <span>{intl.formatMessage(kostDetailMessages.backToSearchMap)}</span>
         </Button>
 
         <div className="flex items-center gap-2">
@@ -91,12 +97,12 @@ export function KostDetailHeader({
             {isCopied ? (
               <>
                 <Check className="size-3.5 text-emerald-500" />
-                <span>Link Disalin</span>
+                <span>{intl.formatMessage(kostDetailMessages.linkCopied)}</span>
               </>
             ) : (
               <>
                 <Share2 className="size-3.5" />
-                <span>Bagikan</span>
+                <span>{intl.formatMessage(kostDetailMessages.share)}</span>
               </>
             )}
           </Button>
@@ -107,26 +113,35 @@ export function KostDetailHeader({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary" className="font-semibold text-xs">
-            Kost {typeLabel}
+            {intl.formatMessage(kostDetailValueMessages.typeBadge, {
+              type: typeLabel,
+            })}
           </Badge>
           {isRecommended && (
             <Badge className="bg-primary text-primary-foreground font-semibold text-xs gap-1">
-              <Sparkles className="size-3" /> Rekomendasi HR
+              <Sparkles className="size-3" />{" "}
+              {intl.formatMessage(kostDetailMessages.recommended)}
             </Badge>
           )}
           <Badge variant="outline" className="text-xs">
-            {availableRooms} kamar kosong dari {totalRooms}
+            {intl.formatMessage(kostDetailValueMessages.roomsAvailable, {
+              available: availableRooms,
+              total: totalRooms,
+            })}
           </Badge>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-          {kost.name || "Kost Tanpa Nama"}
+          {kost.name || intl.formatMessage(kostDetailMessages.unnamedKost)}
         </h1>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <MapPin className="size-4 text-primary shrink-0" />
-            <span>{kost.address || "Lokasi Salatiga"}</span>
+            <span>
+              {kost.address ||
+                intl.formatMessage(kostDetailMessages.defaultLocation)}
+            </span>
           </div>
 
           <span>•</span>
@@ -135,7 +150,11 @@ export function KostDetailHeader({
             <Star className="size-4 fill-amber-500" />
             <span>{averageRating}</span>
             <span className="text-muted-foreground font-normal">
-              ({totalReviews} ulasan penghuni)
+              (
+              {intl.formatMessage(kostDetailValueMessages.reviewCount, {
+                count: totalReviews,
+              })}
+              )
             </span>
           </div>
 
@@ -145,7 +164,13 @@ export function KostDetailHeader({
               <div className="flex items-center gap-1 text-primary font-medium">
                 <Navigation className="size-4 shrink-0" />
                 <span>
-                  {formatDistance(distance)} ke {officeDestination}
+                  {intl.formatMessage(
+                    kostDetailValueMessages.distanceToOffice,
+                    {
+                      distance: formatDistance(distance),
+                      office: officeDestination,
+                    },
+                  )}
                 </span>
               </div>
             </>

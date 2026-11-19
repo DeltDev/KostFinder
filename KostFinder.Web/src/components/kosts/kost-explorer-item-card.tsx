@@ -1,10 +1,15 @@
 import type { KostSummaryDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  publicKostMessages,
+  publicKostValueMessages,
+} from "@/i18n/messages/public-kosts";
 import { getImageUrl } from "@/lib/image";
 import { cn } from "cn";
 import { Building2, Compass } from "lucide-react";
-import { formatDistance, formatPrice } from "./utils";
+import { formatDistance } from "./utils";
+import { useIntl } from "react-intl";
 
 export interface KostExplorerItemCardProps {
   kost: KostSummaryDto;
@@ -21,13 +26,22 @@ export function KostExplorerItemCard({
   selectedOfficeName,
   onSelect,
 }: KostExplorerItemCardProps) {
+  const intl = useIntl();
   const isAvailable = (kost.availableRooms ?? 0) > 0;
   const typeLabel =
     kost.type === "Male"
-      ? "Putra"
+      ? intl.formatMessage(publicKostMessages.typeMale)
       : kost.type === "Female"
-        ? "Putri"
-        : "Campur";
+        ? intl.formatMessage(publicKostMessages.typeFemale)
+        : intl.formatMessage(publicKostMessages.typeMixed);
+
+  const formatPrice = (price: number) => {
+    return intl.formatNumber(price, {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    });
+  };
 
   return (
     <Card
@@ -46,7 +60,10 @@ export function KostExplorerItemCard({
           {kost.primaryThumbnailUrl ? (
             <img
               src={getImageUrl(kost.primaryThumbnailUrl)}
-              alt={kost.name ?? "Kost"}
+              alt={
+                kost.name ??
+                intl.formatMessage(publicKostMessages.commonKostImageAlt)
+              }
               className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
               loading="lazy"
               onError={(e) => {
@@ -77,7 +94,13 @@ export function KostExplorerItemCard({
               <Compass className="size-3.5 text-primary shrink-0" />
               <span className="truncate">
                 {selectedOfficeName
-                  ? `${formatDistance(distanceMeters)} ke ${selectedOfficeName}`
+                  ? intl.formatMessage(
+                      publicKostValueMessages.mapDistanceToOffice,
+                      {
+                        distance: formatDistance(distanceMeters),
+                        officeName: selectedOfficeName,
+                      }
+                    )
                   : "-"}
               </span>
             </div>
@@ -93,16 +116,21 @@ export function KostExplorerItemCard({
                 {formatPrice(kost.basePriceMonthly ?? 0)}
               </span>
               <span className="text-[10px] text-muted-foreground ml-1">
-                / bln
+                {intl.formatMessage(publicKostMessages.commonPerMonthShort)}
               </span>
             </div>
 
             {isAvailable ? (
               <Badge variant="outline">
-                {kost.availableRooms} kamar kosong
+                {intl.formatMessage(
+                  publicKostValueMessages.commonRoomsAvailable,
+                  { count: kost.availableRooms }
+                )}
               </Badge>
             ) : (
-              <Badge variant="destructive">Penuh</Badge>
+              <Badge variant="destructive">
+                {intl.formatMessage(publicKostMessages.commonFull)}
+              </Badge>
             )}
           </div>
         </div>

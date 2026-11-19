@@ -7,6 +7,7 @@ import {
   type RenderOptions,
 } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
+import { IntlProvider } from "react-intl";
 
 /** Query client tuned for tests: no retries, no background garbage collection. */
 export function createTestQueryClient(): QueryClient {
@@ -33,7 +34,11 @@ export function renderWithProviders(
     queryClient,
     ...render(ui, {
       wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>
+          <IntlProvider locale="id" defaultLocale="id">
+            {children}
+          </IntlProvider>
+        </QueryClientProvider>
       ),
       ...options,
     }),
@@ -50,7 +55,11 @@ export function renderHookWithProviders<Result, Props>(
     queryClient,
     ...renderHook(hook, {
       wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>
+          <IntlProvider locale="id" defaultLocale="id">
+            {children}
+          </IntlProvider>
+        </QueryClientProvider>
       ),
       ...options,
     }),

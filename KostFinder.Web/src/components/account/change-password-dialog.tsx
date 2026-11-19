@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
+import { commonMessages } from "@/i18n/messages";
+import { accountMessages } from "@/i18n/messages/portal";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -29,6 +31,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   changePasswordSchema,
   type ChangePasswordFormValues,
@@ -43,6 +46,7 @@ export function ChangePasswordDialog({
   open,
   onOpenChange,
 }: ChangePasswordDialogProps) {
+  const intl = useIntl();
   const navigate = useNavigate();
   const { logout } = useAuth();
 
@@ -83,8 +87,10 @@ export function ChangePasswordDialog({
       form.reset();
 
       toast.add({
-        title: "Password Diubah",
-        description: "Silakan masuk kembali dengan password baru Anda.",
+        title: intl.formatMessage(accountMessages.passwordChangedTitle),
+        description: intl.formatMessage(
+          accountMessages.passwordChangedDescription,
+        ),
         type: "success",
       });
 
@@ -93,10 +99,10 @@ export function ChangePasswordDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Mengubah Password",
+        title: intl.formatMessage(accountMessages.passwordChangeFailedTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat mengubah password.",
+          intl.formatMessage(accountMessages.passwordChangeFailedFallback),
         ),
         type: "error",
       });
@@ -126,23 +132,26 @@ export function ChangePasswordDialog({
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>Ubah Password</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage(accountMessages.passwordDialogTitle)}
+            </DialogTitle>
             <DialogDescription>
-              Masukkan password saat ini, lalu tentukan password baru. Anda akan
-              diminta masuk kembali setelah berhasil.
+              {intl.formatMessage(accountMessages.passwordDialogDescription)}
             </DialogDescription>
           </DialogHeader>
 
           <FieldGroup>
             <Field data-invalid={!!errors.currentPassword}>
               <FieldLabel htmlFor="current-password">
-                Password Saat Ini
+                {intl.formatMessage(accountMessages.currentPasswordLabel)}
               </FieldLabel>
               <InputGroup>
                 <InputGroupInput
                   id="current-password"
                   type={showCurrentPassword ? "text" : "password"}
-                  placeholder="Masukkan password saat ini"
+                  placeholder={intl.formatMessage(
+                    accountMessages.currentPasswordPlaceholder,
+                  )}
                   disabled={changePasswordMutation.isPending}
                   aria-invalid={!!errors.currentPassword}
                   autoComplete="current-password"
@@ -152,11 +161,11 @@ export function ChangePasswordDialog({
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
                     size="icon-xs"
-                    aria-label={
+                    aria-label={intl.formatMessage(
                       showCurrentPassword
-                        ? "Sembunyikan password saat ini"
-                        : "Tampilkan password saat ini"
-                    }
+                        ? accountMessages.hideCurrentPassword
+                        : accountMessages.showCurrentPassword,
+                    )}
                     aria-pressed={showCurrentPassword}
                     disabled={changePasswordMutation.isPending}
                     onClick={() =>
@@ -175,12 +184,16 @@ export function ChangePasswordDialog({
             </Field>
 
             <Field data-invalid={!!errors.newPassword}>
-              <FieldLabel htmlFor="new-password">Password Baru</FieldLabel>
+              <FieldLabel htmlFor="new-password">
+                {intl.formatMessage(accountMessages.newPasswordLabel)}
+              </FieldLabel>
               <InputGroup>
                 <InputGroupInput
                   id="new-password"
                   type={showNewPassword ? "text" : "password"}
-                  placeholder="Minimal 6 karakter"
+                  placeholder={intl.formatMessage(
+                    accountMessages.newPasswordPlaceholder,
+                  )}
                   disabled={changePasswordMutation.isPending}
                   aria-invalid={!!errors.newPassword}
                   autoComplete="new-password"
@@ -189,11 +202,11 @@ export function ChangePasswordDialog({
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
                     size="icon-xs"
-                    aria-label={
+                    aria-label={intl.formatMessage(
                       showNewPassword
-                        ? "Sembunyikan password baru"
-                        : "Tampilkan password baru"
-                    }
+                        ? accountMessages.hideNewPassword
+                        : accountMessages.showNewPassword,
+                    )}
                     aria-pressed={showNewPassword}
                     disabled={changePasswordMutation.isPending}
                     onClick={() => setShowNewPassword((visible) => !visible)}
@@ -209,13 +222,15 @@ export function ChangePasswordDialog({
 
             <Field data-invalid={!!errors.confirmPassword}>
               <FieldLabel htmlFor="confirm-password">
-                Konfirmasi Password Baru
+                {intl.formatMessage(accountMessages.confirmPasswordLabel)}
               </FieldLabel>
               <InputGroup>
                 <InputGroupInput
                   id="confirm-password"
                   type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Ulangi password baru"
+                  placeholder={intl.formatMessage(
+                    accountMessages.confirmPasswordPlaceholder,
+                  )}
                   disabled={changePasswordMutation.isPending}
                   aria-invalid={!!errors.confirmPassword}
                   autoComplete="new-password"
@@ -224,11 +239,11 @@ export function ChangePasswordDialog({
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
                     size="icon-xs"
-                    aria-label={
+                    aria-label={intl.formatMessage(
                       showConfirmPassword
-                        ? "Sembunyikan konfirmasi password"
-                        : "Tampilkan konfirmasi password"
-                    }
+                        ? accountMessages.hideConfirmPassword
+                        : accountMessages.showConfirmPassword,
+                    )}
                     aria-pressed={showConfirmPassword}
                     disabled={changePasswordMutation.isPending}
                     onClick={() =>
@@ -254,13 +269,13 @@ export function ChangePasswordDialog({
               onClick={() => onOpenChange(false)}
               disabled={changePasswordMutation.isPending}
             >
-              Batal
+              {intl.formatMessage(commonMessages.cancel)}
             </Button>
             <Button type="submit" disabled={changePasswordMutation.isPending}>
               {changePasswordMutation.isPending && (
                 <Loader2 className="animate-spin" data-icon="inline-start" />
               )}
-              Ubah Password
+              {intl.formatMessage(accountMessages.passwordSubmit)}
             </Button>
           </DialogFooter>
         </form>

@@ -6,12 +6,14 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks";
+import { pageTitleMessages } from "@/i18n/messages/portal";
 import {
   createFileRoute,
   Outlet,
   redirect,
   useRouterState,
 } from "@tanstack/react-router";
+import { useIntl } from "react-intl";
 
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: () => {
@@ -26,24 +28,37 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
+  const intl = useIntl();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
 
   const getPageTitle = () => {
     if (currentPath.startsWith("/manage/kosts/create"))
-      return "Tambah Kost Baru";
+      return intl.formatMessage(pageTitleMessages.kostsCreate);
     if (currentPath.startsWith("/manage/kosts") && currentPath.includes("/edit"))
-      return "Edit Kost";
-    if (currentPath.startsWith("/manage/kosts")) return "Kelola Properti Kost";
-    if (currentPath.startsWith("/manage/reviews")) return "Ulasan & Moderasi Penghuni";
-    if (currentPath.startsWith("/account/profile")) return "Akun Saya";
-    if (currentPath.startsWith("/account/reviews")) return "Review Saya";
-    if (currentPath.startsWith("/hr/recommendations") || currentPath.startsWith("/hr")) return "Kurasi Rekomendasi HR";
-    if (currentPath.startsWith("/admin/users")) return "Pengguna & Role (RBAC)";
-    if (currentPath.startsWith("/admin/facilities")) return "Master Fasilitas";
-    if (currentPath.startsWith("/admin/office")) return "Manajemen Kantor FMLX";
-    if (currentPath.startsWith("/admin")) return "Admin & GA Control Center";
-    return "Dashboard Hub";
+      return intl.formatMessage(pageTitleMessages.kostsEdit);
+    if (currentPath.startsWith("/manage/kosts"))
+      return intl.formatMessage(pageTitleMessages.kosts);
+    if (currentPath.startsWith("/manage/reviews"))
+      return intl.formatMessage(pageTitleMessages.reviews);
+    if (currentPath.startsWith("/account/profile"))
+      return intl.formatMessage(pageTitleMessages.accountProfile);
+    if (currentPath.startsWith("/account/reviews"))
+      return intl.formatMessage(pageTitleMessages.accountReviews);
+    if (
+      currentPath.startsWith("/hr/recommendations") ||
+      currentPath.startsWith("/hr")
+    )
+      return intl.formatMessage(pageTitleMessages.hrRecommendations);
+    if (currentPath.startsWith("/admin/users"))
+      return intl.formatMessage(pageTitleMessages.adminUsers);
+    if (currentPath.startsWith("/admin/facilities"))
+      return intl.formatMessage(pageTitleMessages.adminFacilities);
+    if (currentPath.startsWith("/admin/office"))
+      return intl.formatMessage(pageTitleMessages.adminOffice);
+    if (currentPath.startsWith("/admin"))
+      return intl.formatMessage(pageTitleMessages.admin);
+    return intl.formatMessage(pageTitleMessages.dashboard);
   };
 
   return (

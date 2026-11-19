@@ -1,6 +1,11 @@
 import { Button } from "@/components/ui/button";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
 import { Bed } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useIntl } from "react-intl";
 import { PublicRoomCard } from "./public-room-card";
 import { RoomDetailModal } from "./room-detail-modal";
 import type { PublicRoomTier } from "./types";
@@ -16,6 +21,7 @@ export function PublicRoomList({
   contactWhatsApp = "081234567890",
   className = "",
 }: PublicRoomListProps) {
+  const intl = useIntl();
   const [selectedRoom, setSelectedRoom] = useState<PublicRoomTier | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [onlyAvailable, setOnlyAvailable] = useState(false);
@@ -38,10 +44,13 @@ export function PublicRoomList({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b">
         <div>
           <h2 className="text-lg font-bold text-foreground">
-            Pilihan Tipe Kamar
+            {intl.formatMessage(kostDetailMessages.roomListTitle)}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Tersedia {rooms.length} pilihan tipe unit ({totalAvailable} kamar siap huni)
+            {intl.formatMessage(kostDetailValueMessages.roomListSummary, {
+              types: rooms.length,
+              rooms: totalAvailable,
+            })}
           </p>
         </div>
 
@@ -53,7 +62,9 @@ export function PublicRoomList({
             onClick={() => setOnlyAvailable(false)}
             className="text-xs h-7 px-2.5"
           >
-            Semua ({rooms.length})
+            {intl.formatMessage(kostDetailValueMessages.roomListAll, {
+              count: rooms.length,
+            })}
           </Button>
           <Button
             type="button"
@@ -62,7 +73,9 @@ export function PublicRoomList({
             onClick={() => setOnlyAvailable(true)}
             className="text-xs h-7 px-2.5"
           >
-            Hanya yang Kosong ({rooms.filter((r) => r.availableRooms > 0).length})
+            {intl.formatMessage(kostDetailValueMessages.roomListOnlyAvailable, {
+              count: rooms.filter((r) => r.availableRooms > 0).length,
+            })}
           </Button>
         </div>
       </div>
@@ -72,10 +85,10 @@ export function PublicRoomList({
         <div className="flex flex-col items-center justify-center p-8 rounded-lg border border-dashed text-center">
           <Bed className="size-8 text-muted-foreground/60 mb-2" />
           <p className="text-xs font-semibold text-foreground">
-            Tidak ada kamar yang cocok
+            {intl.formatMessage(kostDetailMessages.roomListEmptyTitle)}
           </p>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            Semua kamar saat ini sedang terisi penuh.
+            {intl.formatMessage(kostDetailMessages.roomListEmptyDescription)}
           </p>
         </div>
       ) : (
