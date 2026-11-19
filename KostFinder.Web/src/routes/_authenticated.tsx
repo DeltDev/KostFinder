@@ -1,4 +1,5 @@
 import { AppSidebar } from "@/components/layout";
+import { LanguageToggle } from "@/components/layout/language-toggle";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import {
   SidebarInset,
@@ -75,6 +76,7 @@ function AuthenticatedLayout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <LanguageToggle />
             <ThemeToggle />
           </div>
         </header>
