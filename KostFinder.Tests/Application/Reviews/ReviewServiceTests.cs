@@ -2,6 +2,7 @@
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Reviews;
+using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Application.Validators.Reviews;
@@ -26,6 +27,8 @@ public class ReviewServiceTests
     private const string SecondHexId = "1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d";
     private const string SecondImagePath = "/images/temp/reviews/" + SecondHexId + ".webp";
     private const string SecondThumbnailPath = "/images/temp/reviews/" + SecondHexId + "_thumb.webp";
+    private const string PermanentImagePath = "/images/reviews/" + ValidHexId + ".webp";
+    private const string PermanentThumbnailPath = "/images/reviews/" + ValidHexId + "_thumb.webp";
 
     [SetUp]
     public void SetUp()
@@ -41,6 +44,18 @@ public class ReviewServiceTests
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
+        _fileStorageServiceMock
+            .Setup(storage => storage.PromoteTempImagesAsync(
+                "reviews",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, IReadOnlyList<ImagePathPairDto> pairs, CancellationToken _) =>
+                ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(
+                    pairs
+                        .Select(pair => new ImagePathPairDto(
+                            PromoteTestPath(pair.ImagePath),
+                            PromoteTestPath(pair.ThumbnailPath)))
+                        .ToList()));
         _reviewRepositoryMock
             .Setup(repository => repository.GetStillReferencedImagePathsAsync(
                 It.IsAny<IReadOnlyCollection<string>>(),
@@ -245,9 +260,20 @@ public class ReviewServiceTests
 
         var image = persisted.Images.Should().ContainSingle().Subject;
         image.ReviewId.Should().Be(persisted.Id);
-        image.ImagePath.Should().Be(ValidImagePath);
-        image.ThumbnailPath.Should().Be(ValidThumbnailPath);
+        image.ImagePath.Should().Be(PermanentImagePath);
+        image.ThumbnailPath.Should().Be(PermanentThumbnailPath);
         image.Caption.Should().Be("Kamar tidur setelah dirapikan");
+
+        // The upload is moved out of temp staging, so the temp cleanup can never delete a stored photo.
+        _fileStorageServiceMock.Verify(
+            storage => storage.PromoteTempImagesAsync(
+                "reviews",
+                It.Is<IReadOnlyList<ImagePathPairDto>>(pairs =>
+                    pairs.Count == 1
+                    && pairs[0].ImagePath == ValidImagePath
+                    && pairs[0].ThumbnailPath == ValidThumbnailPath),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Test]
@@ -561,244 +587,384 @@ public class ReviewServiceTests
         };
     }
 
-    [Test]
-    public async Task UpdateReviewAsync_ValidRequest_UpdatesFieldsAndCaptions()
-    {
-        // Arrange
-        var review = new Review
-        {
-            Id = Guid.NewGuid(),
-            KostId = Guid.NewGuid(),
-            UserId = AuthorId,
-            Rating = 3,
-            Comment = "Kamar biasa saja.",
-            CreatedAt = DateTime.UtcNow
-        };
-        review.Images.Add(new ReviewImage
-        {
-            Id = Guid.NewGuid(),
-            ReviewId = review.Id,
-            ImagePath = ValidImagePath,
-            ThumbnailPath = ValidThumbnailPath,
-            Caption = "Caption lama"
-        });
-
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(review);
-        _reviewRepositoryMock
-            .Setup(repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReviewDto { Id = review.Id, Rating = 5 });
-
-        // Act
-        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        review.Rating.Should().Be(5);
-        review.CleanlinessRating.Should().Be(4);
-        review.SafetyRating.Should().Be(5);
-        review.Comment.Should().Be("Kamar bersih dan tenang.");
-        review.Images.Should().ContainSingle()
-            .Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
-
-        _reviewRepositoryMock.Verify(
-            repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-
-    [Test]
-    public async Task UpdateReviewAsync_PhotoLeftOut_RemovesStoredPhoto()
-    {
-        // Arrange
-        var review = CreateStoredReview();
-        review.Images.Add(new ReviewImage
-        {
-            Id = Guid.NewGuid(),
-            ReviewId = review.Id,
-            ImagePath = SecondImagePath,
-            ThumbnailPath = SecondThumbnailPath,
-            Caption = "Foto yang akan dihapus"
-        });
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(review);
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReviewDto { Id = review.Id });
-
-        // Act
-        await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
-
-        // Assert
-        review.Images.Should().ContainSingle()
-            .Which.ImagePath.Should().Be(ValidImagePath);
-    }
-
-    [Test]
-    public async Task UpdateReviewAsync_NewPhoto_AddsPhoto()
-    {
-        // Arrange
-        var review = CreateStoredReview();
-        review.Images.Clear();
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(review);
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReviewDto { Id = review.Id });
-
-        // Act
-        await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
-
-        // Assert
-        var added = review.Images.Should().ContainSingle().Subject;
-        added.ReviewId.Should().Be(review.Id);
-        added.ImagePath.Should().Be(ValidImagePath);
-        added.Id.Should().NotBe(Guid.Empty);
-    }
-
-    [Test]
-    public async Task UpdateReviewAsync_NotAuthor_ReturnsForbidden()
-    {
-        // Arrange
-        var review = CreateStoredReview();
-        review.UserId = Guid.NewGuid();
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(review);
-
-        // Act
-        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
-
-        // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
-
-        _reviewRepositoryMock.Verify(
-            repository => repository.UpdateAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Test]
-    public async Task UpdateReviewAsync_ReviewMissing_ReturnsNotFound()
-    {
-        // Arrange
-        var reviewId = Guid.NewGuid();
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetForUpdateAsync(reviewId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Review?)null);
-
-        // Act
-        var result = await _service.UpdateReviewAsync(reviewId, CreateValidUpdateRequest());
-
-        // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
-        result.Message.Should().Contain(reviewId.ToString());
-    }
-
-    [Test]
-    public async Task UpdateReviewAsync_ImageNotStored_ReturnsValidationFailure()
-    {
-        // Arrange
-        var review = CreateStoredReview();
-        _reviewRepositoryMock
-            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(review);
-        _fileStorageServiceMock
-            .Setup(storage => storage.ImageExistsAsync(
-                "reviews",
-                ValidHexId + ".webp",
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        // Act
-        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
-
-        // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.ErrorType.Should().Be(ServiceErrorType.Validation);
-        result.Message.Should().Contain(ValidImagePath);
-
-        _reviewRepositoryMock.Verify(
-            repository => repository.UpdateAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Test]
-    public async Task UpdateReviewAsync_DuplicatePhoto_ReturnsValidationFailure()
-    {
-        // Arrange
-        var review = CreateStoredReview();
-        var request = CreateValidUpdateRequest() with
-        {
-            Images =
-            [
-                new CreateReviewImageDto { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Satu" },
-                new CreateReviewImageDto { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Dua" }
-            ]
-        };
-
-        // Act
-        var result = await _service.UpdateReviewAsync(review.Id, request);
-
-        // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.ErrorType.Should().Be(ServiceErrorType.Validation);
-
-        _reviewRepositoryMock.Verify(
-            repository => repository.GetForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    private static Review CreateStoredReview()
-    {
-        var review = new Review
-        {
-            Id = Guid.NewGuid(),
-            KostId = Guid.NewGuid(),
-            UserId = AuthorId,
-            Rating = 3,
-            Comment = "Kamar biasa saja.",
-            CreatedAt = DateTime.UtcNow
-        };
-
-        review.Images.Add(new ReviewImage
-        {
-            Id = Guid.NewGuid(),
-            ReviewId = review.Id,
-            ImagePath = ValidImagePath,
-            ThumbnailPath = ValidThumbnailPath,
-            Caption = "Caption lama"
-        });
-
-        return review;
-    }
-
-    private static UpdateReviewRequestDto CreateValidUpdateRequest()
-    {
-        return new UpdateReviewRequestDto
-        {
-            Rating = 5,
-            CleanlinessRating = 4,
-            SafetyRating = 5,
-            Comment = " Kamar bersih dan tenang. ",
-            Images =
-            [
-                new CreateReviewImageDto
-                {
-                    ImagePath = ValidImagePath,
-                    ThumbnailPath = ValidThumbnailPath,
-                    Caption = " Kamar tidur setelah dirapikan "
-                }
-            ]
-        };
-    }
-
+    [Test]
+    public async Task UpdateReviewAsync_ValidRequest_UpdatesFieldsAndCaptions()
+    {
+        // Arrange
+        var review = new Review
+        {
+            Id = Guid.NewGuid(),
+            KostId = Guid.NewGuid(),
+            UserId = AuthorId,
+            Rating = 3,
+            Comment = "Kamar biasa saja.",
+            CreatedAt = DateTime.UtcNow
+        };
+        review.Images.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = ValidImagePath,
+            ThumbnailPath = ValidThumbnailPath,
+            Caption = "Caption lama"
+        });
+
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReviewDto { Id = review.Id, Rating = 5 });
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        review.Rating.Should().Be(5);
+        review.CleanlinessRating.Should().Be(4);
+        review.SafetyRating.Should().Be(5);
+        review.Comment.Should().Be("Kamar bersih dan tenang.");
+        review.Images.Should().ContainSingle()
+            .Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_PhotoLeftOut_RemovesStoredPhoto()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        var keptImageId = review.Images.Single().Id;
+        review.Images.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = SecondImagePath,
+            ThumbnailPath = SecondThumbnailPath,
+            Caption = "Foto yang akan dihapus"
+        });
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReviewDto { Id = review.Id });
+
+        // Act
+        await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        review.Images.Should().ContainSingle()
+            .Which.Id.Should().Be(keptImageId);
+        review.Images.Single().ImagePath.Should().Be(ValidImagePath);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_NewPhoto_AddsPhoto()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        review.Images.Clear();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReviewDto { Id = review.Id });
+
+        // Act
+        await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        var added = review.Images.Should().ContainSingle().Subject;
+        added.ReviewId.Should().Be(review.Id);
+        added.ImagePath.Should().Be(PermanentImagePath);
+        added.ThumbnailPath.Should().Be(PermanentThumbnailPath);
+        added.Id.Should().NotBe(Guid.Empty);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_StoredPhotoOnly_DoesNotPromoteAnyPhoto()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReviewDto { Id = review.Id });
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+
+        _fileStorageServiceMock.Verify(
+            storage => storage.PromoteTempImagesAsync(
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_NewPhoto_PromotesOnlyTheAddedPhoto()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReviewDto { Id = review.Id });
+        var request = CreateValidUpdateRequest() with
+        {
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = ValidImagePath,
+                    ThumbnailPath = ValidThumbnailPath,
+                    Caption = "Caption lama"
+                },
+                new CreateReviewImageDto
+                {
+                    ImagePath = SecondImagePath,
+                    ThumbnailPath = SecondThumbnailPath,
+                    Caption = "Foto baru"
+                }
+            ]
+        };
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        review.Images.Should().HaveCount(2);
+        review.Images.Single(image => image.ImagePath == ValidImagePath).Caption.Should().Be("Caption lama");
+        review.Images.Single(image => image.ImagePath == PromoteTestPath(SecondImagePath))
+            .Caption.Should().Be("Foto baru");
+
+        _fileStorageServiceMock.Verify(
+            storage => storage.PromoteTempImagesAsync(
+                "reviews",
+                It.Is<IReadOnlyList<ImagePathPairDto>>(pairs =>
+                    pairs.Count == 1
+                    && pairs[0].ImagePath == SecondImagePath
+                    && pairs[0].ThumbnailPath == SecondThumbnailPath),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_NotAuthor_ReturnsForbidden()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        review.UserId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.UpdateAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_ReviewMissing_ReturnsNotFound()
+    {
+        // Arrange
+        var reviewId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(reviewId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Review?)null);
+
+        // Act
+        var result = await _service.UpdateReviewAsync(reviewId, CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Contain(reviewId.ToString());
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_ImageNotStored_ReturnsValidationFailure()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _fileStorageServiceMock
+            .Setup(storage => storage.ImageExistsAsync(
+                "reviews",
+                SecondHexId + ".webp",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // The stored photo is kept as it is; only the newly attached photo has to be in storage.
+        var request = CreateValidUpdateRequest() with
+        {
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = ValidImagePath,
+                    ThumbnailPath = ValidThumbnailPath,
+                    Caption = "Caption lama"
+                },
+                new CreateReviewImageDto
+                {
+                    ImagePath = SecondImagePath,
+                    ThumbnailPath = SecondThumbnailPath,
+                    Caption = "Foto baru"
+                }
+            ]
+        };
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain(SecondImagePath);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.UpdateAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_StoredPhotoFileMissing_KeepsTheStoredPhoto()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        var storedImageId = review.Images.Single().Id;
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReviewDto { Id = review.Id, Rating = 5 });
+        _fileStorageServiceMock
+            .Setup(storage => storage.ImageExistsAsync(
+                "reviews",
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act: the review keeps its stored photo even though its file is no longer in storage.
+        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        var kept = review.Images.Should().ContainSingle().Subject;
+        kept.Id.Should().Be(storedImageId);
+        kept.ImagePath.Should().Be(ValidImagePath);
+        kept.Caption.Should().Be("Kamar tidur setelah dirapikan");
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_DuplicatePhoto_ReturnsValidationFailure()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        var request = CreateValidUpdateRequest() with
+        {
+            Images =
+            [
+                new CreateReviewImageDto { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Satu" },
+                new CreateReviewImageDto { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Dua" }
+            ]
+        };
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.GetForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    private static string PromoteTestPath(string path) =>
+        path.StartsWith(CreateReviewImageDtoValidator.TempReviewImagesPrefix, StringComparison.Ordinal)
+            ? CreateReviewImageDtoValidator.PermanentReviewImagesPrefix
+                + path[CreateReviewImageDtoValidator.TempReviewImagesPrefix.Length..]
+            : path;
+
+    private static Review CreateStoredReview()
+    {
+        var review = new Review
+        {
+            Id = Guid.NewGuid(),
+            KostId = Guid.NewGuid(),
+            UserId = AuthorId,
+            Rating = 3,
+            Comment = "Kamar biasa saja.",
+            CreatedAt = DateTime.UtcNow
+        };
+
+        review.Images.Add(new ReviewImage
+        {
+            Id = Guid.NewGuid(),
+            ReviewId = review.Id,
+            ImagePath = ValidImagePath,
+            ThumbnailPath = ValidThumbnailPath,
+            Caption = "Caption lama"
+        });
+
+        return review;
+    }
+
+    private static UpdateReviewRequestDto CreateValidUpdateRequest()
+    {
+        return new UpdateReviewRequestDto
+        {
+            Rating = 5,
+            CleanlinessRating = 4,
+            SafetyRating = 5,
+            Comment = " Kamar bersih dan tenang. ",
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = ValidImagePath,
+                    ThumbnailPath = ValidThumbnailPath,
+                    Caption = " Kamar tidur setelah dirapikan "
+                }
+            ]
+        };
+    }
+
     [Test]
     public async Task GetReviewAsync_ReviewExists_ReturnsReview()
     {

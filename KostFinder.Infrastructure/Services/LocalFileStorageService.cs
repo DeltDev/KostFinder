@@ -670,7 +670,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         return ServiceResult<string>.Failure(
-            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms.",
+            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms, reviews.",
             ServiceErrorType.Validation
         );
     }

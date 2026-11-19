@@ -2,6 +2,7 @@
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -125,12 +126,21 @@ public class ReviewService(
                 ServiceErrorType.NotFound);
         }
 
-        var missingImage = await FindMissingImageAsync(request.Images, cancellationToken);
+        var missingImage = await FindMissingImageAsync(request.Images, [], cancellationToken);
         if (missingImage is not null)
         {
             return ServiceResult<ReviewDto>.Failure(
                 $"The image '{missingImage}' has not been uploaded or no longer exists.",
                 ServiceErrorType.Validation);
+        }
+
+        var promotionResult = await PromoteImagesAsync(request.Images, cancellationToken);
+        if (!promotionResult.IsSuccess)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                promotionResult.Message ?? "The photos could not be stored.",
+                promotionResult.ErrorType,
+                promotionResult.Errors);
         }
 
         var review = new Review
@@ -146,7 +156,7 @@ public class ReviewService(
             IdempotencyKey = key
         };
 
-        foreach (var image in request.Images)
+        foreach (var image in promotionResult.Data!)
         {
             review.Images.Add(new ReviewImage
             {
@@ -222,12 +232,25 @@ public class ReviewService(
                 ServiceErrorType.Forbidden);
         }
 
-        var missingImage = await FindMissingImageAsync(request.Images, cancellationToken);
+        var missingImage = await FindMissingImageAsync(request.Images, review.Images, cancellationToken);
         if (missingImage is not null)
         {
             return ServiceResult<ReviewDto>.Failure(
                 $"The image '{missingImage}' has not been uploaded or no longer exists.",
                 ServiceErrorType.Validation);
+        }
+
+        // Only photos the review does not have yet are fresh uploads to move out of temp staging; a photo it
+        // already stores keeps the permanent paths it was saved with.
+        var (keptImages, addedImages) = SplitImagesByStoredPath(review, request.Images);
+
+        var promotionResult = await PromoteImagesAsync(addedImages, cancellationToken);
+        if (!promotionResult.IsSuccess)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                promotionResult.Message ?? "The photos could not be stored.",
+                promotionResult.ErrorType,
+                promotionResult.Errors);
         }
 
         review.Rating = request.Rating;
@@ -236,7 +259,10 @@ public class ReviewService(
         review.Comment = request.Comment.Trim();
 
         var removedImageFiles = new List<string>();
-        ReconcileImages(review, request.Images, removedImageFiles);
+        ReconcileImages(
+            review,
+            [.. keptImages, .. promotionResult.Data!],
+            removedImageFiles);
 
         await reviewRepository.UpdateAsync(review, cancellationToken);
 
@@ -297,6 +323,61 @@ public class ReviewService(
     }
 
     /// <summary>
+    ///     Splits the requested photos into the ones the review already stores, which keep their rows and paths,
+    ///     and the ones it does not have yet, which are fresh uploads still sitting in temp staging.
+    /// </summary>
+    private static (IReadOnlyList<CreateReviewImageDto> Kept, IReadOnlyList<CreateReviewImageDto> Added)
+        SplitImagesByStoredPath(Review review, IReadOnlyList<CreateReviewImageDto> images)
+    {
+        var storedByPath = review.Images.ToDictionary(
+            image => image.ImagePath,
+            StringComparer.OrdinalIgnoreCase);
+
+        var kept = new List<CreateReviewImageDto>(images.Count);
+        var added = new List<CreateReviewImageDto>();
+
+        foreach (var image in images)
+        {
+            if (storedByPath.TryGetValue(image.ImagePath.Trim(), out var stored))
+            {
+                kept.Add(new CreateReviewImageDto
+                {
+                    ImagePath = stored.ImagePath,
+                    ThumbnailPath = stored.ThumbnailPath,
+                    Caption = image.Caption
+                });
+            }
+            else
+            {
+                added.Add(image);
+            }
+        }
+
+        return (kept, added);
+    }
+
+    /// <summary>
+    ///     Moves freshly uploaded photos out of `/images/temp/reviews/` into permanent storage, so the temp cleanup
+    ///     cannot delete a file a review already points at. Photos already under the permanent prefix are left as
+    ///     they are.
+    /// </summary>
+    private Task<ServiceResult<IReadOnlyList<CreateReviewImageDto>>> PromoteImagesAsync(
+        IReadOnlyList<CreateReviewImageDto> images,
+        CancellationToken cancellationToken) =>
+        ImagePromotionHelper.PromoteAsync(
+            fileStorageService,
+            ReviewImageStorageCategory,
+            images,
+            image => new ImagePathPairDto(image.ImagePath.Trim(), image.ThumbnailPath.Trim()),
+            (image, promoted) => new CreateReviewImageDto
+            {
+                ImagePath = promoted.ImagePath,
+                ThumbnailPath = promoted.ThumbnailPath,
+                Caption = image.Caption
+            },
+            cancellationToken);
+
+    /// <summary>
     ///     Aligns the stored photos with the requested ones: captions are updated in place, photos the request
     ///     left out are removed, and photos the review does not have yet are added. The files of the removed
     ///     photos are collected so they can be deleted once the rows are gone.
@@ -350,37 +431,54 @@ public class ReviewService(
     }
 
     /// <summary>
-    ///     Returns the first review image or thumbnail that the client referenced but that is not in storage.
+    ///     Returns the first image or thumbnail path that the client referenced but that is not in storage.
+    ///     Paths the review already stores are trusted as they are: their files were checked when the photo was
+    ///     attached, and demanding them again would make an edit impossible once storage is pruned or moved, even
+    ///     though the photo itself is still on the review.
     /// </summary>
     private async Task<string?> FindMissingImageAsync(
         IReadOnlyList<CreateReviewImageDto> images,
+        IEnumerable<ReviewImage> storedImages,
         CancellationToken cancellationToken)
     {
+        var storedImagePaths = storedImages
+            .Select(image => image.ImagePath)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var storedThumbnailPaths = storedImages
+            .Select(image => image.ThumbnailPath)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         foreach (var image in images)
         {
-            var imageName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
-                image.ImagePath,
-                CreateReviewImageDtoValidator.TempReviewImagesPrefix);
-            var thumbnailName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
-                image.ThumbnailPath,
-                CreateReviewImageDtoValidator.TempReviewImagesPrefix);
-
-            if (imageName is null || thumbnailName is null)
+            var imagePath = image.ImagePath.Trim();
+            if (!storedImagePaths.Contains(imagePath)
+                && !await IsStoredWebpAsync(imagePath, cancellationToken))
             {
                 return image.ImagePath;
             }
 
-            if (!await fileStorageService.ImageExistsAsync(ReviewImageStorageCategory, imageName, cancellationToken))
-            {
-                return image.ImagePath;
-            }
-
-            if (!await fileStorageService.ImageExistsAsync(ReviewImageStorageCategory, thumbnailName, cancellationToken))
+            var thumbnailPath = image.ThumbnailPath.Trim();
+            if (!storedThumbnailPaths.Contains(thumbnailPath)
+                && !await IsStoredWebpAsync(thumbnailPath, cancellationToken))
             {
                 return image.ThumbnailPath;
             }
         }
 
         return null;
+    }
+
+    /// <summary>Whether the path names a stored `.webp` file, either an image or its `_thumb.webp` thumbnail.</summary>
+    private async Task<bool> IsStoredWebpAsync(string path, CancellationToken cancellationToken)
+    {
+        var fileName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+            path,
+            CreateReviewImageDtoValidator.TempReviewImagesPrefix);
+
+        return fileName is not null
+            && await fileStorageService.ImageExistsAsync(
+                ReviewImageStorageCategory,
+                fileName,
+                cancellationToken);
     }
 }

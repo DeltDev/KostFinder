@@ -300,7 +300,9 @@ public class ReviewsController(
     ///     Review photos are uploaded first through `POST /api/images/reviews`, which only validates and stores the
     ///     files and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent
     ///     here instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates
-    ///     the review row, its photo rows and their captions together.
+    ///     the review row, its photo rows and their captions together. The photos are moved out of
+    ///     `/images/temp/reviews/` into `/images/reviews/` as the review is stored, out of the folder the temporary
+    ///     cleanup prunes.
     ///
     ///     Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
     ///     reviews are written by the people who stay in the kost, not by the party that owns it.
@@ -402,10 +404,12 @@ public class ReviewsController(
     ///
     ///     `images` is the complete list of photos the review should end up with, not a patch:
     ///
-    ///     - a photo that is already on the review and still listed keeps its row, with the caption and
-    ///       thumbnail path from the request;
+    ///     - a photo that is already on the review and still listed keeps its row and its id, with the caption
+    ///       and thumbnail path from the request. Its stored files are trusted as they are: a photo whose file was
+    ///       pruned or moved is still kept, so an edit never requires the photo to be uploaded again;
     ///     - a listed photo the review does not have yet is added, which is how a photo is attached;
-    ///     - a stored photo that is left out of the list is removed from the review and from storage.
+    ///     - a stored photo that is left out of the list is removed from the review, and only that photo's row
+    ///       and files are removed;
     ///
     ///     Stored files follow their rows: removing a photo deletes its `.webp` and `_thumb.webp` once the review is
     ///     saved, unless another review still points at them. To add a photo, upload it first through
@@ -413,9 +417,13 @@ public class ReviewsController(
     ///     the same way and list it in place of the old one: the old row and its files are removed and the new photo
     ///     is stored under its own generated name.
     ///
+    ///     A newly attached photo is moved from `/images/temp/reviews/` to `/images/reviews/` as the edit is saved,
+    ///     so the temporary-storage cleanup can never delete a file a review points at. A photo that is already on
+    ///     the review is not moved again; its stored paths are kept as they are.
+    ///
     ///     Request rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are
     ///     optional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,
-    ///     and every photo path must already exist in storage. The kost cannot be changed by an edit.
+    ///     and every newly attached photo must already be in storage. The kost cannot be changed by an edit.
     ///
     ///     Sample request:
     ///
