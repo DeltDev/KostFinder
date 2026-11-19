@@ -14,7 +14,7 @@ import { manageKostMessages } from "@/i18n/messages/manage-kosts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { manageKostsSearchSchema } from "@/lib/route-search";
 
@@ -69,7 +69,7 @@ function ManageKostsPage() {
         PageSize: searchParams.pageSize ?? 6,
       },
     }),
-    enabled: canAssignOwner,
+    enabled: canAssignOwner || isKostOwner,
   });
 
   const handleOpenStatusDialog = (id: string) => {
@@ -79,16 +79,6 @@ function ManageKostsPage() {
   };
 
   const rawItems = (pagedData?.items as ManagedKost[]) ?? [];
-
-  // Scoped kosts: Admin/HR see all, Kost Owner sees only their owned kosts
-  const scopedKosts = useMemo(() => {
-    if (canAssignOwner) {
-      return rawItems;
-    }
-    return rawItems.filter(
-      (k) => k.ownerName === user?.fullName || k.ownerId === user?.id,
-    );
-  }, [rawItems, canAssignOwner, user]);
 
   return (
     <div className="container mx-auto flex flex-col gap-6 p-4 py-6 md:p-8">
@@ -126,7 +116,7 @@ function ManageKostsPage() {
 
       {/* Main Kosts Table / Grid */}
       <ManageKostList
-        kosts={scopedKosts}
+        kosts={rawItems}
         totalCount={pagedData?.totalCount ?? 0}
         totalPages={pagedData?.totalPages ?? 1}
         canAssignOwner={canAssignOwner}
