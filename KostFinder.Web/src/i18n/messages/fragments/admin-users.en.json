@@ -27,6 +27,7 @@
   "admin.users.actions.editProfile": "Edit Profile",
   "admin.users.actions.editRole": "Change Role",
   "admin.users.actions.delete": "Delete User",
+  "admin.users.pagination.rowsPerPage": "Rows per page:",
   "admin.users.pagination.showing": "Showing",
   "admin.users.pagination.of": "of",
   "admin.users.pagination.users": "users",

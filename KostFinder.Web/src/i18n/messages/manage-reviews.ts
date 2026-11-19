@@ -69,6 +69,10 @@ export const manageReviewMessages = defineMessages({
     id: "manageReviews.actions.delete",
     defaultMessage: "Hapus Ulasan",
   },
+  rowsPerPage: {
+    id: "manageReviews.pagination.rowsPerPage",
+    defaultMessage: "Baris per halaman:",
+  },
   paginationShowing: {
     id: "manageReviews.pagination.showing",
     defaultMessage: "Menampilkan",

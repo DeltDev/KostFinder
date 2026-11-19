@@ -48,7 +48,7 @@ public class ReviewRepositoryTests
     }
 
     [Test]
-    public async Task GetPagedAsync_NoQueryProvided_ReturnsNewestFiveOfSixReviews()
+    public async Task GetPagedAsync_NoQueryProvided_ReturnsAllSixReviews()
     {
         // Arrange
         var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
@@ -59,10 +59,10 @@ public class ReviewRepositoryTests
         var page = await _repository.GetPagedAsync(new ReviewQueryDto());
 
         // Assert
-        page.Items.Should().HaveCount(ReviewQueryDto.PageSize);
+        page.Items.Should().HaveCount(6);
         page.TotalCount.Should().Be(6);
-        page.PageSize.Should().Be(ReviewQueryDto.PageSize);
-        page.TotalPages.Should().Be(2);
+        page.PageSize.Should().Be(100);
+        page.TotalPages.Should().Be(1);
         page.Items.Should().BeInDescendingOrder(review => review.CreatedAt);
     }
 
@@ -75,7 +75,7 @@ public class ReviewRepositoryTests
         await SeedReviewsAsync(kost.Id, author.Id, 6);
 
         // Act
-        var page = await _repository.GetPagedAsync(new ReviewQueryDto { PageNumber = 2 });
+        var page = await _repository.GetPagedAsync(new ReviewQueryDto { PageNumber = 2, PageSize = 5 });
 
         // Assert
         page.Items.Should().HaveCount(1);

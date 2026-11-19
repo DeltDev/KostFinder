@@ -8,9 +8,9 @@ namespace KostFinder.Application.DTOs.Facilities;
 public class FacilityQueryDto
 {
     /// <summary>
-    ///     Number of facilities returned per page. Fixed so every page of the catalog has the same size.
+    ///     Number of facilities returned per page. Defaults to 100, maximum 1000.
     /// </summary>
-    public const int PageSize = 5;
+    public int PageSize { get; init; } = 100;
 
     /// <summary>
     ///     Free-text search over the facility name, case-insensitive and trimmed. Null, empty or whitespace
@@ -24,7 +24,7 @@ public class FacilityQueryDto
     public FacilityCategory? Category { get; init; }
 
     /// <summary>
-    ///     One-based page number. Values below 1 are treated as the first page.
+    ///     One-based page number. Must be at least 1.
     /// </summary>
     public int PageNumber { get; init; } = 1;
 }

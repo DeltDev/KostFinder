@@ -39,15 +39,15 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
         var items = await facilities
             .OrderBy(facility => facility.Name)
             .ThenBy(facility => facility.Id)
-            .Skip((pageNumber - 1) * FacilityQueryDto.PageSize)
-            .Take(FacilityQueryDto.PageSize)
+            .Skip((pageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
             .ToListAsync(cancellationToken);
 
         return new PagedResult<Facility>
         {
             Items = items,
             PageNumber = pageNumber,
-            PageSize = FacilityQueryDto.PageSize,
+            PageSize = query.PageSize,
             TotalCount = totalCount,
         };
     }

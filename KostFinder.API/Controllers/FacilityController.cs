@@ -74,8 +74,8 @@ public class FacilityController(
     ///       returns every facility.
     ///     - `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send "All categories"
     ///       from the UI) to return every category.
-    ///     - `pageNumber` is one-based and defaults to 1; a value below 1 is treated as page 1. Every page holds
-    ///       5 facilities, ordered by name.
+    ///     - `pageNumber` is one-based and defaults to 1, and must be at least 1.
+    ///     - `pageSize` defaults to 100 and cannot exceed 1000. Facilities are ordered by name.
     ///
     ///     The response carries the page, its number and size, the total number of matches and the derived
     ///     `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without
@@ -92,9 +92,9 @@ public class FacilityController(
     ///             { "id": 17, "name": "AC", "iconName": "air-vent", "facilityCategory": "Room" }
     ///           ],
     ///           "pageNumber": 2,
-    ///           "pageSize": 5,
+    ///           "pageSize": 100,
     ///           "totalCount": 6,
-    ///           "totalPages": 2,
+    ///           "totalPages": 1,
     ///           "hasPreviousPage": true,
     ///           "hasNextPage": false
     ///         }

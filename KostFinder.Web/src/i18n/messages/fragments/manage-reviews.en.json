@@ -17,6 +17,7 @@
   "manageReviews.actions.menu": "Action Menu",
   "manageReviews.actions.viewDetail": "View Details",
   "manageReviews.actions.delete": "Delete Review",
+  "manageReviews.pagination.rowsPerPage": "Rows per page:",
   "manageReviews.pagination.showing": "Showing",
   "manageReviews.pagination.of": "of",
   "manageReviews.pagination.unit": "reviews",

@@ -15,6 +15,7 @@ public class ReviewService(
     IFileStorageService fileStorageService,
     IValidator<CreateReviewRequestDto> createValidator,
     IValidator<UpdateReviewRequestDto> updateValidator,
+    IValidator<ReviewQueryDto> queryValidator,
     ICurrentUserService currentUserService) : IReviewService
 {
     private const string ReviewImageStorageCategory = "reviews";
@@ -25,6 +26,14 @@ public class ReviewService(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
+
+        var validationResult = await queryValidator.ValidateAsync(query, cancellationToken);
+        if (!validationResult.IsValid)
+            return ServiceResult<PagedResult<ReviewDto>>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
+            );
 
         var page = await reviewRepository.GetPagedAsync(query, ownerId, cancellationToken);
 

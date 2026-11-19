@@ -437,7 +437,8 @@ export const manageRoomMessages = defineMessages({
   },
   draftDescription: {
     id: "manageRooms.form.draftDescription",
-    defaultMessage: "Ada perubahan tipe kamar yang belum tersimpan",
+    defaultMessage:
+      "Kami menemukan draf tipe kamar yang belum selesai tersimpan di peramban Anda. Apakah Anda ingin melanjutkan pengisian dari draf ini atau memulai formulir baru?",
   },
   draftStartNew: {
     id: "manageRooms.form.draftStartNew",
@@ -446,6 +447,22 @@ export const manageRoomMessages = defineMessages({
   draftContinue: {
     id: "manageRooms.form.draftContinue",
     defaultMessage: "Lanjutkan Draf",
+  },
+  formDraftRestoredTitle: {
+    id: "manageRooms.form.draftRestoredTitle",
+    defaultMessage: "Draf Dipulihkan",
+  },
+  formDraftRestoredDescription: {
+    id: "manageRooms.form.draftRestoredDescription",
+    defaultMessage: "Formulir telah diisi kembali dengan draf tersimpan.",
+  },
+  formDraftDiscardedTitle: {
+    id: "manageRooms.form.draftDiscardedTitle",
+    defaultMessage: "Draf Dibuang",
+  },
+  formDraftDiscardedDescription: {
+    id: "manageRooms.form.draftDiscardedDescription",
+    defaultMessage: "Memulai formulir baru yang bersih.",
   },
   availabilityTitle: {
     id: "manageRooms.availabilityDialog.title",

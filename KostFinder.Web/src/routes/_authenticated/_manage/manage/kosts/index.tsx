@@ -66,7 +66,7 @@ function ManageKostsPage() {
             ? undefined
             : searchParams.assigned === "Assigned",
         PageNumber: searchParams.page ?? 1,
-        PageSize: searchParams.pageSize ?? 6,
+        PageSize: searchParams.pageSize ?? 10,
       },
     }),
     enabled: canAssignOwner || isKostOwner,

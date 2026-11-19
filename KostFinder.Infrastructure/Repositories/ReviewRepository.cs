@@ -25,15 +25,15 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
                 reviews
                     .OrderByDescending(review => review.CreatedAt)
                     .ThenBy(review => review.Id)
-                    .Skip((pageNumber - 1) * ReviewQueryDto.PageSize)
-                    .Take(ReviewQueryDto.PageSize))
+                    .Skip((pageNumber - 1) * query.PageSize)
+                    .Take(query.PageSize))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ReviewDto>
         {
             Items = items,
             PageNumber = pageNumber,
-            PageSize = ReviewQueryDto.PageSize,
+            PageSize = query.PageSize,
             TotalCount = totalCount
         };
     }
@@ -128,8 +128,8 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         var items = await reviews
             .OrderByDescending(review => review.CreatedAt)
             .ThenBy(review => review.Id)
-            .Skip((pageNumber - 1) * ReviewQueryDto.PageSize)
-            .Take(ReviewQueryDto.PageSize)
+            .Skip((pageNumber - 1) * KostReviewQueryDto.PageSize)
+            .Take(KostReviewQueryDto.PageSize)
             .Select(review => new PublicReviewDto
             {
                 Id = review.Id,
@@ -159,7 +159,7 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         {
             Items = items,
             PageNumber = pageNumber,
-            PageSize = ReviewQueryDto.PageSize,
+            PageSize = KostReviewQueryDto.PageSize,
             TotalCount = totalCount
         };
     }

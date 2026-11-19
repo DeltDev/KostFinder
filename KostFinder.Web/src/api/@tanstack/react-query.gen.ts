@@ -298,8 +298,8 @@ export const getApiFacilitiesQueryKey = (options?: Options<GetApiFacilitiesData>
  * returns every facility.
  * - `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send "All categories"
  * from the UI) to return every category.
- * - `pageNumber` is one-based and defaults to 1; a value below 1 is treated as page 1. Every page holds
- * 5 facilities, ordered by name.
+ * - `pageNumber` is one-based and defaults to 1, and must be at least 1.
+ * - `pageSize` defaults to 100 and cannot exceed 1000. Facilities are ordered by name.
  *
  * The response carries the page, its number and size, the total number of matches and the derived
  * `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without
@@ -316,9 +316,9 @@ export const getApiFacilitiesQueryKey = (options?: Options<GetApiFacilitiesData>
  * { "id": 17, "name": "AC", "iconName": "air-vent", "facilityCategory": "Room" }
  * ],
  * "pageNumber": 2,
- * "pageSize": 5,
+ * "pageSize": 100,
  * "totalCount": 6,
- * "totalPages": 2,
+ * "totalPages": 1,
  * "hasPreviousPage": true,
  * "hasNextPage": false
  * }
@@ -1025,7 +1025,8 @@ export const getApiReviewsQueryKey = (options?: Options<GetApiReviewsData>) => c
  * - `kostId` narrows the list to one property; omit it to return every property.
  * - `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews
  * rated at most that many stars, which is how the "low rating" filter is expressed.
- * - `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first.
+ * - `pageNumber` is one-based and defaults to 1, and must be at least 1.
+ * - `pageSize` defaults to 100 and cannot exceed 1000. Reviews are ordered newest first.
  *
  * Callers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources
  * see every review. The response carries the page, its number and size, the total number of matches and
@@ -1064,7 +1065,7 @@ export const getApiReviewsQueryKey = (options?: Options<GetApiReviewsData>) => c
  * }
  * ],
  * "pageNumber": 1,
- * "pageSize": 5,
+ * "pageSize": 100,
  * "totalCount": 1,
  * "totalPages": 1,
  * "hasPreviousPage": false,

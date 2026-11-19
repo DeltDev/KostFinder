@@ -46,7 +46,28 @@ public class ReviewServiceTests
             _fileStorageServiceMock.Object,
             new CreateReviewRequestDtoValidator(),
             new UpdateReviewRequestDtoValidator(),
+            new ReviewQueryDtoValidator(),
             _currentUserServiceMock.Object);
+    }
+
+    [Test]
+    public async Task GetReviewsAsync_InvalidQuery_ReturnsValidationFailure()
+    {
+        // Arrange
+        var query = new ReviewQueryDto { Rating = 6 };
+
+        // Act
+        var result = await _service.GetReviewsAsync(query);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _reviewRepositoryMock.Verify(
+            repository => repository.GetPagedAsync(
+                It.IsAny<ReviewQueryDto>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]
@@ -789,7 +810,7 @@ public class ReviewServiceTests
                 }
             ],
             PageNumber = 2,
-            PageSize = ReviewQueryDto.PageSize,
+            PageSize = 100,
             TotalCount = 6
         };
     }
@@ -809,7 +830,7 @@ public class ReviewServiceTests
                 }
             ],
             PageNumber = 1,
-            PageSize = ReviewQueryDto.PageSize,
+            PageSize = 100,
             TotalCount = 1
         };
     }

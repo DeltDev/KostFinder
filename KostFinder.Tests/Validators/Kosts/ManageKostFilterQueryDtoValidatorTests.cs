@@ -47,7 +47,7 @@ public class ManageKostFilterQueryDtoValidatorTests
     public void Validate_PageSizeOutOfRange_HasValidationError()
     {
         // Arrange
-        var query = new ManageKostFilterQueryDto(PageSize: 51);
+        var query = new ManageKostFilterQueryDto(PageSize: 1001);
 
         // Act
         var result = _validator.Validate(query);

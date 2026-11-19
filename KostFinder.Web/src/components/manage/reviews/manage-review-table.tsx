@@ -1,4 +1,5 @@
-﻿import {
+﻿import { TablePagination } from "@/components/pagination";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -42,14 +43,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -104,6 +97,7 @@ export interface ManageReviewTableProps {
   onRatingFilterChange: (value: ManageReviewRatingFilter) => void;
   onKostFilterChange: (value: string) => void;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   onDeleteReview?: (id: string) => void;
   canModerate?: boolean; // Admin and HR can delete; Kost Owner is read-only
   availableKosts?: { id: string; name: string }[];
@@ -128,6 +122,7 @@ export function ManageReviewTable({
   onRatingFilterChange,
   onKostFilterChange,
   onPageChange,
+  onPageSizeChange,
   onDeleteReview,
   canModerate = false,
   availableKosts = [],
@@ -155,9 +150,6 @@ export function ManageReviewTable({
   const [reviewToDelete, setReviewToDelete] = useState<KostReview | null>(null);
 
   const isFilterActive = ratingFilter !== "all" || kostFilter !== "all";
-
-  const totalPages =
-    pageSize > 0 ? Math.max(1, Math.ceil(totalCount / pageSize)) : 1;
 
   // Available kost options for Combobox in { value, label } shape for Base UI
   const kostOptions: KostOption[] = useMemo(
@@ -210,6 +202,22 @@ export function ManageReviewTable({
     onDeleteReview(reviewToDelete.id);
     setReviewToDelete(null);
   };
+
+  const range = (
+    <>
+      {intl.formatMessage(manageReviewMessages.paginationShowing)}{" "}
+      <span className="font-medium text-foreground">
+        {totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1}
+      </span>
+      {" - "}
+      <span className="font-medium text-foreground">
+        {(pageNumber - 1) * pageSize + reviews.length}
+      </span>{" "}
+      {intl.formatMessage(manageReviewMessages.paginationOf)}{" "}
+      <span className="font-medium text-foreground">{totalCount}</span>{" "}
+      {intl.formatMessage(manageReviewMessages.paginationUnit)}
+    </>
+  );
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
@@ -466,72 +474,15 @@ export function ManageReviewTable({
       </Card>
 
       {/* Pagination */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
-        <div>
-          {intl.formatMessage(manageReviewMessages.paginationShowing)}{" "}
-          <span className="font-medium text-foreground">
-            {totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1}
-          </span>
-          {" - "}
-          <span className="font-medium text-foreground">
-            {(pageNumber - 1) * pageSize + reviews.length}
-          </span>{" "}
-          {intl.formatMessage(manageReviewMessages.paginationOf)}{" "}
-          <span className="font-medium text-foreground">{totalCount}</span>{" "}
-          {intl.formatMessage(manageReviewMessages.paginationUnit)}
-        </div>
-
-        {totalPages > 1 && (
-          <Pagination className="mx-0 w-auto justify-end">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (pageNumber > 1) onPageChange(pageNumber - 1);
-                  }}
-                  className={
-                    pageNumber === 1
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer"
-                  }
-                />
-              </PaginationItem>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <PaginationItem key={page}>
-                    <PaginationLink
-                      isActive={pageNumber === page}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onPageChange(page);
-                      }}
-                      className="cursor-pointer"
-                    >
-                      {page}
-                    </PaginationLink>
-                  </PaginationItem>
-                ),
-              )}
-
-              <PaginationItem>
-                <PaginationNext
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (pageNumber < totalPages) onPageChange(pageNumber + 1);
-                  }}
-                  className={
-                    pageNumber === totalPages
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer"
-                  }
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        )}
-      </div>
+      <TablePagination
+        pageNumber={pageNumber}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        rowsPerPageLabel={intl.formatMessage(manageReviewMessages.rowsPerPage)}
+        range={range}
+      />
 
       {/* Filter Modal Dialog */}
       <Dialog open={isFilterDialogOpen} onOpenChange={setIsFilterDialogOpen}>

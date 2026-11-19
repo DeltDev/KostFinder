@@ -1122,6 +1122,7 @@ export type GetApiFacilitiesData = {
     body?: never;
     path?: never;
     query?: {
+        PageSize?: number;
         /**
          * Free-text search over the facility name, case-insensitive and trimmed. Null, empty or whitespace
          * returns every facility.
@@ -2300,6 +2301,7 @@ export type GetApiReviewsData = {
     body?: never;
     path?: never;
     query?: {
+        PageSize?: number;
         SearchTerm?: string;
         KostId?: string;
         Rating?: number;
@@ -2310,6 +2312,10 @@ export type GetApiReviewsData = {
 };
 
 export type GetApiReviewsErrors = {
+    /**
+     * The query parameters are invalid.
+     */
+    400: ErrorResponse;
     /**
      * The caller is not authenticated.
      */

@@ -25,7 +25,7 @@ describe("getRoomDraftKey", () => {
 });
 
 describe("room draft storage", () => {
-  it("round-trips a draft through sessionStorage", () => {
+  it("round-trips a draft through localStorage", () => {
     const key = getRoomDraftKey("kost-1");
     const draft = {
       values: { name: "Kamar A", priceMonthly: "1500000" },
@@ -46,16 +46,16 @@ describe("room draft storage", () => {
   it("returns null for corrupt JSON or a missing values object", () => {
     const key = getRoomDraftKey("kost-1");
 
-    window.sessionStorage.setItem(key, "{broken");
+    window.localStorage.setItem(key, "{broken");
     expect(readRoomDraft(key)).toBeNull();
 
-    window.sessionStorage.setItem(key, JSON.stringify({ facilityIds: [1] }));
+    window.localStorage.setItem(key, JSON.stringify({ facilityIds: [1] }));
     expect(readRoomDraft(key)).toBeNull();
   });
 
   it("normalizes missing collections and savedAt", () => {
     const key = getRoomDraftKey("kost-1");
-    window.sessionStorage.setItem(key, JSON.stringify({ values: { name: "A" } }));
+    window.localStorage.setItem(key, JSON.stringify({ values: { name: "A" } }));
 
     expect(readRoomDraft(key)).toEqual({
       values: { name: "A" },
@@ -76,7 +76,7 @@ describe("room draft storage", () => {
 
     clearRoomDraft(key);
 
-    expect(window.sessionStorage.getItem(key)).toBeNull();
+    expect(window.localStorage.getItem(key)).toBeNull();
   });
 });
 

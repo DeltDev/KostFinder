@@ -30,7 +30,7 @@ export function readRoomDraft(key: string): RoomDraft | null {
   if (typeof window === "undefined") return null;
 
   try {
-    const raw = window.sessionStorage.getItem(key);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return null;
 
     const parsed = JSON.parse(raw) as Partial<RoomDraft> | null;
@@ -51,7 +51,7 @@ export function writeRoomDraft(key: string, draft: RoomDraft): void {
   if (typeof window === "undefined") return;
 
   try {
-    window.sessionStorage.setItem(key, JSON.stringify(draft));
+    window.localStorage.setItem(key, JSON.stringify(draft));
   } catch {
     // Storage can be unavailable (private mode/quota); the form still works without a draft.
   }
@@ -61,7 +61,7 @@ export function clearRoomDraft(key: string): void {
   if (typeof window === "undefined") return;
 
   try {
-    window.sessionStorage.removeItem(key);
+    window.localStorage.removeItem(key);
   } catch {
     // Ignore storage failures.
   }

@@ -6,9 +6,9 @@
 public class ReviewQueryDto
 {
     /// <summary>
-    ///     Number of reviews returned per page. Fixed so every page of the moderation table has the same size.
+    ///     Number of reviews returned per page. Defaults to 100, maximum 1000.
     /// </summary>
-    public const int PageSize = 5;
+    public int PageSize { get; init; } = 100;
 
     /// <summary>
     ///     Free-text search over the reviewer's name and email, the kost name and the comment, case-insensitive
@@ -33,7 +33,7 @@ public class ReviewQueryDto
     public int? MaxRating { get; init; }
 
     /// <summary>
-    ///     One-based page number. Values below 1 are treated as the first page.
+    ///     One-based page number. Must be at least 1.
     /// </summary>
     public int PageNumber { get; init; } = 1;
 }

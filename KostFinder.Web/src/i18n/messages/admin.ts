@@ -146,6 +146,10 @@ export const adminMessages = defineMessages({
     id: "admin.facilities.category.policyBadge",
     defaultMessage: "Aturan & Akses",
   },
+  facilitiesRowsPerPage: {
+    id: "admin.facilities.pagination.rowsPerPage",
+    defaultMessage: "Baris per halaman:",
+  },
   facilitiesPaginationShowing: {
     id: "admin.facilities.pagination.showing",
     defaultMessage: "Menampilkan",
