@@ -32,5 +32,8 @@ public interface IReviewService
         UpdateReviewRequestDto request,
         CancellationToken cancellationToken = default);
 
-    Task<ServiceResult<bool>> DeleteReviewAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ServiceResult<bool>> DeleteReviewAsync(
+        Guid id,
+        Guid? callerId = null,
+        CancellationToken cancellationToken = default);
 }

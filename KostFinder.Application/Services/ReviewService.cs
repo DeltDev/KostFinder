@@ -272,6 +272,7 @@ public class ReviewService(
 
     public async Task<ServiceResult<bool>> DeleteReviewAsync(
         Guid id,
+        Guid? callerId = null,
         CancellationToken cancellationToken = default)
     {
         var review = await reviewRepository.GetByIdAsync(id, cancellationToken);
@@ -280,6 +281,14 @@ public class ReviewService(
             return ServiceResult<bool>.Failure(
                 $"Review with id '{id}' was not found.",
                 ServiceErrorType.NotFound);
+        }
+
+        // Staff delete any review; a reviewer only deletes the reviews they wrote.
+        if (callerId is not null && review.UserId != callerId)
+        {
+            return ServiceResult<bool>.Failure(
+                "Only the author can delete this review.",
+                ServiceErrorType.Forbidden);
         }
 
         await reviewRepository.DeleteAsync(review, cancellationToken);

@@ -237,9 +237,10 @@ public class ReviewsController(
     ///     removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
     ///     concern and is not performed here.
     ///
-    ///     Only Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but
-    ///     cannot remove them. A review that no longer exists answers 404, so deleting the same review twice is
-    ///     not silently accepted.
+    ///     Allowed roles: User, HumanResources and Admin. A caller holding only the User role deletes the reviews they
+    ///     wrote and receives 403 for anyone else's review; Admin and HumanResources delete any review. Kost owners can
+    ///     read their properties' reviews but cannot remove them. A review that no longer exists answers 404, so
+    ///     deleting the same review twice is not silently accepted.
     ///
     ///     Sample request:
     ///
@@ -254,11 +255,11 @@ public class ReviewsController(
     /// <response code="204">The review was deleted; the response has no body.</response>
     /// <response code="400">The review could not be deleted.</response>
     /// <response code="401">The caller is not authenticated.</response>
-    /// <response code="403">The caller's role may not delete reviews.</response>
+    /// <response code="403">The caller's role may not delete reviews, or the caller did not write this one.</response>
     /// <response code="404">No review exists with the supplied id.</response>
     /// <response code="500">The review could not be deleted.</response>
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -269,7 +270,23 @@ public class ReviewsController(
         Guid id,
         CancellationToken cancellationToken)
     {
-        var result = await reviewService.DeleteReviewAsync(id, cancellationToken);
+        // Staff delete any review; a reviewer is scoped to the review they wrote. A non-staff token without a
+        // user identifier cannot be scoped, so it is rejected instead of falling through to the unrestricted path.
+        var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
+            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+
+        Guid? callerId = null;
+        if (!isStaff)
+        {
+            if (currentUserService.UserId is not { } userId)
+            {
+                return Unauthorized(new ErrorResponse("Authentication is required to delete a review."));
+            }
+
+            callerId = userId;
+        }
+
+        var result = await reviewService.DeleteReviewAsync(id, callerId, cancellationToken);
         if (!result.IsSuccess)
             return MapErrorResult(result);
 

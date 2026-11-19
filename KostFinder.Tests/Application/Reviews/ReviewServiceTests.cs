@@ -147,6 +147,49 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task DeleteReviewAsync_AuthorDeletesOwnReview_DeletesReview()
+    {
+        // Arrange
+        var review = new Review { Id = Guid.NewGuid(), UserId = AuthorId, Comment = "Kamar bersih." };
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+
+        // Act
+        var result = await _service.DeleteReviewAsync(review.Id, AuthorId);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeTrue();
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.DeleteAsync(review, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteReviewAsync_UserDeletesAnotherUsersReview_ReturnsForbidden()
+    {
+        // Arrange
+        var review = new Review { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), Comment = "Kamar bersih." };
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+
+        // Act
+        var result = await _service.DeleteReviewAsync(review.Id, AuthorId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        result.Message.Should().Contain("Only the author can delete this review.");
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.DeleteAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task DeleteReviewAsync_ReviewMissing_ReturnsNotFoundWithoutDeleting()
     {
         // Arrange
