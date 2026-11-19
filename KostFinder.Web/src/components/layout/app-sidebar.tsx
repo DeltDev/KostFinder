@@ -45,33 +45,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     roles.includes("humanresources") || roles.includes("hr") || isAdmin;
   const isOwner = roles.includes("kostowner") || isHr || isAdmin;
 
-  const primaryRole = user?.roles?.[0] || (isAdmin ? "Admin" : "Kost-Owner");
-
   return (
     <Sidebar collapsible="icon" {...props}>
-      {/* Sidebar Header: App Brand & User Role */}
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              render={<Link to="/dashboard" />}
-              className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
-            >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Building2 className="size-4" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-extrabold text-foreground">
-                  KostFinder
-                </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {primaryRole}
-                </span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      {/* Sidebar Header: App Brand */}
+      <SidebarHeader className="h-14 justify-center px-4">
+        <Link
+          to="/dashboard"
+          className="font-semibold text-base tracking-tight text-foreground transition-colors hover:text-primary group-data-[collapsible=icon]:hidden"
+        >
+          KostFinder
+        </Link>
       </SidebarHeader>
 
       <SidebarSeparator />
