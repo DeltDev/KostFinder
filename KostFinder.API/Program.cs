@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using KostFinder.API.Extensions;
@@ -89,6 +89,9 @@ builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IOfficeService, OfficeService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+builder.Services.AddScoped<IHrDashboardService, HrDashboardService>();
+builder.Services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
@@ -217,6 +220,13 @@ builder.Services.AddSwaggerGen(options =>
     var xmlDocumentationPath = Path.Combine(AppContext.BaseDirectory, "KostFinder.API.xml");
     if (File.Exists(xmlDocumentationPath))
         options.IncludeXmlComments(xmlDocumentationPath, true);
+
+    var applicationXmlDocumentationPath = Path.Combine(
+        AppContext.BaseDirectory,
+        "KostFinder.Application.xml"
+    );
+    if (File.Exists(applicationXmlDocumentationPath))
+        options.IncludeXmlComments(applicationXmlDocumentationPath, true);
 });
 
 builder.Services.AddInfrastructure(builder.Configuration);

@@ -1,16 +1,15 @@
-import type { KostType } from "@/components/kosts";
+﻿import type { KostType } from "@/api/types.gen";
 
 export interface HrKostListing {
   id: string;
   name: string;
   type: KostType;
   address: string;
-  area: string;
-  distanceMeters: number;
+  officeName: string;
+  distanceMeters: number | null;
   basePriceMonthly: number;
-  totalRooms: number;
   availableRooms: number;
-  contactWhatsApp: string;
+  ownerName: string | null;
   isRecommended: boolean;
   primaryImage: string;
 }

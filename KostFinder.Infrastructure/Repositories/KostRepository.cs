@@ -1,6 +1,7 @@
-using KostFinder.Application.Common.Exceptions;
+﻿using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Dashboard;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Enums;
@@ -120,6 +121,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                         .FirstOrDefault() ?? string.Empty,
                 AvailableRooms = k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
                 IsAvailable = (k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0) > 0,
+                IsRecommended = k.IsRecommended,
                 OfficeId = targetOfficeId.HasValue
                     ? k
                         .KostOfficeDistances.Where(d =>
@@ -333,7 +335,8 @@ public class KostRepository(AppDbContext context) : IKostRepository
                         .Select(d => (int?)d.DistanceMeters)
                         .FirstOrDefault(),
                 k.CreatedAt,
-                k.UpdatedAt
+                k.UpdatedAt,
+                k.IsRecommended
             ))
             .ToListAsync(cancellationToken);
 
@@ -381,6 +384,90 @@ public class KostRepository(AppDbContext context) : IKostRepository
             TotalRooms: totalRooms,
             AvailableRooms: availableRooms
         );
+    }
+
+    public Task<int> CountRecommendedAsync(CancellationToken cancellationToken = default)
+    {
+        return context
+            .KostProperties.AsNoTracking()
+            .CountAsync(k => k.IsRecommended, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<HrDashboardRecommendationDto>> GetHrRecommendedAsync(
+        int limit,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var items = await context
+            .KostProperties.AsNoTracking()
+            .Where(k => k.IsRecommended)
+            .OrderByDescending(k => k.Status == PublicationStatus.Public)
+            .ThenByDescending(k => k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0)
+            .ThenBy(k =>
+                k.KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                    .Select(d => (int?)d.DistanceMeters)
+                    .Min() ?? int.MaxValue
+            )
+            .ThenBy(k => k.Name)
+            .ThenBy(k => k.Id)
+            .Take(limit)
+            .Select(k => new
+            {
+                k.Id,
+                k.Name,
+                k.Address,
+                k.BasePriceMonthly,
+                AvailableRooms = k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                Rating = k.Reviews.Select(r => (double?)r.Rating).Average() ?? 0d,
+                NearestCity = k
+                    .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                    .OrderBy(d => d.DistanceMeters)
+                    .Select(d => d.Office!.City)
+                    .FirstOrDefault(),
+                NearestDistanceMeters = k
+                    .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                    .OrderBy(d => d.DistanceMeters)
+                    .Select(d => (int?)d.DistanceMeters)
+                    .FirstOrDefault(),
+            })
+            .ToListAsync(cancellationToken);
+
+        return items
+            .Select(k => new HrDashboardRecommendationDto(
+                Id: k.Id,
+                Name: k.Name,
+                Area: string.IsNullOrWhiteSpace(k.NearestCity) ? k.Address : k.NearestCity!,
+                DistanceKm: Math.Round((k.NearestDistanceMeters ?? 0) / 1000m, 1),
+                AvailableRooms: k.AvailableRooms,
+                MonthlyPrice: k.BasePriceMonthly,
+                Rating: Math.Round((decimal)k.Rating, 1)
+            ))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<OwnerDashboardKostDto>> GetOwnerDashboardKostsAsync(
+        Guid ownerId,
+        int limit,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context
+            .KostProperties.AsNoTracking()
+            .Where(k => k.OwnerId == ownerId)
+            .OrderByDescending(k => k.CreatedAt)
+            .ThenBy(k => k.Name)
+            .ThenBy(k => k.Id)
+            .Take(limit)
+            .Select(k => new OwnerDashboardKostDto(
+                k.Id,
+                k.Name,
+                k.Address,
+                k.Status,
+                k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                k.Rooms.Count,
+                k.BasePriceMonthly
+            ))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<bool> UpdateAsync(
@@ -685,6 +772,42 @@ public class KostRepository(AppDbContext context) : IKostRepository
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async  Task<bool> UpdateHrRecommendationAsync(
+        Guid id, 
+        bool isRecommended,
+        Guid updatedByUserId, 
+        DateTime updatedAt,
+        CancellationToken cancellationToken)
+    {
+        var existing = await context.KostProperties.FirstOrDefaultAsync(
+            k => k.Id == id,
+            cancellationToken
+        );
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        existing.IsRecommended = isRecommended;
+        existing.UpdatedByUserId = updatedByUserId;
+        existing.UpdatedAt = updatedAt;
+        existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(
+                "The kost property has been modified by another user. Please reload and try again.",
+                ex
+            );
+        }
+
         return true;
     }
 

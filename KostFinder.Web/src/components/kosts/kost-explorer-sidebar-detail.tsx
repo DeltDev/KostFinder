@@ -1,4 +1,4 @@
-import {
+﻿import {
   getApiKostsByIdOptions,
 } from "@/api/@tanstack/react-query.gen";
 import type {
@@ -429,6 +429,13 @@ export function KostExplorerSidebarDetail({
           <h2 className="font-heading text-lg font-bold tracking-tight text-foreground line-clamp-2">
             {kostDetail?.name || kost.name}
           </h2>
+
+          {(kostDetail?.isRecommended ?? kost.isRecommended) && (
+            <Badge className="w-fit gap-1 text-[11px]">
+              <Sparkles className="size-3" />
+              <span>Rekomendasi HR</span>
+            </Badge>
+          )}
 
           <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
             {kostDetail?.address || kost.address || "Salatiga, Jawa Tengah"}

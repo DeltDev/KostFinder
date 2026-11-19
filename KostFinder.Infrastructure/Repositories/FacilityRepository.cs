@@ -96,6 +96,11 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
         );
     }
 
+    public Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        return context.Facilities.AsNoTracking().CountAsync(cancellationToken);
+    }
+
     public async Task<bool> FacilityNameExistsAsync(
         string name,
         CancellationToken cancellationToken = default

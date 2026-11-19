@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteApiFacilitiesById, deleteApiKostsById, deleteApiOfficesById, deleteApiReviewsById, deleteApiRoomsById, deleteApiUsersById, getApiFacilities, getApiFacilitiesAll, getApiKosts, getApiKostsById, getApiKostsFeatured, getApiKostsManage, getApiKostsManageSummary, getApiOffices, getApiOfficesManage, getApiOfficesManageSummary, getApiReviews, getApiReviewsKostByKostId, getApiRoomsById, getApiUsers, getApiUsersKostOwners, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdOwner, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesReviews, postApiImagesRooms, postApiKosts, postApiKostsByIdRestore, postApiOffices, postApiOfficesByIdRestore, postApiReviews, postApiRooms, postApiUsers, putApiAuthMe, putApiAuthMePassword, putApiFacilitiesById, putApiImagesReviewsByFileName, putApiKostsById, putApiOfficesById, putApiReviewsById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiKostsByIdData, DeleteApiKostsByIdError, DeleteApiKostsByIdResponse, DeleteApiOfficesByIdData, DeleteApiOfficesByIdError, DeleteApiOfficesByIdResponse, DeleteApiReviewsByIdData, DeleteApiReviewsByIdError, DeleteApiReviewsByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiFacilitiesAllData, GetApiFacilitiesAllError, GetApiFacilitiesAllResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsFeaturedData, GetApiKostsFeaturedError, GetApiKostsFeaturedResponse, GetApiKostsManageData, GetApiKostsManageError, GetApiKostsManageResponse, GetApiKostsManageSummaryData, GetApiKostsManageSummaryError, GetApiKostsManageSummaryResponse, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesManageData, GetApiOfficesManageError, GetApiOfficesManageResponse, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryError, GetApiOfficesManageSummaryResponse, GetApiOfficesResponse, GetApiReviewsData, GetApiReviewsError, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdError, GetApiReviewsKostByKostIdResponse, GetApiReviewsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersKostOwnersData, GetApiUsersKostOwnersError, GetApiUsersKostOwnersResponse, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdOwnerData, PatchApiKostsByIdOwnerError, PatchApiKostsByIdOwnerResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesReviewsData, PostApiImagesReviewsError, PostApiImagesReviewsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreError, PostApiKostsByIdRestoreResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreError, PostApiOfficesByIdRestoreResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiReviewsData, PostApiReviewsError, PostApiReviewsResponse, PostApiRoomsData, PostApiRoomsError, PostApiRoomsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiAuthMeData, PutApiAuthMeError, PutApiAuthMePasswordData, PutApiAuthMePasswordError, PutApiAuthMeResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiImagesReviewsByFileNameData, PutApiImagesReviewsByFileNameError, PutApiImagesReviewsByFileNameResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiReviewsByIdData, PutApiReviewsByIdError, PutApiReviewsByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
+import { deleteApiFacilitiesById, deleteApiKostsById, deleteApiOfficesById, deleteApiReviewsById, deleteApiRoomsById, deleteApiUsersById, getApiDashboardAdmin, getApiDashboardHr, getApiDashboardOwner, getApiFacilities, getApiFacilitiesAll, getApiKosts, getApiKostsById, getApiKostsFeatured, getApiKostsManage, getApiKostsManageSummary, getApiOffices, getApiOfficesManage, getApiOfficesManageSummary, getApiReviews, getApiReviewsKostByKostId, getApiRoomsById, getApiUsers, getApiUsersKostOwners, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdOwner, patchApiKostsByIdRecommendation, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesReviews, postApiImagesRooms, postApiKosts, postApiKostsByIdRestore, postApiOffices, postApiOfficesByIdRestore, postApiReviews, postApiRooms, postApiUsers, putApiAuthMe, putApiAuthMePassword, putApiFacilitiesById, putApiImagesReviewsByFileName, putApiKostsById, putApiOfficesById, putApiReviewsById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiKostsByIdData, DeleteApiKostsByIdError, DeleteApiKostsByIdResponse, DeleteApiOfficesByIdData, DeleteApiOfficesByIdError, DeleteApiOfficesByIdResponse, DeleteApiReviewsByIdData, DeleteApiReviewsByIdError, DeleteApiReviewsByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiDashboardAdminData, GetApiDashboardAdminError, GetApiDashboardAdminResponse, GetApiDashboardHrData, GetApiDashboardHrError, GetApiDashboardHrResponse, GetApiDashboardOwnerData, GetApiDashboardOwnerError, GetApiDashboardOwnerResponse, GetApiFacilitiesAllData, GetApiFacilitiesAllError, GetApiFacilitiesAllResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsFeaturedData, GetApiKostsFeaturedError, GetApiKostsFeaturedResponse, GetApiKostsManageData, GetApiKostsManageError, GetApiKostsManageResponse, GetApiKostsManageSummaryData, GetApiKostsManageSummaryError, GetApiKostsManageSummaryResponse, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesManageData, GetApiOfficesManageError, GetApiOfficesManageResponse, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryError, GetApiOfficesManageSummaryResponse, GetApiOfficesResponse, GetApiReviewsData, GetApiReviewsError, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdError, GetApiReviewsKostByKostIdResponse, GetApiReviewsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersKostOwnersData, GetApiUsersKostOwnersError, GetApiUsersKostOwnersResponse, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdOwnerData, PatchApiKostsByIdOwnerError, PatchApiKostsByIdOwnerResponse, PatchApiKostsByIdRecommendationData, PatchApiKostsByIdRecommendationError, PatchApiKostsByIdRecommendationResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesReviewsData, PostApiImagesReviewsError, PostApiImagesReviewsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreError, PostApiKostsByIdRestoreResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreError, PostApiOfficesByIdRestoreResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiReviewsData, PostApiReviewsError, PostApiReviewsResponse, PostApiRoomsData, PostApiRoomsError, PostApiRoomsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiAuthMeData, PutApiAuthMeError, PutApiAuthMePasswordData, PutApiAuthMePasswordError, PutApiAuthMeResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiImagesReviewsByFileNameData, PutApiImagesReviewsByFileNameError, PutApiImagesReviewsByFileNameResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiReviewsByIdData, PutApiReviewsByIdError, PutApiReviewsByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -123,6 +123,154 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     }
     return [params];
 };
+
+export const getApiDashboardAdminQueryKey = (options?: Options<GetApiDashboardAdminData>) => createQueryKey('getApiDashboardAdmin', options);
+
+/**
+ * Get every metric shown on the Administrator dashboard in a single response (Administrator only).
+ *
+ * The payload groups the metrics by domain so each dashboard widget can read its own section:
+ *
+ * - `users`: total accounts, accounts created in the current UTC month and the count per role.
+ * - `kosts`: total properties, public, private and unassigned counts.
+ * - `offices`: total, active and inactive offices, plus the number of distinct cities.
+ * - `facilities`: total facility master data entries.
+ * - `reviews`: reviews rated at most 2 stars in the last 30 days.
+ * - `recentUsers`: the four most recently registered accounts with their role.
+ *
+ * Sample request:
+ *
+ * GET /api/Dashboard/admin
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "users": { "totalUsers": 128, "newUsersThisMonth": 7, "userCount": 96,
+ * "kostOwnerCount": 22, "humanResourcesCount": 6, "adminCount": 4 },
+ * "kosts": { "totalKosts": 48, "publicCount": 39, "privateCount": 9, "unassignedCount": 5 },
+ * "offices": { "totalOffices": 3, "activeOffices": 2, "inactiveOffices": 1, "totalCities": 3 },
+ * "facilities": { "totalFacilities": 24 },
+ * "reviews": { "lowRatingLast30Days": 6 },
+ * "recentUsers": [
+ * { "id": "0c4d2f6e-...", "fullName": "Nadia Kusuma",
+ * "email": "nadia@example.com", "role": "User",
+ * "createdAt": "2026-11-18T09:30:00Z" }
+ * ]
+ * }
+ */
+export const getApiDashboardAdminOptions = (options?: Options<GetApiDashboardAdminData>) => queryOptions<GetApiDashboardAdminResponse, GetApiDashboardAdminError, GetApiDashboardAdminResponse, ReturnType<typeof getApiDashboardAdminQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiDashboardAdmin({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiDashboardAdminQueryKey(options)
+});
+
+export const getApiDashboardHrQueryKey = (options?: Options<GetApiDashboardHrData>) => createQueryKey('getApiDashboardHr', options);
+
+/**
+ * Get every metric shown on the Human Resources dashboard in a single response (Human Resources only).
+ *
+ * The payload groups the metrics by widget so each dashboard section can read its own part:
+ *
+ * - `summary`: kost and room totals, kosts still without an owner, kosts flagged as HR recommended
+ * and reviews rated at most 2 stars in the last 30 days.
+ * - `recommendations`: up to three HR recommended kosts, preferring public and available properties
+ * nearest to an active office, with their area, distance, price and average review rating.
+ * - `lowRatingReviews`: up to three newest reviews rated at most 2 stars in the last 30 days.
+ *
+ * Sample request:
+ *
+ * GET /api/Dashboard/hr
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "summary": {
+ * "totalKosts": 48, "publicCount": 39, "privateCount": 9, "unassignedCount": 5,
+ * "totalRooms": 214, "availableRooms": 126,
+ * "lowRatingLast30Days": 6, "recommendedCount": 2
+ * },
+ * "recommendations": [
+ * { "id": "0c4d2f6e-...", "name": "Kost Griya Salatiga", "area": "Salatiga",
+ * "distanceKm": 1.2, "availableRooms": 6, "monthlyPrice": 1450000, "rating": 4.8 }
+ * ],
+ * "lowRatingReviews": [
+ * { "id": "5a1b7c2d-...", "reviewerName": "Sari Wulandari", "kostName": "Kost Banyu Biru",
+ * "rating": 2, "comment": "Wi-Fi sering terputus di lantai dua.",
+ * "createdAt": "2026-11-18T09:30:00Z" }
+ * ]
+ * }
+ */
+export const getApiDashboardHrOptions = (options?: Options<GetApiDashboardHrData>) => queryOptions<GetApiDashboardHrResponse, GetApiDashboardHrError, GetApiDashboardHrResponse, ReturnType<typeof getApiDashboardHrQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiDashboardHr({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiDashboardHrQueryKey(options)
+});
+
+export const getApiDashboardOwnerQueryKey = (options?: Options<GetApiDashboardOwnerData>) => createQueryKey('getApiDashboardOwner', options);
+
+/**
+ * Get every metric shown on the Kost Owner dashboard in a single response (Kost Owner only).
+ *
+ * The payload only contains data scoped to the authenticated owner:
+ *
+ * - `summary`: owned kost and room totals, plus the average rating and review count across
+ * every owned property.
+ * - `kosts`: up to four newest owned properties with their publication status, room
+ * availability and monthly price.
+ * - `recentReviews`: up to four newest reviews on the owned properties with the reviewer
+ * name and kost name.
+ *
+ * Sample request:
+ *
+ * GET /api/Dashboard/owner
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "summary": {
+ * "totalKosts": 4, "publicCount": 3, "privateCount": 1,
+ * "totalRooms": 28, "availableRooms": 14, "occupiedRooms": 14,
+ * "averageRating": 4.6, "reviewCount": 18
+ * },
+ * "kosts": [
+ * { "id": "0c4d2f6e-...", "name": "Kost Griya Salatiga",
+ * "address": "Jl. Diponegoro No. 42, Salatiga", "status": "Public",
+ * "availableRooms": 6, "totalRooms": 10, "monthlyPrice": 1450000 }
+ * ],
+ * "recentReviews": [
+ * { "id": "5a1b7c2d-...", "reviewerName": "Ratna Puspita",
+ * "kostName": "Kost Griya Salatiga", "rating": 5,
+ * "comment": "Kamar bersih dan pemilik responsif.",
+ * "createdAt": "2026-11-18T09:30:00Z" }
+ * ]
+ * }
+ */
+export const getApiDashboardOwnerOptions = (options?: Options<GetApiDashboardOwnerData>) => queryOptions<GetApiDashboardOwnerResponse, GetApiDashboardOwnerError, GetApiDashboardOwnerResponse, ReturnType<typeof getApiDashboardOwnerQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiDashboardOwner({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiDashboardOwnerQueryKey(options)
+});
 
 export const getApiFacilitiesAllQueryKey = (options?: Options<GetApiFacilitiesAllData>) => createQueryKey('getApiFacilitiesAll', options);
 
@@ -664,6 +812,75 @@ export const postApiKostsByIdRestoreMutation = (options?: Partial<Options<PostAp
     const mutationOptions: UseMutationOptions<PostApiKostsByIdRestoreResponse, PostApiKostsByIdRestoreError, Options<PostApiKostsByIdRestoreData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiKostsByIdRestore({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set or clear the HR recommended flag of a kost property.
+ *
+ * Allowed roles: HumanResources and Admin. A KostOwner may not change the recommendation of a
+ * property, even one they own.
+ *
+ * Only the recommendation flag changes; the kost's owner, publication status, rooms and images
+ * are untouched.
+ *
+ * Sample request:
+ *
+ * PATCH /api/kosts/f565e8b4-bc50-4343-aecb-ff9d604c8be4/recommendation
+ * Authorization: Bearer {token}
+ *
+ * {
+ * "isRecommended": true
+ * }
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+ * "isRecommended": true,
+ * "updatedByUserId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+ * "updatedAt": "2026-11-18T06:12:45Z"
+ * }
+ *
+ * Error responses:
+ *
+ * 400 Bad Request - isRecommended is missing:
+ * {
+ * "message": "Validation failed.",
+ * "errors": ["IsRecommended is required."]
+ * }
+ *
+ * 401 Unauthorized - no bearer token was supplied.
+ *
+ * 403 Forbidden - the caller is not HumanResources or Admin, for example a KostOwner:
+ * {
+ * "message": "You do not have permission to update a kost recommendation.",
+ * "errors": []
+ * }
+ *
+ * 404 Not Found - the kost does not exist or was soft-deleted:
+ * {
+ * "message": "Kost property 'f565e8b4-bc50-4343-aecb-ff9d604c8be4' was not found.",
+ * "errors": []
+ * }
+ *
+ * 409 Conflict - the kost was modified concurrently; reload and retry:
+ * {
+ * "message": "The kost property has been modified by another user. Please reload and try again.",
+ * "errors": []
+ * }
+ */
+export const patchApiKostsByIdRecommendationMutation = (options?: Partial<Options<PatchApiKostsByIdRecommendationData>>): UseMutationOptions<PatchApiKostsByIdRecommendationResponse, PatchApiKostsByIdRecommendationError, Options<PatchApiKostsByIdRecommendationData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiKostsByIdRecommendationResponse, PatchApiKostsByIdRecommendationError, Options<PatchApiKostsByIdRecommendationData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiKostsByIdRecommendation({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

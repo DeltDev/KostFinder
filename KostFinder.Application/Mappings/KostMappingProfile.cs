@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Domain.Models;
@@ -25,6 +25,7 @@ public class KostMappingProfile : Profile
             .ForMember(dest => dest.OwnerId, opt => opt.Ignore())
             .ForMember(dest => dest.BasePriceMonthly, opt => opt.Ignore())
             .ForMember(dest => dest.Status, opt => opt.Ignore())
+            .ForMember(dest => dest.IsRecommended, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.UpdatedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
@@ -54,6 +55,7 @@ public class KostMappingProfile : Profile
             .ForMember(dest => dest.OwnerId, opt => opt.Ignore())
             .ForMember(dest => dest.BasePriceMonthly, opt => opt.Ignore())
             .ForMember(dest => dest.Status, opt => opt.Ignore())
+            .ForMember(dest => dest.IsRecommended, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.UpdatedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())

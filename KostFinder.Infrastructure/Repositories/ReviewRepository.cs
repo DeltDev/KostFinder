@@ -1,4 +1,5 @@
 ﻿using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Dashboard;
 using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Models;
@@ -35,6 +36,79 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
             PageSize = query.PageSize,
             TotalCount = totalCount
         };
+    }
+
+    public Task<int> CountLowRatedSinceAsync(
+        int maxRating,
+        DateTime since,
+        CancellationToken cancellationToken = default)
+    {
+        return context.Reviews
+            .AsNoTracking()
+            .CountAsync(
+                review => review.Rating <= maxRating && review.CreatedAt >= since,
+                cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ReviewDto>> GetRecentLowRatedAsync(
+        int maxRating,
+        DateTime since,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        return await ProjectToDto(
+                context.Reviews
+                    .AsNoTracking()
+                    .Where(review => review.Rating <= maxRating && review.CreatedAt >= since)
+                    .OrderByDescending(review => review.CreatedAt)
+                    .ThenBy(review => review.Id)
+                    .Take(limit)
+            )
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<OwnerDashboardReviewStatsDto> GetOwnerReviewStatsAsync(
+        Guid ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        var reviews = context.Reviews
+            .AsNoTracking()
+            .Where(review => review.Kost != null && review.Kost.OwnerId == ownerId);
+
+        var reviewCount = await reviews.CountAsync(cancellationToken);
+        var averageRating = await reviews
+            .Select(review => (double?)review.Rating)
+            .AverageAsync(cancellationToken) ?? 0d;
+
+        return new OwnerDashboardReviewStatsDto(
+            ReviewCount: reviewCount,
+            AverageRating: Math.Round((decimal)averageRating, 1)
+        );
+    }
+
+    public async Task<IReadOnlyList<OwnerDashboardReviewDto>> GetRecentByOwnerAsync(
+        Guid ownerId,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        return await context.Reviews
+            .AsNoTracking()
+            .Where(review => review.Kost != null && review.Kost.OwnerId == ownerId)
+            .OrderByDescending(review => review.CreatedAt)
+            .ThenBy(review => review.Id)
+            .Take(limit)
+            .Select(review => new OwnerDashboardReviewDto(
+                review.Id,
+                context.Users
+                    .Where(user => user.Id == review.UserId)
+                    .Select(user => user.FullName)
+                    .FirstOrDefault() ?? string.Empty,
+                review.Kost != null ? review.Kost.Name : string.Empty,
+                review.Rating,
+                review.Comment,
+                review.CreatedAt
+            ))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<PagedResult<PublicReviewDto>> GetKostReviewsAsync(

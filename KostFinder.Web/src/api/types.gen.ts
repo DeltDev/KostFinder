@@ -4,6 +4,75 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * Facility totals on the Administrator dashboard.
+ */
+export type AdminDashboardFacilitiesDto = {
+    totalFacilities?: number;
+};
+
+/**
+ * Kost totals on the Administrator dashboard.
+ */
+export type AdminDashboardKostsDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    unassignedCount?: number;
+};
+
+/**
+ * Office totals on the Administrator dashboard.
+ */
+export type AdminDashboardOfficesDto = {
+    totalOffices?: number;
+    activeOffices?: number;
+    inactiveOffices?: number;
+    totalCities?: number;
+};
+
+/**
+ * A recently registered account shown in the Administrator dashboard's user list.
+ */
+export type AdminDashboardRecentUserDto = {
+    id?: string;
+    fullName?: string | null;
+    email?: string | null;
+    role?: UserRole;
+    createdAt?: string;
+};
+
+/**
+ * Every metric shown on the Administrator dashboard, grouped by the domain it belongs to.
+ */
+export type AdminDashboardResponseDto = {
+    users?: AdminDashboardUsersDto;
+    kosts?: AdminDashboardKostsDto;
+    offices?: AdminDashboardOfficesDto;
+    facilities?: AdminDashboardFacilitiesDto;
+    reviews?: AdminDashboardReviewsDto;
+    recentUsers?: Array<AdminDashboardRecentUserDto> | null;
+};
+
+/**
+ * Review metrics on the Administrator dashboard.
+ */
+export type AdminDashboardReviewsDto = {
+    lowRatingLast30Days?: number;
+};
+
+/**
+ * User totals on the Administrator dashboard, including the accounts created in the current UTC month.
+ */
+export type AdminDashboardUsersDto = {
+    totalUsers?: number;
+    newUsersThisMonth?: number;
+    userCount?: number;
+    kostOwnerCount?: number;
+    humanResourcesCount?: number;
+    adminCount?: number;
+};
+
 export type AssignKostOwnerRequestDto = {
     ownerId?: string | null;
 };
@@ -20,8 +89,17 @@ export type ChangePasswordRequestDto = {
     newPassword?: string | null;
 };
 
+/**
+ * Payload for creating a new facility in the master data.
+ */
 export type CreateFacilityDto = {
+    /**
+     * Facility display name, unique across the master data.
+     */
     name?: string | null;
+    /**
+     * Icon identifier the client maps to its icon set, e.g. "air-vent".
+     */
     iconName?: string | null;
     facilityCategory?: FacilityCategory;
 };
@@ -63,12 +141,19 @@ export type CreateOfficeRequestDto = {
     longitude?: number;
 };
 
+/**
+ * A photo of a review to create: the stored paths returned by the review image upload plus the
+ * caption the reviewer wrote for that photo.
+ */
 export type CreateReviewImageDto = {
     imagePath?: string | null;
     thumbnailPath?: string | null;
     caption?: string | null;
 };
 
+/**
+ * A review to create for a kost, including the captions of the photos the reviewer uploaded beforehand.
+ */
 export type CreateReviewRequestDto = {
     kostId?: string;
     rating?: number;
@@ -152,6 +237,54 @@ export type FeaturedOfficeGroupDto = {
     kosts?: Array<FeaturedKostDto> | null;
 };
 
+/**
+ * A low-rated review that Human Resources should follow up on.
+ */
+export type HrDashboardLowRatingReviewDto = {
+    id?: string;
+    reviewerName?: string | null;
+    kostName?: string | null;
+    rating?: number;
+    comment?: string | null;
+    createdAt?: string;
+};
+
+/**
+ * A kost recommended by Human Resources, shown with the details needed for onboarding.
+ */
+export type HrDashboardRecommendationDto = {
+    id?: string;
+    name?: string | null;
+    area?: string | null;
+    distanceKm?: number;
+    availableRooms?: number;
+    monthlyPrice?: number;
+    rating?: number;
+};
+
+/**
+ * Every metric shown on the Human Resources dashboard in a single payload.
+ */
+export type HrDashboardResponseDto = {
+    summary?: HrDashboardSummaryDto;
+    recommendations?: Array<HrDashboardRecommendationDto> | null;
+    lowRatingReviews?: Array<HrDashboardLowRatingReviewDto> | null;
+};
+
+/**
+ * Kost and review totals on the Human Resources dashboard.
+ */
+export type HrDashboardSummaryDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    unassignedCount?: number;
+    totalRooms?: number;
+    availableRooms?: number;
+    lowRatingLast30Days?: number;
+    recommendedCount?: number;
+};
+
 export type KostDetailResponseDto = {
     id?: string;
     ownerId?: string | null;
@@ -166,6 +299,7 @@ export type KostDetailResponseDto = {
     contactName?: string | null;
     contactNumber?: string | null;
     status?: PublicationStatus;
+    isRecommended?: boolean;
     createdByUserId?: string | null;
     updatedByUserId?: string | null;
     createdAt?: string;
@@ -213,6 +347,28 @@ export type KostOwnerOptionDto = {
     email?: string | null;
 };
 
+/**
+ * State of a kost property after its HR recommendation flag was changed.
+ */
+export type KostRecommendationResponseDto = {
+    /**
+     * Identifier of the updated kost property.
+     */
+    id?: string;
+    /**
+     * Current HR recommendation flag of the kost.
+     */
+    isRecommended?: boolean;
+    /**
+     * Identifier of the HR or Admin user who changed the flag.
+     */
+    updatedByUserId?: string | null;
+    /**
+     * UTC timestamp of the change.
+     */
+    updatedAt?: string;
+};
+
 export type KostSummaryDto = {
     id?: string;
     name?: string | null;
@@ -224,6 +380,7 @@ export type KostSummaryDto = {
     primaryThumbnailUrl?: string | null;
     availableRooms?: number;
     isAvailable?: boolean;
+    isRecommended?: boolean;
     officeId?: string | null;
     officeName?: string | null;
     distanceToOfficeMeters?: number | null;
@@ -281,6 +438,7 @@ export type ManagedKostItemDto = {
     distanceToOfficeMeters?: number | null;
     createdAt?: string;
     updatedAt?: string | null;
+    isRecommended?: boolean;
 };
 
 export type ManagedKostItemDtoPagedResult = {
@@ -311,6 +469,54 @@ export type OfficeSummaryDto = {
     totalCities?: number;
 };
 
+/**
+ * A kost owned by the authenticated Kost Owner, shown in the dashboard preview list.
+ */
+export type OwnerDashboardKostDto = {
+    id?: string;
+    name?: string | null;
+    address?: string | null;
+    status?: PublicationStatus;
+    availableRooms?: number;
+    totalRooms?: number;
+    monthlyPrice?: number;
+};
+
+/**
+ * Every metric shown on the Kost Owner dashboard in a single payload.
+ */
+export type OwnerDashboardResponseDto = {
+    summary?: OwnerDashboardSummaryDto;
+    kosts?: Array<OwnerDashboardKostDto> | null;
+    recentReviews?: Array<OwnerDashboardReviewDto> | null;
+};
+
+/**
+ * A review on one of the authenticated Kost Owner's properties.
+ */
+export type OwnerDashboardReviewDto = {
+    id?: string;
+    reviewerName?: string | null;
+    kostName?: string | null;
+    rating?: number;
+    comment?: string | null;
+    createdAt?: string;
+};
+
+/**
+ * Kost, room and review totals scoped to the authenticated Kost Owner.
+ */
+export type OwnerDashboardSummaryDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    totalRooms?: number;
+    availableRooms?: number;
+    occupiedRooms?: number;
+    averageRating?: number;
+    reviewCount?: number;
+};
+
 export type ProblemDetails = {
     type?: string | null;
     title?: string | null;
@@ -320,6 +526,10 @@ export type ProblemDetails = {
     [key: string]: unknown;
 };
 
+/**
+ * A review as the public kost page sees it: the ratings, the comment and the photos, without the
+ * reviewer's account details.
+ */
 export type PublicReviewDto = {
     id?: string;
     userName?: string | null;
@@ -353,6 +563,9 @@ export type RefreshTokenResponseDto = {
     expiresIn?: number;
 };
 
+/**
+ * A review as the moderation screen sees it, with the reviewer's account details and the kost it targets.
+ */
 export type ReviewDto = {
     id?: string;
     kostId?: string;
@@ -379,6 +592,9 @@ export type ReviewDtoPagedResult = {
     readonly hasNextPage?: boolean;
 };
 
+/**
+ * A photo attached to a review, including the caption the reviewer gave it.
+ */
 export type ReviewImageDto = {
     id?: string;
     imagePath?: string | null;
@@ -420,17 +636,45 @@ export type RoomImageDto = {
     displayOrder?: number;
 };
 
+/**
+ * Result of a successful file save. Every upload produces two files: the resized image and a
+ * smaller thumbnail of it, both stored as WebP.
+ */
 export type StoredFileDto = {
+    /**
+     * Public, relative URL of the stored image.
+     */
     url?: string | null;
+    /**
+     * Generated image file name on disk.
+     */
     fileName?: string | null;
+    /**
+     * Number of bytes written for the image.
+     */
     sizeBytes?: number;
+    /**
+     * Public, relative URL of the generated thumbnail.
+     */
     thumbnailUrl?: string | null;
+    /**
+     * Generated thumbnail file name on disk.
+     */
     thumbnailFileName?: string | null;
+    /**
+     * Number of bytes written for the thumbnail.
+     */
     thumbnailSizeBytes?: number;
 };
 
 export type UpdateFacilityDto = {
+    /**
+     * Facility display name, unique across the master data.
+     */
     name?: string | null;
+    /**
+     * Icon identifier the client maps to its icon set, e.g. "air-vent".
+     */
     iconName?: string | null;
     facilityCategory?: FacilityCategory;
 };
@@ -440,6 +684,17 @@ export type UpdateFacilityDtoResponse = {
     name?: string | null;
     facilityCategory?: string | null;
     iconName?: string | null;
+};
+
+/**
+ * Recommendation change applied to a kost property.
+ */
+export type UpdateKostRecommendationRequestDto = {
+    /**
+     * New HR recommendation flag. Required. True marks the kost as HR Recommended, false clears
+     * the badge.
+     */
+    isRecommended?: boolean | null;
 };
 
 export type UpdateKostRequestDto = {
@@ -475,6 +730,12 @@ export type UpdateProfileRequestDto = {
     fullName?: string | null;
 };
 
+/**
+ * The new content of a review: the ratings, the comment and the full list of photos the review should
+ * keep, each with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath, so a
+ * photo that is re-uploaded over its existing file keeps its row; a listed photo the review does not have
+ * yet is added, and a stored photo that is left out of the list is removed.
+ */
 export type UpdateReviewRequestDto = {
     rating?: number;
     cleanlinessRating?: number | null;
@@ -727,6 +988,105 @@ export type PutApiAuthMePasswordResponses = {
     200: unknown;
 };
 
+export type GetApiDashboardAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/admin';
+};
+
+export type GetApiDashboardAdminErrors = {
+    /**
+     * Failed to retrieve the Administrator dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view the Administrator dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardAdminError = GetApiDashboardAdminErrors[keyof GetApiDashboardAdminErrors];
+
+export type GetApiDashboardAdminResponses = {
+    /**
+     * Administrator dashboard metrics retrieved successfully.
+     */
+    200: AdminDashboardResponseDto;
+};
+
+export type GetApiDashboardAdminResponse = GetApiDashboardAdminResponses[keyof GetApiDashboardAdminResponses];
+
+export type GetApiDashboardHrData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/hr';
+};
+
+export type GetApiDashboardHrErrors = {
+    /**
+     * Failed to retrieve the Human Resources dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Human Resources can view the HR dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardHrError = GetApiDashboardHrErrors[keyof GetApiDashboardHrErrors];
+
+export type GetApiDashboardHrResponses = {
+    /**
+     * Human Resources dashboard metrics retrieved successfully.
+     */
+    200: HrDashboardResponseDto;
+};
+
+export type GetApiDashboardHrResponse = GetApiDashboardHrResponses[keyof GetApiDashboardHrResponses];
+
+export type GetApiDashboardOwnerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/owner';
+};
+
+export type GetApiDashboardOwnerErrors = {
+    /**
+     * Failed to retrieve the Kost Owner dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Kost Owner can view the owner dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardOwnerError = GetApiDashboardOwnerErrors[keyof GetApiDashboardOwnerErrors];
+
+export type GetApiDashboardOwnerResponses = {
+    /**
+     * Kost Owner dashboard metrics retrieved successfully.
+     */
+    200: OwnerDashboardResponseDto;
+};
+
+export type GetApiDashboardOwnerResponse = GetApiDashboardOwnerResponses[keyof GetApiDashboardOwnerResponses];
+
 export type GetApiFacilitiesAllData = {
     body?: never;
     path?: never;
@@ -763,8 +1123,18 @@ export type GetApiFacilitiesData = {
     path?: never;
     query?: {
         PageSize?: number;
+        /**
+         * Free-text search over the facility name, case-insensitive and trimmed. Null, empty or whitespace
+         * returns every facility.
+         */
         SearchTerm?: string;
+        /**
+         * Category to filter by. Null (the frontend's "All categories" option) returns every category.
+         */
         Category?: FacilityCategory;
+        /**
+         * One-based page number. Values below 1 are treated as the first page.
+         */
         PageNumber?: number;
     };
     url: '/api/facilities';
@@ -1574,6 +1944,59 @@ export type PostApiKostsByIdRestoreResponses = {
 };
 
 export type PostApiKostsByIdRestoreResponse = PostApiKostsByIdRestoreResponses[keyof PostApiKostsByIdRestoreResponses];
+
+export type PatchApiKostsByIdRecommendationData = {
+    /**
+     * The new recommendation flag. Required.
+     */
+    body?: UpdateKostRecommendationRequestDto;
+    path: {
+        /**
+         * Identifier of the kost property to update.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}/recommendation';
+};
+
+export type PatchApiKostsByIdRecommendationErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PatchApiKostsByIdRecommendationError = PatchApiKostsByIdRecommendationErrors[keyof PatchApiKostsByIdRecommendationErrors];
+
+export type PatchApiKostsByIdRecommendationResponses = {
+    /**
+     * OK
+     */
+    200: KostRecommendationResponseDto;
+};
+
+export type PatchApiKostsByIdRecommendationResponse = PatchApiKostsByIdRecommendationResponses[keyof PatchApiKostsByIdRecommendationResponses];
 
 export type GetApiOfficesData = {
     body?: never;

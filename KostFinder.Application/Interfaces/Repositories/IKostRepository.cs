@@ -1,4 +1,5 @@
 using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Dashboard;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
@@ -36,6 +37,16 @@ public interface IKostRepository
         Guid? ownerId = null,
         CancellationToken cancellationToken = default
     );
+    Task<int> CountRecommendedAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<HrDashboardRecommendationDto>> GetHrRecommendedAsync(
+        int limit,
+        CancellationToken cancellationToken = default
+    );
+    Task<IReadOnlyList<OwnerDashboardKostDto>> GetOwnerDashboardKostsAsync(
+        Guid ownerId,
+        int limit,
+        CancellationToken cancellationToken = default
+    );
     Task<bool> UpdateAsync(
         KostProperty kost,
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances,
@@ -68,4 +79,12 @@ public interface IKostRepository
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances = null,
         CancellationToken cancellationToken = default
     );
+
+    Task<bool> UpdateHrRecommendationAsync(
+        Guid id,
+        bool isRecommended,
+        Guid updatedByUserId,
+        DateTime updatedAt,
+        CancellationToken cancellationToken = default
+        );
 }
