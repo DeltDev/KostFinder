@@ -54,11 +54,13 @@ public class KostsController(IKostService kostService) : ControllerBase
     }
 
     /// <summary>
-    ///     Get a paginated, filtered, and sorted list of all kost properties for management
-    ///     (Admin and HumanResources only), including Private and Public listings.
+    ///     Get a paginated, filtered, and sorted list of kost properties for management.
+    ///     Admin and HumanResources see every listing; a KostOwner only sees their own kosts.
     /// </summary>
     [HttpGet("manage")]
-    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(
+        Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+    )]
     [ProducesResponseType(typeof(PagedResult<ManagedKostItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]

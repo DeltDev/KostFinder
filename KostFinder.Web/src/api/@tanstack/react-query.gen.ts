@@ -681,8 +681,8 @@ export const getApiKostsFeaturedOptions = (options?: Options<GetApiKostsFeatured
 export const getApiKostsManageQueryKey = (options?: Options<GetApiKostsManageData>) => createQueryKey('getApiKostsManage', options);
 
 /**
- * Get a paginated, filtered, and sorted list of all kost properties for management
- * (Admin and HumanResources only), including Private and Public listings.
+ * Get a paginated, filtered, and sorted list of kost properties for management.
+ * Admin and HumanResources see every listing; a KostOwner only sees their own kosts.
  */
 export const getApiKostsManageOptions = (options?: Options<GetApiKostsManageData>) => queryOptions<GetApiKostsManageResponse, GetApiKostsManageError, GetApiKostsManageResponse, ReturnType<typeof getApiKostsManageQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

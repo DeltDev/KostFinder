@@ -31,6 +31,7 @@ public interface IKostRepository
     );
     Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
         ManageKostFilterQueryDto filter,
+        Guid? ownerId = null,
         CancellationToken cancellationToken = default
     );
     Task<ManageKostSummaryDto> GetManageSummaryAsync(

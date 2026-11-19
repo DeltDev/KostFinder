@@ -1059,7 +1059,7 @@ public class KostsControllerTests
         httpGetAttribute!.Template.Should().Be("manage");
         authorizeAttribute.Should().NotBeNull();
         authorizeAttribute!.Roles.Should().Be(
-            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
+            $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}"
         );
     }
 
