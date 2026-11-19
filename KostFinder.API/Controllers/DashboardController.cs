@@ -11,7 +11,8 @@ namespace KostFinder.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public class DashboardController(
-    IAdminDashboardService adminDashboardService
+    IAdminDashboardService adminDashboardService,
+    IHrDashboardService hrDashboardService
 ) : ControllerBase
 {
     /// <summary>
@@ -61,6 +62,61 @@ public class DashboardController(
     public async Task<IActionResult> GetAdminDashboard(CancellationToken cancellationToken)
     {
         var result = await adminDashboardService.GetAdminDashboardAsync(cancellationToken);
+        if (!result.IsSuccess)
+            return BadRequest(result.ToErrorResponse());
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Get every metric shown on the Human Resources dashboard in a single response (Human Resources only).
+    /// </summary>
+    /// <remarks>
+    ///     The payload groups the metrics by widget so each dashboard section can read its own part:
+    ///
+    ///     - `summary`: kost and room totals, kosts still without an owner, kosts flagged as HR recommended
+    ///       and reviews rated at most 2 stars in the last 30 days.
+    ///     - `recommendations`: up to three HR recommended kosts, preferring public and available properties
+    ///       nearest to an active office, with their area, distance, price and average review rating.
+    ///     - `lowRatingReviews`: up to three newest reviews rated at most 2 stars in the last 30 days.
+    ///
+    ///     Sample request:
+    ///
+    ///         GET /api/Dashboard/hr
+    ///
+    ///     Sample response (200 OK):
+    ///
+    ///         {
+    ///           "summary": {
+    ///             "totalKosts": 48, "publicCount": 39, "privateCount": 9, "unassignedCount": 5,
+    ///             "totalRooms": 214, "availableRooms": 126,
+    ///             "lowRatingLast30Days": 6, "recommendedCount": 2
+    ///           },
+    ///           "recommendations": [
+    ///             { "id": "0c4d2f6e-...", "name": "Kost Griya Salatiga", "area": "Salatiga",
+    ///               "distanceKm": 1.2, "availableRooms": 6, "monthlyPrice": 1450000, "rating": 4.8 }
+    ///           ],
+    ///           "lowRatingReviews": [
+    ///             { "id": "5a1b7c2d-...", "reviewerName": "Sari Wulandari", "kostName": "Kost Banyu Biru",
+    ///               "rating": 2, "comment": "Wi-Fi sering terputus di lantai dua.",
+    ///               "createdAt": "2026-11-18T09:30:00Z" }
+    ///           ]
+    ///         }
+    /// </remarks>
+    /// <param name="cancellationToken">Propagates notification that the request should be cancelled.</param>
+    /// <response code="200">Human Resources dashboard metrics retrieved successfully.</response>
+    /// <response code="400">Failed to retrieve the Human Resources dashboard metrics.</response>
+    /// <response code="401">Unauthorized - Authentication token missing or invalid.</response>
+    /// <response code="403">Forbidden - Only Human Resources can view the HR dashboard.</response>
+    [HttpGet("hr")]
+    [Authorize(Roles = nameof(UserRole.HumanResources))]
+    [ProducesResponseType(typeof(HrDashboardResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetHrDashboard(CancellationToken cancellationToken)
+    {
+        var result = await hrDashboardService.GetHrDashboardAsync(cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result.ToErrorResponse());
 

@@ -16,13 +16,18 @@ namespace KostFinder.Tests.Controllers;
 public class DashboardControllerTests
 {
     private Mock<IAdminDashboardService> _adminDashboardServiceMock = null!;
+    private Mock<IHrDashboardService> _hrDashboardServiceMock = null!;
     private DashboardController _controller = null!;
 
     [SetUp]
     public void SetUp()
     {
         _adminDashboardServiceMock = new Mock<IAdminDashboardService>();
-        _controller = new DashboardController(_adminDashboardServiceMock.Object);
+        _hrDashboardServiceMock = new Mock<IHrDashboardService>();
+        _controller = new DashboardController(
+            _adminDashboardServiceMock.Object,
+            _hrDashboardServiceMock.Object
+        );
     }
 
     [Test]
@@ -135,5 +140,114 @@ public class DashboardControllerTests
         badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
         var errorResponse = badRequestResult.Value as ErrorResponse;
         errorResponse!.Message.Should().Be("Admin dashboard could not be retrieved.");
+    }
+
+    [Test]
+    public void GetHrDashboard_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(DashboardController).GetMethod(
+            nameof(DashboardController.GetHrDashboard)
+        );
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("hr");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.HumanResources));
+    }
+
+    [Test]
+    public async Task GetHrDashboard_ServiceSucceeds_ReturnsOkWithDashboard()
+    {
+        // Arrange
+        var dashboard = new HrDashboardResponseDto
+        {
+            Summary = new HrDashboardSummaryDto(
+                TotalKosts: 48,
+                PublicCount: 39,
+                PrivateCount: 9,
+                UnassignedCount: 5,
+                TotalRooms: 214,
+                AvailableRooms: 126,
+                LowRatingLast30Days: 6,
+                RecommendedCount: 2
+            ),
+            Recommendations =
+            [
+                new HrDashboardRecommendationDto(
+                    Id: Guid.NewGuid(),
+                    Name: "Kost Griya Salatiga",
+                    Area: "Salatiga",
+                    DistanceKm: 1.2m,
+                    AvailableRooms: 6,
+                    MonthlyPrice: 1450000m,
+                    Rating: 4.8m
+                ),
+            ],
+            LowRatingReviews =
+            [
+                new HrDashboardLowRatingReviewDto(
+                    Id: Guid.NewGuid(),
+                    ReviewerName: "Sari Wulandari",
+                    KostName: "Kost Banyu Biru",
+                    Rating: 2,
+                    Comment: "Wi-Fi sering terputus.",
+                    CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
+                ),
+            ],
+        };
+
+        _hrDashboardServiceMock
+            .Setup(service => service.GetHrDashboardAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                ServiceResult<HrDashboardResponseDto>.Success(
+                    dashboard,
+                    "HR dashboard retrieved successfully."
+                )
+            );
+
+        // Act
+        var result = await _controller.GetHrDashboard(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.Should().BeSameAs(dashboard);
+
+        _hrDashboardServiceMock.Verify(
+            service => service.GetHrDashboardAsync(It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GetHrDashboard_ServiceFails_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _hrDashboardServiceMock
+            .Setup(service => service.GetHrDashboardAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                ServiceResult<HrDashboardResponseDto>.Failure(
+                    "HR dashboard could not be retrieved.",
+                    ServiceErrorType.Validation
+                )
+            );
+
+        // Act
+        var result = await _controller.GetHrDashboard(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
+        var errorResponse = badRequestResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("HR dashboard could not be retrieved.");
     }
 }

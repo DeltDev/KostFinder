@@ -179,6 +179,62 @@ public class ReviewRepositoryTests
     }
 
     [Test]
+    public async Task GetRecentLowRatedAsync_MixedRatingsAndDates_ReturnsNewestMatchingReviewsInsideWindowWithinLimit()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var since = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        await SeedReviewAsync(kost.Id, author.Id, 1, "Di luar jendela.", since.AddDays(-1));
+        await SeedReviewAsync(kost.Id, author.Id, 2, "Tepat di batas.", since);
+        await SeedReviewAsync(kost.Id, author.Id, 3, "Rating cukup.", since.AddDays(1));
+        await SeedReviewAsync(kost.Id, author.Id, 1, "Bising.", since.AddDays(2));
+        await SeedReviewAsync(
+            kost.Id,
+            author.Id,
+            2,
+            "Air keruh.",
+            since.AddDays(2).AddHours(1)
+        );
+
+        // Act
+        var reviews = await _repository.GetRecentLowRatedAsync(2, since, 3);
+
+        // Assert
+        reviews.Should().HaveCount(3);
+        reviews
+            .Select(review => review.Comment)
+            .Should()
+            .ContainInOrder("Air keruh.", "Bising.", "Tepat di batas.");
+        reviews.Should().OnlyContain(review => review.Rating <= 2);
+        reviews[0].UserName.Should().Be("Normal User Demo");
+        reviews[0].KostName.Should().Be("Kost Melati Salatiga");
+    }
+
+    [Test]
+    public async Task GetRecentLowRatedAsync_SoftDeletedKost_ExcludesItsReviews()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        await SeedReviewAsync(kost.Id, author.Id, 1, "Kotor.", DateTime.UtcNow.AddDays(-1));
+
+        kost.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var reviews = await _repository.GetRecentLowRatedAsync(
+            2,
+            DateTime.UtcNow.AddDays(-30),
+            3
+        );
+
+        // Assert
+        reviews.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task GetPagedAsync_OwnerFilter_ReturnsOnlyThatOwnersReviews()
     {
         // Arrange

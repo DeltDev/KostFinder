@@ -488,6 +488,97 @@
         }
       }
     },
+    "/api/Dashboard/hr": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get every metric shown on the Human Resources dashboard in a single response (Human Resources only).",
+        "description": "The payload groups the metrics by widget so each dashboard section can read its own part:\r\n            \r\n- `summary`: kost and room totals, kosts still without an owner, kosts flagged as HR recommended\r\n  and reviews rated at most 2 stars in the last 30 days.\r\n- `recommendations`: up to three HR recommended kosts, preferring public and available properties\r\n  nearest to an active office, with their area, distance, price and average review rating.\r\n- `lowRatingReviews`: up to three newest reviews rated at most 2 stars in the last 30 days.\r\n            \r\nSample request:\r\n            \r\n    GET /api/Dashboard/hr\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"summary\": {\r\n        \"totalKosts\": 48, \"publicCount\": 39, \"privateCount\": 9, \"unassignedCount\": 5,\r\n        \"totalRooms\": 214, \"availableRooms\": 126,\r\n        \"lowRatingLast30Days\": 6, \"recommendedCount\": 2\r\n      },\r\n      \"recommendations\": [\r\n        { \"id\": \"0c4d2f6e-...\", \"name\": \"Kost Griya Salatiga\", \"area\": \"Salatiga\",\r\n          \"distanceKm\": 1.2, \"availableRooms\": 6, \"monthlyPrice\": 1450000, \"rating\": 4.8 }\r\n      ],\r\n      \"lowRatingReviews\": [\r\n        { \"id\": \"5a1b7c2d-...\", \"reviewerName\": \"Sari Wulandari\", \"kostName\": \"Kost Banyu Biru\",\r\n          \"rating\": 2, \"comment\": \"Wi-Fi sering terputus di lantai dua.\",\r\n          \"createdAt\": \"2026-11-18T09:30:00Z\" }\r\n      ]\r\n    }",
+        "responses": {
+          "200": {
+            "description": "Human Resources dashboard metrics retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDashboardResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDashboardResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDashboardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failed to retrieve the Human Resources dashboard metrics.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Human Resources can view the HR dashboard.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/facilities/all": {
       "get": {
         "tags": [
@@ -7085,6 +7176,135 @@
           }
         },
         "additionalProperties": false
+      },
+      "HrDashboardLowRatingReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "kostName": {
+            "type": "string",
+            "nullable": true
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A low-rated review that Human Resources should follow up on."
+      },
+      "HrDashboardRecommendationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "area": {
+            "type": "string",
+            "nullable": true
+          },
+          "distanceKm": {
+            "type": "number",
+            "format": "double"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "rating": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A kost recommended by Human Resources, shown with the details needed for onboarding."
+      },
+      "HrDashboardResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/HrDashboardSummaryDto"
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrDashboardRecommendationDto"
+            },
+            "nullable": true
+          },
+          "lowRatingReviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrDashboardLowRatingReviewDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Every metric shown on the Human Resources dashboard in a single payload."
+      },
+      "HrDashboardSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalKosts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publicCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "privateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unassignedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lowRatingLast30Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recommendedCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Kost and review totals on the Human Resources dashboard."
       },
       "KostDetailResponseDto": {
         "type": "object",

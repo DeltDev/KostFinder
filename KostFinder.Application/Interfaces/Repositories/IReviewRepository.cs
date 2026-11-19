@@ -16,6 +16,12 @@ public interface IReviewRepository
         DateTime since,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<ReviewDto>> GetRecentLowRatedAsync(
+        int maxRating,
+        DateTime since,
+        int limit,
+        CancellationToken cancellationToken = default);
+
     Task<PagedResult<PublicReviewDto>> GetKostReviewsAsync(
         Guid kostId,
         KostReviewQueryDto query,
