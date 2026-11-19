@@ -28,7 +28,7 @@ import { publicKostValueMessages } from "@/i18n/messages/public-kosts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { List } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useIntl } from "react-intl";
 import { kostsSearchSchema } from "@/lib/route-search";
 
@@ -48,7 +48,7 @@ function KostsMapExplorerPage() {
       style={
         {
           "--sidebar-width": "480px",
-        } as React.CSSProperties
+        } as CSSProperties
       }
       className="h-screen min-h-0 w-full overflow-hidden flex flex-row relative bg-background"
     >
