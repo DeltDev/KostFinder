@@ -44,9 +44,8 @@ public class HrDashboardService(
             cancellationToken
         );
 
-        var response = new HrDashboardResponseDto
-        {
-            Summary = new HrDashboardSummaryDto(
+        var response = new HrDashboardResponseDto(
+            Summary: new HrDashboardSummaryDto(
                 TotalKosts: kostSummary.TotalKosts,
                 PublicCount: kostSummary.PublicCount,
                 PrivateCount: kostSummary.PrivateCount,
@@ -56,8 +55,8 @@ public class HrDashboardService(
                 LowRatingLast30Days: lowRatingReviewCount,
                 RecommendedCount: recommendedCount
             ),
-            Recommendations = recommendations,
-            LowRatingReviews = lowRatingReviews
+            Recommendations: recommendations,
+            LowRatingReviews: lowRatingReviews
                 .Select(review => new HrDashboardLowRatingReviewDto(
                     Id: review.Id,
                     ReviewerName: review.UserName,
@@ -66,8 +65,8 @@ public class HrDashboardService(
                     Comment: review.Comment,
                     CreatedAt: review.CreatedAt
                 ))
-                .ToList(),
-        };
+                .ToList()
+        );
 
         return ServiceResult<HrDashboardResponseDto>.Success(
             response,

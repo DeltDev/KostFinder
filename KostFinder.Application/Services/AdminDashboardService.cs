@@ -49,9 +49,8 @@ public class AdminDashboardService(
             cancellationToken
         );
 
-        var response = new AdminDashboardResponseDto
-        {
-            Users = new AdminDashboardUsersDto(
+        var response = new AdminDashboardResponseDto(
+            Users: new AdminDashboardUsersDto(
                 TotalUsers: userSummary.TotalUsers,
                 NewUsersThisMonth: newUsersThisMonth,
                 UserCount: userSummary.UserCount,
@@ -59,23 +58,23 @@ public class AdminDashboardService(
                 HumanResourcesCount: userSummary.HumanResourcesCount,
                 AdminCount: userSummary.AdminCount
             ),
-            Kosts = new AdminDashboardKostsDto(
+            Kosts: new AdminDashboardKostsDto(
                 TotalKosts: kostSummary.TotalKosts,
                 PublicCount: kostSummary.PublicCount,
                 PrivateCount: kostSummary.PrivateCount,
                 UnassignedCount: kostSummary.UnassignedCount
             ),
-            Offices = new AdminDashboardOfficesDto(
+            Offices: new AdminDashboardOfficesDto(
                 TotalOffices: officeSummary.TotalOffices,
                 ActiveOffices: officeSummary.ActiveOffices,
                 InactiveOffices: officeSummary.TotalOffices - officeSummary.ActiveOffices,
                 TotalCities: officeSummary.TotalCities
             ),
-            Facilities = new AdminDashboardFacilitiesDto(TotalFacilities: facilityCount),
-            Reviews = new AdminDashboardReviewsDto(
+            Facilities: new AdminDashboardFacilitiesDto(TotalFacilities: facilityCount),
+            Reviews: new AdminDashboardReviewsDto(
                 LowRatingLast30Days: lowRatingReviewCount
             ),
-            RecentUsers = recentUsers
+            RecentUsers: recentUsers
                 .Items.Select(user => new AdminDashboardRecentUserDto(
                     Id: user.Id,
                     FullName: user.FullName,
@@ -83,8 +82,8 @@ public class AdminDashboardService(
                     Role: user.Role,
                     CreatedAt: user.CreatedAt
                 ))
-                .ToList(),
-        };
+                .ToList()
+        );
 
         return ServiceResult<AdminDashboardResponseDto>.Success(
             response,

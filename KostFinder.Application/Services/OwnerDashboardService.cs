@@ -46,9 +46,8 @@ public class OwnerDashboardService(
             cancellationToken
         );
 
-        var response = new OwnerDashboardResponseDto
-        {
-            Summary = new OwnerDashboardSummaryDto(
+        var response = new OwnerDashboardResponseDto(
+            Summary: new OwnerDashboardSummaryDto(
                 TotalKosts: kostSummary.TotalKosts,
                 PublicCount: kostSummary.PublicCount,
                 PrivateCount: kostSummary.PrivateCount,
@@ -58,9 +57,9 @@ public class OwnerDashboardService(
                 AverageRating: reviewStats.AverageRating,
                 ReviewCount: reviewStats.ReviewCount
             ),
-            Kosts = kosts,
-            RecentReviews = recentReviews,
-        };
+            Kosts: kosts,
+            RecentReviews: recentReviews
+        );
 
         return ServiceResult<OwnerDashboardResponseDto>.Success(
             response,

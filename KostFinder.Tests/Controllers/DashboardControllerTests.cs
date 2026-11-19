@@ -58,9 +58,8 @@ public class DashboardControllerTests
     public async Task GetAdminDashboard_ServiceSucceeds_ReturnsOkWithDashboard()
     {
         // Arrange
-        var dashboard = new AdminDashboardResponseDto
-        {
-            Users = new AdminDashboardUsersDto(
+        var dashboard = new AdminDashboardResponseDto(
+            Users: new AdminDashboardUsersDto(
                 TotalUsers: 128,
                 NewUsersThisMonth: 7,
                 UserCount: 96,
@@ -68,21 +67,21 @@ public class DashboardControllerTests
                 HumanResourcesCount: 6,
                 AdminCount: 4
             ),
-            Kosts = new AdminDashboardKostsDto(
+            Kosts: new AdminDashboardKostsDto(
                 TotalKosts: 48,
                 PublicCount: 39,
                 PrivateCount: 9,
                 UnassignedCount: 5
             ),
-            Offices = new AdminDashboardOfficesDto(
+            Offices: new AdminDashboardOfficesDto(
                 TotalOffices: 3,
                 ActiveOffices: 2,
                 InactiveOffices: 1,
                 TotalCities: 3
             ),
-            Facilities = new AdminDashboardFacilitiesDto(TotalFacilities: 24),
-            Reviews = new AdminDashboardReviewsDto(LowRatingLast30Days: 6),
-            RecentUsers =
+            Facilities: new AdminDashboardFacilitiesDto(TotalFacilities: 24),
+            Reviews: new AdminDashboardReviewsDto(LowRatingLast30Days: 6),
+            RecentUsers:
             [
                 new AdminDashboardRecentUserDto(
                     Id: Guid.NewGuid(),
@@ -91,8 +90,8 @@ public class DashboardControllerTests
                     Role: UserRole.User,
                     CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
                 ),
-            ],
-        };
+            ]
+        );
 
         _adminDashboardServiceMock
             .Setup(service =>
@@ -170,9 +169,8 @@ public class DashboardControllerTests
     public async Task GetHrDashboard_ServiceSucceeds_ReturnsOkWithDashboard()
     {
         // Arrange
-        var dashboard = new HrDashboardResponseDto
-        {
-            Summary = new HrDashboardSummaryDto(
+        var dashboard = new HrDashboardResponseDto(
+            Summary: new HrDashboardSummaryDto(
                 TotalKosts: 48,
                 PublicCount: 39,
                 PrivateCount: 9,
@@ -182,7 +180,7 @@ public class DashboardControllerTests
                 LowRatingLast30Days: 6,
                 RecommendedCount: 2
             ),
-            Recommendations =
+            Recommendations:
             [
                 new HrDashboardRecommendationDto(
                     Id: Guid.NewGuid(),
@@ -194,7 +192,7 @@ public class DashboardControllerTests
                     Rating: 4.8m
                 ),
             ],
-            LowRatingReviews =
+            LowRatingReviews:
             [
                 new HrDashboardLowRatingReviewDto(
                     Id: Guid.NewGuid(),
@@ -204,8 +202,8 @@ public class DashboardControllerTests
                     Comment: "Wi-Fi sering terputus.",
                     CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
                 ),
-            ],
-        };
+            ]
+        );
 
         _hrDashboardServiceMock
             .Setup(service => service.GetHrDashboardAsync(It.IsAny<CancellationToken>()))
@@ -279,9 +277,8 @@ public class DashboardControllerTests
     public async Task GetOwnerDashboard_ServiceSucceeds_ReturnsOkWithDashboard()
     {
         // Arrange
-        var dashboard = new OwnerDashboardResponseDto
-        {
-            Summary = new OwnerDashboardSummaryDto(
+        var dashboard = new OwnerDashboardResponseDto(
+            Summary: new OwnerDashboardSummaryDto(
                 TotalKosts: 4,
                 PublicCount: 3,
                 PrivateCount: 1,
@@ -291,7 +288,7 @@ public class DashboardControllerTests
                 AverageRating: 4.6m,
                 ReviewCount: 18
             ),
-            Kosts =
+            Kosts:
             [
                 new OwnerDashboardKostDto(
                     Id: Guid.NewGuid(),
@@ -303,7 +300,7 @@ public class DashboardControllerTests
                     MonthlyPrice: 1450000m
                 ),
             ],
-            RecentReviews =
+            RecentReviews:
             [
                 new OwnerDashboardReviewDto(
                     Id: Guid.NewGuid(),
@@ -313,8 +310,8 @@ public class DashboardControllerTests
                     Comment: "Kamar bersih dan pemilik responsif.",
                     CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
                 ),
-            ],
-        };
+            ]
+        );
 
         _ownerDashboardServiceMock
             .Setup(service => service.GetOwnerDashboardAsync(It.IsAny<CancellationToken>()))
