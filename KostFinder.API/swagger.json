@@ -397,6 +397,97 @@
         }
       }
     },
+    "/api/Dashboard/admin": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get every metric shown on the Administrator dashboard in a single response (Administrator only).",
+        "description": "The payload groups the metrics by domain so each dashboard widget can read its own section:\r\n            \r\n- `users`: total accounts, accounts created in the current UTC month and the count per role.\r\n- `kosts`: total properties, public, private and unassigned counts.\r\n- `offices`: total, active and inactive offices, plus the number of distinct cities.\r\n- `facilities`: total facility master data entries.\r\n- `reviews`: reviews rated at most 2 stars in the last 30 days.\r\n- `recentUsers`: the four most recently registered accounts with their role.\r\n            \r\nSample request:\r\n            \r\n    GET /api/Dashboard/admin\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"users\": { \"totalUsers\": 128, \"newUsersThisMonth\": 7, \"userCount\": 96,\r\n                 \"kostOwnerCount\": 22, \"humanResourcesCount\": 6, \"adminCount\": 4 },\r\n      \"kosts\": { \"totalKosts\": 48, \"publicCount\": 39, \"privateCount\": 9, \"unassignedCount\": 5 },\r\n      \"offices\": { \"totalOffices\": 3, \"activeOffices\": 2, \"inactiveOffices\": 1, \"totalCities\": 3 },\r\n      \"facilities\": { \"totalFacilities\": 24 },\r\n      \"reviews\": { \"lowRatingLast30Days\": 6 },\r\n      \"recentUsers\": [\r\n        { \"id\": \"0c4d2f6e-...\", \"fullName\": \"Nadia Kusuma\",\r\n          \"email\": \"nadia@example.com\", \"role\": \"User\",\r\n          \"createdAt\": \"2026-11-18T09:30:00Z\" }\r\n      ]\r\n    }",
+        "responses": {
+          "200": {
+            "description": "Administrator dashboard metrics retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failed to retrieve the Administrator dashboard metrics.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Administrator can view the Administrator dashboard.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/facilities/all": {
       "get": {
         "tags": [
@@ -6319,6 +6410,160 @@
   },
   "components": {
     "schemas": {
+      "AdminDashboardFacilitiesDto": {
+        "type": "object",
+        "properties": {
+          "totalFacilities": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Facility totals on the Administrator dashboard."
+      },
+      "AdminDashboardKostsDto": {
+        "type": "object",
+        "properties": {
+          "totalKosts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publicCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "privateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unassignedCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Kost totals on the Administrator dashboard."
+      },
+      "AdminDashboardOfficesDto": {
+        "type": "object",
+        "properties": {
+          "totalOffices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeOffices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inactiveOffices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCities": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Office totals on the Administrator dashboard."
+      },
+      "AdminDashboardRecentUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A recently registered account shown in the Administrator dashboard's user list."
+      },
+      "AdminDashboardResponseDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "$ref": "#/components/schemas/AdminDashboardUsersDto"
+          },
+          "kosts": {
+            "$ref": "#/components/schemas/AdminDashboardKostsDto"
+          },
+          "offices": {
+            "$ref": "#/components/schemas/AdminDashboardOfficesDto"
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/AdminDashboardFacilitiesDto"
+          },
+          "reviews": {
+            "$ref": "#/components/schemas/AdminDashboardReviewsDto"
+          },
+          "recentUsers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardRecentUserDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Every metric shown on the Administrator dashboard, grouped by the domain it belongs to."
+      },
+      "AdminDashboardReviewsDto": {
+        "type": "object",
+        "properties": {
+          "lowRatingLast30Days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Review metrics on the Administrator dashboard."
+      },
+      "AdminDashboardUsersDto": {
+        "type": "object",
+        "properties": {
+          "totalUsers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newUsersThisMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "userCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kostOwnerCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "humanResourcesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "adminCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "User totals on the Administrator dashboard, including the accounts created in the current UTC month."
+      },
       "AssignKostOwnerRequestDto": {
         "type": "object",
         "properties": {

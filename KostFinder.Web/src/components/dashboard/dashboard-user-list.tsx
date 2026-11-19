@@ -90,14 +90,16 @@ export function DashboardUserList({
                     <Badge variant="outline">
                       {intl.formatMessage(roleLabelMessages[user.role])}
                     </Badge>
-                    <span className="text-[11px] text-muted-foreground">
-                      {intl.formatMessage(dashboardValueMessages.joined, {
-                        date: intl.formatDate(user.joinedAt, {
-                          day: "numeric",
-                          month: "short",
-                        }),
-                      })}
-                    </span>
+                    {user.joinedAt ? (
+                      <span className="text-[11px] text-muted-foreground">
+                        {intl.formatMessage(dashboardValueMessages.joined, {
+                          date: intl.formatDate(user.joinedAt, {
+                            day: "numeric",
+                            month: "short",
+                          }),
+                        })}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               </Fragment>

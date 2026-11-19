@@ -4,6 +4,75 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * Facility totals on the Administrator dashboard.
+ */
+export type AdminDashboardFacilitiesDto = {
+    totalFacilities?: number;
+};
+
+/**
+ * Kost totals on the Administrator dashboard.
+ */
+export type AdminDashboardKostsDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    unassignedCount?: number;
+};
+
+/**
+ * Office totals on the Administrator dashboard.
+ */
+export type AdminDashboardOfficesDto = {
+    totalOffices?: number;
+    activeOffices?: number;
+    inactiveOffices?: number;
+    totalCities?: number;
+};
+
+/**
+ * A recently registered account shown in the Administrator dashboard's user list.
+ */
+export type AdminDashboardRecentUserDto = {
+    id?: string;
+    fullName?: string | null;
+    email?: string | null;
+    role?: UserRole;
+    createdAt?: string;
+};
+
+/**
+ * Every metric shown on the Administrator dashboard, grouped by the domain it belongs to.
+ */
+export type AdminDashboardResponseDto = {
+    users?: AdminDashboardUsersDto;
+    kosts?: AdminDashboardKostsDto;
+    offices?: AdminDashboardOfficesDto;
+    facilities?: AdminDashboardFacilitiesDto;
+    reviews?: AdminDashboardReviewsDto;
+    recentUsers?: Array<AdminDashboardRecentUserDto> | null;
+};
+
+/**
+ * Review metrics on the Administrator dashboard.
+ */
+export type AdminDashboardReviewsDto = {
+    lowRatingLast30Days?: number;
+};
+
+/**
+ * User totals on the Administrator dashboard, including the accounts created in the current UTC month.
+ */
+export type AdminDashboardUsersDto = {
+    totalUsers?: number;
+    newUsersThisMonth?: number;
+    userCount?: number;
+    kostOwnerCount?: number;
+    humanResourcesCount?: number;
+    adminCount?: number;
+};
+
 export type AssignKostOwnerRequestDto = {
     ownerId?: string | null;
 };
@@ -822,6 +891,39 @@ export type PutApiAuthMePasswordResponses = {
      */
     200: unknown;
 };
+
+export type GetApiDashboardAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/admin';
+};
+
+export type GetApiDashboardAdminErrors = {
+    /**
+     * Failed to retrieve the Administrator dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view the Administrator dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardAdminError = GetApiDashboardAdminErrors[keyof GetApiDashboardAdminErrors];
+
+export type GetApiDashboardAdminResponses = {
+    /**
+     * Administrator dashboard metrics retrieved successfully.
+     */
+    200: AdminDashboardResponseDto;
+};
+
+export type GetApiDashboardAdminResponse = GetApiDashboardAdminResponses[keyof GetApiDashboardAdminResponses];
 
 export type GetApiFacilitiesAllData = {
     body?: never;

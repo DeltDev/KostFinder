@@ -247,6 +247,18 @@ export const dashboardMessages = defineMessages({
     id: "dashboard.admin.manageUsers",
     defaultMessage: "Kelola Pengguna",
   },
+  adminLoadError: {
+    id: "dashboard.admin.loadError",
+    defaultMessage: "Gagal memuat data dashboard.",
+  },
+  adminLoading: {
+    id: "dashboard.admin.loading",
+    defaultMessage: "Memuat data dashboard...",
+  },
+  adminRetry: {
+    id: "dashboard.admin.retry",
+    defaultMessage: "Coba Lagi",
+  },
   adminKpiOffices: {
     id: "dashboard.admin.kpi.offices",
     defaultMessage: "Kantor Aktif",
