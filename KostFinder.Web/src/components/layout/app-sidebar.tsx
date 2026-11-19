@@ -41,8 +41,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
   const isAdmin = roles.includes("admin");
-  const isHr =
-    roles.includes("humanresources") || roles.includes("hr") || isAdmin;
+  const isHr = roles.includes("humanresources") || roles.includes("hr");
   const isOwner = roles.includes("kostowner") || isHr || isAdmin;
 
   return (
@@ -155,7 +154,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarGroup>
         )}
 
-        {/* Group 3: HR Onboarding (HR, Admin) */}
+        {/* Group 3: HR Onboarding (HR Only) */}
         {isHr && (
           <SidebarGroup>
             <SidebarGroupLabel>
