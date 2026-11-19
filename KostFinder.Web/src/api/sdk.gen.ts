@@ -534,8 +534,8 @@ export const getApiKostsFeatured = <ThrowOnError extends boolean = false>(option
 });
 
 /**
- * Get a paginated, filtered, and sorted list of all kost properties for management
- * (Admin and HumanResources only), including Private and Public listings.
+ * Get a paginated, filtered, and sorted list of kost properties for management.
+ * Admin and HumanResources see every listing; a KostOwner only sees their own kosts.
  */
 export const getApiKostsManage = <ThrowOnError extends boolean = false>(options?: Options<GetApiKostsManageData, ThrowOnError>): RequestResult<GetApiKostsManageResponses, GetApiKostsManageErrors, ThrowOnError> => (options?.client ?? client).get<GetApiKostsManageResponses, GetApiKostsManageErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

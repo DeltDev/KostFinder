@@ -2781,6 +2781,72 @@ public class KostRepositoryTests
     }
 
     [Test]
+    public async Task GetManagedPagedAsync_OwnerIdProvided_ReturnsOnlyKostsOwnedByThatOwner()
+    {
+        // Arrange
+        var ownerA = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "owner.a@test.com",
+            FullName = "Owner A",
+        };
+        var ownerB = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "owner.b@test.com",
+            FullName = "Owner B",
+        };
+        _context.Users.AddRange(ownerA, ownerB);
+
+        var kostA = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = ownerA.Id,
+            Name = "Kost Owner A",
+            Type = KostType.Male,
+            Address = "Jl. Owner A",
+            BasePriceMonthly = 900000m,
+            Status = PublicationStatus.Private,
+            CreatedAt = DateTime.UtcNow.AddDays(-1),
+        };
+        var kostB = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = ownerB.Id,
+            Name = "Kost Owner B",
+            Type = KostType.Female,
+            Address = "Jl. Owner B",
+            BasePriceMonthly = 1000000m,
+            Status = PublicationStatus.Public,
+            CreatedAt = DateTime.UtcNow,
+        };
+        var unassigned = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = null,
+            Name = "Kost Unassigned",
+            Type = KostType.Mixed,
+            Address = "Jl. Unassigned",
+            BasePriceMonthly = 800000m,
+            Status = PublicationStatus.Private,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        _context.KostProperties.AddRange(kostA, kostB, unassigned);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetManagedPagedAsync(
+            new ManageKostFilterQueryDto(),
+            ownerId: ownerA.Id
+        );
+
+        // Assert
+        result.TotalCount.Should().Be(1);
+        result.Items.Should().ContainSingle().Which.Id.Should().Be(kostA.Id);
+    }
+
+    [Test]
     public async Task GetManageSummaryAsync_WithoutOwnerFilter_ReturnsSystemWideSummary()
     {
         // Arrange
