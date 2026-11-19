@@ -2573,4 +2573,92 @@ public class KostRepositoryTests
         result.TotalRooms.Should().Be(0);
         result.AvailableRooms.Should().Be(0);
     }
+
+    [Test]
+    public async Task GetFeaturedAsync_ActiveOffices_ReturnsNearestAvailableThreePerOffice()
+    {
+        // Arrange
+        var salatiga = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "FMLX Salatiga",
+            Address = "Salatiga",
+            City = "Salatiga",
+            Latitude = -7.36m,
+            Longitude = 110.51m,
+        };
+        var bandung = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "FMLX Bandung",
+            Address = "Bandung",
+            City = "Bandung",
+            Latitude = -6.89m,
+            Longitude = 107.58m,
+        };
+        var inactive = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "FMLX Semarang",
+            Address = "Semarang",
+            City = "Semarang",
+            Latitude = -6.96m,
+            Longitude = 110.33m,
+            IsActive = false,
+        };
+        var wifi = new Facility { Id = 1, Name = "Wi-Fi", Category = FacilityCategory.Shared };
+        _context.AddRange(salatiga, bandung, inactive, wifi);
+        await _context.SaveChangesAsync();
+
+        var now = DateTime.UtcNow;
+        foreach (var (name, distance) in new[] { "Nearest", "Second", "Third", "Fourth" }.Select(
+                     (name, index) => (name, distance: (index + 1) * 100)
+                 ))
+        {
+            var kostId = Guid.NewGuid();
+            await _repository.AddAsync(
+                new KostProperty
+                {
+                    Id = kostId,
+                    Name = name,
+                    Status = PublicationStatus.Public,
+                    ContactNumber = "6281234567890",
+                    Rooms =
+                    [
+                        new Room
+                        {
+                            Id = Guid.NewGuid(),
+                            KostId = kostId,
+                            Name = "Standard",
+                            AvailableRooms = 1,
+                            PriceMonthly = 1000000m,
+                            CreatedAt = now,
+                        },
+                    ],
+                    KostFacilities = [new KostFacility { KostId = kostId, FacilityId = wifi.Id }],
+                    KostOfficeDistances =
+                    [
+                        new KostOfficeDistance
+                        {
+                            KostId = kostId,
+                            OfficeId = salatiga.Id,
+                            DistanceMeters = distance,
+                        },
+                    ],
+                }
+            );
+        }
+
+        // Act
+        var result = await _repository.GetFeaturedAsync();
+
+        // Assert
+        result.Should().HaveCount(2);
+        var salatigaGroup = result.Single(g => g.OfficeId == salatiga.Id);
+        salatigaGroup.Kosts.Select(k => k.Name).Should().Equal("Nearest", "Second", "Third");
+        salatigaGroup.Kosts[0].DistanceToOfficeMeters.Should().Be(100);
+        salatigaGroup.Kosts[0].Facilities.Should().ContainSingle().Which.Should().Be("Wi-Fi");
+        salatigaGroup.Kosts[0].ContactNumber.Should().Be("6281234567890");
+        result.Single(g => g.OfficeId == bandung.Id).Kosts.Should().BeEmpty();
+    }
 }

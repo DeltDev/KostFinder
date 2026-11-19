@@ -128,6 +128,30 @@ export type FacilityDtoPagedResult = {
     readonly hasNextPage?: boolean;
 };
 
+export type FeaturedKostDto = {
+    id?: string;
+    name?: string | null;
+    type?: KostType;
+    address?: string | null;
+    primaryThumbnailUrl?: string | null;
+    distanceToOfficeMeters?: number;
+    basePriceMonthly?: number;
+    availableRooms?: number;
+    facilities?: Array<string> | null;
+    contactNumber?: string | null;
+};
+
+export type FeaturedKostsResponseDto = {
+    offices?: Array<FeaturedOfficeGroupDto> | null;
+};
+
+export type FeaturedOfficeGroupDto = {
+    officeId?: string;
+    officeName?: string | null;
+    city?: string | null;
+    kosts?: Array<FeaturedKostDto> | null;
+};
+
 export type KostDetailResponseDto = {
     id?: string;
     ownerId?: string | null;
@@ -1195,6 +1219,31 @@ export type PostApiKostsResponses = {
 };
 
 export type PostApiKostsResponse = PostApiKostsResponses[keyof PostApiKostsResponses];
+
+export type GetApiKostsFeaturedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Kosts/featured';
+};
+
+export type GetApiKostsFeaturedErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiKostsFeaturedError = GetApiKostsFeaturedErrors[keyof GetApiKostsFeaturedErrors];
+
+export type GetApiKostsFeaturedResponses = {
+    /**
+     * OK
+     */
+    200: FeaturedKostsResponseDto;
+};
+
+export type GetApiKostsFeaturedResponse = GetApiKostsFeaturedResponses[keyof GetApiKostsFeaturedResponses];
 
 export type GetApiKostsManageData = {
     body?: never;

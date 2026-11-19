@@ -15,6 +15,13 @@ export interface KostFacility {
   iconName?: string;
 }
 
+/** One kost's precomputed distance to an office, mirroring KostOfficeDistanceDto from the API. */
+export interface KostOfficeDistanceItem {
+  officeId: string;
+  officeName?: string;
+  distanceMeters: number;
+}
+
 export interface KostItem {
   id: string;
   name: string;
@@ -23,6 +30,7 @@ export interface KostItem {
   address: string;
   area: string;
   distanceMeters: number;
+  officeDistances: KostOfficeDistanceItem[];
   basePriceMonthly: number;
   electricityIncluded: boolean;
   waterIncluded: boolean;
@@ -36,6 +44,29 @@ export interface KostItem {
   longitude: number;
   description: string;
   isRecommended?: boolean;
+}
+
+/** The subset of a featured kost the landing carousel renders, mapped from FeaturedKostDto. */
+export interface FeaturedKostCardItem {
+  id: string;
+  name: string;
+  type: KostType;
+  address: string;
+  primaryImage: string;
+  distanceMeters: number;
+  basePriceMonthly: number;
+  availableRooms: number;
+  facilities: string[];
+  contactNumber: string;
+}
+
+/** One carousel slide: an office and its three nearest available kosts. */
+export interface FeaturedOfficeGroup {
+  officeId: string;
+  officeName: string;
+  city: string;
+  title: string;
+  kosts: FeaturedKostCardItem[];
 }
 
 export interface KostFilterState {

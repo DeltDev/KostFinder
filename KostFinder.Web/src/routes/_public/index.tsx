@@ -1,31 +1,9 @@
 import { Reveal } from "@/components/animation";
-import { MOCK_KOSTS } from "@/components/kosts";
-import {
-  commonMessages,
-  homeMessages,
-  homeValueMessages,
-} from "@/i18n/messages";
-import { getImageUrl } from "@/lib/image";
-import { Badge } from "@/components/ui/badge";
+import { FeaturedKostsCarousel } from "@/components/landing";
+import { commonMessages, homeMessages } from "@/i18n/messages";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  Compass,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Play,
-  ShieldCheck,
-} from "lucide-react";
-import { useMemo } from "react";
+import { Mail, MapPin, Play, ShieldCheck } from "lucide-react";
 import { useIntl } from "react-intl";
 
 export const Route = createFileRoute("/_public/")({
@@ -697,18 +675,6 @@ function IsometricMapBoard({ className }: { className?: string }) {
 function HomePage() {
   const intl = useIntl();
 
-  const featuredKosts = useMemo(() => {
-    return MOCK_KOSTS.filter((k) => k.availableRooms > 0).slice(0, 3);
-  }, []);
-
-  const formatPrice = (price: number) => {
-    return intl.formatNumber(price, {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    });
-  };
-
   const applicationSubject = intl.formatMessage(homeMessages.emailSubject);
   const applicationBody = intl.formatMessage(homeMessages.emailBody);
   const applicationMailto = `mailto:hrd-salatiga@formulatrix.com?subject=${encodeURIComponent(
@@ -870,120 +836,7 @@ function HomePage() {
         id="kost-pilihan"
         className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10 md:gap-14 scroll-mt-20"
       >
-        {/* Section Header */}
-        <Reveal>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                {intl.formatMessage(homeMessages.featuredTitle)}
-              </h2>
-              <p className="text-sm sm:text-base text-muted-foreground">
-                {intl.formatMessage(homeMessages.featuredSubtitle)}
-              </p>
-            </div>
-
-            <Button
-              variant="outline"
-              size="default"
-              render={<Link to="/kosts" />}
-              className="shrink-0 self-start sm:self-auto gap-2"
-            >
-              <Compass className="size-4" />
-              <span>
-                {intl.formatMessage(homeMessages.viewAllOnMap)}
-              </span>
-            </Button>
-          </div>
-        </Reveal>
-
-        {/* 3 Featured Cards using standard shadcn Card */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-
-          {featuredKosts.map((kost, index) => (
-            <Reveal key={kost.id} delay={index * 120} className="h-full">
-              <Card className="pt-0 flex flex-col h-full justify-between overflow-hidden">
-                <img
-                  src={getImageUrl(kost.primaryImage)}
-                  alt={kost.name}
-                  className="aspect-[16/9] w-full object-cover bg-muted"
-                  loading="lazy"
-                />
-
-                <CardHeader className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="outline" className="shrink-0 font-medium">
-                      {kost.type === "Male"
-                        ? intl.formatMessage(homeMessages.kostTypeMale)
-                        : kost.type === "Female"
-                          ? intl.formatMessage(homeMessages.kostTypeFemale)
-                          : intl.formatMessage(homeMessages.kostTypeMixed)}
-                    </Badge>
-                    <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground shrink-0">
-                      <MapPin className="size-3 text-primary shrink-0" />
-                      {intl.formatMessage(homeValueMessages.distanceToOffice, {
-                        distance: kost.distanceMeters,
-                      })}
-                    </span>
-                  </div>
-
-                  <div>
-                    <CardTitle className="text-base font-bold leading-snug line-clamp-1">
-                      {kost.name}
-                    </CardTitle>
-                    <CardDescription className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
-                      {kost.address}
-                    </CardDescription>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="flex-1 space-y-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {kost.facilities.slice(0, 3).map((f) => (
-                      <Badge
-                        key={f}
-                        variant="secondary"
-                        className="text-xs font-normal"
-                      >
-                        {f}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-
-                <CardFooter className="flex items-center justify-between mt-auto">
-                  <div>
-                    <div className="text-base font-bold leading-tight">
-                      {formatPrice(kost.basePriceMonthly)}
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {intl.formatMessage(homeValueMessages.roomsAvailable, {
-                        count: kost.availableRooms,
-                      })}
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const msg = encodeURIComponent(
-                        intl.formatMessage(homeValueMessages.whatsappInquiry, {
-                          kostName: kost.name,
-                        })
-                      );
-                      window.open(
-                        `https://wa.me/${kost.contactWhatsApp}?text=${msg}`,
-                        "_blank",
-                      );
-                    }}
-                  >
-                    <MessageCircle className="size-4" />
-                    {intl.formatMessage(homeMessages.contact)}
-                  </Button>
-                </CardFooter>
-              </Card>
-            </Reveal>
-          ))}
-        </div>
+        <FeaturedKostsCarousel />
 
         {/* Bento Explorer Card with Isometric Map Graphic matching Hero */}
         <Reveal>
