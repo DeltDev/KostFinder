@@ -195,6 +195,31 @@ public class KostsController(IKostService kostService) : ControllerBase
     }
 
     /// <summary>
+    ///     Assign or unassign a KostOwner account to a kost property (Admin and HumanResources only).
+    ///     Send ownerId = null to detach the current owner.
+    /// </summary>
+    [HttpPatch("{id:guid}/owner")]
+    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(KostOwnerAssignmentResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> AssignOwner(
+        Guid id,
+        [FromBody] AssignKostOwnerRequestDto request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await kostService.AssignOwnerAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Soft-delete a kost property by ID (KostOwner owner, HumanResources, or Admin).
     /// </summary>
     [HttpDelete("{id:guid}")]

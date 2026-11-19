@@ -45,6 +45,27 @@ public class UserService(
         );
     }
 
+    public async Task<ServiceResult<IReadOnlyList<KostOwnerOptionDto>>> GetKostOwnersAsync(
+        string? search = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var owners = await userRepository.GetAllByRoleAsync(
+            UserRole.KostOwner,
+            search,
+            cancellationToken
+        );
+
+        var response = owners
+            .Select(owner => new KostOwnerOptionDto(owner.Id, owner.FullName, owner.Email))
+            .ToList();
+
+        return ServiceResult<IReadOnlyList<KostOwnerOptionDto>>.Success(
+            response,
+            "Kost owners retrieved successfully."
+        );
+    }
+
     public async Task<ServiceResult<UserSummaryDto>> GetUserSummaryAsync(
         CancellationToken cancellationToken = default
     )

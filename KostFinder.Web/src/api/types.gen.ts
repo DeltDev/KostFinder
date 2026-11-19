@@ -4,6 +4,10 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AssignKostOwnerRequestDto = {
+    ownerId?: string | null;
+};
+
 export type AuthUserDto = {
     id?: string;
     email?: string | null;
@@ -194,6 +198,19 @@ export type KostOfficeDistanceDto = {
     city?: string | null;
     distanceMeters?: number;
     updatedAt?: string | null;
+};
+
+export type KostOwnerAssignmentResponseDto = {
+    id?: string;
+    ownerId?: string | null;
+    ownerName?: string | null;
+    updatedAt?: string | null;
+};
+
+export type KostOwnerOptionDto = {
+    id?: string;
+    fullName?: string | null;
+    email?: string | null;
 };
 
 export type KostSummaryDto = {
@@ -1467,6 +1484,49 @@ export type PatchApiKostsByIdStatusResponses = {
 
 export type PatchApiKostsByIdStatusResponse = PatchApiKostsByIdStatusResponses[keyof PatchApiKostsByIdStatusResponses];
 
+export type PatchApiKostsByIdOwnerData = {
+    body?: AssignKostOwnerRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}/owner';
+};
+
+export type PatchApiKostsByIdOwnerErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiKostsByIdOwnerError = PatchApiKostsByIdOwnerErrors[keyof PatchApiKostsByIdOwnerErrors];
+
+export type PatchApiKostsByIdOwnerResponses = {
+    /**
+     * OK
+     */
+    200: KostOwnerAssignmentResponseDto;
+};
+
+export type PatchApiKostsByIdOwnerResponse = PatchApiKostsByIdOwnerResponses[keyof PatchApiKostsByIdOwnerResponses];
+
 export type PostApiKostsByIdRestoreData = {
     body?: never;
     path: {
@@ -2308,6 +2368,40 @@ export type PostApiUsersResponses = {
 };
 
 export type PostApiUsersResponse = PostApiUsersResponses[keyof PostApiUsersResponses];
+
+export type GetApiUsersKostOwnersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Optional text matched against full name or email.
+         */
+        search?: string;
+    };
+    url: '/api/Users/kost-owners';
+};
+
+export type GetApiUsersKostOwnersErrors = {
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator and HumanResources can view KostOwner accounts.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiUsersKostOwnersError = GetApiUsersKostOwnersErrors[keyof GetApiUsersKostOwnersErrors];
+
+export type GetApiUsersKostOwnersResponses = {
+    /**
+     * List of active KostOwner accounts retrieved successfully.
+     */
+    200: Array<KostOwnerOptionDto>;
+};
+
+export type GetApiUsersKostOwnersResponse = GetApiUsersKostOwnersResponses[keyof GetApiUsersKostOwnersResponses];
 
 export type GetApiUsersSummaryData = {
     body?: never;

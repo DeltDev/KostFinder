@@ -17,6 +17,7 @@ public class KostService(
     IValidator<CreateKostRequestDto> createValidator,
     IValidator<UpdateKostRequestDto> updateValidator,
     IValidator<UpdateKostStatusRequestDto> updateStatusValidator,
+    IValidator<AssignKostOwnerRequestDto> assignOwnerValidator,
     IValidator<KostFilterQueryDto> filterValidator,
     IValidator<ManageKostFilterQueryDto> manageFilterValidator,
     IKostRepository kostRepository,
@@ -435,6 +436,128 @@ public class KostService(
         return ServiceResult<KostDetailResponseDto>.Success(
             mapper.Map<KostDetailResponseDto>(hydratedKost),
             "Kost property status updated successfully."
+        );
+    }
+
+    public async Task<ServiceResult<KostOwnerAssignmentResponseDto>> AssignOwnerAsync(
+        Guid id,
+        AssignKostOwnerRequestDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (id == Guid.Empty)
+            return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                "Kost ID is required.",
+                ServiceErrorType.Validation
+            );
+
+        var validationResult = await assignOwnerValidator.ValidateAsync(
+            request,
+            cancellationToken
+        );
+        if (!validationResult.IsValid)
+            return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
+            );
+
+        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+            return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                "Authentication is required to assign a kost owner.",
+                ServiceErrorType.Unauthorized
+            );
+
+        if (!IsPrivilegedCaller())
+            return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                "You do not have permission to assign a kost owner.",
+                ServiceErrorType.Forbidden
+            );
+
+        var currentUserId = currentUserService.UserId.Value;
+
+        var existingKost = await kostRepository.GetByIdAsync(id, cancellationToken);
+        if (existingKost is null)
+            return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        if (request.OwnerId.HasValue)
+        {
+            var ownerExists = await userRepository.ExistsByIdAsync(
+                request.OwnerId.Value,
+                cancellationToken
+            );
+            if (!ownerExists)
+                return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                    $"Owner user '{request.OwnerId.Value}' was not found.",
+                    ServiceErrorType.NotFound
+                );
+
+            var ownerHasRole = await userRepository.ExistsInRoleAsync(
+                request.OwnerId.Value,
+                UserRole.KostOwner,
+                cancellationToken
+            );
+            if (!ownerHasRole)
+                return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                    $"User '{request.OwnerId.Value}' is not a Kost Owner.",
+                    ServiceErrorType.Validation
+                );
+        }
+
+        bool updated;
+        try
+        {
+            updated = await kostRepository.AssignOwnerAsync(
+                id,
+                request.OwnerId,
+                currentUserId,
+                DateTime.UtcNow,
+                cancellationToken
+            );
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                ex.Message,
+                ServiceErrorType.Conflict
+            );
+        }
+
+        if (!updated)
+            return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        var assignedKost = await kostRepository.GetByIdAsync(id, cancellationToken);
+        if (assignedKost is null)
+            return ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                $"Kost property '{id}' was not found.",
+                ServiceErrorType.NotFound
+            );
+
+        string? ownerName = null;
+        if (assignedKost.OwnerId.HasValue)
+            ownerName = await userRepository.GetFullNameByIdAsync(
+                assignedKost.OwnerId.Value,
+                cancellationToken
+            );
+
+        return ServiceResult<KostOwnerAssignmentResponseDto>.Success(
+            new KostOwnerAssignmentResponseDto(
+                assignedKost.Id,
+                assignedKost.OwnerId,
+                ownerName,
+                assignedKost.UpdatedAt
+            ),
+            request.OwnerId.HasValue
+                ? "Kost owner assigned successfully."
+                : "Kost owner unassigned successfully."
         );
     }
 

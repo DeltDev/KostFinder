@@ -384,6 +384,165 @@ public class UserRepositoryTests
     }
 
     [Test]
+    public async Task GetAllByRoleAsync_KostOwnersExist_ReturnsActiveOwnersOrderedByFullName()
+    {
+        // Arrange
+        var ownerRole = new IdentityRole<Guid>
+        {
+            Id = Guid.NewGuid(),
+            Name = nameof(UserRole.KostOwner),
+            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant()
+        };
+        var adminRole = new IdentityRole<Guid>
+        {
+            Id = Guid.NewGuid(),
+            Name = nameof(UserRole.Admin),
+            NormalizedName = nameof(UserRole.Admin).ToUpperInvariant()
+        };
+        _context.Roles.AddRange(ownerRole, adminRole);
+
+        var zaki = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "zaki@test.com",
+            Email = "zaki@test.com",
+            FullName = "Zaki Owner",
+            CreatedAt = DateTime.UtcNow
+        };
+        var budi = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "budi@test.com",
+            Email = "budi@test.com",
+            FullName = "Budi Owner",
+            CreatedAt = DateTime.UtcNow
+        };
+        var admin = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "admin@test.com",
+            Email = "admin@test.com",
+            FullName = "Admin User",
+            CreatedAt = DateTime.UtcNow
+        };
+        var deletedOwner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "deleted-owner@test.com",
+            Email = "deleted-owner@test.com",
+            FullName = "Andi Owner",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Users.AddRange(zaki, budi, admin, deletedOwner);
+        _context.UserRoles.AddRange(
+            new IdentityUserRole<Guid> { UserId = zaki.Id, RoleId = ownerRole.Id },
+            new IdentityUserRole<Guid> { UserId = budi.Id, RoleId = ownerRole.Id },
+            new IdentityUserRole<Guid> { UserId = admin.Id, RoleId = adminRole.Id },
+            new IdentityUserRole<Guid> { UserId = deletedOwner.Id, RoleId = ownerRole.Id }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllByRoleAsync(UserRole.KostOwner);
+
+        // Assert
+        result.Should().HaveCount(2);
+        result[0].FullName.Should().Be("Budi Owner");
+        result[1].FullName.Should().Be("Zaki Owner");
+        result.Should().OnlyContain(u => u.Role == UserRole.KostOwner);
+        result.Should().NotContain(u => u.Id == deletedOwner.Id);
+        result.Should().NotContain(u => u.Id == admin.Id);
+    }
+
+    [Test]
+    public async Task GetAllByRoleAsync_SearchMatchesFullName_ReturnsMatchingOwner()
+    {
+        // Arrange
+        var ownerRole = new IdentityRole<Guid>
+        {
+            Id = Guid.NewGuid(),
+            Name = nameof(UserRole.KostOwner),
+            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant()
+        };
+        _context.Roles.Add(ownerRole);
+
+        var budi = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "budi@test.com",
+            Email = "budi@test.com",
+            FullName = "Budi Owner",
+            CreatedAt = DateTime.UtcNow
+        };
+        var siti = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "siti@test.com",
+            Email = "siti@test.com",
+            FullName = "Siti Owner",
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Users.AddRange(budi, siti);
+        _context.UserRoles.AddRange(
+            new IdentityUserRole<Guid> { UserId = budi.Id, RoleId = ownerRole.Id },
+            new IdentityUserRole<Guid> { UserId = siti.Id, RoleId = ownerRole.Id }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllByRoleAsync(UserRole.KostOwner, "SITI");
+
+        // Assert
+        result.Should().ContainSingle();
+        result[0].Id.Should().Be(siti.Id);
+    }
+
+    [Test]
+    public async Task GetAllByRoleAsync_SearchMatchesEmail_ReturnsMatchingOwner()
+    {
+        // Arrange
+        var ownerRole = new IdentityRole<Guid>
+        {
+            Id = Guid.NewGuid(),
+            Name = nameof(UserRole.KostOwner),
+            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant()
+        };
+        _context.Roles.Add(ownerRole);
+
+        var budi = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "budi@test.com",
+            Email = "budi@test.com",
+            FullName = "Budi Owner",
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Users.Add(budi);
+        _context.UserRoles.Add(
+            new IdentityUserRole<Guid> { UserId = budi.Id, RoleId = ownerRole.Id });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.GetAllByRoleAsync(UserRole.KostOwner, "budi@");
+
+        // Assert
+        result.Should().ContainSingle();
+        result[0].Id.Should().Be(budi.Id);
+    }
+
+    [Test]
+    public async Task GetAllByRoleAsync_NoUsersInRole_ReturnsEmptyList()
+    {
+        // Act
+        var result = await _repository.GetAllByRoleAsync(UserRole.KostOwner);
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task GetSummaryAsync_SoftDeletedUsersExist_ExcludesSoftDeletedUsersFromTotalAndRoleCounts()
     {
         // Arrange
@@ -438,6 +597,168 @@ public class UserRepositoryTests
         // Assert
         activeOnly.Should().BeFalse();
         includingDeleted.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ExistsInRoleAsync_UserHasRole_ReturnsTrue()
+    {
+        // Arrange
+        var ownerRole = new IdentityRole<Guid>
+        {
+            Id = Guid.NewGuid(),
+            Name = nameof(UserRole.KostOwner),
+            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant(),
+        };
+        var owner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "owner-role@test.com",
+            Email = "owner-role@test.com",
+            FullName = "Owner Role",
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        _context.Roles.Add(ownerRole);
+        _context.Users.Add(owner);
+        _context.UserRoles.Add(new IdentityUserRole<Guid> { UserId = owner.Id, RoleId = ownerRole.Id });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.ExistsInRoleAsync(owner.Id, UserRole.KostOwner);
+
+        // Assert
+        exists.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ExistsInRoleAsync_UserHasDifferentRole_ReturnsFalse()
+    {
+        // Arrange
+        var hrRole = new IdentityRole<Guid>
+        {
+            Id = Guid.NewGuid(),
+            Name = nameof(UserRole.HumanResources),
+            NormalizedName = nameof(UserRole.HumanResources).ToUpperInvariant(),
+        };
+        var hr = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "hr-role@test.com",
+            Email = "hr-role@test.com",
+            FullName = "HR Role",
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        _context.Roles.Add(hrRole);
+        _context.Users.Add(hr);
+        _context.UserRoles.Add(new IdentityUserRole<Guid> { UserId = hr.Id, RoleId = hrRole.Id });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.ExistsInRoleAsync(hr.Id, UserRole.KostOwner);
+
+        // Assert
+        exists.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task ExistsInRoleAsync_SoftDeletedUser_ReturnsFalse()
+    {
+        // Arrange
+        var ownerRole = new IdentityRole<Guid>
+        {
+            Id = Guid.NewGuid(),
+            Name = nameof(UserRole.KostOwner),
+            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant(),
+        };
+        var deletedOwner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "deleted-owner@test.com",
+            Email = "deleted-owner@test.com",
+            FullName = "Deleted Owner",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        _context.Roles.Add(ownerRole);
+        _context.Users.Add(deletedOwner);
+        _context.UserRoles.Add(
+            new IdentityUserRole<Guid> { UserId = deletedOwner.Id, RoleId = ownerRole.Id });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exists = await _repository.ExistsInRoleAsync(deletedOwner.Id, UserRole.KostOwner);
+
+        // Assert
+        exists.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task ExistsInRoleAsync_UserDoesNotExist_ReturnsFalse()
+    {
+        // Act
+        var exists = await _repository.ExistsInRoleAsync(Guid.NewGuid(), UserRole.KostOwner);
+
+        // Assert
+        exists.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetFullNameByIdAsync_ActiveUser_ReturnsFullName()
+    {
+        // Arrange
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "active-owner@test.com",
+            Email = "active-owner@test.com",
+            FullName = "Active Owner",
+            CreatedAt = DateTime.UtcNow,
+        };
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var fullName = await _repository.GetFullNameByIdAsync(user.Id);
+
+        // Assert
+        fullName.Should().Be("Active Owner");
+    }
+
+    [Test]
+    public async Task GetFullNameByIdAsync_SoftDeletedUser_ReturnsNull()
+    {
+        // Arrange
+        var deletedUser = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "deleted-name@test.com",
+            Email = "deleted-name@test.com",
+            FullName = "Deleted Owner",
+            IsDeleted = true,
+            DeletedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow,
+        };
+        _context.Users.Add(deletedUser);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var fullName = await _repository.GetFullNameByIdAsync(deletedUser.Id);
+
+        // Assert
+        fullName.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GetFullNameByIdAsync_UserDoesNotExist_ReturnsNull()
+    {
+        // Act
+        var fullName = await _repository.GetFullNameByIdAsync(Guid.NewGuid());
+
+        // Assert
+        fullName.Should().BeNull();
     }
 }
 
