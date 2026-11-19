@@ -40,6 +40,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages/common";
+import {
+  manageRoomMessages,
+  manageRoomValueMessages,
+} from "@/i18n/messages/manage-rooms";
 import { getErrorMessage } from "@/lib/error";
 import { getImageUrl } from "@/lib/image";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -55,6 +60,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   clearRoomDraft,
   formatDraftTime,
@@ -85,6 +91,7 @@ export function RoomForm({
   availableFacilities,
   onCancel,
 }: RoomFormProps) {
+  const intl = useIntl();
   const isEditing = Boolean(roomId);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -92,7 +99,10 @@ export function RoomForm({
   const [isDragging, setIsDragging] = useState(false);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
 
-  const draftKey = useMemo(() => getRoomDraftKey(kostId, roomId), [kostId, roomId]);
+  const draftKey = useMemo(
+    () => getRoomDraftKey(kostId, roomId),
+    [kostId, roomId],
+  );
   const [pendingDraft, setPendingDraft] = useState<RoomDraft | null>(null);
   const [isDraftPromptOpen, setIsDraftPromptOpen] = useState(false);
   // Drafts are only written once the restore prompt is resolved, so the form
@@ -116,8 +126,10 @@ export function RoomForm({
 
   const [facilityIds, setFacilityIds] = useState<number[]>(
     initialData?.facilities && initialData.facilities.length > 0
-      ? (initialData.facilities.map((f) => f.id).filter((id): id is number => id != null))
-      : [1, 2]
+      ? initialData.facilities
+          .map((f) => f.id)
+          .filter((id): id is number => id != null)
+      : [1, 2],
   );
   const [images, setImages] = useState<CreateRoomImageDto[]>(
     (initialData?.images ?? []).map((img, idx) => ({
@@ -127,7 +139,7 @@ export function RoomForm({
         (img.imagePath ? img.imagePath.replace(/\.webp$/i, "_thumb.webp") : ""),
       caption: img.caption ?? "",
       displayOrder: img.displayOrder ?? idx,
-    }))
+    })),
   );
 
   const {
@@ -141,8 +153,13 @@ export function RoomForm({
     resolver: zodResolver(roomFormSchema),
     defaultValues: {
       name: initialData?.name ?? "",
-      priceMonthly: initialData?.priceMonthly ? String(initialData.priceMonthly) : "1200000",
-      availableRooms: initialData?.availableRooms !== undefined ? String(initialData.availableRooms) : "1",
+      priceMonthly: initialData?.priceMonthly
+        ? String(initialData.priceMonthly)
+        : "1200000",
+      availableRooms:
+        initialData?.availableRooms !== undefined
+          ? String(initialData.availableRooms)
+          : "1",
       length: initialData?.length ? String(initialData.length) : "3.5",
       width: initialData?.width ? String(initialData.width) : "3.0",
       description: initialData?.description ?? "",
@@ -264,8 +281,11 @@ export function RoomForm({
       });
 
       toast.add({
-        title: "Tipe Kamar Ditambahkan",
-        description: `Tipe kamar "${data.name ?? variables.body?.name ?? ""}" berhasil didaftarkan.`,
+        title: intl.formatMessage(manageRoomMessages.createSuccessTitle),
+        description: intl.formatMessage(
+          manageRoomValueMessages.formCreateSuccessDescription,
+          { roomName: data.name ?? variables.body?.name ?? "" },
+        ),
         type: "success",
       });
 
@@ -276,10 +296,10 @@ export function RoomForm({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menambahkan Tipe Kamar",
+        title: intl.formatMessage(manageRoomMessages.createErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menambahkan tipe kamar baru."
+          intl.formatMessage(manageRoomMessages.createErrorDescription),
         ),
         type: "error",
       });
@@ -306,8 +326,11 @@ export function RoomForm({
       });
 
       toast.add({
-        title: "Perubahan Disimpan",
-        description: `Data tipe kamar "${data.name ?? variables.body?.name ?? ""}" berhasil diperbarui.`,
+        title: intl.formatMessage(manageRoomMessages.updateSuccessTitle),
+        description: intl.formatMessage(
+          manageRoomValueMessages.formUpdateSuccessDescription,
+          { roomName: data.name ?? variables.body?.name ?? "" },
+        ),
         type: "success",
       });
 
@@ -318,17 +341,19 @@ export function RoomForm({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menyimpan Perubahan",
+        title: intl.formatMessage(manageRoomMessages.updateErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menyimpan perubahan tipe kamar."
+          intl.formatMessage(manageRoomMessages.updateErrorDescription),
         ),
         type: "error",
       });
     },
   });
 
-  const isPending = isEditing ? updateRoomMutation.isPending : createRoomMutation.isPending;
+  const isPending = isEditing
+    ? updateRoomMutation.isPending
+    : createRoomMutation.isPending;
 
   const handleCancelClick = () => {
     // Explicit cancel discards the draft instead of prompting for it later.
@@ -339,31 +364,35 @@ export function RoomForm({
 
   const handleToggleFacility = (id: number) => {
     setFacilityIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
   const handleFiles = async (fileList: FileList) => {
     const validFiles = Array.from(fileList).filter((file) =>
-      ["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(file.type)
+      ["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(file.type),
     );
 
     if (validFiles.length === 0) {
       toast.add({
-        title: "Format Tidak Didukung",
-        description: "Gunakan format JPG, PNG, atau WEBP.",
+        title: intl.formatMessage(manageRoomMessages.unsupportedFormatTitle),
+        description: intl.formatMessage(
+          manageRoomMessages.unsupportedFormatDescription,
+        ),
         type: "error",
       });
       return;
     }
 
     const oversizedFiles = validFiles.filter(
-      (file) => file.size > 5 * 1024 * 1024
+      (file) => file.size > 5 * 1024 * 1024,
     );
     if (oversizedFiles.length > 0) {
       toast.add({
-        title: "Ukuran File Terlalu Besar",
-        description: "Setiap file foto kamar maksimal berukuran 5MB.",
+        title: intl.formatMessage(manageRoomMessages.fileTooLargeTitle),
+        description: intl.formatMessage(
+          manageRoomMessages.fileTooLargeDescription,
+        ),
         type: "error",
       });
       return;
@@ -393,16 +422,19 @@ export function RoomForm({
       });
 
       toast.add({
-        title: "Foto Berhasil Ditambahkan",
-        description: `${newItems.length} foto berhasil diunggah ke server.`,
+        title: intl.formatMessage(manageRoomMessages.uploadSuccessTitle),
+        description: intl.formatMessage(
+          manageRoomValueMessages.formUploadSuccessDescription,
+          { count: newItems.length },
+        ),
         type: "success",
       });
     } catch (err) {
       toast.add({
-        title: "Gagal Mengunggah Foto",
+        title: intl.formatMessage(manageRoomMessages.uploadErrorTitle),
         description: getErrorMessage(
           err,
-          "Terjadi kesalahan saat mengunggah foto ke server."
+          intl.formatMessage(manageRoomMessages.uploadErrorDescription),
         ),
         type: "error",
       });
@@ -429,8 +461,8 @@ export function RoomForm({
   const handleCaptionChange = (index: number, newCaption: string) => {
     setImages((prev) =>
       prev.map((item, idx) =>
-        idx === index ? { ...item, caption: newCaption } : item
-      )
+        idx === index ? { ...item, caption: newCaption } : item,
+      ),
     );
   };
 
@@ -445,8 +477,10 @@ export function RoomForm({
       }));
     });
     toast.add({
-      title: "Foto Utama Diperbarui",
-      description: "Foto terpilih kini menjadi cover utama tipe kamar ini.",
+      title: intl.formatMessage(manageRoomMessages.primaryUpdatedTitle),
+      description: intl.formatMessage(
+        manageRoomMessages.primaryUpdatedDescription,
+      ),
       type: "success",
     });
   };
@@ -455,7 +489,7 @@ export function RoomForm({
     setImages((prev) =>
       prev
         .filter((_, idx) => idx !== index)
-        .map((item, idx) => ({ ...item, displayOrder: idx }))
+        .map((item, idx) => ({ ...item, displayOrder: idx })),
     );
   };
 
@@ -516,7 +550,11 @@ export function RoomForm({
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {isEditing ? "Ubah Tipe Kamar" : "Tambah Tipe Kamar Baru"}
+            {intl.formatMessage(
+              isEditing
+                ? manageRoomMessages.editRoomType
+                : manageRoomMessages.formCreateTitle,
+            )}
           </h1>
           {kostName && (
             <Badge variant="outline" className="text-xs">
@@ -525,9 +563,11 @@ export function RoomForm({
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          {isEditing
-            ? "Perbarui spesifikasi, tarif bulanan, ketersediaan unit, fasilitas dalam kamar, dan galeri foto."
-            : "Lengkapi rincian nama tipe, tarif bulanan, ketersediaan unit, fasilitas dalam kamar, dan galeri foto."}
+          {intl.formatMessage(
+            isEditing
+              ? manageRoomMessages.formEditDescription
+              : manageRoomMessages.formCreateDescription,
+          )}
         </p>
       </div>
 
@@ -535,20 +575,24 @@ export function RoomForm({
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="text-base font-semibold">
-            1. Informasi Dasar &amp; Tarif
+            {intl.formatMessage(manageRoomMessages.sectionBasicTitle)}
           </CardTitle>
           <CardDescription className="text-xs">
-            Atur nama varian kamar, ketersediaan kamar kosong, dimensi kamar, dan harga sewa bulanan
+            {intl.formatMessage(manageRoomMessages.sectionBasicDescription)}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGroup className="gap-5">
             {/* Field 1: Nama Tipe Kamar */}
             <Field data-invalid={!!errors.name}>
-              <FieldLabel htmlFor="room-name">Nama Tipe Kamar</FieldLabel>
+              <FieldLabel htmlFor="room-name">
+                {intl.formatMessage(manageRoomMessages.nameLabel)}
+              </FieldLabel>
               <Input
                 id="room-name"
-                placeholder="Contoh: Standard Room, Deluxe AC, VIP King Size..."
+                placeholder={intl.formatMessage(
+                  manageRoomMessages.namePlaceholder,
+                )}
                 disabled={isPending}
                 aria-invalid={!!errors.name}
                 autoFocus
@@ -562,46 +606,58 @@ export function RoomForm({
             {/* Field 2: Tarif Sewa Per Bulan */}
             <Field data-invalid={!!errors.priceMonthly}>
               <FieldLabel htmlFor="room-price-monthly">
-                Tarif Sewa Per Bulan (Rp)
+                {intl.formatMessage(manageRoomMessages.priceLabel)}
               </FieldLabel>
               <Input
                 id="room-price-monthly"
                 type="number"
-                placeholder="Contoh: 1250000"
+                placeholder={intl.formatMessage(
+                  manageRoomMessages.pricePlaceholder,
+                )}
                 disabled={isPending}
                 aria-invalid={!!errors.priceMonthly}
                 {...register("priceMonthly")}
               />
               {errors.priceMonthly?.message && (
-                <FieldError errors={[{ message: errors.priceMonthly.message }]} />
+                <FieldError
+                  errors={[{ message: errors.priceMonthly.message }]}
+                />
               )}
             </Field>
 
             {/* Field 3: Jumlah Kamar Tersedia */}
             <Field data-invalid={!!errors.availableRooms}>
               <FieldLabel htmlFor="room-available-rooms">
-                Jumlah Kamar Tersedia (Siap Huni)
+                {intl.formatMessage(manageRoomMessages.availableLabel)}
               </FieldLabel>
               <Input
                 id="room-available-rooms"
                 type="number"
-                placeholder="Contoh: 3"
+                placeholder={intl.formatMessage(
+                  manageRoomMessages.availablePlaceholder,
+                )}
                 disabled={isPending}
                 aria-invalid={!!errors.availableRooms}
                 {...register("availableRooms")}
               />
               {errors.availableRooms?.message && (
-                <FieldError errors={[{ message: errors.availableRooms.message }]} />
+                <FieldError
+                  errors={[{ message: errors.availableRooms.message }]}
+                />
               )}
             </Field>
 
             {/* Field 4: Panjang Kamar */}
             <Field data-invalid={!!errors.length}>
-              <FieldLabel htmlFor="room-length">Panjang Kamar (meter)</FieldLabel>
+              <FieldLabel htmlFor="room-length">
+                {intl.formatMessage(manageRoomMessages.lengthLabel)}
+              </FieldLabel>
               <Input
                 id="room-length"
                 step="0.1"
-                placeholder="Contoh: 3.5"
+                placeholder={intl.formatMessage(
+                  manageRoomMessages.lengthPlaceholder,
+                )}
                 disabled={isPending}
                 aria-invalid={!!errors.length}
                 {...register("length")}
@@ -613,11 +669,15 @@ export function RoomForm({
 
             {/* Field 5: Lebar Kamar */}
             <Field data-invalid={!!errors.width}>
-              <FieldLabel htmlFor="room-width">Lebar Kamar (meter)</FieldLabel>
+              <FieldLabel htmlFor="room-width">
+                {intl.formatMessage(manageRoomMessages.widthLabel)}
+              </FieldLabel>
               <Input
                 id="room-width"
                 step="0.1"
-                placeholder="Contoh: 3.0"
+                placeholder={intl.formatMessage(
+                  manageRoomMessages.widthPlaceholder,
+                )}
                 disabled={isPending}
                 aria-invalid={!!errors.width}
                 {...register("width")}
@@ -630,18 +690,22 @@ export function RoomForm({
             {/* Field 6: Deskripsi Tipe Kamar */}
             <Field data-invalid={!!errors.description}>
               <FieldLabel htmlFor="room-description">
-                Deskripsi &amp; Keunggulan Kamar (Opsional)
+                {intl.formatMessage(manageRoomMessages.descriptionLabel)}
               </FieldLabel>
               <Textarea
                 id="room-description"
                 rows={3}
-                placeholder="Jelaskan keunggulan tipe kamar ini, tata letak, pencahayaan alami, atau fasilitas unik lainnya..."
+                placeholder={intl.formatMessage(
+                  manageRoomMessages.descriptionPlaceholder,
+                )}
                 disabled={isPending}
                 aria-invalid={!!errors.description}
                 {...register("description")}
               />
               {errors.description?.message && (
-                <FieldError errors={[{ message: errors.description.message }]} />
+                <FieldError
+                  errors={[{ message: errors.description.message }]}
+                />
               )}
             </Field>
           </FieldGroup>
@@ -653,14 +717,19 @@ export function RoomForm({
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base font-semibold">
-              2. Fasilitas di Dalam Kamar
+              {intl.formatMessage(manageRoomMessages.sectionFacilitiesTitle)}
             </CardTitle>
             <Badge variant="secondary" className="text-xs font-normal">
-              {facilityIds.length} fasilitas dipilih
+              {intl.formatMessage(
+                manageRoomValueMessages.formFacilitiesSelected,
+                { count: facilityIds.length },
+              )}
             </Badge>
           </div>
           <CardDescription className="text-xs">
-            Fasilitas pribadi yang disediakan di dalam setiap unit kamar tipe ini
+            {intl.formatMessage(
+              manageRoomMessages.sectionFacilitiesDescription,
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -692,14 +761,16 @@ export function RoomForm({
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base font-semibold">
-              3. Galeri Foto Tipe Kamar
+              {intl.formatMessage(manageRoomMessages.sectionPhotosTitle)}
             </CardTitle>
             <Badge variant="secondary" className="text-xs font-normal">
-              {images.length} Foto
+              {intl.formatMessage(manageRoomValueMessages.formPhotoCount, {
+                count: images.length,
+              })}
             </Badge>
           </div>
           <CardDescription className="text-xs">
-            Unggah foto sudut kamar, tempat tidur, kamar mandi dalam, dan jendela unit. Foto pertama otomatis menjadi Cover utama.
+            {intl.formatMessage(manageRoomMessages.sectionPhotosDescription)}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -729,12 +800,20 @@ export function RoomForm({
                       <div className="relative aspect-video sm:w-44 sm:h-28 rounded-lg overflow-hidden border shrink-0 bg-muted">
                         <img
                           src={getImageUrl(img.imagePath)}
-                          alt={img.caption || `Foto kamar ${idx + 1}`}
+                          alt={
+                            img.caption ||
+                            intl.formatMessage(
+                              manageRoomValueMessages.formPhotoAlt,
+                              { index: idx + 1 },
+                            )
+                          }
                           className="w-full h-full object-cover"
                         />
                         {isPrimary && (
                           <div className="absolute top-1.5 left-1.5 bg-primary text-primary-foreground text-[10px] font-semibold px-2 py-0.5 rounded shadow-xs">
-                            Foto Utama (Cover)
+                            {intl.formatMessage(
+                              manageRoomMessages.primaryPhoto,
+                            )}
                           </div>
                         )}
                       </div>
@@ -742,14 +821,19 @@ export function RoomForm({
                       <div className="flex flex-col justify-between gap-2.5 flex-1">
                         <div className="flex flex-col gap-1.5">
                           <Label className="text-xs font-semibold text-foreground">
-                            Keterangan / Caption Foto #{idx + 1}
+                            {intl.formatMessage(
+                              manageRoomValueMessages.formCaptionLabel,
+                              { index: idx + 1 },
+                            )}
                           </Label>
                           <Input
                             value={img.caption ?? ""}
                             onChange={(e) =>
                               handleCaptionChange(idx, e.target.value)
                             }
-                            placeholder="Contoh: Area Tempat Tidur, Kamar Mandi Dalam, Meja Kerja..."
+                            placeholder={intl.formatMessage(
+                              manageRoomMessages.captionPlaceholder,
+                            )}
                             className="text-xs h-8 bg-background"
                           />
                         </div>
@@ -763,7 +847,9 @@ export function RoomForm({
                               onClick={() => handleSetPrimaryImage(idx)}
                               className="text-xs h-7"
                             >
-                              Jadikan Foto Utama
+                              {intl.formatMessage(
+                                manageRoomMessages.setPrimaryPhoto,
+                              )}
                             </Button>
                           )}
                           <Button
@@ -774,7 +860,11 @@ export function RoomForm({
                             className="text-xs h-7 text-destructive hover:bg-destructive/10 hover:text-destructive gap-1"
                           >
                             <Trash2 className="size-3.5" />
-                            <span>Hapus</span>
+                            <span>
+                              {intl.formatMessage(
+                                manageRoomMessages.removePhoto,
+                              )}
+                            </span>
                           </Button>
                         </div>
                       </div>
@@ -803,18 +893,18 @@ export function RoomForm({
               isUploadingImages
                 ? "border-muted bg-muted/20 cursor-wait opacity-80"
                 : isDragging
-                ? "border-primary bg-primary/10 scale-[0.99] cursor-pointer"
-                : "border-border hover:border-primary/50 hover:bg-muted/40 cursor-pointer"
+                  ? "border-primary bg-primary/10 scale-[0.99] cursor-pointer"
+                  : "border-border hover:border-primary/50 hover:bg-muted/40 cursor-pointer"
             }`}
           >
             {isUploadingImages ? (
               <div className="flex flex-col items-center justify-center gap-2 py-2">
                 <Loader2 className="size-8 animate-spin text-primary" />
                 <span className="text-xs font-semibold text-foreground">
-                  Sedang mengunggah foto ke server...
+                  {intl.formatMessage(manageRoomMessages.uploading)}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  Mohon tunggu beberapa saat
+                  {intl.formatMessage(manageRoomMessages.uploadingHint)}
                 </span>
               </div>
             ) : (
@@ -824,12 +914,14 @@ export function RoomForm({
                 </div>
                 <div className="flex flex-col items-center text-center gap-0.5">
                   <span className="text-xs font-semibold text-foreground">
-                    {images && images.length > 0
-                      ? "Tambah Foto Kamar Lainnya"
-                      : "Pilih atau Seret Foto-Foto Kamar ke Sini"}
+                    {intl.formatMessage(
+                      images && images.length > 0
+                        ? manageRoomMessages.addMorePhotos
+                        : manageRoomMessages.choosePhotos,
+                    )}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
-                    Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks 5MB per file)
+                    {intl.formatMessage(manageRoomMessages.photoHint)}
                   </span>
                 </div>
                 <Button
@@ -839,7 +931,9 @@ export function RoomForm({
                   className="gap-1.5 pointer-events-none mt-1 text-xs h-8"
                 >
                   <UploadCloud className="size-3.5" />
-                  <span>Pilih File dari Komputer</span>
+                  <span>
+                    {intl.formatMessage(manageRoomMessages.chooseFile)}
+                  </span>
                 </Button>
               </>
             )}
@@ -856,7 +950,7 @@ export function RoomForm({
             onClick={handleCancelClick}
             disabled={isPending || isUploadingImages}
           >
-            Batal
+            {intl.formatMessage(commonMessages.cancel)}
           </Button>
         )}
         <Button
@@ -868,12 +962,18 @@ export function RoomForm({
           {isPending ? (
             <>
               <Loader2 className="size-4 animate-spin" />
-              <span>Menyimpan...</span>
+              <span>{intl.formatMessage(manageRoomMessages.saving)}</span>
             </>
           ) : (
             <>
               <Save className="size-4" />
-              <span>{isEditing ? "Simpan Perubahan Kamar" : "Daftarkan Tipe Kamar"}</span>
+              <span>
+                {intl.formatMessage(
+                  isEditing
+                    ? manageRoomMessages.saveEdit
+                    : manageRoomMessages.saveCreate,
+                )}
+              </span>
             </>
           )}
         </Button>
@@ -889,10 +989,10 @@ export function RoomForm({
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold">
-                  Lanjutkan Draf Kamar?
+                  {intl.formatMessage(manageRoomMessages.draftTitle)}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  Ada perubahan tipe kamar yang belum tersimpan
+                  {intl.formatMessage(manageRoomMessages.draftDescription)}
                 </DialogDescription>
               </div>
             </div>
@@ -900,18 +1000,21 @@ export function RoomForm({
 
           <div className="flex flex-col gap-2 py-2 text-xs">
             <p className="text-foreground leading-relaxed">
-              Kami menemukan draf isian tipe kamar yang belum tersimpan. Draf
-              terakhir diperbarui{" "}
-              <span className="font-semibold text-foreground">
-                {formatDraftTime(pendingDraft?.savedAt)}
-              </span>
-              .
+              {intl.formatMessage(manageRoomValueMessages.formDraftMessage, {
+                savedAt: formatDraftTime(pendingDraft?.savedAt),
+                strong: (chunks) => (
+                  <span className="font-semibold text-foreground">
+                    {chunks}
+                  </span>
+                ),
+              })}
             </p>
             <p className="text-muted-foreground leading-relaxed">
-              Pilih <strong className="text-foreground">Lanjutkan Draf</strong>{" "}
-              untuk melanjutkan isian sebelumnya, atau{" "}
-              <strong className="text-foreground">Mulai Baru</strong> untuk
-              mengabaikannya.
+              {intl.formatMessage(manageRoomValueMessages.formDraftHint, {
+                strong: (chunks) => (
+                  <strong className="text-foreground">{chunks}</strong>
+                ),
+              })}
             </p>
           </div>
 
@@ -922,7 +1025,7 @@ export function RoomForm({
               size="sm"
               onClick={handleDiscardDraft}
             >
-              Mulai Baru
+              {intl.formatMessage(manageRoomMessages.draftStartNew)}
             </Button>
             <Button
               type="button"
@@ -931,7 +1034,7 @@ export function RoomForm({
               onClick={handleContinueDraft}
             >
               <History className="size-3.5" />
-              <span>Lanjutkan Draf</span>
+              <span>{intl.formatMessage(manageRoomMessages.draftContinue)}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

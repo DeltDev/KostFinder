@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { Maximize2, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
 import { getImageUrl } from "@/lib/image";
 import { cn } from "cn";
 import type { KostReviewItem } from "./types";
-import { formatReviewDate } from "./utils";
 import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
+import { useIntl } from "react-intl";
 
 export interface KostReviewCardProps {
   review: KostReviewItem;
@@ -13,6 +17,7 @@ export interface KostReviewCardProps {
 }
 
 export function KostReviewCard({ review, className }: KostReviewCardProps) {
+  const intl = useIntl();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const images = (review.images ?? [])
@@ -20,9 +25,18 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
       id: img.id || `review-image-${idx}`,
       src: getImageUrl(img.imagePath || img.thumbnailPath),
       thumbnail: getImageUrl(img.thumbnailPath || img.imagePath),
-      caption: img.caption || "Foto ulasan",
+      caption:
+        img.caption || intl.formatMessage(kostDetailMessages.reviewPhotoCaption),
     }))
     .filter((image) => Boolean(image.src));
+
+  const reviewDate = review.createdAt
+    ? intl.formatDate(review.createdAt, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "";
 
   return (
     <Card
@@ -35,7 +49,8 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
           </div>
           <div>
             <div className="font-bold text-sm text-foreground">
-              {review.userName || "Penghuni Kost"}
+              {review.userName ||
+                intl.formatMessage(kostDetailMessages.reviewResident)}
             </div>
           </div>
         </div>
@@ -57,7 +72,7 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground bg-muted/40 rounded-md px-2.5 py-1.5 border border-border/60">
         <span className="flex items-center gap-1">
           <Star className="size-3 text-amber-500 fill-amber-500" />
-          <span>Penilaian Keseluruhan:</span>
+          <span>{intl.formatMessage(kostDetailMessages.reviewOverall)}</span>
           <span className="font-semibold text-foreground">
             {review.rating ?? 0}/5
           </span>
@@ -65,7 +80,7 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
         {review.cleanlinessRating != null && (
           <span className="flex items-center gap-1">
             <Sparkles className="size-3 text-primary" />
-            <span>Kebersihan:</span>
+            <span>{intl.formatMessage(kostDetailMessages.reviewCleanliness)}</span>
             <span className="font-semibold text-foreground">
               {review.cleanlinessRating}/5
             </span>
@@ -74,7 +89,7 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
         {review.safetyRating != null && (
           <span className="flex items-center gap-1">
             <ShieldCheck className="size-3 text-emerald-500" />
-            <span>Keamanan:</span>
+            <span>{intl.formatMessage(kostDetailMessages.reviewSafety)}</span>
             <span className="font-semibold text-foreground">
               {review.safetyRating}/5
             </span>
@@ -89,7 +104,10 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
               key={image.id}
               type="button"
               onClick={() => setActiveIndex(idx)}
-              aria-label={`Perbesar foto ulasan ${idx + 1}`}
+              aria-label={intl.formatMessage(
+                kostDetailValueMessages.enlargeReviewPhoto,
+                { index: idx + 1 },
+              )}
               className="group relative size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <img
@@ -106,7 +124,11 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
       )}
 
       <div className="text-[11px] text-muted-foreground/80 pt-1">
-        Diulas pada {formatReviewDate(review.createdAt) || "Baru saja"}
+        {intl.formatMessage(kostDetailValueMessages.reviewedOn, {
+          date:
+            reviewDate ||
+            intl.formatMessage(kostDetailMessages.reviewJustNow),
+        })}
       </div>
 
       {activeIndex !== null && (
@@ -121,7 +143,16 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
             if (!isOpen) setActiveIndex(null);
           }}
           onIndexChange={setActiveIndex}
-          title={`Foto ulasan ${review.userName || "penghuni"}`}
+          title={intl.formatMessage(
+            kostDetailValueMessages.reviewPhotoGalleryTitle,
+            {
+              name:
+                review.userName ||
+                intl.formatMessage(
+                  kostDetailMessages.reviewResidentFallback,
+                ),
+            },
+          )}
         />
       )}
     </Card>

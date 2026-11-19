@@ -17,9 +17,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  adminUserMessages,
+  adminUserValueMessages,
+} from "@/i18n/messages/admin-users";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export interface DeleteUserDialogProps {
   open: boolean;
@@ -32,6 +37,7 @@ export function DeleteUserDialog({
   user,
   onOpenChange,
 }: DeleteUserDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const currentUser = useAuth((state) => state.user);
 
@@ -45,8 +51,13 @@ export function DeleteUserDialog({
       queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
 
       toast.add({
-        title: "Pengguna Dihapus",
-        description: `Akun ${user?.fullName || user?.email || "pengguna"} berhasil dihapus.`,
+        title: intl.formatMessage(adminUserMessages.deleteSuccessTitle),
+        description: intl.formatMessage(
+          adminUserValueMessages.deleteSuccessDescription,
+          {
+            name: user?.fullName || user?.email || "-",
+          },
+        ),
         type: "success",
       });
 
@@ -54,10 +65,10 @@ export function DeleteUserDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menghapus Pengguna",
+        title: intl.formatMessage(adminUserMessages.deleteErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menghapus pengguna.",
+          intl.formatMessage(adminUserMessages.deleteErrorFallback),
         ),
         type: "error",
       });
@@ -83,14 +94,16 @@ export function DeleteUserDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Hapus Pengguna?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {intl.formatMessage(adminUserMessages.deleteTitle)}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Apakah Anda yakin ingin menghapus akun{" "}
+            {intl.formatMessage(adminUserMessages.deleteConfirmPrefix)}{" "}
             <span className="font-medium text-foreground">
               {user?.fullName || user?.email || "-"}
             </span>
-            {user?.email && user?.fullName ? ` (${user.email})` : ""}? Pengguna
-            tidak akan dapat login kembali setelah dihapus.
+            {user?.email && user?.fullName ? ` (${user.email})` : ""}
+            {intl.formatMessage(adminUserMessages.deleteConfirmSuffix)}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -98,14 +111,14 @@ export function DeleteUserDialog({
           <Alert variant="destructive">
             <AlertTriangle />
             <AlertDescription>
-              Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif.
+              {intl.formatMessage(adminUserMessages.deleteSelfWarning)}
             </AlertDescription>
           </Alert>
         )}
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteUserMutation.isPending}>
-            Batal
+            {intl.formatMessage(adminUserMessages.cancel)}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -115,11 +128,10 @@ export function DeleteUserDialog({
             {deleteUserMutation.isPending && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}
-            Hapus Pengguna
+            {intl.formatMessage(adminUserMessages.deleteSubmit)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
-

@@ -14,18 +14,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { manageKostMessages } from "@/i18n/messages/manage-kosts";
 import { useFormContext } from "react-hook-form";
+import { useIntl } from "react-intl";
 import type { KostFormValues } from "../kost-form";
 
 export function KostContactCard() {
+  const intl = useIntl();
   const form = useFormContext<KostFormValues>();
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>4. Kontak Pengelola</CardTitle>
+        <CardTitle>
+          {intl.formatMessage(manageKostMessages.formContactTitle)}
+        </CardTitle>
         <CardDescription>
-          Narahubung pengelola yang dapat dihubungi oleh calon penyewa
+          {intl.formatMessage(manageKostMessages.formContactDescription)}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -34,16 +39,19 @@ export function KostContactCard() {
           name="contactName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nama Kontak Pengelola</FormLabel>
+              <FormLabel>
+                {intl.formatMessage(manageKostMessages.formContactNameLabel)}
+              </FormLabel>
               <FormControl>
                 <Input
-                  placeholder="Contoh: Budi Santoso / Ibu Siti"
+                  placeholder={intl.formatMessage(
+                    manageKostMessages.formContactNamePlaceholder,
+                  )}
                   {...field}
                 />
               </FormControl>
               <FormDescription>
-                Nama pemilik atau penjaga kost yang bertindak sebagai narahubung
-                calon penyewa.
+                {intl.formatMessage(manageKostMessages.formContactNameHint)}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -55,17 +63,20 @@ export function KostContactCard() {
           name="contactNumber"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nomor WhatsApp / Kontak Aktif</FormLabel>
+              <FormLabel>
+                {intl.formatMessage(manageKostMessages.formContactPhoneLabel)}
+              </FormLabel>
               <FormControl>
                 <Input
                   type="tel"
-                  placeholder="Contoh: 081234567890"
+                  placeholder={intl.formatMessage(
+                    manageKostMessages.formContactPhonePlaceholder,
+                  )}
                   {...field}
                 />
               </FormControl>
               <FormDescription>
-                Nomor WhatsApp aktif untuk menerima pesan obrolan langsung dari
-                tombol WhatsApp di kartu kost.
+                {intl.formatMessage(manageKostMessages.formContactPhoneHint)}
               </FormDescription>
               <FormMessage />
             </FormItem>

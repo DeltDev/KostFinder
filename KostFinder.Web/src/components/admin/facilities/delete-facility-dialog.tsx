@@ -8,8 +8,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { commonMessages } from "@/i18n/messages";
+import { adminMessages, adminValueMessages } from "@/i18n/messages/admin";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useIntl } from "react-intl";
 import type { AdminFacility } from "../types";
 
 export interface DeleteFacilityDialogProps {
@@ -25,6 +28,7 @@ export function DeleteFacilityDialog({
   facility,
   onConfirm,
 }: DeleteFacilityDialogProps) {
+  const intl = useIntl();
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleConfirm = async () => {
@@ -45,20 +49,25 @@ export function DeleteFacilityDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Hapus Fasilitas?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {intl.formatMessage(adminMessages.facilitiesDeleteDialogTitle)}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Apakah Anda yakin ingin menghapus fasilitas &quot;
-            {facility?.name}&quot; dari master data? Tindakan ini tidak dapat
-            dibatalkan.
+            {intl.formatMessage(
+              adminValueMessages.facilitiesDeleteDialogDescription,
+              { name: facility?.name ?? "" },
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>
+            {intl.formatMessage(commonMessages.cancel)}
+          </AlertDialogCancel>
           <AlertDialogAction onClick={handleConfirm} disabled={isDeleting}>
             {isDeleting && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}
-            Hapus
+            {intl.formatMessage(adminMessages.facilitiesDeleteDialogConfirm)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

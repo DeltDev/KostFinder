@@ -1,9 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks";
+import { adminMessages } from "@/i18n/messages/admin";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { MapPin, Settings, Shield, Users } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export function AdminHeader() {
+  const intl = useIntl();
   const { user } = useAuth();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
@@ -22,18 +25,17 @@ export function AdminHeader() {
               <Shield className="size-4" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              Admin & GA Portal
+              {intl.formatMessage(adminMessages.headerTitle)}
             </h1>
             <Badge
               variant="outline"
               className="border-primary/40 bg-primary/10 text-primary text-xs font-semibold"
             >
-              Control Center
+              {intl.formatMessage(adminMessages.headerBadge)}
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Kelola otorisasi peran pengguna (RBAC), master data fasilitas, dan
-            titik acuan kantor Formulatrix.
+            {intl.formatMessage(adminMessages.headerDescription)}
           </p>
         </div>
 
@@ -44,7 +46,8 @@ export function AdminHeader() {
           </div>
           <div className="flex flex-col">
             <span className="font-semibold text-foreground">
-              {user?.fullName || "Administrator"}
+              {user?.fullName ||
+                intl.formatMessage(adminMessages.headerAdminFallback)}
             </span>
             <span className="text-[11px] text-muted-foreground">
               {user?.email || "admin@formulatrix.com"}
@@ -64,7 +67,7 @@ export function AdminHeader() {
           }`}
         >
           <Users className="size-3.5" />
-          <span>Pengguna & Peran (RBAC)</span>
+          <span>{intl.formatMessage(adminMessages.navUsers)}</span>
         </Link>
 
         <Link
@@ -76,7 +79,7 @@ export function AdminHeader() {
           }`}
         >
           <Settings className="size-3.5" />
-          <span>Master Fasilitas</span>
+          <span>{intl.formatMessage(adminMessages.navFacilities)}</span>
         </Link>
 
         <Link
@@ -88,7 +91,7 @@ export function AdminHeader() {
           }`}
         >
           <MapPin className="size-3.5" />
-          <span>Titik Acuan Kantor</span>
+          <span>{intl.formatMessage(adminMessages.navOffice)}</span>
         </Link>
       </div>
     </div>

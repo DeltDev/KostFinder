@@ -28,12 +28,18 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages/common";
+import {
+  manageRoomMessages,
+  manageRoomValueMessages,
+} from "@/i18n/messages/manage-rooms";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Minus, Plus } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   updateRoomAvailabilitySchema,
   type UpdateRoomAvailabilityFormValues,
@@ -53,6 +59,7 @@ export function UpdateRoomAvailabilityDialog({
   kostId,
   onOpenChange,
 }: UpdateRoomAvailabilityDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
 
   const form = useForm<UpdateRoomAvailabilityFormValues>({
@@ -81,8 +88,16 @@ export function UpdateRoomAvailabilityDialog({
       });
 
       toast.add({
-        title: "Ketersediaan Diperbarui",
-        description: `Ketersediaan tipe kamar ${data.name ?? room?.name ?? ""} berhasil diubah menjadi ${variables.body?.availableRooms} unit.`,
+        title: intl.formatMessage(
+          manageRoomMessages.availabilitySuccessTitle,
+        ),
+        description: intl.formatMessage(
+          manageRoomValueMessages.availabilitySuccessDescription,
+          {
+            roomName: data.name ?? room?.name ?? "",
+            count: variables.body?.availableRooms ?? 0,
+          },
+        ),
         type: "success",
       });
 
@@ -90,10 +105,10 @@ export function UpdateRoomAvailabilityDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Mengubah Ketersediaan",
+        title: intl.formatMessage(manageRoomMessages.availabilityErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat mengubah ketersediaan kamar.",
+          intl.formatMessage(manageRoomMessages.availabilityErrorDescription),
         ),
         type: "error",
       });
@@ -146,13 +161,21 @@ export function UpdateRoomAvailabilityDialog({
             className="flex flex-col gap-4"
           >
             <DialogHeader>
-              <DialogTitle>Ubah Ketersediaan Kamar</DialogTitle>
+              <DialogTitle>
+                {intl.formatMessage(manageRoomMessages.availabilityTitle)}
+              </DialogTitle>
               <DialogDescription>
-                Tentukan jumlah unit kamar kosong untuk tipe kamar{" "}
-                <span className="font-medium text-foreground">
-                  {room?.name || "-"}
-                </span>
-                .
+                {intl.formatMessage(
+                  manageRoomValueMessages.availabilityDescription,
+                  {
+                    roomName: room?.name || "-",
+                    strong: (chunks) => (
+                      <span className="font-medium text-foreground">
+                        {chunks}
+                      </span>
+                    ),
+                  },
+                )}
               </DialogDescription>
             </DialogHeader>
 
@@ -164,7 +187,11 @@ export function UpdateRoomAvailabilityDialog({
                   const numericVal = parseInt(field.value, 10) || 0;
                   return (
                     <FormItem>
-                      <FormLabel>Jumlah Kamar Siap Huni (Unit)</FormLabel>
+                      <FormLabel>
+                        {intl.formatMessage(
+                          manageRoomMessages.availabilityDialogLabel,
+                        )}
+                      </FormLabel>
                       <FormControl>
                         <InputGroup className="h-9">
                           <InputGroupAddon align="inline-start">
@@ -174,7 +201,9 @@ export function UpdateRoomAvailabilityDialog({
                               variant="ghost"
                               onClick={handleDecrement}
                               disabled={updateAvailabilityMutation.isPending}
-                              title="Kurangi 1 unit"
+                              title={intl.formatMessage(
+                                manageRoomMessages.availabilityDecrement,
+                              )}
                             >
                               <Minus className="size-3.5" />
                             </InputGroupButton>
@@ -200,7 +229,9 @@ export function UpdateRoomAvailabilityDialog({
                                 updateAvailabilityMutation.isPending ||
                                 numericVal >= 999
                               }
-                              title="Tambah 1 unit"
+                              title={intl.formatMessage(
+                                manageRoomMessages.availabilityIncrement,
+                              )}
                             >
                               <Plus className="size-3.5" />
                             </InputGroupButton>
@@ -221,7 +252,7 @@ export function UpdateRoomAvailabilityDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={updateAvailabilityMutation.isPending}
               >
-                Batal
+                {intl.formatMessage(commonMessages.cancel)}
               </Button>
               <Button
                 type="submit"
@@ -230,7 +261,7 @@ export function UpdateRoomAvailabilityDialog({
                 {updateAvailabilityMutation.isPending && (
                   <Loader2 className="animate-spin" data-icon="inline-start" />
                 )}
-                Simpan Perubahan
+                {intl.formatMessage(manageRoomMessages.availabilitySave)}
               </Button>
             </DialogFooter>
           </form>

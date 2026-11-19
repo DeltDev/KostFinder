@@ -8,6 +8,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { manageKostMessages } from "@/i18n/messages/manage-kosts";
+import { useIntl } from "react-intl";
 
 export interface KostDraftRestoreDialogProps {
   open: boolean;
@@ -22,19 +24,23 @@ export function KostDraftRestoreDialog({
   onConfirm,
   onDiscard,
 }: KostDraftRestoreDialogProps) {
+  const intl = useIntl();
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Pulihkan Draf Formulir?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {intl.formatMessage(manageKostMessages.draftTitle)}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Kami menemukan draf pendaftaran kost yang belum selesai tersimpan di
-            peramban Anda. Apakah Anda ingin melanjutkan pengisian dari draf ini
-            atau memulai formulir baru?
+            {intl.formatMessage(manageKostMessages.draftDescription)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onDiscard}>Mulai Baru</AlertDialogCancel>
+          <AlertDialogCancel onClick={onDiscard}>
+            {intl.formatMessage(manageKostMessages.draftStartNew)}
+          </AlertDialogCancel>
           <AlertDialogAction
             type="button"
             onClick={(e) => {
@@ -42,7 +48,7 @@ export function KostDraftRestoreDialog({
               onConfirm();
             }}
           >
-            Lanjutkan Draf
+            {intl.formatMessage(manageKostMessages.draftContinue)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

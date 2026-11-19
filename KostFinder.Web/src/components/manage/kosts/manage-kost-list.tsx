@@ -25,9 +25,11 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { manageKostMessages } from "@/i18n/messages/manage-kosts";
 import { getRouteApi } from "@tanstack/react-router";
 import { Filter, LayoutGrid, LayoutList, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useIntl } from "react-intl";
 import { ManageKostGridView } from "./manage-kost-grid-view";
 import { ManageKostTableView } from "./manage-kost-table-view";
 import type { ManagedKost, ManageListingStatus } from "./types";
@@ -75,6 +77,7 @@ export function ManageKostList({
   isLoading = false,
   className,
 }: ManageKostListProps) {
+  const intl = useIntl();
   const search = routeApi.useSearch();
   const navigate = routeApi.useNavigate();
 
@@ -223,7 +226,9 @@ export function ManageKostList({
             <InputGroupInput
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Cari properti berdasarkan nama, alamat, atau pemilik..."
+              placeholder={intl.formatMessage(
+                manageKostMessages.listSearchPlaceholder,
+              )}
             />
             {searchInput && (
               <InputGroupAddon align="inline-end">
@@ -232,7 +237,9 @@ export function ManageKostList({
                   onClick={handleClearSearch}
                 >
                   <X />
-                  <span className="sr-only">Hapus pencarian</span>
+                  <span className="sr-only">
+                    {intl.formatMessage(manageKostMessages.listClearSearch)}
+                  </span>
                 </InputGroupButton>
               </InputGroupAddon>
             )}
@@ -246,7 +253,7 @@ export function ManageKostList({
                   variant={isFilterActive ? "default" : "outline"}
                   size="icon"
                   className="shrink-0 relative"
-                  title="Filter Properti"
+                  title={intl.formatMessage(manageKostMessages.listFilterTitle)}
                 />
               }
             >
@@ -254,23 +261,27 @@ export function ManageKostList({
               {isFilterActive && (
                 <span className="absolute -top-1 -right-1 size-2 rounded-full bg-primary ring-2 ring-background" />
               )}
-              <span className="sr-only">Filter</span>
+              <span className="sr-only">
+                {intl.formatMessage(manageKostMessages.listFilter)}
+              </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Status Listing</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  {intl.formatMessage(manageKostMessages.listStatusLabel)}
+                </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={statusFilter}
                   onValueChange={handleStatusFilterChange}
                 >
                   <DropdownMenuRadioItem value="All">
-                    Semua Status
+                    {intl.formatMessage(manageKostMessages.listAllStatuses)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Public">
-                    Publik
+                    {intl.formatMessage(manageKostMessages.statusPublic)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Private">
-                    Privat
+                    {intl.formatMessage(manageKostMessages.statusPrivate)}
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
@@ -278,22 +289,24 @@ export function ManageKostList({
               <DropdownMenuSeparator />
 
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Tipe Kost</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  {intl.formatMessage(manageKostMessages.listTypeLabel)}
+                </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={typeFilter}
                   onValueChange={handleTypeFilterChange}
                 >
                   <DropdownMenuRadioItem value="All">
-                    Semua Tipe
+                    {intl.formatMessage(manageKostMessages.listAllTypes)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Male">
-                    Putra
+                    {intl.formatMessage(manageKostMessages.kostTypeMale)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Female">
-                    Putri
+                    {intl.formatMessage(manageKostMessages.kostTypeFemale)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Mixed">
-                    Campur
+                    {intl.formatMessage(manageKostMessages.kostTypeMixed)}
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
@@ -302,19 +315,25 @@ export function ManageKostList({
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>Delegasi Pemilik</DropdownMenuLabel>
+                    <DropdownMenuLabel>
+                      {intl.formatMessage(
+                        manageKostMessages.listOwnershipLabel,
+                      )}
+                    </DropdownMenuLabel>
                     <DropdownMenuRadioGroup
                       value={assignmentFilter}
                       onValueChange={handleAssignmentFilterChange}
                     >
                       <DropdownMenuRadioItem value="All">
-                        Semua Properti
+                        {intl.formatMessage(
+                          manageKostMessages.listAllProperties,
+                        )}
                       </DropdownMenuRadioItem>
                       <DropdownMenuRadioItem value="Assigned">
-                        Sudah Ditautkan
+                        {intl.formatMessage(manageKostMessages.listAssigned)}
                       </DropdownMenuRadioItem>
                       <DropdownMenuRadioItem value="Unassigned">
-                        Belum Di-assign
+                        {intl.formatMessage(manageKostMessages.notAssigned)}
                       </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                   </DropdownMenuGroup>
@@ -328,7 +347,7 @@ export function ManageKostList({
                     onClick={handleResetFilter}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
-                    Reset Filter
+                    {intl.formatMessage(manageKostMessages.listResetFilter)}
                   </DropdownMenuItem>
                 </>
               )}
@@ -344,7 +363,7 @@ export function ManageKostList({
               className="text-xs text-muted-foreground h-9 px-2.5 gap-1 hover:text-foreground"
             >
               <X className="size-3.5" />
-              <span>Reset</span>
+              <span>{intl.formatMessage(manageKostMessages.listReset)}</span>
             </Button>
           )}
         </div>
@@ -357,20 +376,24 @@ export function ManageKostList({
               size="icon"
               className="size-7 rounded-md"
               onClick={() => handleViewModeChange("table")}
-              title="Tampilan Tabel"
+              title={intl.formatMessage(manageKostMessages.listTableView)}
             >
               <LayoutList className="size-3.5" />
-              <span className="sr-only">Tampilan Tabel</span>
+              <span className="sr-only">
+                {intl.formatMessage(manageKostMessages.listTableView)}
+              </span>
             </Button>
             <Button
               variant={viewMode === "grid" ? "secondary" : "ghost"}
               size="icon"
               className="size-7 rounded-md"
               onClick={() => handleViewModeChange("grid")}
-              title="Tampilan Grid Kartu"
+              title={intl.formatMessage(manageKostMessages.listGridView)}
             >
               <LayoutGrid className="size-3.5" />
-              <span className="sr-only">Tampilan Grid Kartu</span>
+              <span className="sr-only">
+                {intl.formatMessage(manageKostMessages.listGridView)}
+              </span>
             </Button>
           </div>
         </div>
@@ -402,7 +425,7 @@ export function ManageKostList({
       {/* Pagination (Below Card / Grid) */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
         <div>
-          Menampilkan{" "}
+          {intl.formatMessage(manageKostMessages.paginationShowing)}{" "}
           <span className="font-medium text-foreground">
             {resolvedTotalCount === 0
               ? 0
@@ -411,12 +434,12 @@ export function ManageKostList({
           {" - "}
           <span className="font-medium text-foreground">
             {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
-          </span>
-          {" dari "}
+          </span>{" "}
+          {intl.formatMessage(manageKostMessages.paginationOf)}{" "}
           <span className="font-medium text-foreground">
             {resolvedTotalCount}
           </span>{" "}
-          properti kost
+          {intl.formatMessage(manageKostMessages.paginationProperties)}
         </div>
 
         {resolvedTotalPages > 1 && (

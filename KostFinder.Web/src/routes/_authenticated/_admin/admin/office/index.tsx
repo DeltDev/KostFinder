@@ -12,10 +12,12 @@ import {
 } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/error";
+import { adminMessages, adminValueMessages } from "@/i18n/messages/admin";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { useState } from "react";
+import { useIntl } from "react-intl";
 import { z } from "zod";
 
 const officeSearchSchema = z.object({
@@ -39,6 +41,7 @@ export const Route = createFileRoute("/_authenticated/_admin/admin/office/")({
 });
 
 function AdminOfficePage() {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -86,11 +89,10 @@ function AdminOfficePage() {
       {/* Page Header */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Lokasi Kantor & Cabang
+          {intl.formatMessage(adminMessages.officesTitle)}
         </h1>
         <p className="text-xs text-muted-foreground">
-          Kelola lokasi kantor, pabrik, dan lab R&amp;D untuk kalkulasi jarak
-          hunian bagi karyawan.
+          {intl.formatMessage(adminMessages.officesDescription)}
         </p>
       </div>
 
@@ -100,8 +102,12 @@ function AdminOfficePage() {
           <div className="flex items-center gap-2">
             <AlertCircle className="size-4 shrink-0" />
             <span>
-              Gagal memuat data kantor:{" "}
-              {getErrorMessage(error, "Terjadi kesalahan saat memuat data.")}
+              {intl.formatMessage(adminValueMessages.officesLoadError, {
+                message: getErrorMessage(
+                  error,
+                  intl.formatMessage(adminMessages.loadErrorFallback),
+                ),
+              })}
             </span>
           </div>
           <Button
@@ -110,7 +116,7 @@ function AdminOfficePage() {
             onClick={handleRefresh}
             disabled={isFetching}
           >
-            Coba Lagi
+            {intl.formatMessage(adminMessages.retry)}
           </Button>
         </div>
       )}

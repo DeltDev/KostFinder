@@ -20,6 +20,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { formatPrice } from "@/lib/format";
 import { Link } from "@tanstack/react-router";
 import {
@@ -34,6 +38,7 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
+import { useIntl } from "react-intl";
 import type { ManagedKost, ManageListingStatus } from "./types";
 
 export interface ManageKostTableViewProps {
@@ -55,17 +60,30 @@ export function ManageKostTableView({
   onDeleteKost,
   canDeleteKost,
 }: ManageKostTableViewProps) {
+  const intl = useIntl();
+
   const getStatusBadge = (status: ManageListingStatus) => {
     if (status === "Public") {
-      return <Badge variant="default">Publik</Badge>;
+      return (
+        <Badge variant="default">
+          {intl.formatMessage(manageKostMessages.statusPublic)}
+        </Badge>
+      );
     }
-    return <Badge variant="secondary">Privat</Badge>;
+    return (
+      <Badge variant="secondary">
+        {intl.formatMessage(manageKostMessages.statusPrivate)}
+      </Badge>
+    );
   };
 
   const formatKostType = (type?: KostType) => {
-    if (type === "Male") return "Putra";
-    if (type === "Female") return "Putri";
-    if (type === "Mixed") return "Campur";
+    if (type === "Male")
+      return intl.formatMessage(manageKostMessages.kostTypeMale);
+    if (type === "Female")
+      return intl.formatMessage(manageKostMessages.kostTypeFemale);
+    if (type === "Mixed")
+      return intl.formatMessage(manageKostMessages.kostTypeMixed);
     return type ?? "-";
   };
 
@@ -75,22 +93,22 @@ export function ManageKostTableView({
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
             <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Properti Kost
+              {intl.formatMessage(manageKostMessages.tableProperty)}
             </TableHead>
             <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Tipe &amp; Mitra
+              {intl.formatMessage(manageKostMessages.tableTypeAndPartner)}
             </TableHead>
             <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Pemilik (Owner)
+              {intl.formatMessage(manageKostMessages.tableOwner)}
             </TableHead>
             <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Harga Sewa
+              {intl.formatMessage(manageKostMessages.tableRentPrice)}
             </TableHead>
             <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Status
+              {intl.formatMessage(manageKostMessages.tableStatus)}
             </TableHead>
             <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Aksi
+              {intl.formatMessage(manageKostMessages.tableActions)}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -115,7 +133,7 @@ export function ManageKostTableView({
                 colSpan={6}
                 className="p-8 text-center text-xs text-muted-foreground"
               >
-                Tidak ada properti kost yang cocok dengan kriteria pencarian.
+                {intl.formatMessage(manageKostMessages.listTableEmpty)}
               </TableCell>
             </TableRow>
           ) : (
@@ -131,10 +149,12 @@ export function ManageKostTableView({
                       src={getImageUrl(
                         kost.primaryThumbnailUrl ||
                           kost.primaryImage ||
-                          kost.images?.[0]?.thumbnailPath ||
-                          kost.images?.[0]?.imagePath
+                          kost.images?.[0],
                       )}
-                      alt={kost.name ?? "Kost"}
+                      alt={
+                        kost.name ||
+                        intl.formatMessage(manageKostMessages.cardFallbackName)
+                      }
                       className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                     />
                     <div className="flex flex-col min-w-0 max-w-xs">
@@ -147,10 +167,20 @@ export function ManageKostTableView({
                       </span>
                       <span className="flex items-center gap-1 text-[11px] text-primary font-medium">
                         <Compass className="size-3 shrink-0" />
-                        {kost.distanceToOfficeMeters ??
-                          kost.distanceMeters ??
-                          0}{" "}
-                        m dari {kost.officeName || "kantor"}
+                        {intl.formatMessage(
+                          manageKostValueMessages.distanceFromOffice,
+                          {
+                            distance:
+                              kost.distanceToOfficeMeters ??
+                              kost.distanceMeters ??
+                              0,
+                            officeName:
+                              kost.officeName ||
+                              intl.formatMessage(
+                                manageKostMessages.officeFallback,
+                              ),
+                          },
+                        )}
                       </span>
                     </div>
                   </div>
@@ -164,7 +194,8 @@ export function ManageKostTableView({
                     </Badge>
                     {kost.isOfficialPartner && (
                       <Badge variant="default">
-                        <Sparkles /> Mitra FMLX
+                        <Sparkles />{" "}
+                        {intl.formatMessage(manageKostMessages.partnerBadge)}
                       </Badge>
                     )}
                   </div>
@@ -173,7 +204,9 @@ export function ManageKostTableView({
                 {/* Owner Delegation */}
                 <TableCell className="px-4 py-3 whitespace-nowrap">
                   <span className="text-xs font-medium text-foreground">
-                    {kost.ownerId ? kost.ownerName : "Belum Ditautkan"}
+                    {kost.ownerId
+                      ? kost.ownerName
+                      : intl.formatMessage(manageKostMessages.notLinked)}
                   </span>
                 </TableCell>
 
@@ -182,7 +215,10 @@ export function ManageKostTableView({
                   <span className="text-sm font-semibold text-foreground">
                     {formatPrice(kost.basePriceMonthly ?? 0)}
                   </span>
-                  <span className="text-xs text-muted-foreground"> / bln</span>
+                  <span className="text-xs text-muted-foreground">
+                    {" "}
+                    {intl.formatMessage(manageKostMessages.perMonth)}
+                  </span>
                 </TableCell>
 
                 {/* Status Badge */}
@@ -203,11 +239,17 @@ export function ManageKostTableView({
                       }
                     >
                       <MoreVertical />
-                      <span className="sr-only">Menu Aksi</span>
+                      <span className="sr-only">
+                        {intl.formatMessage(manageKostMessages.actionMenu)}
+                      </span>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuGroup>
-                        <DropdownMenuLabel>Aksi Properti</DropdownMenuLabel>
+                        <DropdownMenuLabel>
+                          {intl.formatMessage(
+                            manageKostMessages.propertyActions,
+                          )}
+                        </DropdownMenuLabel>
                         <DropdownMenuItem
                           render={
                             kost.id ? (
@@ -220,7 +262,9 @@ export function ManageKostTableView({
                           className="cursor-pointer"
                         >
                           <DoorOpen />
-                          <span>Kelola Ruangan</span>
+                          <span>
+                            {intl.formatMessage(manageKostMessages.manageRooms)}
+                          </span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           render={
@@ -234,14 +278,20 @@ export function ManageKostTableView({
                           className="cursor-pointer"
                         >
                           <Edit2 />
-                          <span>Ubah Informasi</span>
+                          <span>
+                            {intl.formatMessage(manageKostMessages.editInfo)}
+                          </span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           render={<Link to="/" />}
                           className="cursor-pointer"
                         >
                           <ExternalLink />
-                          <span>Lihat di Katalog</span>
+                          <span>
+                            {intl.formatMessage(
+                              manageKostMessages.viewInCatalog,
+                            )}
+                          </span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -255,7 +305,11 @@ export function ManageKostTableView({
                           className="cursor-pointer"
                         >
                           <Power />
-                          <span>Ubah Status</span>
+                          <span>
+                            {intl.formatMessage(
+                              manageKostMessages.changeStatus,
+                            )}
+                          </span>
                         </DropdownMenuItem>
                         {canAssignOwner && (
                           <DropdownMenuItem
@@ -264,9 +318,11 @@ export function ManageKostTableView({
                           >
                             <UserCheck />
                             <span>
-                              {kost.ownerId
-                                ? "Ganti Pemilik"
-                                : "Tautkan Pemilik"}
+                              {intl.formatMessage(
+                                kost.ownerId
+                                  ? manageKostMessages.changeOwner
+                                  : manageKostMessages.linkOwner,
+                              )}
                             </span>
                           </DropdownMenuItem>
                         )}
@@ -283,7 +339,11 @@ export function ManageKostTableView({
                               className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                             >
                               <Trash2 />
-                              <span>Hapus Kost</span>
+                              <span>
+                                {intl.formatMessage(
+                                  manageKostMessages.deleteKost,
+                                )}
+                              </span>
                             </DropdownMenuItem>
                           </>
                         )}

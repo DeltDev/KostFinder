@@ -8,6 +8,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
+import { commonMessages } from "@/i18n/messages/common";
+import { useIntl } from "react-intl";
 
 export interface DeleteKostImageDialogProps {
   open: boolean;
@@ -22,19 +28,30 @@ export function DeleteKostImageDialog({
   onConfirm,
   caption,
 }: DeleteKostImageDialogProps) {
+  const intl = useIntl();
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Hapus Foto Ini?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {intl.formatMessage(manageKostMessages.formDeleteImageTitle)}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {caption
-              ? `Apakah Anda yakin ingin menghapus foto "${caption}" dari galeri listing kost?`
-              : "Apakah Anda yakin ingin menghapus foto ini dari galeri listing kost?"}
+              ? intl.formatMessage(
+                  manageKostValueMessages.formDeleteImageDescriptionWithCaption,
+                  { caption },
+                )
+              : intl.formatMessage(
+                  manageKostMessages.formDeleteImageDescription,
+                )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Batal</AlertDialogCancel>
+          <AlertDialogCancel>
+            {intl.formatMessage(commonMessages.cancel)}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={(e) => {
@@ -43,7 +60,7 @@ export function DeleteKostImageDialog({
               onOpenChange(false);
             }}
           >
-            Hapus Foto
+            {intl.formatMessage(manageKostMessages.formGalleryDeletePhoto)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

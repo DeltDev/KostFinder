@@ -20,6 +20,10 @@ import { FormDescription, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { getImageUrl } from "@/lib/image";
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -33,11 +37,13 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { useIntl } from "react-intl";
 import type { KostFormValues } from "../kost-form";
 import type { KostImageItem } from "../types";
 import { DeleteKostImageDialog } from "./delete-kost-image-dialog";
 
 export function KostGalleryCard() {
+  const intl = useIntl();
   const form = useFormContext<KostFormValues>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -58,8 +64,13 @@ export function KostGalleryCard() {
     const validImageFiles = fileArray.filter((file) => {
       if (!file.type.startsWith("image/")) {
         toast.add({
-          title: "Format Tidak Didukung",
-          description: `File "${file.name}" dilewati karena bukan gambar (JPG, PNG, atau WEBP).`,
+          title: intl.formatMessage(
+            manageKostMessages.formGalleryUnsupportedFormatTitle,
+          ),
+          description: intl.formatMessage(
+            manageKostValueMessages.formGalleryUnsupportedFormatDescription,
+            { fileName: file.name },
+          ),
           type: "error",
         });
         return false;
@@ -67,8 +78,13 @@ export function KostGalleryCard() {
 
       if (file.size > 5 * 1024 * 1024) {
         toast.add({
-          title: "Ukuran Terlalu Besar",
-          description: `File "${file.name}" melebihi batas 5MB.`,
+          title: intl.formatMessage(
+            manageKostMessages.formGalleryTooLargeTitle,
+          ),
+          description: intl.formatMessage(
+            manageKostValueMessages.formGalleryTooLargeDescription,
+            { fileName: file.name },
+          ),
           type: "error",
         });
         return false;
@@ -100,15 +116,25 @@ export function KostGalleryCard() {
               res.thumbnailUrl ?? res.url.replace(/\.webp$/i, "_thumb.webp"),
             caption:
               newIndex === 0
-                ? "Foto Utama / Fasad Depan"
-                : `Foto Fasilitas Kost #${newIndex + 1}`,
+                ? intl.formatMessage(
+                    manageKostMessages.formGalleryDefaultPrimaryCaption,
+                  )
+                : intl.formatMessage(
+                    manageKostValueMessages.formGalleryDefaultFacilityCaption,
+                    { number: newIndex + 1 },
+                  ),
             displayOrder: newIndex,
           });
         }
       } catch {
         toast.add({
-          title: "Gagal Mengunggah",
-          description: `Gagal mengunggah file "${file.name}" ke server.`,
+          title: intl.formatMessage(
+            manageKostMessages.formGalleryUploadFailedTitle,
+          ),
+          description: intl.formatMessage(
+            manageKostValueMessages.formGalleryUploadFailedDescription,
+            { fileName: file.name },
+          ),
           type: "error",
         });
       }
@@ -126,8 +152,13 @@ export function KostGalleryCard() {
         shouldDirty: true,
       });
       toast.add({
-        title: "Foto Berhasil Diunggah",
-        description: `${successCount} foto telah tersimpan di server.`,
+        title: intl.formatMessage(
+          manageKostMessages.formGalleryUploadSuccessTitle,
+        ),
+        description: intl.formatMessage(
+          manageKostValueMessages.formGalleryUploadSuccessDescription,
+          { count: successCount },
+        ),
         type: "success",
       });
     }
@@ -163,8 +194,12 @@ export function KostGalleryCard() {
       shouldDirty: true,
     });
     toast.add({
-      title: "Foto Utama Diperbarui",
-      description: "Foto terpilih kini dijadikan foto utama (cover listing).",
+      title: intl.formatMessage(
+        manageKostMessages.formGalleryCoverUpdatedTitle,
+      ),
+      description: intl.formatMessage(
+        manageKostMessages.formGalleryCoverUpdatedDescription,
+      ),
       type: "success",
     });
   };
@@ -185,8 +220,10 @@ export function KostGalleryCard() {
     });
     setImageToDelete(null);
     toast.add({
-      title: "Foto Dihapus",
-      description: "Foto telah dikeluarkan dari galeri listing kost.",
+      title: intl.formatMessage(manageKostMessages.formGalleryDeletedTitle),
+      description: intl.formatMessage(
+        manageKostMessages.formGalleryDeletedDescription,
+      ),
       type: "success",
     });
   };
@@ -214,20 +251,22 @@ export function KostGalleryCard() {
 
       <Card>
         <CardHeader>
-          <CardTitle>5. Galeri Foto Properti Kost</CardTitle>
+          <CardTitle>
+            {intl.formatMessage(manageKostMessages.formGalleryTitle)}
+          </CardTitle>
           <CardDescription>
-            Unggah foto tampak depan, lingkungan, serta fasilitas umum kost
+            {intl.formatMessage(manageKostMessages.formGalleryDescription)}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-0.5">
               <FormLabel>
-                Foto Properti Kost <span className="text-destructive">*</span>
+                {intl.formatMessage(manageKostMessages.formGalleryPhotoLabel)}{" "}
+                <span className="text-destructive">*</span>
               </FormLabel>
               <FormDescription>
-                Unggah beberapa foto kamar tidur, kamar mandi, fasad depan, dan
-                fasilitas bersama. Foto pertama otomatis menjadi Cover utama.
+                {intl.formatMessage(manageKostMessages.formGalleryPhotoHint)}
               </FormDescription>
             </div>
 
@@ -259,12 +298,20 @@ export function KostGalleryCard() {
                         <div className="relative aspect-video sm:w-44 sm:h-28 rounded-lg overflow-hidden border shrink-0 bg-muted">
                           <img
                             src={getImageUrl(img.url)}
-                            alt={img.caption || `Foto kost ${idx + 1}`}
+                            alt={
+                              img.caption ||
+                              intl.formatMessage(
+                                manageKostValueMessages.formGalleryImageAlt,
+                                { number: idx + 1 },
+                              )
+                            }
                             className="w-full h-full object-cover"
                           />
                           {isPrimary && (
                             <Badge className="absolute top-1.5 left-1.5 text-[10px]">
-                              Foto Utama (Cover)
+                              {intl.formatMessage(
+                                manageKostMessages.formGalleryPrimaryBadge,
+                              )}
                             </Badge>
                           )}
                         </div>
@@ -273,14 +320,19 @@ export function KostGalleryCard() {
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-col gap-1.5 flex-1">
                               <Label>
-                                Keterangan / Caption Foto #{idx + 1}
+                                {intl.formatMessage(
+                                  manageKostValueMessages.formGalleryCaptionLabel,
+                                  { number: idx + 1 },
+                                )}
                               </Label>
                               <Input
                                 value={img.caption ?? ""}
                                 onChange={(e) =>
                                   handleCaptionChange(idx, e.target.value)
                                 }
-                                placeholder="Contoh: Tampak Luar Fasad Depan, Kamar Tidur, Kamar Mandi..."
+                                placeholder={intl.formatMessage(
+                                  manageKostMessages.formGalleryCaptionPlaceholder,
+                                )}
                               />
                             </div>
 
@@ -292,7 +344,9 @@ export function KostGalleryCard() {
                                     variant="ghost"
                                     size="icon"
                                     className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-                                    aria-label="Aksi foto"
+                                    aria-label={intl.formatMessage(
+                                      manageKostMessages.formGalleryPhotoActions,
+                                    )}
                                   />
                                 }
                               >
@@ -305,7 +359,9 @@ export function KostGalleryCard() {
                                       onClick={() => handleSetPrimaryImage(idx)}
                                     >
                                       <Star className="size-4 mr-2" />
-                                      Jadikan Cover
+                                      {intl.formatMessage(
+                                        manageKostMessages.formGallerySetCover,
+                                      )}
                                     </DropdownMenuItem>
                                   )}
                                   {!isPrimary && <DropdownMenuSeparator />}
@@ -316,7 +372,9 @@ export function KostGalleryCard() {
                                     className="text-destructive focus:bg-destructive/10"
                                   >
                                     <Trash2 className="size-4 mr-2" />
-                                    Hapus Foto
+                                    {intl.formatMessage(
+                                      manageKostMessages.formGalleryDeletePhoto,
+                                    )}
                                   </DropdownMenuItem>
                                 </DropdownMenuGroup>
                               </DropdownMenuContent>
@@ -361,15 +419,25 @@ export function KostGalleryCard() {
               <div className="flex flex-col items-center text-center gap-0.5">
                 <span className="text-sm font-semibold text-foreground">
                   {isUploading
-                    ? "Sedang Mengunggah Foto ke Server..."
+                    ? intl.formatMessage(
+                        manageKostMessages.formGalleryUploadingTitle,
+                      )
                     : kostImages.length > 0
-                      ? "Tambah Foto Kost Lainnya"
-                      : "Pilih atau Seret Foto-Foto Kost ke Sini"}
+                      ? intl.formatMessage(
+                          manageKostMessages.formGalleryAddMore,
+                        )
+                      : intl.formatMessage(
+                          manageKostMessages.formGalleryDropTitle,
+                        )}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {isUploading
-                    ? "Mohon tunggu hingga proses unggah selesai"
-                    : "Bisa memilih beberapa foto sekaligus (JPG, PNG, atau WEBP, maks 5MB per file)"}
+                    ? intl.formatMessage(
+                        manageKostMessages.formGalleryUploadingHint,
+                      )
+                    : intl.formatMessage(
+                        manageKostMessages.formGalleryDropHint,
+                      )}
                 </span>
               </div>
               <Button
@@ -385,12 +453,16 @@ export function KostGalleryCard() {
                       className="animate-spin"
                       data-icon="inline-start"
                     />
-                    Mengunggah...
+                    {intl.formatMessage(
+                      manageKostMessages.formGalleryUploadingButton,
+                    )}
                   </>
                 ) : (
                   <>
                     <UploadCloud data-icon="inline-start" />
-                    Pilih File dari Komputer
+                    {intl.formatMessage(
+                      manageKostMessages.formGalleryChooseFiles,
+                    )}
                   </>
                 )}
               </Button>

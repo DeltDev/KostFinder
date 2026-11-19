@@ -2,6 +2,11 @@ import { useState } from "react";
 import { Images } from "lucide-react";
 import type { KostImageDto } from "@/api/types.gen";
 import { getImageUrl } from "@/lib/image";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
+import { useIntl } from "react-intl";
 import { cn } from "cn";
 import {
   KostDetailGalleryLightbox,
@@ -40,6 +45,7 @@ export function KostDetailGallery({
   images,
   className,
 }: KostDetailGalleryProps) {
+  const intl = useIntl();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   // Normalize images from either string URLs or backend KostImageDto
@@ -85,8 +91,11 @@ export function KostDetailGallery({
               onClick={() => setActiveIndex(index)}
               aria-label={
                 hasImages
-                  ? `Lihat foto ${index + 1} dari ${totalImages}`
-                  : "Belum ada foto"
+                  ? intl.formatMessage(
+                      kostDetailValueMessages.galleryViewPhoto,
+                      { index: index + 1, total: totalImages },
+                    )
+                  : intl.formatMessage(kostDetailMessages.galleryNoPhoto)
               }
               className={cn(
                 "group relative overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
@@ -99,7 +108,11 @@ export function KostDetailGallery({
               <img
                 src={image.src}
                 alt={
-                  image.caption || `${kostName || "Kost"} - Foto ${index + 1}`
+                  image.caption ||
+                  intl.formatMessage(kostDetailValueMessages.galleryAlt, {
+                    name: kostName || "Kost",
+                    index: index + 1,
+                  })
                 }
                 loading={index === 0 ? "eager" : "lazy"}
                 className={cn(
@@ -111,7 +124,9 @@ export function KostDetailGallery({
               {showMoreOverlay ? (
                 <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/55 text-white backdrop-blur-[1px]">
                   <span className="text-xl font-semibold">+{hiddenCount}</span>
-                  <span className="text-xs">foto lainnya</span>
+                  <span className="text-xs">
+                    {intl.formatMessage(kostDetailMessages.galleryMorePhotos)}
+                  </span>
                 </span>
               ) : (
                 hasImages && (
@@ -128,10 +143,15 @@ export function KostDetailGallery({
             type="button"
             onClick={() => setActiveIndex(0)}
             className="absolute right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm sm:hidden"
-            aria-label={`Lihat semua ${totalImages} foto`}
+            aria-label={intl.formatMessage(
+              kostDetailValueMessages.galleryViewAll,
+              { count: totalImages },
+            )}
           >
             <Images className="size-3.5" />
-            {totalImages} foto
+            {intl.formatMessage(kostDetailValueMessages.galleryPhotoCount, {
+              count: totalImages,
+            })}
           </button>
         )}
       </div>

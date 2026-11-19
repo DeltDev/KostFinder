@@ -18,9 +18,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
+import { adminMessages, adminValueMessages } from "@/i18n/messages/admin";
+import { commonMessages } from "@/i18n/messages/common";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export interface DeleteOfficeDialogProps {
   open: boolean;
@@ -33,6 +36,7 @@ export function DeleteOfficeDialog({
   office,
   onOpenChange,
 }: DeleteOfficeDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
 
   const invalidateOfficeQueries = () => {
@@ -50,17 +54,24 @@ export function DeleteOfficeDialog({
       invalidateOfficeQueries();
 
       toast.add({
-        title: "Cabang Dipulihkan",
-        description: `Lokasi kantor ${restoredOffice?.name || "cabang"} berhasil dipulihkan.`,
+        title: intl.formatMessage(adminMessages.officesToastRestoreTitle),
+        description: intl.formatMessage(
+          adminValueMessages.officesToastRestoreDescription,
+          {
+            name:
+              restoredOffice?.name ??
+              intl.formatMessage(adminMessages.branchFallback),
+          },
+        ),
         type: "success",
       });
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Memulihkan Cabang",
+        title: intl.formatMessage(adminMessages.officesToastRestoreErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat memulihkan lokasi kantor.",
+          intl.formatMessage(adminMessages.officesToastRestoreErrorFallback),
         ),
         type: "error",
       });
@@ -71,17 +82,21 @@ export function DeleteOfficeDialog({
     ...deleteApiOfficesByIdMutation(),
     onSuccess: (_data, variables) => {
       const deletedId = variables.path.id;
-      const deletedName = office?.name || "cabang";
+      const deletedName =
+        office?.name ?? intl.formatMessage(adminMessages.branchFallback);
 
       invalidateOfficeQueries();
 
       const toastId = toast.add({
-        title: "Cabang Dihapus",
-        description: `Lokasi kantor ${deletedName} berhasil dihapus.`,
+        title: intl.formatMessage(adminMessages.officesToastDeleteTitle),
+        description: intl.formatMessage(
+          adminValueMessages.officesToastDeleteDescription,
+          { name: deletedName },
+        ),
         type: "success",
         timeout: 8000,
         actionProps: {
-          children: "Urungkan",
+          children: intl.formatMessage(adminMessages.undo),
           onClick: () => {
             toast.close(toastId);
             restoreOfficeMutation.mutate({
@@ -95,10 +110,10 @@ export function DeleteOfficeDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menghapus Cabang",
+        title: intl.formatMessage(adminMessages.officesToastDeleteErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menghapus lokasi kantor.",
+          intl.formatMessage(adminMessages.officesToastDeleteErrorFallback),
         ),
         type: "error",
       });
@@ -124,20 +139,26 @@ export function DeleteOfficeDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Hapus Lokasi Kantor?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {intl.formatMessage(adminMessages.officesDeleteDialogTitle)}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Apakah Anda yakin ingin menghapus lokasi kantor{" "}
+            {intl.formatMessage(
+              adminMessages.officesDeleteDialogDescriptionPrefix,
+            )}{" "}
             <span className="font-medium text-foreground">
               {office?.name || "-"}
             </span>
-            {office?.city ? ` (${office.city})` : ""}? Kantor yang dihapus
-            tidak akan muncul lagi di daftar kantor maupun filter jarak kost.
+            {office?.city ? ` (${office.city})` : ""}
+            {intl.formatMessage(
+              adminMessages.officesDeleteDialogDescriptionSuffix,
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteOfficeMutation.isPending}>
-            Batal
+            {intl.formatMessage(commonMessages.cancel)}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -147,7 +168,7 @@ export function DeleteOfficeDialog({
             {deleteOfficeMutation.isPending && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}
-            Hapus Cabang
+            {intl.formatMessage(adminMessages.officesDeleteDialogConfirm)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

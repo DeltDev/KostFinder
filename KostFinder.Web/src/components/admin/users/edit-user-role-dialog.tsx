@@ -31,23 +31,23 @@ import {
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  adminUserMessages,
+  adminUserValueMessages,
+} from "@/i18n/messages/admin-users";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   editUserRoleSchema,
   type EditUserRoleFormValues,
 } from "./edit-user-role-dialog.schema";
 
-const ROLE_OPTIONS: Record<string, string> = {
-  User: "User",
-  KostOwner: "Kost Owner",
-  HumanResources: "HR Onboarding",
-  Admin: "Administrator",
-};
+const ROLE_VALUES = ["User", "KostOwner", "HumanResources", "Admin"] as const;
 
 export interface EditUserRoleDialogProps {
   open: boolean;
@@ -60,8 +60,16 @@ export function EditUserRoleDialog({
   user,
   onOpenChange,
 }: EditUserRoleDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const currentUser = useAuth((state) => state.user);
+
+  const roleLabels: Record<string, string> = {
+    User: intl.formatMessage(adminUserMessages.roleUser),
+    KostOwner: intl.formatMessage(adminUserMessages.roleKostOwner),
+    HumanResources: intl.formatMessage(adminUserMessages.roleHr),
+    Admin: intl.formatMessage(adminUserMessages.roleAdmin),
+  };
 
   const form = useForm<EditUserRoleFormValues>({
     resolver: zodResolver(editUserRoleSchema),
@@ -90,11 +98,17 @@ export function EditUserRoleDialog({
       queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
 
       const nextRole = data.role ?? variables.body?.role ?? "User";
-      const roleLabel = ROLE_OPTIONS[nextRole] ?? nextRole;
+      const roleLabel = roleLabels[nextRole] ?? nextRole;
 
       toast.add({
-        title: "Role Diperbarui",
-        description: `Hak akses pengguna ${data.fullName ?? user?.fullName ?? ""} berhasil diubah menjadi ${roleLabel}.`,
+        title: intl.formatMessage(adminUserMessages.editRoleSuccessTitle),
+        description: intl.formatMessage(
+          adminUserValueMessages.editRoleSuccessDescription,
+          {
+            name: data.fullName ?? user?.fullName ?? "",
+            role: roleLabel,
+          },
+        ),
         type: "success",
       });
 
@@ -102,10 +116,10 @@ export function EditUserRoleDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Mengubah Role",
+        title: intl.formatMessage(adminUserMessages.editRoleErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat mengubah hak akses pengguna.",
+          intl.formatMessage(adminUserMessages.editRoleErrorFallback),
         ),
         type: "error",
       });
@@ -142,9 +156,13 @@ export function EditUserRoleDialog({
             className="flex flex-col gap-4"
           >
             <DialogHeader>
-              <DialogTitle>Ubah Hak Akses (Role)</DialogTitle>
+              <DialogTitle>
+                {intl.formatMessage(adminUserMessages.editRoleTitle)}
+              </DialogTitle>
               <DialogDescription>
-                Tentukan hak akses untuk pengguna{" "}
+                {intl.formatMessage(
+                  adminUserMessages.editRoleDescriptionPrefix,
+                )}{" "}
                 <span className="font-medium text-foreground">
                   {user?.fullName || user?.email || "-"}
                 </span>
@@ -158,9 +176,11 @@ export function EditUserRoleDialog({
                 name="role"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Pilih Role Baru</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage(adminUserMessages.editRoleNewRole)}
+                    </FormLabel>
                     <Select
-                      items={ROLE_OPTIONS}
+                      items={roleLabels}
                       value={field.value}
                       disabled={updateRoleMutation.isPending}
                       onValueChange={(val) => {
@@ -171,23 +191,28 @@ export function EditUserRoleDialog({
                     >
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Pilih role...">
+                          <SelectValue
+                            placeholder={intl.formatMessage(
+                              adminUserMessages.editRoleNewRole,
+                            )}
+                          >
                             {(value: string | null) =>
                               value
-                                ? (ROLE_OPTIONS[value] ?? value)
-                                : "Pilih role..."
+                                ? (roleLabels[value] ?? value)
+                                : intl.formatMessage(
+                                    adminUserMessages.editRoleNewRole,
+                                  )
                             }
                           </SelectValue>
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         <SelectGroup>
-                          <SelectItem value="User">User</SelectItem>
-                          <SelectItem value="KostOwner">Kost Owner</SelectItem>
-                          <SelectItem value="HumanResources">
-                            HR Onboarding
-                          </SelectItem>
-                          <SelectItem value="Admin">Administrator</SelectItem>
+                          {ROLE_VALUES.map((role) => (
+                            <SelectItem key={role} value={role}>
+                              {roleLabels[role]}
+                            </SelectItem>
+                          ))}
                         </SelectGroup>
                       </SelectContent>
                     </Select>
@@ -200,8 +225,7 @@ export function EditUserRoleDialog({
                 <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
                   <AlertTriangle className="size-4 shrink-0 mt-0.5" />
                   <span>
-                    Anda tidak dapat menurunkan role akun Anda sendiri dari
-                    Administrator.
+                    {intl.formatMessage(adminUserMessages.editRoleSelfDemotion)}
                   </span>
                 </div>
               )}
@@ -214,7 +238,7 @@ export function EditUserRoleDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={updateRoleMutation.isPending}
               >
-                Batal
+                {intl.formatMessage(adminUserMessages.cancel)}
               </Button>
               <Button
                 type="submit"
@@ -223,7 +247,7 @@ export function EditUserRoleDialog({
                 {updateRoleMutation.isPending && (
                   <Loader2 className="animate-spin" data-icon="inline-start" />
                 )}
-                Simpan Perubahan
+                {intl.formatMessage(adminUserMessages.saveChanges)}
               </Button>
             </DialogFooter>
           </form>

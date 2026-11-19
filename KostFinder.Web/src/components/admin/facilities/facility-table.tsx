@@ -34,6 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { adminMessages } from "@/i18n/messages/admin";
 import {
   Bath,
   Bike,
@@ -53,6 +54,7 @@ import {
   Wind,
   X,
 } from "lucide-react";
+import { useIntl } from "react-intl";
 import type { AdminFacility } from "../types";
 
 export type FacilityCategoryFilter = AdminFacility["category"] | "all";
@@ -93,6 +95,7 @@ export function FacilityTable({
   onClickDeleteFacility,
   className,
 }: FacilityTableProps) {
+  const intl = useIntl();
   // Pagination is decided by the backend: it reports the page size and the total match count.
   const totalPages = Math.max(
     1,
@@ -105,14 +108,32 @@ export function FacilityTable({
   const getCategoryBadge = (cat: AdminFacility["category"]) => {
     switch (cat) {
       case "Room":
-        return <Badge variant="outline">Kamar Pribadi</Badge>;
+        return (
+          <Badge variant="outline">
+            {intl.formatMessage(adminMessages.facilitiesCategoryRoomBadge)}
+          </Badge>
+        );
       case "Shared":
-        return <Badge variant="secondary">Fasilitas Bersama</Badge>;
+        return (
+          <Badge variant="secondary">
+            {intl.formatMessage(adminMessages.facilitiesCategorySharedBadge)}
+          </Badge>
+        );
       case "Environment":
-        return <Badge variant="default">Keamanan Sekitar</Badge>;
+        return (
+          <Badge variant="default">
+            {intl.formatMessage(
+              adminMessages.facilitiesCategoryEnvironmentBadge,
+            )}
+          </Badge>
+        );
       case "Policy":
       default:
-        return <Badge variant="outline">Aturan & Akses</Badge>;
+        return (
+          <Badge variant="outline">
+            {intl.formatMessage(adminMessages.facilitiesCategoryPolicyBadge)}
+          </Badge>
+        );
     }
   };
 
@@ -165,7 +186,9 @@ export function FacilityTable({
             <InputGroupInput
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Cari nama fasilitas..."
+              placeholder={intl.formatMessage(
+                adminMessages.facilitiesSearchPlaceholder,
+              )}
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
@@ -174,7 +197,9 @@ export function FacilityTable({
                   onClick={() => onSearchChange("")}
                 >
                   <X />
-                  <span className="sr-only">Hapus pencarian</span>
+                  <span className="sr-only">
+                    {intl.formatMessage(adminMessages.clearSearch)}
+                  </span>
                 </InputGroupButton>
               </InputGroupAddon>
             )}
@@ -192,11 +217,15 @@ export function FacilityTable({
               }
             >
               <Filter />
-              <span className="sr-only">Filter</span>
+              <span className="sr-only">
+                {intl.formatMessage(adminMessages.filter)}
+              </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Filter Kategori</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  {intl.formatMessage(adminMessages.facilitiesFilterLabel)}
+                </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={categoryFilter}
                   onValueChange={(val) =>
@@ -204,19 +233,27 @@ export function FacilityTable({
                   }
                 >
                   <DropdownMenuRadioItem value="all">
-                    Semua Kategori
+                    {intl.formatMessage(adminMessages.facilitiesFilterAll)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Room">
-                    Kamar Pribadi
+                    {intl.formatMessage(
+                      adminMessages.facilitiesCategoryRoomBadge,
+                    )}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Shared">
-                    Fasilitas Bersama
+                    {intl.formatMessage(
+                      adminMessages.facilitiesCategorySharedBadge,
+                    )}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Environment">
-                    Keamanan Sekitar
+                    {intl.formatMessage(
+                      adminMessages.facilitiesCategoryEnvironmentBadge,
+                    )}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Policy">
-                    Aturan & Akses
+                    {intl.formatMessage(
+                      adminMessages.facilitiesCategoryPolicyBadge,
+                    )}
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
@@ -227,7 +264,7 @@ export function FacilityTable({
                     onClick={() => onCategoryChange("all")}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
-                    Reset Filter
+                    {intl.formatMessage(adminMessages.resetFilter)}
                   </DropdownMenuItem>
                 </>
               )}
@@ -238,7 +275,7 @@ export function FacilityTable({
         {/* Create Facility Button */}
         <Button onClick={onClickCreateFacility}>
           <Plus />
-          <span>Tambah Fasilitas</span>
+          <span>{intl.formatMessage(adminMessages.facilitiesAddButton)}</span>
         </Button>
       </div>
 
@@ -248,13 +285,13 @@ export function FacilityTable({
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Nama Fasilitas
+                {intl.formatMessage(adminMessages.facilitiesTableName)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Kategori
+                {intl.formatMessage(adminMessages.facilitiesTableCategory)}
               </TableHead>
               <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Aksi
+                {intl.formatMessage(adminMessages.facilitiesTableActions)}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -265,7 +302,7 @@ export function FacilityTable({
                   colSpan={3}
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
-                  Memuat data fasilitas...
+                  {intl.formatMessage(adminMessages.facilitiesLoading)}
                 </TableCell>
               </TableRow>
             ) : facilities.length === 0 ? (
@@ -274,7 +311,7 @@ export function FacilityTable({
                   colSpan={3}
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
-                  Tidak ada fasilitas yang cocok dengan pencarian atau filter.
+                  {intl.formatMessage(adminMessages.facilitiesEmpty)}
                 </TableCell>
               </TableRow>
             ) : (
@@ -311,17 +348,27 @@ export function FacilityTable({
                         }
                       >
                         <MoreVertical />
-                        <span className="sr-only">Menu Aksi</span>
+                        <span className="sr-only">
+                          {intl.formatMessage(adminMessages.actionsMenu)}
+                        </span>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-40">
                         <DropdownMenuGroup>
-                          <DropdownMenuLabel>Aksi Fasilitas</DropdownMenuLabel>
+                          <DropdownMenuLabel>
+                            {intl.formatMessage(
+                              adminMessages.facilitiesActionsLabel,
+                            )}
+                          </DropdownMenuLabel>
                           <DropdownMenuItem
                             onClick={() => onClickEditFacility(fac)}
                             className="cursor-pointer"
                           >
                             <Edit2 />
-                            <span>Ubah Fasilitas</span>
+                            <span>
+                              {intl.formatMessage(
+                                adminMessages.facilitiesActionsEdit,
+                              )}
+                            </span>
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
@@ -330,7 +377,11 @@ export function FacilityTable({
                             className="cursor-pointer"
                           >
                             <Trash2 />
-                            <span>Hapus Fasilitas</span>
+                            <span>
+                              {intl.formatMessage(
+                                adminMessages.facilitiesActionsDelete,
+                              )}
+                            </span>
                           </DropdownMenuItem>
                         </DropdownMenuGroup>
                       </DropdownMenuContent>
@@ -346,13 +397,14 @@ export function FacilityTable({
       {/* Pagination (Below Card) */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
         <div>
-          Menampilkan{" "}
+          {intl.formatMessage(adminMessages.facilitiesPaginationShowing)}{" "}
           <span className="font-medium text-foreground">{firstRowOnPage}</span>
           {" - "}
           <span className="font-medium text-foreground">{lastRowOnPage}</span>
-          {" dari "}
+          {" "}
+          {intl.formatMessage(adminMessages.facilitiesPaginationOf)}{" "}
           <span className="font-medium text-foreground">{totalCount}</span>{" "}
-          fasilitas
+          {intl.formatMessage(adminMessages.facilitiesPaginationUnit)}
         </div>
 
         {totalPages > 1 && (

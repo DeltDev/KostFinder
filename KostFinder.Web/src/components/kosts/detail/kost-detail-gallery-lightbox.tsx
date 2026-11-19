@@ -2,6 +2,11 @@ import { useEffect } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
+import { useIntl } from "react-intl";
 import { cn } from "cn";
 
 export interface KostDetailGalleryImage {
@@ -29,6 +34,7 @@ export function KostDetailGalleryLightbox({
   title,
   className,
 }: KostDetailGalleryLightboxProps) {
+  const intl = useIntl();
   const galleryImages = images.map((image) =>
     typeof image === "string" ? { src: image } : image,
   );
@@ -74,13 +80,13 @@ export function KostDetailGalleryLightbox({
         )}
       >
         <DialogTitle className="sr-only">
-          {title || "Galeri foto"}
+          {title || intl.formatMessage(kostDetailMessages.lightboxGalleryTitle)}
         </DialogTitle>
 
         {/* Top bar: title, counter, close */}
         <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 bg-gradient-to-b from-black/70 to-transparent px-4 py-3 sm:px-6">
           <p className="truncate text-sm font-medium text-white/90">
-            {title || "Galeri Foto"}
+            {title || intl.formatMessage(kostDetailMessages.lightboxGalleryHeading)}
           </p>
 
           <div className="flex items-center gap-3">
@@ -94,7 +100,7 @@ export function KostDetailGalleryLightbox({
               size="icon"
               onClick={() => onOpenChange(false)}
               className="rounded-full text-white hover:bg-white/15 hover:text-white"
-              aria-label="Tutup galeri"
+              aria-label={intl.formatMessage(kostDetailMessages.lightboxClose)}
             >
               <X />
             </Button>
@@ -113,7 +119,10 @@ export function KostDetailGalleryLightbox({
             src={currentImage?.src}
             alt={
               currentCaption ||
-              `${title || "Kost"} - Foto ${safeIndex + 1}`
+              intl.formatMessage(kostDetailValueMessages.lightboxAlt, {
+                title: title || "Kost",
+                index: safeIndex + 1,
+              })
             }
             className="min-h-0 w-full flex-1 select-none object-contain"
           />
@@ -132,7 +141,7 @@ export function KostDetailGalleryLightbox({
               size="icon-lg"
               onClick={() => goTo(safeIndex - 1)}
               className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/40 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:left-4"
-              aria-label="Foto sebelumnya"
+              aria-label={intl.formatMessage(kostDetailMessages.lightboxPrevious)}
             >
               <ChevronLeft />
             </Button>
@@ -141,7 +150,7 @@ export function KostDetailGalleryLightbox({
               size="icon-lg"
               onClick={() => goTo(safeIndex + 1)}
               className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-black/40 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:right-4"
-              aria-label="Foto berikutnya"
+              aria-label={intl.formatMessage(kostDetailMessages.lightboxNext)}
             >
               <ChevronRight />
             </Button>
@@ -162,8 +171,14 @@ export function KostDetailGalleryLightbox({
                     onClick={() => onIndexChange(imageIndex)}
                     aria-label={
                       caption
-                        ? `Foto ${imageIndex + 1}: ${caption}`
-                        : `Lihat foto ${imageIndex + 1}`
+                        ? intl.formatMessage(
+                            kostDetailValueMessages.lightboxThumbnailLabel,
+                            { index: imageIndex + 1, caption },
+                          )
+                        : intl.formatMessage(
+                            kostDetailValueMessages.lightboxThumbnailView,
+                            { index: imageIndex + 1 },
+                          )
                     }
                     aria-current={imageIndex === safeIndex}
                     title={caption}

@@ -8,8 +8,8 @@ export const Route = createFileRoute("/_authenticated/_hr")({
       throw redirect({ to: "/auth/login" });
     }
 
-    // Role check: HumanResources/HR or Admin
-    const allowed = ["humanresources", "hr", "admin"];
+    // Role check: HumanResources/HR only
+    const allowed = ["humanresources", "hr"];
     const hasPermission =
       user?.roles?.some((role) => allowed.includes(role.toLowerCase())) ??
       false;

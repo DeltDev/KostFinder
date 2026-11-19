@@ -5,8 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getImageUrl } from "@/lib/image";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
+import { useIntl } from "react-intl";
 import type { MockRoomItem } from "../mock-kosts";
-import { formatPrice } from "../utils";
 import { cn } from "cn";
 import {
   KostDetailGalleryLightbox,
@@ -28,6 +32,7 @@ export function KostDetailRooms({
   kostName = "Kost",
   className,
 }: KostDetailRoomsProps) {
+  const intl = useIntl();
   const roomList = rooms ?? [];
   const [roomViewer, setRoomViewer] = useState<{
     images: KostDetailGalleryImage[];
@@ -39,10 +44,10 @@ export function KostDetailRooms({
     return (
       <section id="rooms-section" className={cn("space-y-4 scroll-mt-20", className)}>
         <h2 className="text-xl font-bold tracking-tight text-foreground">
-          Pilihan Kamar
+          {intl.formatMessage(kostDetailMessages.roomsTitle)}
         </h2>
         <Card className="p-6 text-center text-xs text-muted-foreground border-dashed">
-          Belum ada data tipe kamar yang terdaftar untuk kost ini.
+          {intl.formatMessage(kostDetailMessages.roomsEmpty)}
         </Card>
       </section>
     );
@@ -56,14 +61,16 @@ export function KostDetailRooms({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-foreground">
-            Pilihan Kamar
+            {intl.formatMessage(kostDetailMessages.roomsTitle)}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Pilih tipe kamar yang sesuai dengan kebutuhan Anda
+            {intl.formatMessage(kostDetailMessages.roomsSubtitle)}
           </p>
         </div>
         <Badge variant="outline" className="text-xs">
-          {roomList.length} Tipe Kamar
+          {intl.formatMessage(kostDetailValueMessages.roomTypeCount, {
+            count: roomList.length,
+          })}
         </Badge>
       </div>
 
@@ -113,7 +120,15 @@ export function KostDetailRooms({
 
           const waUrl = cleanPhone
             ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                `Halo ${contactName || "Pemilik"}, saya tertarik dengan ${room.name || "kamar"} di ${kostName}. Apakah masih tersedia?`,
+                intl.formatMessage(kostDetailValueMessages.roomInquiry, {
+                  contactName:
+                    contactName ||
+                    intl.formatMessage(kostDetailMessages.ownerFallback),
+                  roomName:
+                    room.name ||
+                    intl.formatMessage(kostDetailMessages.roomFallback),
+                  kostName,
+                }),
               )}`
             : undefined;
 
@@ -132,15 +147,28 @@ export function KostDetailRooms({
                         setRoomViewer({
                           images: roomGalleryImages,
                           index: 0,
-                          title: room.name || "Foto Kamar",
+                          title:
+                            room.name ||
+                            intl.formatMessage(kostDetailMessages.roomPhotoTitle),
                         })
                       }
-                      aria-label={`Lihat ${roomGalleryImages.length} foto ${room.name || "kamar"}`}
+                      aria-label={intl.formatMessage(
+                        kostDetailValueMessages.viewRoomPhotos,
+                        {
+                          count: roomGalleryImages.length,
+                          roomName:
+                            room.name ||
+                            intl.formatMessage(kostDetailMessages.roomFallback),
+                        },
+                      )}
                       className="group relative block size-full cursor-zoom-in overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     >
                       <img
                         src={roomCover || roomGalleryImages[0].src}
-                        alt={room.name || "Foto Kamar"}
+                        alt={
+                          room.name ||
+                          intl.formatMessage(kostDetailMessages.roomPhotoTitle)
+                        }
                         className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
 
@@ -152,21 +180,23 @@ export function KostDetailRooms({
                           </span>
                           <span className="absolute inset-0 hidden items-center justify-center gap-1.5 bg-black/0 text-xs font-medium text-white opacity-0 transition-all duration-300 group-hover:bg-black/25 group-hover:opacity-100 sm:flex">
                             <Maximize2 className="size-4" />
-                            Lihat semua foto
+                            {intl.formatMessage(
+                              kostDetailMessages.viewAllPhotos,
+                            )}
                           </span>
                         </>
                       )}
                     </button>
                   ) : (
                     <div className="flex size-full min-h-32 items-center justify-center px-3 text-center text-xs text-muted-foreground">
-                      Foto kamar belum tersedia
+                      {intl.formatMessage(kostDetailMessages.roomPhotoUnavailable)}
                     </div>
                   )}
 
                   {!isAvailable && (
                     <div className="pointer-events-none absolute inset-0 bg-background/80 backdrop-blur-[2px] flex items-center justify-center">
                       <span className="font-bold text-xs text-destructive">
-                        Kamar Penuh
+                        {intl.formatMessage(kostDetailMessages.roomFull)}
                       </span>
                     </div>
                   )}
@@ -177,15 +207,21 @@ export function KostDetailRooms({
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-bold text-base text-foreground">
-                        {room.name || "Tipe Kamar"}
+                        {room.name ||
+                          intl.formatMessage(kostDetailMessages.roomTypeFallback)}
                       </h3>
                       <Badge
                         variant={isAvailable ? "default" : "secondary"}
                         className="text-xs"
                       >
                         {isAvailable
-                          ? `${availableCount} Kamar Tersedia`
-                          : "Penuh"}
+                          ? intl.formatMessage(
+                              kostDetailValueMessages.roomAvailableBadge,
+                              { count: availableCount },
+                            )
+                          : intl.formatMessage(
+                              kostDetailMessages.roomFullShort,
+                            )}
                       </Badge>
                     </div>
 
@@ -199,7 +235,12 @@ export function KostDetailRooms({
                       {roomType && (
                         <>
                           <span>•</span>
-                          <span>Tipe {roomType}</span>
+                          <span>
+                            {intl.formatMessage(
+                              kostDetailValueMessages.roomTypeLabel,
+                              { type: roomType },
+                            )}
+                          </span>
                         </>
                       )}
                     </div>
@@ -222,12 +263,18 @@ export function KostDetailRooms({
 
                   <div className="flex items-center justify-between pt-2 border-t border-border/60">
                     <div>
-                      <div className="text-xs text-muted-foreground">Harga sewa</div>
+                      <div className="text-xs text-muted-foreground">
+                        {intl.formatMessage(kostDetailMessages.roomPriceLabel)}
+                      </div>
                       <div className="text-lg font-extrabold text-primary">
-                        {formatPrice(roomPrice)}
+                        {intl.formatNumber(roomPrice, {
+                          style: "currency",
+                          currency: "IDR",
+                          maximumFractionDigits: 0,
+                        })}
                         <span className="text-xs font-normal text-muted-foreground">
                           {" "}
-                          / bulan
+                          {intl.formatMessage(kostDetailMessages.perMonth)}
                         </span>
                       </div>
                     </div>
@@ -240,7 +287,7 @@ export function KostDetailRooms({
                           className="gap-1.5 font-semibold cursor-pointer"
                         >
                           <MessageCircle className="size-4" />
-                          <span>Tanya Kamar</span>
+                          <span>{intl.formatMessage(kostDetailMessages.askRoom)}</span>
                         </Button>
                       </a>
                     )}

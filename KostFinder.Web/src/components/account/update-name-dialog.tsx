@@ -17,12 +17,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
+import { commonMessages } from "@/i18n/messages";
+import {
+  accountMessages,
+  accountValueMessages,
+} from "@/i18n/messages/portal";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   updateNameSchema,
   type UpdateNameFormValues,
@@ -37,6 +43,7 @@ export function UpdateNameDialog({
   open,
   onOpenChange,
 }: UpdateNameDialogProps) {
+  const intl = useIntl();
   const { user } = useAuth();
 
   const form = useForm<UpdateNameFormValues>({
@@ -65,8 +72,11 @@ export function UpdateNameDialog({
       useAuth.setState({ user: updatedUser, isAuthenticated: true });
 
       toast.add({
-        title: "Nama Diperbarui",
-        description: `Nama lengkap berhasil diubah menjadi ${values.fullName.trim()}.`,
+        title: intl.formatMessage(accountMessages.nameUpdatedTitle),
+        description: intl.formatMessage(
+          accountValueMessages.nameUpdatedDescription,
+          { name: values.fullName.trim() },
+        ),
         type: "success",
       });
 
@@ -74,10 +84,10 @@ export function UpdateNameDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Memperbarui Nama",
+        title: intl.formatMessage(accountMessages.nameUpdateFailedTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat memperbarui nama lengkap.",
+          intl.formatMessage(accountMessages.nameUpdateFailedFallback),
         ),
         type: "error",
       });
@@ -107,18 +117,24 @@ export function UpdateNameDialog({
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>Ubah Nama</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage(accountMessages.nameDialogTitle)}
+            </DialogTitle>
             <DialogDescription>
-              Perbarui nama lengkap yang tampil pada akun Anda.
+              {intl.formatMessage(accountMessages.nameDialogDescription)}
             </DialogDescription>
           </DialogHeader>
 
           <FieldGroup>
             <Field data-invalid={!!errors.fullName}>
-              <FieldLabel htmlFor="full-name">Nama Lengkap</FieldLabel>
+              <FieldLabel htmlFor="full-name">
+                {intl.formatMessage(accountMessages.fullNameLabel)}
+              </FieldLabel>
               <Input
                 id="full-name"
-                placeholder="Contoh: Budi Santoso"
+                placeholder={intl.formatMessage(
+                  accountMessages.namePlaceholder,
+                )}
                 disabled={updateNameMutation.isPending}
                 aria-invalid={!!errors.fullName}
                 autoComplete="name"
@@ -138,13 +154,13 @@ export function UpdateNameDialog({
               onClick={() => onOpenChange(false)}
               disabled={updateNameMutation.isPending}
             >
-              Batal
+              {intl.formatMessage(commonMessages.cancel)}
             </Button>
             <Button type="submit" disabled={updateNameMutation.isPending}>
               {updateNameMutation.isPending && (
                 <Loader2 className="animate-spin" data-icon="inline-start" />
               )}
-              Simpan Nama
+              {intl.formatMessage(accountMessages.nameSubmit)}
             </Button>
           </DialogFooter>
         </form>

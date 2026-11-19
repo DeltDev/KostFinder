@@ -10,6 +10,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
 import { getErrorMessage } from "@/lib/error";
 import { getImageUrl } from "@/lib/image";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,47 +28,65 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import {
+  useIntl,
+  type MessageDescriptor,
+} from "react-intl";
 import { z } from "zod";
 
 /** The API requires a caption on every photo, up to 255 characters. */
-export const reviewImageSchema = z.object({
-  imagePath: z.string().min(1, "Path gambar wajib ada."),
-  thumbnailPath: z.string().min(1, "Path thumbnail wajib ada."),
-  caption: z
-    .string()
-    .trim()
-    .min(1, "Keterangan foto wajib diisi.")
-    .max(255, "Keterangan maksimal 255 karakter."),
-});
+function buildReviewImageSchema(
+  translate: (descriptor: MessageDescriptor) => string,
+) {
+  return z.object({
+    imagePath: z
+      .string()
+      .min(1, translate(kostDetailMessages.reviewImagePathRequired)),
+    thumbnailPath: z
+      .string()
+      .min(1, translate(kostDetailMessages.reviewThumbnailPathRequired)),
+    caption: z
+      .string()
+      .trim()
+      .min(1, translate(kostDetailMessages.reviewCaptionRequired))
+      .max(255, translate(kostDetailMessages.reviewCaptionMax)),
+  });
+}
 
-export const createKostReviewSchema = z.object({
-  rating: z
-    .number("Pilih rating bintang.")
-    .int()
-    .min(1, "Berikan rating bintang minimal 1.")
-    .max(5, "Rating maksimal 5 bintang."),
-  cleanlinessRating: z.number().int().min(1).max(5).nullable(),
-  safetyRating: z.number().int().min(1).max(5).nullable(),
-  comment: z
-    .string()
-    .trim()
-    .min(1, "Ulasan wajib diisi.")
-    .max(1000, "Ulasan maksimal 1000 karakter."),
-  images: z.array(reviewImageSchema).max(5, "Maksimal 5 foto ulasan."),
-});
+function buildKostReviewSchema(
+  translate: (descriptor: MessageDescriptor) => string,
+) {
+  return z.object({
+    rating: z
+      .number(translate(kostDetailMessages.reviewRatingRequired))
+      .int()
+      .min(1, translate(kostDetailMessages.reviewRatingMin))
+      .max(5, translate(kostDetailMessages.reviewRatingMax)),
+    cleanlinessRating: z.number().int().min(1).max(5).nullable(),
+    safetyRating: z.number().int().min(1).max(5).nullable(),
+    comment: z
+      .string()
+      .trim()
+      .min(1, translate(kostDetailMessages.reviewCommentRequired))
+      .max(1000, translate(kostDetailMessages.reviewCommentMax)),
+    images: z
+      .array(buildReviewImageSchema(translate))
+      .max(5, translate(kostDetailMessages.reviewImagesMax)),
+  });
+}
 
 export type CreateKostReviewFormValues = z.infer<
-  typeof createKostReviewSchema
+  ReturnType<typeof buildKostReviewSchema>
 >;
 
-const RATING_LABELS: Record<number, string> = {
-  1: "Sangat Buruk",
-  2: "Buruk",
-  3: "Cukup",
-  4: "Bagus",
-  5: "Sangat Bagus",
+const RATING_LABELS: Record<number, MessageDescriptor> = {
+  1: kostDetailMessages.ratingVeryBad,
+  2: kostDetailMessages.ratingBad,
+  3: kostDetailMessages.ratingFair,
+  4: kostDetailMessages.ratingGood,
+  5: kostDetailMessages.ratingVeryGood,
 };
 
 const MAX_IMAGES = 5;
@@ -86,6 +109,12 @@ export function KostReviewForm({
   onCancel,
   className,
 }: KostReviewFormProps) {
+  const intl = useIntl();
+  const reviewSchema = useMemo(
+    () =>
+      buildKostReviewSchema((descriptor) => intl.formatMessage(descriptor)),
+    [intl],
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [hoverCleanliness, setHoverCleanliness] = useState<number | null>(null);
@@ -103,7 +132,7 @@ export function KostReviewForm({
     reset,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<CreateKostReviewFormValues>({
-    resolver: zodResolver(createKostReviewSchema),
+    resolver: zodResolver(reviewSchema),
     defaultValues: {
       rating: review?.rating ?? 5,
       cleanlinessRating: review?.cleanlinessRating ?? 5,
@@ -161,8 +190,11 @@ export function KostReviewForm({
     const remainingSlots = MAX_IMAGES - currentImages.length;
     if (remainingSlots <= 0) {
       toast.add({
-        title: "Batas Lampiran Tercapai",
-        description: `Maksimal ${MAX_IMAGES} foto per ulasan.`,
+        title: intl.formatMessage(kostDetailMessages.attachmentLimitTitle),
+        description: intl.formatMessage(
+          kostDetailValueMessages.attachmentLimitDescription,
+          { max: MAX_IMAGES },
+        ),
         type: "error",
       });
       return;
@@ -172,13 +204,19 @@ export function KostReviewForm({
     setIsUploading(true);
 
     try {
-      const uploadedImages: Array<z.infer<typeof reviewImageSchema>> = [];
+      const uploadedImages: Array<CreateKostReviewFormValues["images"][number]> =
+        [];
 
       for (const file of filesToUpload) {
         if (!file.type.startsWith("image/")) {
           toast.add({
-            title: "Format Tidak Didukung",
-            description: `File "${file.name}" dilewati karena bukan gambar.`,
+            title: intl.formatMessage(
+              kostDetailMessages.unsupportedFormatTitle,
+            ),
+            description: intl.formatMessage(
+              kostDetailValueMessages.unsupportedFormatDescription,
+              { name: file.name },
+            ),
             type: "error",
           });
           continue;
@@ -186,8 +224,11 @@ export function KostReviewForm({
 
         if (file.size > MAX_IMAGE_BYTES) {
           toast.add({
-            title: "Ukuran Terlalu Besar",
-            description: `File "${file.name}" melebihi batas 5MB.`,
+            title: intl.formatMessage(kostDetailMessages.fileTooLargeTitle),
+            description: intl.formatMessage(
+              kostDetailValueMessages.fileTooLargeDescription,
+              { name: file.name },
+            ),
             type: "error",
           });
           continue;
@@ -212,17 +253,20 @@ export function KostReviewForm({
           shouldDirty: true,
         });
         toast.add({
-          title: "Foto Berhasil Diunggah",
-          description: `${uploadedImages.length} foto ditambahkan. Isi keterangan setiap foto sebelum mengirim ulasan.`,
+          title: intl.formatMessage(kostDetailMessages.uploadSuccessTitle),
+          description: intl.formatMessage(
+            kostDetailValueMessages.uploadSuccessDescription,
+            { count: uploadedImages.length },
+          ),
           type: "success",
         });
       }
     } catch (err) {
       toast.add({
-        title: "Gagal Mengunggah Foto",
+        title: intl.formatMessage(kostDetailMessages.uploadFailedTitle),
         description: getErrorMessage(
           err,
-          "Terjadi kesalahan saat mengunggah foto ulasan.",
+          intl.formatMessage(kostDetailMessages.uploadFailedDescription),
         ),
         type: "error",
       });
@@ -251,7 +295,9 @@ export function KostReviewForm({
   const activeCleanliness = hoverCleanliness ?? currentCleanliness;
   const activeSafety = hoverSafety ?? currentSafety;
 
-  const defaultSubmitText = isEdit ? "Simpan Perubahan" : "Kirim Ulasan";
+  const defaultSubmitText = isEdit
+    ? intl.formatMessage(kostDetailMessages.saveChanges)
+    : intl.formatMessage(kostDetailMessages.submitReview);
 
   return (
     <form
@@ -264,11 +310,14 @@ export function KostReviewForm({
         <Field data-invalid={!!errors.rating}>
           <div className="flex items-center justify-between">
             <FieldLabel className="text-xs font-semibold text-foreground">
-              Penilaian Keseluruhan <span className="text-destructive">*</span>
+              {intl.formatMessage(kostDetailMessages.overallRating)}{" "}
+              <span className="text-destructive">*</span>
             </FieldLabel>
             {activeOverallRating > 0 && (
               <span className="text-xs font-medium text-amber-500">
-                {RATING_LABELS[activeOverallRating] ?? ""}
+                {RATING_LABELS[activeOverallRating]
+                  ? intl.formatMessage(RATING_LABELS[activeOverallRating])
+                  : ""}
               </span>
             )}
           </div>
@@ -286,7 +335,10 @@ export function KostReviewForm({
                     onMouseEnter={() => setHoverRating(star)}
                     onMouseLeave={() => setHoverRating(null)}
                     onClick={() => field.onChange(star)}
-                    aria-label={`Beri rating ${star} bintang`}
+                    aria-label={intl.formatMessage(
+                      kostDetailValueMessages.starRatingLabel,
+                      { count: star },
+                    )}
                   >
                     <Star
                       className={cn(
@@ -314,7 +366,8 @@ export function KostReviewForm({
           {/* Cleanliness */}
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Sparkles className="size-3.5 text-primary" /> Kebersihan
+              <Sparkles className="size-3.5 text-primary" />{" "}
+              {intl.formatMessage(kostDetailMessages.reviewsCleanliness)}
             </span>
             <Controller
               control={control}
@@ -329,7 +382,10 @@ export function KostReviewForm({
                       onMouseEnter={() => setHoverCleanliness(star)}
                       onMouseLeave={() => setHoverCleanliness(null)}
                       onClick={() => field.onChange(star)}
-                      aria-label={`Kebersihan ${star} bintang`}
+                      aria-label={intl.formatMessage(
+                        kostDetailValueMessages.cleanlinessStarLabel,
+                        { count: star },
+                      )}
                     >
                       <Star
                         className={cn(
@@ -349,7 +405,8 @@ export function KostReviewForm({
           {/* Safety */}
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ShieldCheck className="size-3.5 text-primary" /> Keamanan
+              <ShieldCheck className="size-3.5 text-primary" />{" "}
+              {intl.formatMessage(kostDetailMessages.reviewsSafety)}
             </span>
             <Controller
               control={control}
@@ -364,7 +421,10 @@ export function KostReviewForm({
                       onMouseEnter={() => setHoverSafety(star)}
                       onMouseLeave={() => setHoverSafety(null)}
                       onClick={() => field.onChange(star)}
-                      aria-label={`Keamanan ${star} bintang`}
+                      aria-label={intl.formatMessage(
+                        kostDetailValueMessages.safetyStarLabel,
+                        { count: star },
+                      )}
                     >
                       <Star
                         className={cn(
@@ -389,7 +449,8 @@ export function KostReviewForm({
               htmlFor="review-comment-input"
               className="text-xs font-semibold text-foreground"
             >
-              Ulasan Anda <span className="text-destructive">*</span>
+              {intl.formatMessage(kostDetailMessages.reviewComment)}{" "}
+              <span className="text-destructive">*</span>
             </FieldLabel>
             <span className="text-[11px] text-muted-foreground">
               {commentValue.length} / 1000
@@ -398,7 +459,9 @@ export function KostReviewForm({
           <Textarea
             id="review-comment-input"
             rows={4}
-            placeholder="Ceritakan pengalaman Anda mengenai fasilitas, lingkungan, suasana kost, dan kemudahan akses..."
+            placeholder={intl.formatMessage(
+              kostDetailMessages.reviewCommentPlaceholder,
+            )}
             aria-invalid={!!errors.comment}
             {...register("comment")}
           />
@@ -411,10 +474,13 @@ export function KostReviewForm({
         <Field>
           <div className="flex items-center justify-between">
             <FieldLabel className="text-xs font-semibold text-foreground">
-              Foto Ulasan (Opsional)
+              {intl.formatMessage(kostDetailMessages.reviewPhotos)}
             </FieldLabel>
             <span className="text-[11px] text-muted-foreground">
-              {currentImages.length} / {MAX_IMAGES} foto
+              {intl.formatMessage(kostDetailValueMessages.photoCounter, {
+                current: currentImages.length,
+                max: MAX_IMAGES,
+              })}
             </span>
           </div>
 
@@ -438,22 +504,32 @@ export function KostReviewForm({
                 <div className="relative aspect-[4/3] overflow-hidden rounded-md border bg-muted group">
                   <img
                     src={getImageUrl(img.thumbnailPath || img.imagePath)}
-                    alt={`Foto ulasan ${idx + 1}`}
+                    alt={intl.formatMessage(
+                      kostDetailValueMessages.reviewPhotoAlt,
+                      { index: idx + 1 },
+                    )}
                     className="size-full object-cover"
                   />
                   <button
                     type="button"
                     onClick={() => handleRemoveImage(idx)}
                     className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-white cursor-pointer"
-                    title="Hapus foto"
-                    aria-label={`Hapus foto ${idx + 1}`}
+                    title={intl.formatMessage(
+                      kostDetailMessages.removePhoto,
+                    )}
+                    aria-label={intl.formatMessage(
+                      kostDetailValueMessages.removePhotoLabel,
+                      { index: idx + 1 },
+                    )}
                   >
                     <Trash2 className="size-4 text-destructive-foreground hover:text-red-400" />
                   </button>
                 </div>
 
                 <Input
-                  placeholder="Keterangan foto (wajib)"
+                  placeholder={intl.formatMessage(
+                    kostDetailMessages.photoCaptionPlaceholder,
+                  )}
                   maxLength={255}
                   aria-invalid={!!imageCaptionError(idx)}
                   {...register(`images.${idx}.caption`)}
@@ -482,7 +558,9 @@ export function KostReviewForm({
                 ) : (
                   <>
                     <ImagePlus className="size-4" />
-                    <span className="text-[10px] font-medium">+ Foto</span>
+                    <span className="text-[10px] font-medium">
+                      {intl.formatMessage(kostDetailMessages.addPhoto)}
+                    </span>
                   </>
                 )}
               </button>
@@ -490,8 +568,9 @@ export function KostReviewForm({
           </div>
 
           <p className="text-[11px] text-muted-foreground mt-1">
-            Maksimal {MAX_IMAGES} foto (JPG, PNG, atau WEBP, maks. 5MB per berkas).
-            Setiap foto wajib diberi keterangan.
+            {intl.formatMessage(kostDetailValueMessages.photosHint, {
+              max: MAX_IMAGES,
+            })}
           </p>
         </Field>
       </FieldGroup>
@@ -507,7 +586,7 @@ export function KostReviewForm({
             disabled={isUploading || isSubmitting}
             className="cursor-pointer"
           >
-            Batal
+            {intl.formatMessage(commonMessages.cancel)}
           </Button>
         )}
         <Button

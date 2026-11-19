@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
+import { authMessages, authValueMessages } from "@/i18n/messages/portal";
 import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,6 +25,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Building2, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { FormattedMessage, useIntl } from "react-intl";
 import { loginSchema, type LoginFormValues } from "./login-form.schema";
 
 export type { LoginFormValues } from "./login-form.schema";
@@ -34,6 +36,7 @@ export interface LoginFormProps {
 }
 
 export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
+  const intl = useIntl();
   const navigate = useNavigate();
   const auth = useAuth();
   const [showPassword, setShowPassword] = useState(false);
@@ -56,26 +59,27 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
       if (data?.accessToken && data?.user) {
         auth.login(data.accessToken, data.refreshToken ?? "", data.user);
         toast.add({
-          title: "Sign In Successful",
-          description: `Welcome back, ${data.user.fullName || data.user.email}!`,
+          title: intl.formatMessage(authMessages.successTitle),
+          description: intl.formatMessage(authValueMessages.welcomeBack, {
+            name: data.user.fullName || data.user.email,
+          }),
           type: "success",
         });
         navigate({ to: redirectTo });
       } else {
         toast.add({
-          title: "Sign In Failed",
-          description:
-            "Invalid authentication response received from the server.",
+          title: intl.formatMessage(authMessages.failureTitle),
+          description: intl.formatMessage(authMessages.invalidResponse),
           type: "error",
         });
       }
     },
     onError: (err) => {
       toast.add({
-        title: "Sign In Failed",
+        title: intl.formatMessage(authMessages.failureTitle),
         description: getErrorMessage(
           err,
-          "Invalid email or password. Please verify your credentials and try again.",
+          intl.formatMessage(authMessages.invalidCredentials),
         ),
         type: "error",
       });
@@ -106,16 +110,18 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
                 <Building2 className="size-5" />
               </div>
               <h1 className="text-2xl font-bold tracking-tight">
-                Welcome back
+                {intl.formatMessage(authMessages.loginTitle)}
               </h1>
               <p className="text-sm text-muted-foreground text-balance">
-                Login to your KostFinder account
+                {intl.formatMessage(authMessages.loginSubtitle)}
               </p>
             </div>
 
             <FieldGroup className="gap-4">
               <Field data-invalid={!!errors.email}>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <FieldLabel htmlFor="email">
+                  {intl.formatMessage(authMessages.emailLabel)}
+                </FieldLabel>
                 <Input
                   id="email"
                   type="email"
@@ -132,12 +138,16 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
               </Field>
 
               <Field data-invalid={!!errors.password}>
-                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <FieldLabel htmlFor="password">
+                  {intl.formatMessage(authMessages.passwordLabel)}
+                </FieldLabel>
                 <InputGroup>
                   <InputGroupInput
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
+                    placeholder={intl.formatMessage(
+                      authMessages.passwordPlaceholder,
+                    )}
                     disabled={loginMutation.isPending}
                     aria-invalid={!!errors.password}
                     autoComplete="current-password"
@@ -146,9 +156,11 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
                       size="icon-xs"
-                      aria-label={
-                        showPassword ? "Hide password" : "Show password"
-                      }
+                      aria-label={intl.formatMessage(
+                        showPassword
+                          ? authMessages.hidePassword
+                          : authMessages.showPassword,
+                      )}
                       aria-pressed={showPassword}
                       disabled={loginMutation.isPending}
                       onClick={() => setShowPassword((visible) => !visible)}
@@ -173,10 +185,10 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
                       className="animate-spin"
                       data-icon="inline-start"
                     />
-                    Signing in...
+                    {intl.formatMessage(authMessages.submitting)}
                   </>
                 ) : (
-                  "Login"
+                  intl.formatMessage(authMessages.submit)
                 )}
               </Button>
             </FieldGroup>
@@ -186,7 +198,7 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
           <div className="relative hidden md:block bg-muted overflow-hidden">
             <img
               src="/auth-bg.jpg"
-              alt="Black and white concrete building low-angle photography by Luke van Zyl"
+              alt={intl.formatMessage(authMessages.imageAlt)}
               className="absolute inset-0 h-full w-full object-cover grayscale contrast-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
@@ -197,11 +209,10 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-medium leading-relaxed text-neutral-100">
-                  &ldquo;Find comfortable rooms near your workplace with
-                  ease.&rdquo;
+                  &ldquo;{intl.formatMessage(authMessages.imageQuote)}&rdquo;
                 </p>
                 <p className="text-xs text-neutral-400">
-                  Office Area Kost Search
+                  {intl.formatMessage(authMessages.imageCaption)}
                 </p>
               </div>
             </div>
@@ -210,23 +221,29 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
       </Card>
 
       <p className="text-balance text-center text-xs text-muted-foreground">
-        By clicking continue, you agree to our{" "}
-        <a
-          href="#"
-          onClick={(e) => e.preventDefault()}
-          className="underline underline-offset-4 hover:text-primary"
-        >
-          Terms of Service
-        </a>{" "}
-        and{" "}
-        <a
-          href="#"
-          onClick={(e) => e.preventDefault()}
-          className="underline underline-offset-4 hover:text-primary"
-        >
-          Privacy Policy
-        </a>
-        .
+        <FormattedMessage
+          {...authValueMessages.legalNotice}
+          values={{
+            terms: (chunks) => (
+              <a
+                href="#"
+                onClick={(e) => e.preventDefault()}
+                className="underline underline-offset-4 hover:text-primary"
+              >
+                {chunks}
+              </a>
+            ),
+            privacy: (chunks) => (
+              <a
+                href="#"
+                onClick={(e) => e.preventDefault()}
+                className="underline underline-offset-4 hover:text-primary"
+              >
+                {chunks}
+              </a>
+            ),
+          }}
+        />
       </p>
     </div>
   );

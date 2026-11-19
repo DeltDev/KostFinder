@@ -22,6 +22,10 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarContent, SidebarHeader } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  publicKostMessages,
+  publicKostValueMessages,
+} from "@/i18n/messages/public-kosts";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth, useInfiniteScroll, useOsrmRoute } from "@/hooks";
@@ -50,13 +54,8 @@ import {
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  formatAverage,
-  formatDistance,
-  formatDuration,
-  formatPrice,
-  formatReviewDate,
-} from "./utils";
+import { useIntl } from "react-intl";
+import { formatAverage, formatDistance } from "./utils";
 
 export interface KostExplorerSidebarDetailProps {
   kost: KostSummaryDto;
@@ -79,6 +78,53 @@ export function KostExplorerSidebarDetail({
   const activeTab = controlledActiveTab ?? internalTab;
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const intl = useIntl();
+
+  const formatPrice = (price: number) => {
+    return intl.formatNumber(price, {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    });
+  };
+
+  const formatDuration = (seconds: number) => {
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 1) {
+      return intl.formatMessage(
+        publicKostValueMessages.durationLessThanMinute
+      );
+    }
+    if (minutes >= 60) {
+      const hours = Math.floor(minutes / 60);
+      const remainingMins = minutes % 60;
+      return remainingMins > 0
+        ? intl.formatMessage(publicKostValueMessages.durationHoursMinutes, {
+            hours,
+            minutes: remainingMins,
+          })
+        : intl.formatMessage(publicKostValueMessages.durationHours, {
+            hours,
+          });
+    }
+    return intl.formatMessage(publicKostValueMessages.durationMinutes, {
+      minutes,
+    });
+  };
+
+  const formatReviewDate = (isoString?: string) => {
+    if (!isoString) return "";
+    try {
+      return intl.formatDate(new Date(isoString), {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    } catch {
+      return isoString;
+    }
+  };
 
   const {
     distanceMeters: osrmDistanceMeters,
@@ -206,14 +252,23 @@ export function KostExplorerSidebarDetail({
       ? "62" + cleanPhone.slice(1)
       : cleanPhone;
     const message = encodeURIComponent(
-      `Halo ${kostDetail?.contactName || "Pemilik Kost"}, saya melihat hunian "${kostDetail?.name || kost.name}" di KostFinder. Apakah saat ini masih ada kamar yang tersedia?`,
+      intl.formatMessage(publicKostValueMessages.detailWhatsAppMessage, {
+        contactName:
+          kostDetail?.contactName ||
+          intl.formatMessage(publicKostMessages.detailOwnerFallback),
+        kostName: kostDetail?.name || kost.name,
+      }),
     );
     return `https://wa.me/${waNumber}?text=${message}`;
   }, [kostDetail, kost.name]);
 
   const type = kostDetail?.type ?? kost.type;
   const typeLabel =
-    type === "Male" ? "Putra" : type === "Female" ? "Putri" : "Campur";
+    type === "Male"
+      ? intl.formatMessage(publicKostMessages.typeMale)
+      : type === "Female"
+        ? intl.formatMessage(publicKostMessages.typeFemale)
+        : intl.formatMessage(publicKostMessages.typeMixed);
 
   const rooms = kostDetail?.rooms ?? [];
   const totalAvailableRooms =
@@ -237,12 +292,12 @@ export function KostExplorerSidebarDetail({
             className="gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <ArrowLeft className="size-4" />
-            <span>Kembali ke daftar</span>
+            <span>{intl.formatMessage(publicKostMessages.detailBackToList)}</span>
           </Button>
 
           {isLoadingDetail && (
             <span className="text-xs text-muted-foreground animate-pulse">
-              Memperbarui...
+              {intl.formatMessage(publicKostMessages.detailUpdating)}
             </span>
           )}
         </div>
@@ -254,9 +309,15 @@ export function KostExplorerSidebarDetail({
         {isErrorDetail && (
           <Alert variant="destructive">
             <AlertCircle />
-            <AlertTitle>Gagal memuat detail kost</AlertTitle>
+            <AlertTitle>
+              {intl.formatMessage(publicKostMessages.detailLoadErrorTitle)}
+            </AlertTitle>
             <AlertDescription className="flex items-center justify-between gap-2">
-              <span>Terjadi kendala saat memuat data lengkap kost.</span>
+              <span>
+                {intl.formatMessage(
+                  publicKostMessages.detailLoadErrorDescription
+                )}
+              </span>
               <Button
                 variant="outline"
                 size="xs"
@@ -264,7 +325,9 @@ export function KostExplorerSidebarDetail({
                 className="cursor-pointer"
               >
                 <RefreshCw />
-                <span>Coba Lagi</span>
+                <span>
+                  {intl.formatMessage(publicKostMessages.commonRetry)}
+                </span>
               </Button>
             </AlertDescription>
           </Alert>
@@ -290,7 +353,9 @@ export function KostExplorerSidebarDetail({
                 <CarouselItem>
                   <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border bg-muted flex flex-col items-center justify-center gap-2 text-muted-foreground">
                     <Building2 className="size-10 opacity-30" />
-                    <span className="text-xs">Foto kost belum tersedia</span>
+                    <span className="text-xs">
+                      {intl.formatMessage(publicKostMessages.detailNoPhotos)}
+                    </span>
                   </div>
                 </CarouselItem>
               )}
@@ -301,10 +366,15 @@ export function KostExplorerSidebarDetail({
               <Badge variant="secondary">{typeLabel}</Badge>
               {totalAvailableRooms > 0 ? (
                 <Badge variant="outline">
-                  {totalAvailableRooms} kamar kosong
+                  {intl.formatMessage(
+                    publicKostValueMessages.commonRoomsAvailable,
+                    { count: totalAvailableRooms }
+                  )}
                 </Badge>
               ) : (
-                <Badge variant="destructive">Kamar Penuh</Badge>
+                <Badge variant="destructive">
+                  {intl.formatMessage(publicKostMessages.commonRoomsFull)}
+                </Badge>
               )}
             </div>
 
@@ -340,7 +410,12 @@ export function KostExplorerSidebarDetail({
                 >
                   <img
                     src={getImageUrl(img.thumbnailPath || img.imagePath)}
-                    alt={img.caption || `Foto ${idx + 1}`}
+                    alt={
+                      img.caption ||
+                      intl.formatMessage(publicKostValueMessages.commonPhotoAlt, {
+                        index: idx + 1,
+                      })
+                    }
                     className="size-full object-cover"
                   />
                 </button>
@@ -364,11 +439,16 @@ export function KostExplorerSidebarDetail({
               <Star className="size-3.5 fill-amber-500 text-amber-500" />
               <span>
                 {totalReviews === 0
-                  ? "Baru"
+                  ? intl.formatMessage(publicKostMessages.detailNew)
                   : formatAverage(reviewSummary.averageRating)}
               </span>
               <span className="text-muted-foreground font-normal">
-                ({totalReviews} ulasan)
+                (
+                {intl.formatMessage(
+                  publicKostValueMessages.detailReviewsCount,
+                  { count: totalReviews }
+                )}
+                )
               </span>
             </div>
 
@@ -378,9 +458,17 @@ export function KostExplorerSidebarDetail({
               <Navigation className="size-3 shrink-0" />
               <span className="truncate">
                 {formatDistance(displayDistanceMeters)}{" "}
-                {selectedOffice ? `ke ${selectedOffice.name}` : ""}
+                {selectedOffice
+                  ? intl.formatMessage(
+                      publicKostValueMessages.detailDistanceToOffice,
+                      { officeName: selectedOffice.name ?? "" }
+                    )
+                  : ""}
                 {osrmDurationSeconds != null && !isRouteFallback
-                  ? ` (~${formatDuration(osrmDurationSeconds)})`
+                  ? intl.formatMessage(
+                      publicKostValueMessages.detailRouteDuration,
+                      { duration: formatDuration(osrmDurationSeconds) }
+                    )
                   : ""}
               </span>
             </div>
@@ -389,14 +477,16 @@ export function KostExplorerSidebarDetail({
           {/* Monthly Price Box */}
           <div className="pt-2 flex items-baseline justify-between border-t mt-1">
             <div>
-              <span className="text-xs text-muted-foreground">Mulai dari</span>
+              <span className="text-xs text-muted-foreground">
+                {intl.formatMessage(publicKostMessages.commonStartingFrom)}
+              </span>
               <div className="text-xl font-bold text-foreground tracking-tight">
                 {formatPrice(
                   kostDetail?.basePriceMonthly ?? kost.basePriceMonthly ?? 0,
                 )}
                 <span className="text-xs font-normal text-muted-foreground">
                   {" "}
-                  / bulan
+                  {intl.formatMessage(publicKostMessages.commonPerMonth)}
                 </span>
               </div>
             </div>
@@ -423,7 +513,7 @@ export function KostExplorerSidebarDetail({
         {kostDetail?.description?.trim() ? (
           <div className="flex flex-col gap-1.5">
             <h3 className="text-xs font-semibold text-foreground">
-              Tentang Kost
+              {intl.formatMessage(publicKostMessages.detailAbout)}
             </h3>
             <p className="text-xs text-muted-foreground whitespace-pre-line leading-relaxed">
               {kostDetail.description}
@@ -435,15 +525,20 @@ export function KostExplorerSidebarDetail({
         {kostDetail?.facilities && kostDetail.facilities.length > 0 && (
           <div className="flex flex-col gap-2">
             <div className="text-xs font-semibold text-foreground flex items-center justify-between">
-              <span>Fasilitas Hunian</span>
+              <span>
+                {intl.formatMessage(publicKostMessages.detailFacilities)}
+              </span>
               <span className="text-xs text-muted-foreground font-normal">
-                {kostDetail.facilities.length} fasilitas
+                {intl.formatMessage(
+                  publicKostValueMessages.detailFacilitiesCount,
+                  { count: kostDetail.facilities.length }
+                )}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {kostDetail.facilities.map((fac) => (
                 <Badge
-                  key={fac.id || fac.facilityId}
+                  key={fac.id ?? fac.name}
                   variant="secondary"
                   className="gap-1 font-normal"
                 >
@@ -466,7 +561,10 @@ export function KostExplorerSidebarDetail({
             >
               <MessageCircle className="size-4" />
               <span>
-                Hubungi Pemilik ({kostDetail?.contactName || "WhatsApp"})
+                {intl.formatMessage(
+                  publicKostValueMessages.detailContactOwner,
+                  { contact: kostDetail?.contactName || "WhatsApp" }
+                )}
               </span>
             </Button>
           )}
@@ -483,7 +581,9 @@ export function KostExplorerSidebarDetail({
             variant="outline"
             className="w-full gap-2 cursor-pointer"
           >
-            <span>Lihat Halaman Lengkap</span>
+            <span>
+              {intl.formatMessage(publicKostMessages.detailViewFullPage)}
+            </span>
             <ArrowUpRight className="size-4" />
           </Button>
         </div>
@@ -498,11 +598,15 @@ export function KostExplorerSidebarDetail({
         >
           <TabsList className="w-full grid grid-cols-2">
             <TabsTrigger value="rooms" className="gap-1.5">
-              <span>Pilihan Kamar</span>
+              <span>
+                {intl.formatMessage(publicKostMessages.detailRoomOptions)}
+              </span>
               <Badge variant="secondary">{rooms.length}</Badge>
             </TabsTrigger>
             <TabsTrigger value="reviews" className="gap-1.5">
-              <span>Ulasan</span>
+              <span>
+                {intl.formatMessage(publicKostMessages.detailReviewsTab)}
+              </span>
               <Badge variant="secondary">{totalReviews}</Badge>
             </TabsTrigger>
           </TabsList>
@@ -528,15 +632,22 @@ export function KostExplorerSidebarDetail({
               <div className="py-8 text-center flex flex-col items-center justify-center gap-2 border border-dashed rounded-lg bg-muted/20 p-4">
                 <Bed className="size-8 text-muted-foreground/40" />
                 <p className="text-xs font-medium text-muted-foreground">
-                  Belum ada tipe kamar yang didaftarkan untuk kost ini.
+                  {intl.formatMessage(publicKostMessages.detailNoRooms)}
                 </p>
               </div>
             ) : (
               <>
                 <div className="text-xs text-muted-foreground flex items-center justify-between">
-                  <span>Tipe kamar tersedia</span>
+                  <span>
+                    {intl.formatMessage(
+                      publicKostMessages.detailAvailableRoomTypes,
+                    )}
+                  </span>
                   <span className="font-semibold text-foreground">
-                    {availableRoomsCount} Tipe Tersedia
+                    {intl.formatMessage(
+                      publicKostValueMessages.detailAvailableTypesCount,
+                      { count: availableRoomsCount },
+                    )}
                   </span>
                 </div>
 
@@ -555,7 +666,7 @@ export function KostExplorerSidebarDetail({
                             {roomThumb ? (
                               <img
                                 src={getImageUrl(roomThumb)}
-                                alt={room.name}
+                                alt={room.name ?? ""}
                                 className="size-full object-cover"
                               />
                             ) : (
@@ -578,8 +689,13 @@ export function KostExplorerSidebarDetail({
                                   }
                                 >
                                   {isAvailable
-                                    ? `${room.availableRooms} Kamar`
-                                    : "Penuh"}
+                                    ? intl.formatMessage(
+                                        publicKostValueMessages.detailRoomCount,
+                                        { count: room.availableRooms ?? 0 },
+                                      )
+                                    : intl.formatMessage(
+                                        publicKostMessages.commonRoomsFull,
+                                      )}
                                 </Badge>
                               </div>
 
@@ -597,7 +713,9 @@ export function KostExplorerSidebarDetail({
                               {formatPrice(room.priceMonthly ?? 0)}
                               <span className="font-normal text-muted-foreground">
                                 {" "}
-                                / bulan
+                                {intl.formatMessage(
+                                  publicKostMessages.commonPerMonth,
+                                )}
                               </span>
                             </div>
                           </div>
@@ -608,7 +726,7 @@ export function KostExplorerSidebarDetail({
                           <div className="flex flex-wrap gap-1 border-t pt-2">
                             {room.facilities.slice(0, 3).map((fac) => (
                               <Badge
-                                key={fac.id || fac.facilityId}
+                                key={fac.id ?? fac.name}
                                 variant="outline"
                               >
                                 {fac.name}
@@ -616,7 +734,10 @@ export function KostExplorerSidebarDetail({
                             ))}
                             {room.facilities.length > 3 && (
                               <span className="text-xs text-muted-foreground self-center">
-                                +{room.facilities.length - 3} lainnya
+                                {intl.formatMessage(
+                                  publicKostValueMessages.commonMoreItems,
+                                  { count: room.facilities.length - 3 },
+                                )}
                               </span>
                             )}
                           </div>
@@ -649,8 +770,17 @@ export function KostExplorerSidebarDetail({
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">
                       {hasNextPage
-                        ? `${reviewSummary.totalReviews} dari ${totalReviews} ulasan terbaru`
-                        : `${totalReviews} ulasan`}
+                        ? intl.formatMessage(
+                            publicKostValueMessages.detailReviewsSummary,
+                            {
+                              shown: reviewSummary.totalReviews,
+                              total: totalReviews,
+                            },
+                          )
+                        : intl.formatMessage(
+                            publicKostValueMessages.detailReviewsCount,
+                            { count: totalReviews },
+                          )}
                     </div>
                   </div>
 
@@ -660,7 +790,7 @@ export function KostExplorerSidebarDetail({
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span className="flex items-center gap-1.5">
                         <Sparkles className="size-3.5 text-primary" />{" "}
-                        Kebersihan
+                        {intl.formatMessage(publicKostMessages.detailCleanliness)}
                       </span>
                       <span className="font-semibold text-foreground">
                         {formatAverage(reviewSummary.cleanlinessRating)} / 5
@@ -669,7 +799,7 @@ export function KostExplorerSidebarDetail({
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span className="flex items-center gap-1.5">
                         <ShieldCheck className="size-3.5 text-primary" />{" "}
-                        Keamanan
+                        {intl.formatMessage(publicKostMessages.detailSafety)}
                       </span>
                       <span className="font-semibold text-foreground">
                         {formatAverage(reviewSummary.safetyRating)} / 5
@@ -681,7 +811,7 @@ export function KostExplorerSidebarDetail({
             ) : (
               !isLoadingReviews && (
                 <div className="py-6 text-center text-xs text-muted-foreground border border-dashed rounded-lg p-4">
-                  Kost ini belum memiliki ulasan dari penghuni.
+                  {intl.formatMessage(publicKostMessages.detailNoReviews)}
                 </div>
               )
             )}
@@ -730,7 +860,9 @@ export function KostExplorerSidebarDetail({
                   }}
                 >
                   <Star className="size-4 fill-amber-500 text-amber-500" />
-                  <span>Tulis Ulasan</span>
+                  <span>
+                    {intl.formatMessage(publicKostMessages.detailWriteReview)}
+                  </span>
                 </Button>
               </div>
             ) : null}
@@ -766,9 +898,17 @@ export function KostExplorerSidebarDetail({
               ) : isErrorReviews ? (
                 <Alert variant="destructive">
                   <AlertCircle />
-                  <AlertTitle>Gagal memuat ulasan</AlertTitle>
+                  <AlertTitle>
+                    {intl.formatMessage(
+                      publicKostMessages.detailReviewsLoadErrorTitle,
+                    )}
+                  </AlertTitle>
                   <AlertDescription className="flex items-center justify-between gap-2">
-                    <span>Terjadi kendala saat memuat data ulasan.</span>
+                    <span>
+                      {intl.formatMessage(
+                        publicKostMessages.detailReviewsLoadErrorDescription,
+                      )}
+                    </span>
                     <Button
                       variant="outline"
                       size="xs"
@@ -776,14 +916,16 @@ export function KostExplorerSidebarDetail({
                       className="cursor-pointer"
                     >
                       <RefreshCw />
-                      <span>Coba Lagi</span>
+                      <span>
+                        {intl.formatMessage(publicKostMessages.commonRetry)}
+                      </span>
                     </Button>
                   </AlertDescription>
                 </Alert>
               ) : otherReviews.length === 0 ? (
                 !myReview && (
                   <div className="py-6 text-center text-xs text-muted-foreground">
-                    Jadilah yang pertama memberikan ulasan untuk kost ini!
+                    {intl.formatMessage(publicKostMessages.detailFirstReview)}
                   </div>
                 )
               ) : (
@@ -796,7 +938,10 @@ export function KostExplorerSidebarDetail({
                             {(rev.userName || "U").charAt(0).toUpperCase()}
                           </div>
                           <div className="font-semibold text-xs text-foreground">
-                            {rev.userName || "Penghuni Kost"}
+                            {rev.userName ||
+                              intl.formatMessage(
+                                publicKostMessages.detailResidentFallback,
+                              )}
                           </div>
                         </div>
 
@@ -820,7 +965,12 @@ export function KostExplorerSidebarDetail({
                             <img
                               key={img.id || idx}
                               src={getImageUrl(img.thumbnailPath || img.imagePath)}
-                              alt={img.caption || "Foto ulasan"}
+                              alt={
+                                img.caption ||
+                                intl.formatMessage(
+                                  publicKostMessages.detailReviewPhotoAlt,
+                                )
+                              }
                               className="size-14 rounded-md object-cover border"
                             />
                           ))}
@@ -845,7 +995,9 @@ export function KostExplorerSidebarDetail({
                 {isFetchingNextPage ? (
                   <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <Loader2 className="size-3.5 animate-spin" />
-                    Memuat ulasan lainnya...
+                    {intl.formatMessage(
+                      publicKostMessages.detailLoadingMoreReviews,
+                    )}
                   </span>
                 ) : (
                   <Button
@@ -854,7 +1006,7 @@ export function KostExplorerSidebarDetail({
                     onClick={() => fetchNextPage()}
                     className="cursor-pointer text-xs"
                   >
-                    Muat lebih banyak
+                    {intl.formatMessage(publicKostMessages.detailLoadMore)}
                   </Button>
                 )}
               </div>
@@ -862,7 +1014,7 @@ export function KostExplorerSidebarDetail({
 
             {!hasNextPage && totalReviews > 0 && otherReviews.length > 0 && (
               <p className="text-center text-[11px] text-muted-foreground">
-                Semua ulasan sudah ditampilkan.
+                {intl.formatMessage(publicKostMessages.detailAllReviewsShown)}
               </p>
             )}
           </TabsContent>

@@ -5,8 +5,10 @@ import {
 import type { HrKostListing } from "@/components/hr";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
+import { hrMessages, hrValueMessages } from "@/i18n/messages/hr";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 export const Route = createFileRoute(
   "/_authenticated/_hr/hr/recommendations/"
@@ -15,6 +17,7 @@ export const Route = createFileRoute(
 });
 
 function HrRecommendationsPage() {
+  const intl = useIntl();
   const [listings, setListings] = useState<HrKostListing[]>(MOCK_HR_LISTINGS);
 
   const recommendedCount = listings.filter((l) => l.isRecommended).length;
@@ -26,12 +29,17 @@ function HrRecommendationsPage() {
         if (l.id === id) {
           const nextVal = !l.isRecommended;
           toast.add({
-            title: nextVal ? "Ditandai Rekomendasi HR" : "Rekomendasi Dicabut",
-            description: `${l.name} sekarang ${
+            title: intl.formatMessage(
               nextVal
-                ? "resmi berlabel HR Recommended untuk karyawan baru"
-                : "berstatus listing reguler"
-            }.`,
+                ? hrMessages.recommendationsToastMarkedTitle
+                : hrMessages.recommendationsToastUnmarkedTitle
+            ),
+            description: intl.formatMessage(
+              nextVal
+                ? hrValueMessages.recommendationsToastMarkedDescription
+                : hrValueMessages.recommendationsToastUnmarkedDescription,
+              { name: l.name }
+            ),
             type: nextVal ? "success" : "info",
           });
           return { ...l, isRecommended: nextVal };
@@ -46,11 +54,13 @@ function HrRecommendationsPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Kurasi Rekomendasi HR
+          {intl.formatMessage(hrMessages.recommendationsTitle)}
         </h1>
         <p className="text-xs text-muted-foreground">
-          Kelola lencana <strong>HR Recommended</strong> pada hunian yang telah
-          dikurasi khusus untuk mempermudah karyawan baru dan mahasiswa magang.
+          <FormattedMessage
+            {...hrValueMessages.recommendationsDescription}
+            values={{ strong: (chunks) => <strong>{chunks}</strong> }}
+          />
         </p>
       </div>
 
@@ -59,7 +69,7 @@ function HrRecommendationsPage() {
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Total Kos Terdata
+              {intl.formatMessage(hrMessages.recommendationsMetricsTotal)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {listings.length}
@@ -70,7 +80,7 @@ function HrRecommendationsPage() {
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              HR Recommended
+              {intl.formatMessage(hrMessages.statusRecommended)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {recommendedCount}
@@ -81,7 +91,7 @@ function HrRecommendationsPage() {
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Listing Reguler
+              {intl.formatMessage(hrMessages.recommendationsMetricsRegular)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {regularCount}

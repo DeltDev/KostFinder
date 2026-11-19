@@ -33,6 +33,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { adminMessages, adminValueMessages } from "@/i18n/messages/admin";
+import { commonMessages } from "@/i18n/messages/common";
 import { getErrorMessage } from "@/lib/error";
 import { extractCoordsFromGmapsUrl } from "@/lib/gmaps";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -40,15 +42,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   editOfficeSchema,
   type EditOfficeFormValues,
 } from "./edit-office-dialog.schema";
-
-const STATUS_OPTIONS: Record<EditOfficeFormValues["status"], string> = {
-  active: "Aktif",
-  inactive: "Nonaktif",
-};
 
 export interface EditOfficeDialogProps {
   open: boolean;
@@ -61,8 +59,14 @@ export function EditOfficeDialog({
   office,
   onOpenChange,
 }: EditOfficeDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const [gmapsUrl, setGmapsUrl] = useState("");
+
+  const statusOptions: Record<EditOfficeFormValues["status"], string> = {
+    active: intl.formatMessage(adminMessages.officesStatusActive),
+    inactive: intl.formatMessage(adminMessages.officesStatusInactive),
+  };
 
   const {
     control,
@@ -108,8 +112,11 @@ export function EditOfficeDialog({
       queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
 
       toast.add({
-        title: "Cabang Diperbarui",
-        description: `Lokasi ${data.name ?? variables.body?.name ?? ""} berhasil disimpan.`,
+        title: intl.formatMessage(adminMessages.officesToastUpdateTitle),
+        description: intl.formatMessage(
+          adminValueMessages.officesToastSaveDescription,
+          { name: data.name ?? variables.body?.name ?? "" },
+        ),
         type: "success",
       });
 
@@ -117,10 +124,10 @@ export function EditOfficeDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Memperbarui Cabang",
+        title: intl.formatMessage(adminMessages.officesToastUpdateErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat memperbarui lokasi kantor.",
+          intl.formatMessage(adminMessages.officesToastUpdateErrorFallback),
         ),
         type: "error",
       });
@@ -142,8 +149,11 @@ export function EditOfficeDialog({
     });
 
     toast.add({
-      title: "Koordinat Diekstrak",
-      description: `Latitude (${coords.lat}) & Longitude (${coords.lng}) terisi otomatis dari tautan Google Maps.`,
+      title: intl.formatMessage(adminMessages.officesToastCoordsTitle),
+      description: intl.formatMessage(
+        adminValueMessages.officesToastCoordsDescription,
+        { latitude: coords.lat, longitude: coords.lng },
+      ),
       type: "success",
     });
   };
@@ -184,19 +194,24 @@ export function EditOfficeDialog({
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>Ubah Data Cabang</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage(adminMessages.officesEditDialogTitle)}
+            </DialogTitle>
             <DialogDescription>
-              Perbarui informasi lokasi dan status operasional kantor
-              Formulatrix.
+              {intl.formatMessage(adminMessages.officesEditDialogDescription)}
             </DialogDescription>
           </DialogHeader>
 
           <FieldGroup className="gap-4">
             <Field data-invalid={!!errors.name}>
-              <FieldLabel htmlFor="edit-office-name">Nama Kantor</FieldLabel>
+              <FieldLabel htmlFor="edit-office-name">
+                {intl.formatMessage(adminMessages.officesFormNameLabel)}
+              </FieldLabel>
               <Input
                 id="edit-office-name"
-                placeholder="Contoh: Formulatrix Yogyakarta Hub"
+                placeholder={intl.formatMessage(
+                  adminMessages.officesFormNamePlaceholder,
+                )}
                 disabled={updateOfficeMutation.isPending}
                 aria-invalid={!!errors.name}
                 autoFocus
@@ -208,10 +223,14 @@ export function EditOfficeDialog({
             </Field>
 
             <Field data-invalid={!!errors.city}>
-              <FieldLabel htmlFor="edit-office-city">Kota</FieldLabel>
+              <FieldLabel htmlFor="edit-office-city">
+                {intl.formatMessage(adminMessages.officesFormCityLabel)}
+              </FieldLabel>
               <Input
                 id="edit-office-city"
-                placeholder="Contoh: Yogyakarta"
+                placeholder={intl.formatMessage(
+                  adminMessages.officesFormCityPlaceholder,
+                )}
                 disabled={updateOfficeMutation.isPending}
                 aria-invalid={!!errors.city}
                 {...register("city")}
@@ -223,14 +242,14 @@ export function EditOfficeDialog({
 
             <Field data-invalid={!!errors.status}>
               <FieldLabel htmlFor="edit-office-status">
-                Status Kantor
+                {intl.formatMessage(adminMessages.officesFormStatusLabel)}
               </FieldLabel>
               <Controller
                 control={control}
                 name="status"
                 render={({ field }) => (
                   <Select
-                    items={STATUS_OPTIONS}
+                    items={statusOptions}
                     value={field.value}
                     disabled={updateOfficeMutation.isPending}
                     onValueChange={(val) => {
@@ -244,20 +263,30 @@ export function EditOfficeDialog({
                       className="w-full"
                       aria-invalid={!!errors.status}
                     >
-                      <SelectValue placeholder="Pilih status...">
+                      <SelectValue
+                        placeholder={intl.formatMessage(
+                          adminMessages.officesFormStatusPlaceholder,
+                        )}
+                      >
                         {(value: string | null) =>
                           value
-                            ? (STATUS_OPTIONS[
+                            ? (statusOptions[
                                 value as EditOfficeFormValues["status"]
                               ] ?? value)
-                            : "Pilih status..."
+                            : intl.formatMessage(
+                                adminMessages.officesFormStatusPlaceholder,
+                              )
                         }
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        <SelectItem value="active">Aktif</SelectItem>
-                        <SelectItem value="inactive">Nonaktif</SelectItem>
+                        <SelectItem value="active">
+                          {statusOptions.active}
+                        </SelectItem>
+                        <SelectItem value="inactive">
+                          {statusOptions.inactive}
+                        </SelectItem>
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -270,12 +299,14 @@ export function EditOfficeDialog({
 
             <Field data-invalid={!!errors.address}>
               <FieldLabel htmlFor="edit-office-address">
-                Alamat Lengkap
+                {intl.formatMessage(adminMessages.officesFormAddressLabel)}
               </FieldLabel>
               <Textarea
                 id="edit-office-address"
                 rows={3}
-                placeholder="Contoh: Jl. Kaliurang KM 7, Sleman, DI Yogyakarta"
+                placeholder={intl.formatMessage(
+                  adminMessages.officesFormAddressPlaceholder,
+                )}
                 disabled={updateOfficeMutation.isPending}
                 aria-invalid={!!errors.address}
                 {...register("address")}
@@ -287,19 +318,22 @@ export function EditOfficeDialog({
 
             <Field>
               <FieldLabel htmlFor="edit-office-gmaps-url">
-                Tautan Google Maps (Opsional)
+                {intl.formatMessage(adminMessages.officesFormGmapsLabel)}
               </FieldLabel>
               <Input
                 id="edit-office-gmaps-url"
                 type="url"
                 value={gmapsUrl}
                 onChange={(e) => handleGmapsUrlChange(e.target.value)}
-                placeholder="Tempel link Google Maps (@lat,lng atau ?q=lat,lng)..."
+                placeholder={intl.formatMessage(
+                  adminMessages.officesFormGmapsPlaceholder,
+                )}
                 disabled={updateOfficeMutation.isPending}
               />
               <FieldDescription>
-                Tempel tautan Google Maps untuk mengisi ulang Latitude &amp;
-                Longitude secara otomatis.
+                {intl.formatMessage(
+                  adminMessages.officesFormGmapsDescriptionEdit,
+                )}
               </FieldDescription>
             </Field>
 
@@ -345,13 +379,13 @@ export function EditOfficeDialog({
               onClick={() => onOpenChange(false)}
               disabled={updateOfficeMutation.isPending}
             >
-              Batal
+              {intl.formatMessage(commonMessages.cancel)}
             </Button>
             <Button type="submit" disabled={updateOfficeMutation.isPending}>
               {updateOfficeMutation.isPending && (
                 <Loader2 className="animate-spin" data-icon="inline-start" />
               )}
-              Simpan Perubahan
+              {intl.formatMessage(adminMessages.saveChanges)}
             </Button>
           </DialogFooter>
         </form>

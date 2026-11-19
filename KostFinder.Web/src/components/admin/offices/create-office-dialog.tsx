@@ -24,6 +24,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import {
+  adminMessages,
+  adminValueMessages,
+} from "@/i18n/messages/admin";
+import { commonMessages } from "@/i18n/messages/common";
 import { getErrorMessage } from "@/lib/error";
 import { extractCoordsFromGmapsUrl } from "@/lib/gmaps";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,6 +36,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   createOfficeSchema,
   type CreateOfficeFormValues,
@@ -45,6 +51,7 @@ export function CreateOfficeDialog({
   open,
   onOpenChange,
 }: CreateOfficeDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const [gmapsUrl, setGmapsUrl] = useState("");
 
@@ -81,8 +88,11 @@ export function CreateOfficeDialog({
       queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
 
       toast.add({
-        title: "Cabang Ditambahkan",
-        description: `Lokasi ${data.name ?? variables.body?.name ?? ""} berhasil disimpan.`,
+        title: intl.formatMessage(adminMessages.officesToastCreateTitle),
+        description: intl.formatMessage(
+          adminValueMessages.officesToastSaveDescription,
+          { name: data.name ?? variables.body?.name ?? "" },
+        ),
         type: "success",
       });
 
@@ -91,10 +101,10 @@ export function CreateOfficeDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menambahkan Cabang",
+        title: intl.formatMessage(adminMessages.officesToastCreateErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menambahkan lokasi kantor.",
+          intl.formatMessage(adminMessages.officesToastCreateErrorFallback),
         ),
         type: "error",
       });
@@ -116,8 +126,11 @@ export function CreateOfficeDialog({
     });
 
     toast.add({
-      title: "Koordinat Diekstrak",
-      description: `Latitude (${coords.lat}) & Longitude (${coords.lng}) terisi otomatis dari tautan Google Maps.`,
+      title: intl.formatMessage(adminMessages.officesToastCoordsTitle),
+      description: intl.formatMessage(
+        adminValueMessages.officesToastCoordsDescription,
+        { latitude: coords.lat, longitude: coords.lng },
+      ),
       type: "success",
     });
   };
@@ -153,19 +166,26 @@ export function CreateOfficeDialog({
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>Tambah Cabang Baru</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage(adminMessages.officesCreateDialogTitle)}
+            </DialogTitle>
             <DialogDescription>
-              Masukkan informasi lokasi kantor Formulatrix yang baru untuk
-              perhitungan jarak hunian.
+              {intl.formatMessage(
+                adminMessages.officesCreateDialogDescription,
+              )}
             </DialogDescription>
           </DialogHeader>
 
           <FieldGroup className="gap-4">
             <Field data-invalid={!!errors.name}>
-              <FieldLabel htmlFor="office-name">Nama Kantor</FieldLabel>
+              <FieldLabel htmlFor="office-name">
+                {intl.formatMessage(adminMessages.officesFormNameLabel)}
+              </FieldLabel>
               <Input
                 id="office-name"
-                placeholder="Contoh: Formulatrix Yogyakarta Hub"
+                placeholder={intl.formatMessage(
+                  adminMessages.officesFormNamePlaceholder,
+                )}
                 disabled={createOfficeMutation.isPending}
                 aria-invalid={!!errors.name}
                 autoFocus
@@ -177,10 +197,14 @@ export function CreateOfficeDialog({
             </Field>
 
             <Field data-invalid={!!errors.city}>
-              <FieldLabel htmlFor="office-city">Kota</FieldLabel>
+              <FieldLabel htmlFor="office-city">
+                {intl.formatMessage(adminMessages.officesFormCityLabel)}
+              </FieldLabel>
               <Input
                 id="office-city"
-                placeholder="Contoh: Yogyakarta"
+                placeholder={intl.formatMessage(
+                  adminMessages.officesFormCityPlaceholder,
+                )}
                 disabled={createOfficeMutation.isPending}
                 aria-invalid={!!errors.city}
                 {...register("city")}
@@ -191,11 +215,15 @@ export function CreateOfficeDialog({
             </Field>
 
             <Field data-invalid={!!errors.address}>
-              <FieldLabel htmlFor="office-address">Alamat Lengkap</FieldLabel>
+              <FieldLabel htmlFor="office-address">
+                {intl.formatMessage(adminMessages.officesFormAddressLabel)}
+              </FieldLabel>
               <Textarea
                 id="office-address"
                 rows={3}
-                placeholder="Contoh: Jl. Kaliurang KM 7, Sleman, DI Yogyakarta"
+                placeholder={intl.formatMessage(
+                  adminMessages.officesFormAddressPlaceholder,
+                )}
                 disabled={createOfficeMutation.isPending}
                 aria-invalid={!!errors.address}
                 {...register("address")}
@@ -207,19 +235,22 @@ export function CreateOfficeDialog({
 
             <Field>
               <FieldLabel htmlFor="office-gmaps-url">
-                Tautan Google Maps (Opsional)
+                {intl.formatMessage(adminMessages.officesFormGmapsLabel)}
               </FieldLabel>
               <Input
                 id="office-gmaps-url"
                 type="url"
                 value={gmapsUrl}
                 onChange={(e) => handleGmapsUrlChange(e.target.value)}
-                placeholder="Tempel link Google Maps (@lat,lng atau ?q=lat,lng)..."
+                placeholder={intl.formatMessage(
+                  adminMessages.officesFormGmapsPlaceholder,
+                )}
                 disabled={createOfficeMutation.isPending}
               />
               <FieldDescription>
-                Tempel tautan Google Maps untuk mengisi Latitude &amp; Longitude
-                secara otomatis.
+                {intl.formatMessage(
+                  adminMessages.officesFormGmapsDescriptionCreate,
+                )}
               </FieldDescription>
             </Field>
 
@@ -263,13 +294,13 @@ export function CreateOfficeDialog({
               onClick={() => onOpenChange(false)}
               disabled={createOfficeMutation.isPending}
             >
-              Batal
+              {intl.formatMessage(commonMessages.cancel)}
             </Button>
             <Button type="submit" disabled={createOfficeMutation.isPending}>
               {createOfficeMutation.isPending && (
                 <Loader2 className="animate-spin" data-icon="inline-start" />
               )}
-              Simpan
+              {intl.formatMessage(adminMessages.save)}
             </Button>
           </DialogFooter>
         </form>
