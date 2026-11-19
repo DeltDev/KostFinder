@@ -65,7 +65,6 @@ export interface FeaturedOfficeGroup {
   officeId: string;
   officeName: string;
   city: string;
-  title: string;
   kosts: FeaturedKostCardItem[];
 }
 

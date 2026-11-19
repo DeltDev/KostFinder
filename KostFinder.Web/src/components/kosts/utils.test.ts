@@ -90,12 +90,12 @@ describe("buildFeaturedOfficeGroups", () => {
   ];
   const groups = buildFeaturedOfficeGroups(offices);
 
-  it("creates one group per office with the expected headings", () => {
-    expect(groups.map((group) => group.title)).toEqual([
-      "Kost Pilihan Dekat Kantor Salatiga",
-      "Kost Pilihan Dekat Kantor Salatiga",
-      "Kost Pilihan Dekat Kantor Semarang",
-      "Kost Pilihan Dekat Kantor Bandung",
+  it("keeps the office city used for the carousel heading", () => {
+    expect(groups.map((group) => group.city)).toEqual([
+      "Salatiga",
+      "Salatiga",
+      "Semarang",
+      "Bandung",
     ]);
   });
 

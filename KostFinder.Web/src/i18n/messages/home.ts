@@ -52,6 +52,26 @@ export const homeMessages = defineMessages({
     id: "home.featured.viewAllOnMap",
     defaultMessage: "Lihat Semua di Peta",
   },
+  featuredNoPhoto: {
+    id: "home.featured.noPhoto",
+    defaultMessage: "Foto kost belum tersedia",
+  },
+  featuredLoadError: {
+    id: "home.featured.loadError",
+    defaultMessage: "Kost pilihan belum bisa dimuat.",
+  },
+  featuredEmptyOffice: {
+    id: "home.featured.emptyOffice",
+    defaultMessage: "Belum ada kost tersedia di sekitar kantor ini.",
+  },
+  featuredViewAllKosts: {
+    id: "home.featured.viewAllKosts",
+    defaultMessage: "Lihat semua kost",
+  },
+  featuredChooseOffice: {
+    id: "home.featured.chooseOffice",
+    defaultMessage: "Pilih lokasi kantor",
+  },
   kostTypeMale: {
     id: "home.kostType.male",
     defaultMessage: "Putra",
@@ -146,6 +166,28 @@ export const homeMessages = defineMessages({
 });
 
 export const homeValueMessages = {
+  featuredOfficeTitle: {
+    id: "home.featured.officeTitle",
+    defaultMessage: "Kost Pilihan Dekat Kantor {city}",
+  },
+  featuredOfficeSubtitle: {
+    id: "home.featured.officeSubtitle",
+    defaultMessage:
+      "Rekomendasi hunian siap huni dengan jarak terdekat ke kantor {officeName}.",
+  },
+  featuredSubtitleFallback: {
+    id: "home.featured.subtitleFallback",
+    defaultMessage:
+      "Rekomendasi hunian siap huni dengan jarak terdekat ke kantor.",
+  },
+  featuredDistanceToOffice: {
+    id: "home.featured.distanceToOffice",
+    defaultMessage: "{distance} ke kantor",
+  },
+  featuredViewDetail: {
+    id: "home.featured.viewDetail",
+    defaultMessage: "Lihat detail {kostName}",
+  },
   distanceToOffice: {
     id: "home.kost.distanceToOffice",
     defaultMessage: "{distance, number} m ke kantor",

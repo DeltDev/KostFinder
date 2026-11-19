@@ -8,6 +8,7 @@ import {
 } from "@/components/kosts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getImageUrl } from "@/lib/image";
+import { homeMessages, homeValueMessages } from "@/i18n/messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -37,6 +38,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { useIntl } from "react-intl";
 
 const AUTOPLAY_MS = 9_000;
 
@@ -45,12 +47,22 @@ interface FeaturedKostCardProps {
 }
 
 function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
+  const intl = useIntl();
+  const typeLabel =
+    kost.type === "Male"
+      ? homeMessages.kostTypeMale
+      : kost.type === "Female"
+        ? homeMessages.kostTypeFemale
+        : homeMessages.kostTypeMixed;
+
   return (
     <Card className="relative pt-0 flex flex-col h-full justify-between">
       <div className="relative aspect-[16/9] w-full bg-muted">
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
           <Building2 className="size-10 opacity-30" />
-          <span className="text-xs">Foto kost belum tersedia</span>
+          <span className="text-xs">
+            {intl.formatMessage(homeMessages.featuredNoPhoto)}
+          </span>
         </div>
         {kost.primaryImage ? (
           <img
@@ -68,15 +80,13 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
       <CardHeader className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <Badge variant="outline" className="shrink-0 font-medium">
-            {kost.type === "Male"
-              ? "Putra"
-              : kost.type === "Female"
-                ? "Putri"
-                : "Campur"}
+            {intl.formatMessage(typeLabel)}
           </Badge>
           <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground shrink-0">
             <MapPin className="size-3 text-primary shrink-0" />
-            {formatDistance(kost.distanceMeters)} ke kantor
+            {intl.formatMessage(homeValueMessages.featuredDistanceToOffice, {
+              distance: formatDistance(kost.distanceMeters),
+            })}
           </span>
         </div>
 
@@ -110,7 +120,9 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
             {formatPrice(kost.basePriceMonthly)}
           </div>
           <div className="text-xs text-muted-foreground mt-0.5">
-            {kost.availableRooms} kamar kosong
+            {intl.formatMessage(homeValueMessages.roomsAvailable, {
+              count: kost.availableRooms,
+            })}
           </div>
         </div>
         <Button
@@ -119,7 +131,9 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
           className="relative z-20"
           onClick={() => {
             const msg = encodeURIComponent(
-              `Halo, saya ingin menanyakan info kamar di ${kost.name} dari Formulatrix Kost Finder.`,
+              intl.formatMessage(homeValueMessages.whatsappInquiry, {
+                kostName: kost.name,
+              }),
             );
             window.open(
               `https://wa.me/${kost.contactNumber}?text=${msg}`,
@@ -128,13 +142,15 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
           }}
         >
           <MessageCircle data-icon="inline-start" />
-          Hubungi
+          {intl.formatMessage(homeMessages.contact)}
         </Button>
       </CardFooter>
       <Link
         to="/kosts"
         search={{ kostId: kost.id }}
-        aria-label={`Lihat detail ${kost.name}`}
+        aria-label={intl.formatMessage(homeValueMessages.featuredViewDetail, {
+          kostName: kost.name,
+        })}
         className="absolute inset-0 z-10 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       />
     </Card>
@@ -143,6 +159,7 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
 
 /** Featured kosts grouped per office; the heading follows whichever slide is active. */
 export function FeaturedKostsCarousel() {
+  const intl = useIntl();
   const [api, setApi] = useState<CarouselApi>();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -203,20 +220,23 @@ export function FeaturedKostsCarousel() {
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               {isPending ? (
                 <Skeleton className="h-9 w-72" />
+              ) : active ? (
+                intl.formatMessage(homeValueMessages.featuredOfficeTitle, {
+                  city: active.city,
+                })
               ) : (
-                (active?.title ?? "Kost Pilihan Dekat Kantor")
+                intl.formatMessage(homeMessages.featuredTitle)
               )}
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground">
               {isPending ? (
                 <Skeleton className="h-5 w-80" />
               ) : active ? (
-                <>
-                  Rekomendasi hunian siap huni dengan jarak terdekat ke kantor{" "}
-                  {active.officeName}.
-                </>
+                intl.formatMessage(homeValueMessages.featuredOfficeSubtitle, {
+                  officeName: active.officeName,
+                })
               ) : (
-                "Rekomendasi hunian siap huni dengan jarak terdekat ke kantor."
+                intl.formatMessage(homeValueMessages.featuredSubtitleFallback)
               )}
             </p>
           </div>
@@ -228,16 +248,16 @@ export function FeaturedKostsCarousel() {
             className="shrink-0 self-start sm:self-auto gap-2"
           >
             <Compass data-icon="inline-start" />
-            <span>Lihat Semua di Peta</span>
+            <span>{intl.formatMessage(homeMessages.viewAllOnMap)}</span>
           </Button>
         </div>
       </Reveal>
 
       {isError ? (
         <p className="py-12 text-center text-sm text-muted-foreground">
-          Kost pilihan belum bisa dimuat.{" "}
+          {intl.formatMessage(homeMessages.featuredLoadError)}{" "}
           <Link to="/kosts" className="underline">
-            Lihat semua kost
+            {intl.formatMessage(homeMessages.featuredViewAllKosts)}
           </Link>
           .
         </p>
@@ -295,9 +315,9 @@ export function FeaturedKostsCarousel() {
                       ))
                     ) : (
                       <p className="col-span-full py-12 text-center text-sm text-muted-foreground">
-                        Belum ada kost tersedia di sekitar kantor ini.{" "}
+                        {intl.formatMessage(homeMessages.featuredEmptyOffice)}{" "}
                         <Link to="/kosts" className="underline">
-                          Lihat semua kost
+                          {intl.formatMessage(homeMessages.featuredViewAllKosts)}
                         </Link>
                         .
                       </p>
@@ -313,7 +333,9 @@ export function FeaturedKostsCarousel() {
           <div className="flex flex-col gap-3">
             <div
               className="flex flex-wrap justify-center gap-2"
-              aria-label="Pilih lokasi kantor"
+              aria-label={intl.formatMessage(
+                homeMessages.featuredChooseOffice,
+              )}
             >
               {groups.map((group, index) => {
                 const isActive = index === activeIndex;
