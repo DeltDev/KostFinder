@@ -93,6 +93,10 @@ export function RoomForm({
 }: RoomFormProps) {
   const intl = useIntl();
   const isEditing = Boolean(roomId);
+  // Draft recovery is only meaningful for a brand-new room. Editing an
+  // existing room must never surface the "unsaved changes" prompt when the
+  // user navigates back or reconnects without saving.
+  const isDraftEnabled = !isEditing;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -183,6 +187,8 @@ export function RoomForm({
 
   // Detect an unsaved draft left behind by a refresh/navigation and offer to resume it.
   useEffect(() => {
+    if (!isDraftEnabled) return;
+
     const draft = readRoomDraft(draftKey);
     if (draft) {
       setPendingDraft(draft);
@@ -191,12 +197,14 @@ export function RoomForm({
     }
 
     canPersistDraftRef.current = true;
-  }, [draftKey]);
+  }, [draftKey, isDraftEnabled]);
 
   // Keep the draft across refresh/reconnect, but drop it when the user leaves
-  // this form for another route in the same tab.
+  // this form for another route in the same tab. Edits have no draft at all.
   const isPageUnloadingRef = useRef(false);
   useEffect(() => {
+    if (!isDraftEnabled) return;
+
     const markPageUnloading = () => {
       isPageUnloadingRef.current = true;
     };
@@ -212,7 +220,7 @@ export function RoomForm({
         clearRoomDraft(draftKey);
       }
     };
-  }, [draftKey]);
+  }, [draftKey, isDraftEnabled]);
 
   const handleContinueDraft = () => {
     if (pendingDraft) {
@@ -234,7 +242,7 @@ export function RoomForm({
   };
 
   const persistDraft = useCallback(() => {
-    if (!canPersistDraftRef.current) return;
+    if (!isDraftEnabled || !canPersistDraftRef.current) return;
 
     writeRoomDraft(draftKey, {
       values: getValues(),
@@ -242,7 +250,7 @@ export function RoomForm({
       images,
       savedAt: Date.now(),
     });
-  }, [draftKey, getValues, facilityIds, images]);
+  }, [draftKey, getValues, facilityIds, images, isDraftEnabled]);
 
   // Persist on every field change.
   useEffect(() => {
@@ -979,8 +987,11 @@ export function RoomForm({
         </Button>
       </div>
 
-      {/* Unsaved draft recovery prompt (shown after a refresh/navigation) */}
-      <Dialog open={isDraftPromptOpen} onOpenChange={() => {}}>
+      {/* Unsaved draft recovery prompt (new rooms only, after a refresh/navigation) */}
+      <Dialog
+        open={isDraftEnabled && isDraftPromptOpen}
+        onOpenChange={() => {}}
+      >
         <DialogContent className="max-w-md" showCloseButton={false}>
           <DialogHeader>
             <div className="flex items-center gap-3">
