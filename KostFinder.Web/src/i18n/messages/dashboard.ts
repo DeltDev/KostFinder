@@ -139,6 +139,18 @@ export const dashboardMessages = defineMessages({
     id: "dashboard.owner.quick.reviewsDescription",
     defaultMessage: "Baca masukan terbaru.",
   },
+  ownerLoadError: {
+    id: "dashboard.owner.loadError",
+    defaultMessage: "Gagal memuat data dashboard.",
+  },
+  ownerLoading: {
+    id: "dashboard.owner.loading",
+    defaultMessage: "Memuat data dashboard...",
+  },
+  ownerRetry: {
+    id: "dashboard.owner.retry",
+    defaultMessage: "Coba Lagi",
+  },
 
   hrDescription: {
     id: "dashboard.hr.description",

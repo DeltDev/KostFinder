@@ -469,6 +469,54 @@ export type OfficeSummaryDto = {
     totalCities?: number;
 };
 
+/**
+ * A kost owned by the authenticated Kost Owner, shown in the dashboard preview list.
+ */
+export type OwnerDashboardKostDto = {
+    id?: string;
+    name?: string | null;
+    address?: string | null;
+    status?: PublicationStatus;
+    availableRooms?: number;
+    totalRooms?: number;
+    monthlyPrice?: number;
+};
+
+/**
+ * Every metric shown on the Kost Owner dashboard in a single payload.
+ */
+export type OwnerDashboardResponseDto = {
+    summary?: OwnerDashboardSummaryDto;
+    kosts?: Array<OwnerDashboardKostDto> | null;
+    recentReviews?: Array<OwnerDashboardReviewDto> | null;
+};
+
+/**
+ * A review on one of the authenticated Kost Owner's properties.
+ */
+export type OwnerDashboardReviewDto = {
+    id?: string;
+    reviewerName?: string | null;
+    kostName?: string | null;
+    rating?: number;
+    comment?: string | null;
+    createdAt?: string;
+};
+
+/**
+ * Kost, room and review totals scoped to the authenticated Kost Owner.
+ */
+export type OwnerDashboardSummaryDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    totalRooms?: number;
+    availableRooms?: number;
+    occupiedRooms?: number;
+    averageRating?: number;
+    reviewCount?: number;
+};
+
 export type ProblemDetails = {
     type?: string | null;
     title?: string | null;
@@ -1005,6 +1053,39 @@ export type GetApiDashboardHrResponses = {
 };
 
 export type GetApiDashboardHrResponse = GetApiDashboardHrResponses[keyof GetApiDashboardHrResponses];
+
+export type GetApiDashboardOwnerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/owner';
+};
+
+export type GetApiDashboardOwnerErrors = {
+    /**
+     * Failed to retrieve the Kost Owner dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Kost Owner can view the owner dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardOwnerError = GetApiDashboardOwnerErrors[keyof GetApiDashboardOwnerErrors];
+
+export type GetApiDashboardOwnerResponses = {
+    /**
+     * Kost Owner dashboard metrics retrieved successfully.
+     */
+    200: OwnerDashboardResponseDto;
+};
+
+export type GetApiDashboardOwnerResponse = GetApiDashboardOwnerResponses[keyof GetApiDashboardOwnerResponses];
 
 export type GetApiFacilitiesAllData = {
     body?: never;
