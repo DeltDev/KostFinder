@@ -5,9 +5,28 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { dashboardValueMessages } from "@/i18n/messages/dashboard";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  dashboardMessages,
+  dashboardValueMessages,
+} from "@/i18n/messages/dashboard";
+import { ChartPie } from "lucide-react";
 import { useIntl } from "react-intl";
+import { Cell, Pie, PieChart } from "recharts";
 import { roleLabelMessages, type DashboardRoleShare } from "./dashboard-data";
 
 export interface DashboardRoleDistributionProps {
@@ -24,6 +43,19 @@ export function DashboardRoleDistribution({
   const intl = useIntl();
   const total = roles.reduce((sum, role) => sum + role.count, 0);
 
+  const chartData = roles.map((role, index) => ({
+    role: role.role,
+    count: role.count,
+    fill: `var(--chart-${index + 1})`,
+  }));
+
+  const chartConfig = roles.reduce<ChartConfig>((config, role) => {
+    config[role.role] = {
+      label: intl.formatMessage(roleLabelMessages[role.role]),
+    };
+    return config;
+  }, {});
+
   return (
     <Card>
       <CardHeader>
@@ -31,35 +63,57 @@ export function DashboardRoleDistribution({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-4">
-        {roles.map((role) => {
-          const percentage =
-            total === 0 ? 0 : Math.round((role.count / total) * 100);
-          const label = intl.formatMessage(roleLabelMessages[role.role]);
-
-          return (
-            <Progress
-              key={role.role}
-              value={percentage}
-              aria-label={label}
-              className="flex-col gap-1.5"
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="text-xs font-medium text-foreground">
-                  {label}
-                </span>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {intl.formatMessage(
-                    dashboardValueMessages.adminDistributionAccounts,
-                    { count: role.count },
-                  )}
-                  {" · "}
-                  {percentage}%
-                </span>
-              </div>
-            </Progress>
-          );
-        })}
+      <CardContent>
+        {total === 0 ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ChartPie />
+              </EmptyMedia>
+              <EmptyTitle>
+                {intl.formatMessage(dashboardMessages.emptyTitle)}
+              </EmptyTitle>
+              <EmptyDescription>
+                {intl.formatMessage(dashboardMessages.emptyDescription)}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ChartContainer
+            config={chartConfig}
+            className="mx-auto aspect-square max-h-64"
+          >
+            <PieChart>
+              <ChartTooltip
+                cursor={false}
+                content={
+                  <ChartTooltipContent
+                    hideLabel
+                    nameKey="role"
+                    formatter={(value) =>
+                      intl.formatMessage(
+                        dashboardValueMessages.adminDistributionAccounts,
+                        { count: Number(value) },
+                      )
+                    }
+                  />
+                }
+              />
+              <Pie
+                data={chartData}
+                dataKey="count"
+                nameKey="role"
+                stroke="var(--card)"
+                strokeWidth={2}
+              >
+                {chartData.map((entry) => (
+                  <Cell key={entry.role} fill={entry.fill} />
+                ))}
+              </Pie>
+              <ChartLegend content={<ChartLegendContent nameKey="role" />} />
+            </PieChart>
+          </ChartContainer>
+        )}
       </CardContent>
     </Card>
   );
