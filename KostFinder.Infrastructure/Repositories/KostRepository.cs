@@ -253,10 +253,16 @@ public class KostRepository(AppDbContext context) : IKostRepository
 
     public async Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
         ManageKostFilterQueryDto filter,
+        Guid? ownerId = null,
         CancellationToken cancellationToken = default
     )
     {
         var filteredQuery = ApplyManagedFilters(context.KostProperties.AsNoTracking(), filter);
+        if (ownerId.HasValue)
+        {
+            filteredQuery = filteredQuery.Where(k => k.OwnerId == ownerId.Value);
+        }
+
         var totalCount = await filteredQuery.CountAsync(cancellationToken);
         var orderedQuery = ApplyManagedSorting(filteredQuery, filter);
 

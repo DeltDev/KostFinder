@@ -859,17 +859,19 @@ public class KostService(
                 validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
-        if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+        var callerAccess = ValidateCaller(
+            "Authentication is required to view managed kost properties.",
+            "You do not have permission to view managed kost properties."
+        );
+        if (!callerAccess.IsSuccess)
             return ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
-                "Authentication is required to view managed kost properties.",
-                ServiceErrorType.Unauthorized
+                callerAccess.Message ?? "Operation failed.",
+                callerAccess.ErrorType,
+                callerAccess.Errors
             );
 
-        if (!IsPrivilegedCaller())
-            return ServiceResult<PagedResult<ManagedKostItemDto>>.Failure(
-                "You do not have permission to view managed kost properties.",
-                ServiceErrorType.Forbidden
-            );
+        var (currentUserId, isPrivileged) = callerAccess.Data;
+        var ownerId = isPrivileged ? null : (Guid?)currentUserId;
 
         var normalizedQuery = query with
         {
@@ -881,7 +883,11 @@ public class KostService(
                 : query.SortBy.Trim().ToLowerInvariant(),
         };
 
-        var result = await kostRepository.GetManagedPagedAsync(normalizedQuery, cancellationToken);
+        var result = await kostRepository.GetManagedPagedAsync(
+            normalizedQuery,
+            ownerId,
+            cancellationToken
+        );
         return ServiceResult<PagedResult<ManagedKostItemDto>>.Success(result);
     }
 
