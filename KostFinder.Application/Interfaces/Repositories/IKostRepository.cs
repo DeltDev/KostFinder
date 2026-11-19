@@ -1,4 +1,5 @@
 using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Dashboard;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
@@ -34,6 +35,16 @@ public interface IKostRepository
     );
     Task<ManageKostSummaryDto> GetManageSummaryAsync(
         Guid? ownerId = null,
+        CancellationToken cancellationToken = default
+    );
+    Task<int> CountRecommendedAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<HrDashboardRecommendationDto>> GetHrRecommendedAsync(
+        int limit,
+        CancellationToken cancellationToken = default
+    );
+    Task<IReadOnlyList<OwnerDashboardKostDto>> GetOwnerDashboardKostsAsync(
+        Guid ownerId,
+        int limit,
         CancellationToken cancellationToken = default
     );
     Task<bool> UpdateAsync(

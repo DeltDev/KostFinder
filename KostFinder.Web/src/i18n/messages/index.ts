@@ -1,6 +1,7 @@
 export * from "./admin-users";
 export * from "./admin";
 export * from "./common";
+export * from "./dashboard";
 export * from "./home";
 export * from "./hr";
 export * from "./kost-detail";

@@ -4,6 +4,75 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * Facility totals on the Administrator dashboard.
+ */
+export type AdminDashboardFacilitiesDto = {
+    totalFacilities?: number;
+};
+
+/**
+ * Kost totals on the Administrator dashboard.
+ */
+export type AdminDashboardKostsDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    unassignedCount?: number;
+};
+
+/**
+ * Office totals on the Administrator dashboard.
+ */
+export type AdminDashboardOfficesDto = {
+    totalOffices?: number;
+    activeOffices?: number;
+    inactiveOffices?: number;
+    totalCities?: number;
+};
+
+/**
+ * A recently registered account shown in the Administrator dashboard's user list.
+ */
+export type AdminDashboardRecentUserDto = {
+    id?: string;
+    fullName?: string | null;
+    email?: string | null;
+    role?: UserRole;
+    createdAt?: string;
+};
+
+/**
+ * Every metric shown on the Administrator dashboard, grouped by the domain it belongs to.
+ */
+export type AdminDashboardResponseDto = {
+    users?: AdminDashboardUsersDto;
+    kosts?: AdminDashboardKostsDto;
+    offices?: AdminDashboardOfficesDto;
+    facilities?: AdminDashboardFacilitiesDto;
+    reviews?: AdminDashboardReviewsDto;
+    recentUsers?: Array<AdminDashboardRecentUserDto> | null;
+};
+
+/**
+ * Review metrics on the Administrator dashboard.
+ */
+export type AdminDashboardReviewsDto = {
+    lowRatingLast30Days?: number;
+};
+
+/**
+ * User totals on the Administrator dashboard, including the accounts created in the current UTC month.
+ */
+export type AdminDashboardUsersDto = {
+    totalUsers?: number;
+    newUsersThisMonth?: number;
+    userCount?: number;
+    kostOwnerCount?: number;
+    humanResourcesCount?: number;
+    adminCount?: number;
+};
+
 export type AssignKostOwnerRequestDto = {
     ownerId?: string | null;
 };
@@ -166,6 +235,54 @@ export type FeaturedOfficeGroupDto = {
     officeName?: string | null;
     city?: string | null;
     kosts?: Array<FeaturedKostDto> | null;
+};
+
+/**
+ * A low-rated review that Human Resources should follow up on.
+ */
+export type HrDashboardLowRatingReviewDto = {
+    id?: string;
+    reviewerName?: string | null;
+    kostName?: string | null;
+    rating?: number;
+    comment?: string | null;
+    createdAt?: string;
+};
+
+/**
+ * A kost recommended by Human Resources, shown with the details needed for onboarding.
+ */
+export type HrDashboardRecommendationDto = {
+    id?: string;
+    name?: string | null;
+    area?: string | null;
+    distanceKm?: number;
+    availableRooms?: number;
+    monthlyPrice?: number;
+    rating?: number;
+};
+
+/**
+ * Every metric shown on the Human Resources dashboard in a single payload.
+ */
+export type HrDashboardResponseDto = {
+    summary?: HrDashboardSummaryDto;
+    recommendations?: Array<HrDashboardRecommendationDto> | null;
+    lowRatingReviews?: Array<HrDashboardLowRatingReviewDto> | null;
+};
+
+/**
+ * Kost and review totals on the Human Resources dashboard.
+ */
+export type HrDashboardSummaryDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    unassignedCount?: number;
+    totalRooms?: number;
+    availableRooms?: number;
+    lowRatingLast30Days?: number;
+    recommendedCount?: number;
 };
 
 export type KostDetailResponseDto = {
@@ -350,6 +467,54 @@ export type OfficeSummaryDto = {
     totalOffices?: number;
     activeOffices?: number;
     totalCities?: number;
+};
+
+/**
+ * A kost owned by the authenticated Kost Owner, shown in the dashboard preview list.
+ */
+export type OwnerDashboardKostDto = {
+    id?: string;
+    name?: string | null;
+    address?: string | null;
+    status?: PublicationStatus;
+    availableRooms?: number;
+    totalRooms?: number;
+    monthlyPrice?: number;
+};
+
+/**
+ * Every metric shown on the Kost Owner dashboard in a single payload.
+ */
+export type OwnerDashboardResponseDto = {
+    summary?: OwnerDashboardSummaryDto;
+    kosts?: Array<OwnerDashboardKostDto> | null;
+    recentReviews?: Array<OwnerDashboardReviewDto> | null;
+};
+
+/**
+ * A review on one of the authenticated Kost Owner's properties.
+ */
+export type OwnerDashboardReviewDto = {
+    id?: string;
+    reviewerName?: string | null;
+    kostName?: string | null;
+    rating?: number;
+    comment?: string | null;
+    createdAt?: string;
+};
+
+/**
+ * Kost, room and review totals scoped to the authenticated Kost Owner.
+ */
+export type OwnerDashboardSummaryDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    totalRooms?: number;
+    availableRooms?: number;
+    occupiedRooms?: number;
+    averageRating?: number;
+    reviewCount?: number;
 };
 
 export type ProblemDetails = {
@@ -822,6 +987,105 @@ export type PutApiAuthMePasswordResponses = {
      */
     200: unknown;
 };
+
+export type GetApiDashboardAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/admin';
+};
+
+export type GetApiDashboardAdminErrors = {
+    /**
+     * Failed to retrieve the Administrator dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Administrator can view the Administrator dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardAdminError = GetApiDashboardAdminErrors[keyof GetApiDashboardAdminErrors];
+
+export type GetApiDashboardAdminResponses = {
+    /**
+     * Administrator dashboard metrics retrieved successfully.
+     */
+    200: AdminDashboardResponseDto;
+};
+
+export type GetApiDashboardAdminResponse = GetApiDashboardAdminResponses[keyof GetApiDashboardAdminResponses];
+
+export type GetApiDashboardHrData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/hr';
+};
+
+export type GetApiDashboardHrErrors = {
+    /**
+     * Failed to retrieve the Human Resources dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Human Resources can view the HR dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardHrError = GetApiDashboardHrErrors[keyof GetApiDashboardHrErrors];
+
+export type GetApiDashboardHrResponses = {
+    /**
+     * Human Resources dashboard metrics retrieved successfully.
+     */
+    200: HrDashboardResponseDto;
+};
+
+export type GetApiDashboardHrResponse = GetApiDashboardHrResponses[keyof GetApiDashboardHrResponses];
+
+export type GetApiDashboardOwnerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/owner';
+};
+
+export type GetApiDashboardOwnerErrors = {
+    /**
+     * Failed to retrieve the Kost Owner dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Kost Owner can view the owner dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardOwnerError = GetApiDashboardOwnerErrors[keyof GetApiDashboardOwnerErrors];
+
+export type GetApiDashboardOwnerResponses = {
+    /**
+     * Kost Owner dashboard metrics retrieved successfully.
+     */
+    200: OwnerDashboardResponseDto;
+};
+
+export type GetApiDashboardOwnerResponse = GetApiDashboardOwnerResponses[keyof GetApiDashboardOwnerResponses];
 
 export type GetApiFacilitiesAllData = {
     body?: never;

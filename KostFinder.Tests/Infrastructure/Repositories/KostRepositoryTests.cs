@@ -583,6 +583,399 @@ public class KostRepositoryTests
             .ContainInOrder("Kost Anggrek", "Kost Mawar", "Kost Melati");
     }
 
+    [Test]
+    public async Task CountRecommendedAsync_MixedRecommendationFlags_ReturnsOnlyRecommendedKosts()
+    {
+        // Arrange
+        await _repository.AddAsync(CreateKost("Kost Recommended", isRecommended: true));
+        await _repository.AddAsync(CreateKost("Kost Regular", isRecommended: false));
+        await _repository.AddAsync(CreateKost("Kost Recommended Two", isRecommended: true));
+
+        // Act
+        var count = await _repository.CountRecommendedAsync();
+
+        // Assert
+        count.Should().Be(2);
+    }
+
+    [Test]
+    public async Task GetHrRecommendedAsync_RecommendedKosts_ReturnsPublicAvailableNearestFirstWithMetrics()
+    {
+        // Arrange
+        var salatigaOffice = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Salatiga Main",
+            Address = "Jl. Soekarno Hatta No.121",
+            City = "Salatiga",
+            Latitude = -7.366327m,
+            Longitude = 110.514347m,
+            IsActive = true,
+        };
+        var semarangOffice = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Semarang Branch",
+            Address = "Jl. Tugu Wijaya III No.5",
+            City = "Semarang",
+            Latitude = -6.965279m,
+            Longitude = 110.332662m,
+            IsActive = true,
+        };
+        var inactiveOffice = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Closed Office",
+            Address = "Jl. Lama",
+            City = "Yogyakarta",
+            Latitude = -7.800000m,
+            Longitude = 110.360000m,
+            IsActive = false,
+        };
+        _context.Offices.AddRange(salatigaOffice, semarangOffice, inactiveOffice);
+        await _context.SaveChangesAsync();
+
+        var authorId = Guid.NewGuid();
+        _context.Users.Add(
+            new ApplicationUser
+            {
+                Id = authorId,
+                UserName = "user@kostfinder.com",
+                NormalizedUserName = "USER@KOSTFINDER.COM",
+                Email = "user@kostfinder.com",
+                NormalizedEmail = "USER@KOSTFINDER.COM",
+                FullName = "Normal User Demo",
+            }
+        );
+        await _context.SaveChangesAsync();
+
+        await _repository.AddAsync(
+            CreateKost(
+                "Kost Private Near",
+                isRecommended: true,
+                status: PublicationStatus.Private,
+                availableRooms: 1,
+                basePriceMonthly: 900000m,
+                officeIds: [(salatigaOffice.Id, 400)]
+            )
+        );
+        await _repository.AddAsync(
+            CreateKost(
+                "Kost Public Far",
+                isRecommended: true,
+                status: PublicationStatus.Public,
+                availableRooms: 0,
+                basePriceMonthly: 1500000m,
+                officeIds: [(semarangOffice.Id, 3000)]
+            )
+        );
+
+        var publicNear = CreateKost(
+            "Kost Public Near",
+            isRecommended: true,
+            status: PublicationStatus.Public,
+            availableRooms: 2,
+            basePriceMonthly: 1450000m,
+            officeIds: [(inactiveOffice.Id, 100), (salatigaOffice.Id, 1200)]
+        );
+        await _repository.AddAsync(publicNear);
+
+        await _repository.AddAsync(
+            CreateKost(
+                "Kost Not Recommended",
+                isRecommended: false,
+                status: PublicationStatus.Public,
+                availableRooms: 5,
+                basePriceMonthly: 1000000m,
+                officeIds: [(salatigaOffice.Id, 100)]
+            )
+        );
+
+        _context.Reviews.AddRange(
+            new Review
+            {
+                Id = Guid.NewGuid(),
+                KostId = publicNear.Id,
+                UserId = authorId,
+                Rating = 5,
+                Comment = "Sangat nyaman.",
+                CreatedAt = DateTime.UtcNow,
+            },
+            new Review
+            {
+                Id = Guid.NewGuid(),
+                KostId = publicNear.Id,
+                UserId = authorId,
+                Rating = 4,
+                Comment = "Nyaman.",
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var recommendations = await _repository.GetHrRecommendedAsync(3);
+
+        // Assert
+        recommendations
+            .Select(item => item.Name)
+            .Should()
+            .ContainInOrder("Kost Public Near", "Kost Public Far", "Kost Private Near");
+        recommendations.Should().NotContain(item => item.Name == "Kost Not Recommended");
+
+        var nearest = recommendations[0];
+        nearest.Area.Should().Be("Salatiga");
+        nearest.DistanceKm.Should().Be(1.2m);
+        nearest.AvailableRooms.Should().Be(2);
+        nearest.MonthlyPrice.Should().Be(1450000m);
+        nearest.Rating.Should().Be(4.5m);
+
+        recommendations[1].Area.Should().Be("Semarang");
+        recommendations[1].DistanceKm.Should().Be(3.0m);
+        recommendations[1].Rating.Should().Be(0m);
+
+        recommendations[2].Area.Should().Be("Salatiga");
+        recommendations[2].DistanceKm.Should().Be(0.4m);
+    }
+
+    [Test]
+    public async Task GetHrRecommendedAsync_LimitRequested_ReturnsAtMostThatManyItems()
+    {
+        // Arrange
+        for (var index = 1; index <= 4; index++)
+        {
+            await _repository.AddAsync(
+                CreateKost($"Kost Recommended {index}", isRecommended: true)
+            );
+        }
+
+        // Act
+        var recommendations = await _repository.GetHrRecommendedAsync(2);
+
+        // Assert
+        recommendations.Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task GetHrRecommendedAsync_NoActiveOffice_FallsBackToAddressWithZeroDistance()
+    {
+        // Arrange
+        var office = new Office
+        {
+            Id = Guid.NewGuid(),
+            Name = "Closed Office",
+            Address = "Jl. Lama",
+            City = "Salatiga",
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            IsActive = false,
+        };
+        _context.Offices.Add(office);
+        await _context.SaveChangesAsync();
+
+        await _repository.AddAsync(
+            CreateKost(
+                "Kost Tanpa Kantor",
+                isRecommended: true,
+                status: PublicationStatus.Public,
+                address: "Jl. Cempaka No. 9, Salatiga",
+                officeIds: [(office.Id, 200)]
+            )
+        );
+
+        // Act
+        var recommendations = await _repository.GetHrRecommendedAsync(3);
+
+        // Assert
+        var recommendation = recommendations.Should().ContainSingle().Subject;
+        recommendation.Area.Should().Be("Jl. Cempaka No. 9, Salatiga");
+        recommendation.DistanceKm.Should().Be(0m);
+        recommendation.AvailableRooms.Should().Be(0);
+        recommendation.Rating.Should().Be(0m);
+    }
+
+    [Test]
+    public async Task GetOwnerDashboardKostsAsync_MixedOwners_ReturnsOnlyOwnerKostsWithMetrics()
+    {
+        // Arrange
+        var owner = await SeedOwnerAsync("owner.a@kostfinder.com", "Kost Owner A");
+        var otherOwner = await SeedOwnerAsync("owner.b@kostfinder.com", "Kost Owner B");
+
+        var publicKost = CreateKost(
+            "Kost Griya Salatiga",
+            isRecommended: false,
+            status: PublicationStatus.Public,
+            availableRooms: 2,
+            basePriceMonthly: 1450000m,
+            address: "Jl. Diponegoro No. 42, Salatiga"
+        );
+        publicKost.OwnerId = owner.Id;
+        publicKost.Rooms.Add(
+            new Room
+            {
+                Id = Guid.NewGuid(),
+                KostId = publicKost.Id,
+                Name = "Deluxe",
+                AvailableRooms = 0,
+                PriceMonthly = 1600000m,
+            }
+        );
+        await _repository.AddAsync(publicKost);
+
+        var privateKost = CreateKost(
+            "Kost Cendana",
+            isRecommended: false,
+            status: PublicationStatus.Private,
+            availableRooms: 0,
+            basePriceMonthly: 1100000m
+        );
+        privateKost.OwnerId = owner.Id;
+        await _repository.AddAsync(privateKost);
+
+        var foreignKost = CreateKost(
+            "Kost Melati",
+            isRecommended: false,
+            status: PublicationStatus.Public,
+            availableRooms: 5
+        );
+        foreignKost.OwnerId = otherOwner.Id;
+        await _repository.AddAsync(foreignKost);
+
+        // Act
+        var kosts = await _repository.GetOwnerDashboardKostsAsync(owner.Id, 4);
+
+        // Assert
+        kosts.Should().HaveCount(2);
+        kosts.Should().NotContain(kost => kost.Name == "Kost Melati");
+
+        var griya = kosts.Single(kost => kost.Name == "Kost Griya Salatiga");
+        griya.Address.Should().Be("Jl. Diponegoro No. 42, Salatiga");
+        griya.Status.Should().Be(PublicationStatus.Public);
+        griya.AvailableRooms.Should().Be(2);
+        griya.TotalRooms.Should().Be(2);
+        griya.MonthlyPrice.Should().Be(1450000m);
+
+        var cendana = kosts.Single(kost => kost.Name == "Kost Cendana");
+        cendana.Status.Should().Be(PublicationStatus.Private);
+        cendana.AvailableRooms.Should().Be(0);
+        cendana.TotalRooms.Should().Be(1);
+    }
+
+    [Test]
+    public async Task GetOwnerDashboardKostsAsync_MoreKostsThanLimit_ReturnsNewestFirst()
+    {
+        // Arrange
+        var owner = await SeedOwnerAsync("owner.a@kostfinder.com", "Kost Owner A");
+
+        for (var index = 1; index <= 5; index++)
+        {
+            var kost = CreateKost($"Kost {index}", isRecommended: false);
+            kost.OwnerId = owner.Id;
+            kost.CreatedAt = new DateTime(2026, 11, index, 0, 0, 0, DateTimeKind.Utc);
+            await _repository.AddAsync(kost);
+        }
+
+        // Act
+        var kosts = await _repository.GetOwnerDashboardKostsAsync(owner.Id, 4);
+
+        // Assert
+        kosts.Should().HaveCount(4);
+        kosts
+            .Select(kost => kost.Name)
+            .Should()
+            .ContainInOrder("Kost 5", "Kost 4", "Kost 3", "Kost 2");
+    }
+
+    [Test]
+    public async Task GetOwnerDashboardKostsAsync_SoftDeletedKost_ExcludesIt()
+    {
+        // Arrange
+        var owner = await SeedOwnerAsync("owner.a@kostfinder.com", "Kost Owner A");
+
+        var active = CreateKost("Kost Aktif", isRecommended: false);
+        active.OwnerId = owner.Id;
+        await _repository.AddAsync(active);
+
+        var deleted = CreateKost("Kost Terhapus", isRecommended: false);
+        deleted.OwnerId = owner.Id;
+        deleted.DeletedAt = DateTime.UtcNow;
+        await _repository.AddAsync(deleted);
+
+        // Act
+        var kosts = await _repository.GetOwnerDashboardKostsAsync(owner.Id, 4);
+
+        // Assert
+        kosts.Should().ContainSingle().Which.Name.Should().Be("Kost Aktif");
+    }
+
+    private static KostProperty CreateKost(
+        string name,
+        bool isRecommended,
+        PublicationStatus status = PublicationStatus.Private,
+        int availableRooms = 0,
+        decimal basePriceMonthly = 1000000m,
+        string address = "Jl. Contoh No. 1",
+        IReadOnlyList<(Guid OfficeId, int DistanceMeters)>? officeIds = null
+    )
+    {
+        var kostId = Guid.NewGuid();
+        return new KostProperty
+        {
+            Id = kostId,
+            Name = name,
+            Description = "Deskripsi",
+            Type = KostType.Mixed,
+            Address = address,
+            Latitude = -7.360000m,
+            Longitude = 110.510000m,
+            GmapsUrl = string.Empty,
+            BasePriceMonthly = basePriceMonthly,
+            ContactName = "Pemilik",
+            ContactNumber = "6281234567890",
+            Status = status,
+            IsRecommended = isRecommended,
+            KostOfficeDistances =
+                officeIds
+                    ?.Select(distance => new KostOfficeDistance
+                    {
+                        KostId = kostId,
+                        OfficeId = distance.OfficeId,
+                        DistanceMeters = distance.DistanceMeters,
+                    })
+                    .ToList()
+                ?? [],
+            Rooms =
+            [
+                new Room
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    Name = "Standard",
+                    AvailableRooms = availableRooms,
+                    PriceMonthly = basePriceMonthly,
+                },
+            ],
+        };
+    }
+
+    private async Task<ApplicationUser> SeedOwnerAsync(string email, string fullName)
+    {
+        var owner = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = email,
+            NormalizedUserName = email.ToUpperInvariant(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            FullName = fullName,
+        };
+
+        _context.Users.Add(owner);
+        await _context.SaveChangesAsync();
+
+        return owner;
+    }
+
     private async Task<(
         int AcId,
         int WifiId,

@@ -1,4 +1,5 @@
 ﻿using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Dashboard;
 using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Domain.Models;
 
@@ -9,6 +10,26 @@ public interface IReviewRepository
     Task<PagedResult<ReviewDto>> GetPagedAsync(
         ReviewQueryDto query,
         Guid? ownerId = null,
+        CancellationToken cancellationToken = default);
+
+    Task<int> CountLowRatedSinceAsync(
+        int maxRating,
+        DateTime since,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ReviewDto>> GetRecentLowRatedAsync(
+        int maxRating,
+        DateTime since,
+        int limit,
+        CancellationToken cancellationToken = default);
+
+    Task<OwnerDashboardReviewStatsDto> GetOwnerReviewStatsAsync(
+        Guid ownerId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<OwnerDashboardReviewDto>> GetRecentByOwnerAsync(
+        Guid ownerId,
+        int limit,
         CancellationToken cancellationToken = default);
 
     Task<PagedResult<PublicReviewDto>> GetKostReviewsAsync(

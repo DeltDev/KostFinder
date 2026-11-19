@@ -14,6 +14,11 @@ public interface IUserRepository
 
     Task<UserSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default);
 
+    Task<int> CountCreatedSinceAsync(
+        DateTime since,
+        CancellationToken cancellationToken = default
+    );
+
     Task<IReadOnlyList<User>> GetAllByRoleAsync(
         UserRole role,
         string? search = null,
