@@ -10,10 +10,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FACILITY_CATEGORY_META } from "@/constants";
 import type { FacilityDto } from "@/api/types.gen";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { cn } from "cn";
 import { useFormContext } from "react-hook-form";
+import { useIntl } from "react-intl";
 import type { KostFormValues } from "../kost-form";
 
 export interface FacilityCategoryGroup {
@@ -30,15 +34,46 @@ export function KostFacilitiesCard({
   facilityGroups,
   isLoadingFacilities = false,
 }: KostFacilitiesCardProps) {
+  const intl = useIntl();
   const form = useFormContext<KostFormValues>();
+
+  const categoryMeta: Record<string, { title: string; subtitle: string }> = {
+    Room: {
+      title: intl.formatMessage(manageKostMessages.facilityCategoryRoomTitle),
+      subtitle: intl.formatMessage(
+        manageKostMessages.facilityCategoryRoomSubtitle,
+      ),
+    },
+    Shared: {
+      title: intl.formatMessage(manageKostMessages.facilityCategorySharedTitle),
+      subtitle: intl.formatMessage(
+        manageKostMessages.facilityCategorySharedSubtitle,
+      ),
+    },
+    Environment: {
+      title: intl.formatMessage(
+        manageKostMessages.facilityCategoryEnvironmentTitle,
+      ),
+      subtitle: intl.formatMessage(
+        manageKostMessages.facilityCategoryEnvironmentSubtitle,
+      ),
+    },
+    Policy: {
+      title: intl.formatMessage(manageKostMessages.facilityCategoryPolicyTitle),
+      subtitle: intl.formatMessage(
+        manageKostMessages.facilityCategoryPolicySubtitle,
+      ),
+    },
+  };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>3. Fasilitas & Kebijakan Kost</CardTitle>
+        <CardTitle>
+          {intl.formatMessage(manageKostMessages.formFacilitiesTitle)}
+        </CardTitle>
         <CardDescription>
-          Pilih fasilitas dan ketentuan sewa yang disediakan, dikelompokkan
-          berdasarkan kategori master data
+          {intl.formatMessage(manageKostMessages.formFacilitiesDescription)}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
@@ -59,14 +94,20 @@ export function KostFacilitiesCard({
                 </div>
               ) : !facilityGroups || facilityGroups.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Tidak ada data fasilitas yang tersedia dari server.
+                  {intl.formatMessage(manageKostMessages.formFacilitiesEmpty)}
                 </p>
               ) : (
                 facilityGroups.map((group, groupIdx) => {
                   const categoryKey = group.category ?? "";
-                  const meta = FACILITY_CATEGORY_META[categoryKey] ?? {
-                    title: `Fasilitas ${categoryKey}`,
-                    subtitle: `Daftar fasilitas untuk kategori ${categoryKey}`,
+                  const meta = categoryMeta[categoryKey] ?? {
+                    title: intl.formatMessage(
+                      manageKostValueMessages.facilityCategoryFallbackTitle,
+                      { category: categoryKey },
+                    ),
+                    subtitle: intl.formatMessage(
+                      manageKostValueMessages.facilityCategoryFallbackSubtitle,
+                      { category: categoryKey },
+                    ),
                   };
                   const facilities = group.facilities ?? [];
                   if (facilities.length === 0) return null;

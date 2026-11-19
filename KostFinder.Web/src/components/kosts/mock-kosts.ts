@@ -10,46 +10,49 @@ export interface OfficeLocation {
   longitude: number;
 }
 
+// Names and coordinates mirror OfficeDataSeeder; ids stay stable because DB ids are random GUIDs.
 export const FORMULATRIX_OFFICES: OfficeLocation[] = [
   {
     id: "fmlx-salatiga-1",
     name: "PT. Formulatrix Indonesia Salatiga",
     shortName: "Formulatrix Salatiga (Gedung Utama)",
-    address: "Jl. Soekarno Hatta No. 25, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
+    address: "Jl. Soekarno Hatta No.121, Cebongan, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50731",
     city: "Salatiga",
-    latitude: -7.3482,
-    longitude: 110.5186,
+    latitude: -7.366326645028756,
+    longitude: 110.51434726468285,
   },
   {
     id: "fmlx-salatiga-2",
-    name: "Formulatrix New Building (PT Promanufacture Indonesia)",
+    name: "Formulatrix New Building (PT. Promanufacture Indonesia) Salatiga",
     shortName: "Formulatrix New Building (Argomulyo)",
-    address: "Jl. Soekarno Hatta No. 14, Cebongan, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
+    address: "Jl. Soekarno Hatta No.14, Cebongan, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
     city: "Salatiga",
-    latitude: -7.35457,
-    longitude: 110.51237,
+    latitude: -7.354570946569807,
+    longitude: 110.51236536921692,
   },
   {
     id: "fmlx-semarang",
     name: "PT. Promanufacture Indonesia Semarang",
     shortName: "Promanufacture Semarang",
-    address: "Jl. Tugu Wijaya III No. 5, Randu Garut, Kec. Tugu, Kota Semarang, Jawa Tengah 50181",
+    address: "Jl. Tugu Wijaya III No.5, Randu Garut, Kec. Tugu, Kota Semarang, Jawa Tengah 50181",
     city: "Semarang",
-    latitude: -6.96528,
-    longitude: 110.33266,
+    latitude: -6.9652793950880145,
+    longitude: 110.33266184410834,
   },
   {
     id: "fmlx-bandung",
     name: "Formulatrix Bandung Innovation Lab",
     shortName: "Formulatrix Bandung",
-    address: "Jl. Dr. Djunjunan No. 2, Sukawarna, Kec. Sukajadi, Kota Bandung, Jawa Barat 40164",
+    address: "Jl. Dr. Djunjunan No.2, Sukawarna, Kec. Sukajadi, Kota Bandung, Jawa Barat 40164",
     city: "Bandung",
-    latitude: -6.89182,
-    longitude: 107.58088,
+    latitude: -6.891822383058736,
+    longitude: 107.58087749836632,
   },
 ];
 
-export const OFFICE_COORDINATES = FORMULATRIX_OFFICES[0];
+export const OFFICE_COORDINATES = FORMULATRIX_OFFICES.find(
+  (office) => office.id === "fmlx-salatiga-1",
+)!;
 
 export const AVAILABLE_FACILITIES = [
   "Kamar Mandi Dalam",
@@ -76,6 +79,12 @@ export const MOCK_KOSTS: KostItem[] = [
     address: "Jl. Soekarno Hatta No. 42, Argomulyo, Salatiga",
     area: "Argomulyo",
     distanceMeters: 450,
+    officeDistances: [
+      { officeId: "fmlx-salatiga-1", distanceMeters: 953 },
+      { officeId: "fmlx-salatiga-2", distanceMeters: 380 },
+      { officeId: "fmlx-semarang", distanceMeters: 47990 },
+      { officeId: "fmlx-bandung", distanceMeters: 327696 },
+    ],
     basePriceMonthly: 1250000,
     electricityIncluded: false,
     waterIncluded: true,
@@ -111,6 +120,12 @@ export const MOCK_KOSTS: KostItem[] = [
     address: "Jl. Noborejo Indah RT 02/RW 04, Argomulyo, Salatiga",
     area: "Noborejo",
     distanceMeters: 750,
+    officeDistances: [
+      { officeId: "fmlx-salatiga-1", distanceMeters: 566 },
+      { officeId: "fmlx-salatiga-2", distanceMeters: 993 },
+      { officeId: "fmlx-semarang", distanceMeters: 48595 },
+      { officeId: "fmlx-bandung", distanceMeters: 328173 },
+    ],
     basePriceMonthly: 850000,
     electricityIncluded: true,
     waterIncluded: true,
@@ -145,6 +160,12 @@ export const MOCK_KOSTS: KostItem[] = [
     address: "Jl. Veteran No. 18, Cebongan, Argomulyo, Salatiga",
     area: "Cebongan",
     distanceMeters: 1100,
+    officeDistances: [
+      { officeId: "fmlx-salatiga-1", distanceMeters: 1862 },
+      { officeId: "fmlx-salatiga-2", distanceMeters: 562 },
+      { officeId: "fmlx-semarang", distanceMeters: 47052 },
+      { officeId: "fmlx-bandung", distanceMeters: 327162 },
+    ],
     basePriceMonthly: 900000,
     electricityIncluded: false,
     waterIncluded: true,
@@ -177,6 +198,12 @@ export const MOCK_KOSTS: KostItem[] = [
     address: "Jl. Diponegoro No. 88, Sidorejo, Salatiga",
     area: "Sidorejo",
     distanceMeters: 2300,
+    officeDistances: [
+      { officeId: "fmlx-salatiga-1", distanceMeters: 4035 },
+      { officeId: "fmlx-salatiga-2", distanceMeters: 2713 },
+      { officeId: "fmlx-semarang", distanceMeters: 44939 },
+      { officeId: "fmlx-bandung", distanceMeters: 326429 },
+    ],
     basePriceMonthly: 1650000,
     electricityIncluded: false,
     waterIncluded: true,
@@ -211,6 +238,12 @@ export const MOCK_KOSTS: KostItem[] = [
     address: "Gang Dahlia No. 5, Randuacir, Salatiga",
     area: "Randuacir",
     distanceMeters: 1600,
+    officeDistances: [
+      { officeId: "fmlx-salatiga-1", distanceMeters: 1286 },
+      { officeId: "fmlx-salatiga-2", distanceMeters: 62 },
+      { officeId: "fmlx-semarang", distanceMeters: 47638 },
+      { officeId: "fmlx-bandung", distanceMeters: 327484 },
+    ],
     basePriceMonthly: 700000,
     electricityIncluded: true,
     waterIncluded: true,
@@ -242,6 +275,12 @@ export const MOCK_KOSTS: KostItem[] = [
     address: "Jl. Soekarno Hatta RT 05, Blotongan, Salatiga",
     area: "Blotongan",
     distanceMeters: 2800,
+    officeDistances: [
+      { officeId: "fmlx-salatiga-1", distanceMeters: 5782 },
+      { officeId: "fmlx-salatiga-2", distanceMeters: 4495 },
+      { officeId: "fmlx-semarang", distanceMeters: 43117 },
+      { officeId: "fmlx-bandung", distanceMeters: 325019 },
+    ],
     basePriceMonthly: 800000,
     electricityIncluded: true,
     waterIncluded: true,
@@ -273,6 +312,12 @@ export const MOCK_KOSTS: KostItem[] = [
     address: "Jl. Walisongo No. 88, Randu Garut, Tugu, Kota Semarang",
     area: "Tugu Semarang",
     distanceMeters: 400,
+    officeDistances: [
+      { officeId: "fmlx-salatiga-1", distanceMeters: 48496 },
+      { officeId: "fmlx-salatiga-2", distanceMeters: 47215 },
+      { officeId: "fmlx-semarang", distanceMeters: 396 },
+      { officeId: "fmlx-bandung", distanceMeters: 304038 },
+    ],
     basePriceMonthly: 1500000,
     electricityIncluded: false,
     waterIncluded: true,
@@ -309,6 +354,12 @@ export const MOCK_KOSTS: KostItem[] = [
     address: "Jl. Djunjunan Dalam No. 15, Sukawarna, Sukajadi, Kota Bandung",
     area: "Pasteur Bandung",
     distanceMeters: 350,
+    officeDistances: [
+      { officeId: "fmlx-salatiga-1", distanceMeters: 327607 },
+      { officeId: "fmlx-salatiga-2", distanceMeters: 327188 },
+      { officeId: "fmlx-semarang", distanceMeters: 303562 },
+      { officeId: "fmlx-bandung", distanceMeters: 392 },
+    ],
     basePriceMonthly: 1750000,
     electricityIncluded: false,
     waterIncluded: true,
@@ -349,20 +400,6 @@ export interface MockRoomItem {
   availableCount: number;
   image: string;
   facilities: string[];
-}
-
-export interface MockReviewItem {
-  id: string;
-  kostId?: string;
-  userName: string;
-  userRole?: string;
-  rating: number;
-  cleanlinessRating: number;
-  safetyRating: number;
-  comment: string;
-  createdAt: string;
-  avatarUrl?: string;
-  images?: string[];
 }
 
 export const MOCK_ROOMS: MockRoomItem[] = [
@@ -424,59 +461,7 @@ export const MOCK_ROOMS: MockRoomItem[] = [
   },
 ];
 
-export const MOCK_REVIEWS: MockReviewItem[] = [
-  {
-    id: "rev-1",
-    userName: "Budi Santoso",
-    userRole: "Software Engineer @ Formulatrix",
-    rating: 5,
-    cleanlinessRating: 5,
-    safetyRating: 5,
-    comment:
-      "Lokasi sangat dekat dengan kantor Formulatrix Salatiga, cuma 5 menit jalan kaki. Kamarnya bersih, sirkulasi udara bagus, dan WiFi stabil banget buat standup atau WFH.",
-    createdAt: "3 hari yang lalu",
-    images: [
-      "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=400&q=80",
-    ],
-  },
-  {
-    id: "rev-2",
-    userName: "Siti Rahmawati",
-    userRole: "QA Engineer @ Formulatrix",
-    rating: 4,
-    cleanlinessRating: 4,
-    safetyRating: 5,
-    comment:
-      "Kost-nya tenang dan aman, gerbang ada kunci akses kartu. Parkiran motor luas dan berkanopi. Dapur bersama juga selalu dirawat bersih oleh penjaga kost.",
-    createdAt: "1 minggu yang lalu",
-  },
-  {
-    id: "rev-3",
-    userName: "Dimas Anggara",
-    userRole: "Hardware Tech",
-    rating: 5,
-    cleanlinessRating: 5,
-    safetyRating: 4,
-    comment:
-      "Water heater berfungsi lancar, kasurnya empuk dan tidak bikin pegal. Ibu kost sangat ramah dan responsif kalau ada kendala fasilitas.",
-    createdAt: "2 minggu yang lalu",
-  },
-];
-
 export function getMockRoomsForKost(_kostId?: string): MockRoomItem[] {
   return MOCK_ROOMS;
-}
-
-export function getMockReviewsForKost(_kostId?: string): MockReviewItem[] {
-  return MOCK_REVIEWS;
-}
-
-export function getMockReviewSummary(_kostId?: string) {
-  return {
-    averageRating: 4.8,
-    totalReviews: 12,
-    cleanlinessRating: 4.9,
-    safetyRating: 4.8,
-  };
 }
 

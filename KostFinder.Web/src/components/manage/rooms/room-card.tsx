@@ -8,8 +8,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatPrice } from "@/lib/format";
+import {
+  manageRoomMessages,
+  manageRoomValueMessages,
+} from "@/i18n/messages/manage-rooms";
+import { getImageUrl } from "@/lib/image";
 import { Edit2, Image as ImageIcon, Layers, MoreVertical, SlidersHorizontal, Trash2 } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export interface RoomCardProps {
   room: RoomDetailResponseDto;
@@ -24,6 +29,7 @@ export function RoomCard({
   onDelete,
   onUpdateAvailabilityClick,
 }: RoomCardProps) {
+  const intl = useIntl();
   const primaryImage = room.images?.[0]?.thumbnailPath || room.images?.[0]?.imagePath;
 
   return (
@@ -33,22 +39,31 @@ export function RoomCard({
         <div className="relative aspect-video w-full bg-muted flex items-center justify-center overflow-hidden">
           {primaryImage ? (
             <img
-              src={primaryImage}
-              alt={room.name ?? "Foto kamar"}
+              src={getImageUrl(primaryImage)}
+              alt={room.name ?? intl.formatMessage(manageRoomMessages.photoFallback)}
               className="size-full object-cover"
             />
           ) : (
             <div className="flex flex-col items-center gap-1 text-muted-foreground">
               <ImageIcon className="size-8 stroke-1" />
-              <span className="text-[11px]">Belum ada foto</span>
+              <span className="text-[11px]">
+                {intl.formatMessage(manageRoomMessages.noPhoto)}
+              </span>
             </div>
           )}
 
           {/* Price badge */}
           <div className="absolute bottom-2 left-2">
             <span className="rounded-md bg-background/90 backdrop-blur-xs px-2 py-1 text-xs font-bold text-foreground shadow-xs">
-              {formatPrice(room.priceMonthly ?? 0)}
-              <span className="text-[10px] font-normal text-muted-foreground"> /bln</span>
+              {intl.formatNumber(room.priceMonthly ?? 0, {
+                style: "currency",
+                currency: "IDR",
+                maximumFractionDigits: 0,
+              })}
+              <span className="text-[10px] font-normal text-muted-foreground">
+                {" "}
+                {intl.formatMessage(manageRoomMessages.perMonth)}
+              </span>
             </span>
           </div>
 
@@ -72,21 +87,27 @@ export function RoomCard({
                   className="cursor-pointer gap-2 whitespace-nowrap"
                 >
                   <SlidersHorizontal className="size-3.5" />
-                  <span>Ubah Ketersediaan</span>
+                  <span>
+                    {intl.formatMessage(manageRoomMessages.updateAvailability)}
+                  </span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onEdit(room)}
                   className="cursor-pointer gap-2 whitespace-nowrap"
                 >
                   <Edit2 className="size-3.5" />
-                  <span>Ubah Tipe Kamar</span>
+                  <span>
+                    {intl.formatMessage(manageRoomMessages.editRoomType)}
+                  </span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onDelete(room)}
                   className="cursor-pointer gap-2 text-destructive focus:text-destructive whitespace-nowrap"
                 >
                   <Trash2 className="size-3.5" />
-                  <span>Hapus Tipe Kamar</span>
+                  <span>
+                    {intl.formatMessage(manageRoomMessages.deleteRoomType)}
+                  </span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -108,7 +129,10 @@ export function RoomCard({
                 <div className="flex items-center gap-1 text-[11px] text-muted-foreground mt-0.5">
                   <Layers className="size-3" />
                   <span>
-                    Ukuran: {room.length ?? "-"} x {room.width ?? "-"} m
+                    {intl.formatMessage(manageRoomValueMessages.roomSize, {
+                      length: room.length ?? "-",
+                      width: room.width ?? "-",
+                    })}
                   </span>
                 </div>
               )}
@@ -119,14 +143,17 @@ export function RoomCard({
                 variant="outline"
                 className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] shrink-0 font-medium"
               >
-                {room.availableRooms} Tersedia
+                {intl.formatMessage(
+                  manageRoomValueMessages.roomAvailableCount,
+                  { count: room.availableRooms ?? 0 },
+                )}
               </Badge>
             ) : (
               <Badge
                 variant="secondary"
                 className="text-muted-foreground text-[10px] shrink-0 font-medium"
               >
-                Penuh
+                {intl.formatMessage(manageRoomMessages.full)}
               </Badge>
             )}
           </div>
@@ -154,7 +181,9 @@ export function RoomCard({
                   variant="outline"
                   className="text-[10px] font-normal px-1.5 py-0.5 text-muted-foreground"
                 >
-                  +{room.facilities.length - 4} lainnya
+                  {intl.formatMessage(manageRoomValueMessages.roomMoreFacilities, {
+                    count: room.facilities.length - 4,
+                  })}
                 </Badge>
               )}
             </div>
@@ -165,7 +194,7 @@ export function RoomCard({
       {/* Availability Footer */}
       <div className="p-3.5 pt-0 border-t border-border/40 mt-2 flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
-          Kamar Kosong:
+          {intl.formatMessage(manageRoomMessages.vacantRooms)}
         </span>
         <Button
           type="button"
@@ -175,7 +204,11 @@ export function RoomCard({
           className="h-7 text-xs gap-1.5"
         >
           <SlidersHorizontal className="size-3" />
-          <span>{room.availableRooms ?? 0} Unit</span>
+          <span>
+            {intl.formatMessage(manageRoomValueMessages.metricsUnits, {
+              count: room.availableRooms ?? 0,
+            })}
+          </span>
         </Button>
       </div>
     </Card>

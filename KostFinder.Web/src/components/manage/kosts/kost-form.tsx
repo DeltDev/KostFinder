@@ -11,6 +11,11 @@ import type { FacilityDto } from "@/api/types.gen";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages/common";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +24,7 @@ import { cn } from "cn";
 import { Loader2, Save } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   clearKostDraft,
   hasMeaningfulKostDraft,
@@ -52,6 +58,7 @@ export function KostForm({
   isEditing = false,
   className,
 }: KostFormProps) {
+  const intl = useIntl();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showDraftDialog, setShowDraftDialog] = useState(false);
@@ -59,6 +66,24 @@ export function KostForm({
     useState<Partial<KostFormValues> | null>(null);
 
   const hasPromptedDraftRef = useRef(false);
+  const initializedKostIdRef = useRef<string | null>(null);
+
+  const form = useForm<KostFormValues>({
+    resolver: zodResolver(kostFormSchema),
+    defaultValues: {
+      name: initialData?.name ?? "",
+      type: initialData?.type ?? undefined,
+      address: initialData?.address ?? "",
+      gmapsUrl: initialData?.gmapsUrl ?? "",
+      description: initialData?.description ?? "",
+      latitude: initialData?.latitude,
+      longitude: initialData?.longitude,
+      contactName: initialData?.contactName ?? "",
+      contactNumber: initialData?.contactNumber ?? "",
+      facilityIds: initialData?.facilityIds ?? [],
+      kostImages: initialData?.kostImages ?? [],
+    },
+  });
 
   const createKostMutation = useMutation({
     ...postApiKostsMutation(),
@@ -70,18 +95,21 @@ export function KostForm({
       });
       queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
       toast.add({
-        title: "Kost Berhasil Didaftarkan",
-        description: `Kost "${data?.name ?? form.getValues("name")}" telah disimpan sebagai draf.`,
+        title: intl.formatMessage(manageKostMessages.formCreatedTitle),
+        description: intl.formatMessage(
+          manageKostValueMessages.formCreatedDescription,
+          { kostName: data?.name ?? form.getValues("name") },
+        ),
         type: "success",
       });
       navigate({ to: "/manage/kosts" });
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Mendaftarkan Kost",
+        title: intl.formatMessage(manageKostMessages.formCreateErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menyimpan data properti kost.",
+          intl.formatMessage(manageKostMessages.formCreateErrorDescription),
         ),
         type: "error",
       });
@@ -103,18 +131,21 @@ export function KostForm({
         });
       }
       toast.add({
-        title: "Perubahan Disimpan",
-        description: `Data kost "${data?.name ?? form.getValues("name")}" berhasil diperbarui.`,
+        title: intl.formatMessage(manageKostMessages.formUpdatedTitle),
+        description: intl.formatMessage(
+          manageKostValueMessages.formUpdatedDescription,
+          { kostName: data?.name ?? form.getValues("name") },
+        ),
         type: "success",
       });
       navigate({ to: "/manage/kosts" });
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Memperbarui Kost",
+        title: intl.formatMessage(manageKostMessages.formUpdateErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat memperbarui data properti kost.",
+          intl.formatMessage(manageKostMessages.formUpdateErrorDescription),
         ),
         type: "error",
       });
@@ -150,25 +181,13 @@ export function KostForm({
       }));
   }, [rawFacilities]);
 
-  const form = useForm<KostFormValues>({
-    resolver: zodResolver(kostFormSchema),
-    defaultValues: {
-      name: initialData?.name ?? "",
-      type: initialData?.type ?? undefined,
-      address: initialData?.address ?? "",
-      gmapsUrl: initialData?.gmapsUrl ?? "",
-      description: initialData?.description ?? "",
-      latitude: initialData?.latitude,
-      longitude: initialData?.longitude,
-      contactName: initialData?.contactName ?? "",
-      contactNumber: initialData?.contactNumber ?? "",
-      facilityIds: initialData?.facilityIds ?? [],
-      kostImages: initialData?.kostImages ?? [],
-    },
-  });
-
   useEffect(() => {
-    if (initialData) {
+    if (
+      initialData &&
+      initialData.id &&
+      initializedKostIdRef.current !== initialData.id
+    ) {
+      initializedKostIdRef.current = initialData.id;
       form.reset({
         name: initialData.name ?? "",
         type: initialData.type ?? undefined,
@@ -209,8 +228,10 @@ export function KostForm({
       }
 
       toast.add({
-        title: "Draf Dipulihkan",
-        description: "Formulir telah diisi kembali dengan draf tersimpan.",
+        title: intl.formatMessage(manageKostMessages.formDraftRestoredTitle),
+        description: intl.formatMessage(
+          manageKostMessages.formDraftRestoredDescription,
+        ),
         type: "success",
       });
     }
@@ -221,8 +242,10 @@ export function KostForm({
     setPendingDraft(null);
     setShowDraftDialog(false);
     toast.add({
-      title: "Draf Dibuang",
-      description: "Memulai formulir baru yang bersih.",
+      title: intl.formatMessage(manageKostMessages.formDraftDiscardedTitle),
+      description: intl.formatMessage(
+        manageKostMessages.formDraftDiscardedDescription,
+      ),
       type: "info",
     });
   };
@@ -253,8 +276,10 @@ export function KostForm({
   const handleFormSubmit = async (values: KostFormValues) => {
     if (!values.kostImages || values.kostImages.length === 0) {
       toast.add({
-        title: "Foto Diperlukan",
-        description: "Harap unggah minimal 1 foto untuk properti kost Anda.",
+        title: intl.formatMessage(manageKostMessages.formPhotoRequiredTitle),
+        description: intl.formatMessage(
+          manageKostMessages.formPhotoRequiredDescription,
+        ),
         type: "error",
       });
       return;
@@ -305,10 +330,10 @@ export function KostForm({
     )?.message;
 
     toast.add({
-      title: "Formulir Belum Lengkap",
+      title: intl.formatMessage(manageKostMessages.formIncompleteTitle),
       description:
         firstErrorMessage ||
-        "Mohon periksa kembali inputan Anda, ada data yang belum valid.",
+        intl.formatMessage(manageKostMessages.formIncompleteDescription),
       type: "error",
     });
   };
@@ -334,12 +359,14 @@ export function KostForm({
           {/* Page Title Header */}
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {isEditing ? "Edit Data Kost" : "Daftarkan Kost Baru"}
+              {isEditing
+                ? intl.formatMessage(manageKostMessages.formEditTitle)
+                : intl.formatMessage(manageKostMessages.formCreateTitle)}
             </h1>
             <p className="text-sm text-muted-foreground">
               {isEditing
-                ? "Perbarui rincian tipe, fasilitas, kontak pemilik, dan galeri foto kost."
-                : "Lengkapi rincian properti kost. Kost yang baru dibuat akan disimpan sebagai draf terlebih dahulu."}
+                ? intl.formatMessage(manageKostMessages.formEditDescription)
+                : intl.formatMessage(manageKostMessages.formCreateDescription)}
             </p>
           </div>
 
@@ -369,18 +396,20 @@ export function KostForm({
               disabled={isSubmitting}
               onClick={() => navigate({ to: "/manage/kosts" })}
             >
-              Batal
+              {intl.formatMessage(commonMessages.cancel)}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="animate-spin" data-icon="inline-start" />
-                  Menyimpan...
+                  {intl.formatMessage(manageKostMessages.formSaving)}
                 </>
               ) : (
                 <>
                   <Save data-icon="inline-start" />
-                  {isEditing ? "Simpan Perubahan Kost" : "Simpan Sebagai Draf"}
+                  {isEditing
+                    ? intl.formatMessage(manageKostMessages.formSaveChanges)
+                    : intl.formatMessage(manageKostMessages.formSaveDraft)}
                 </>
               )}
             </Button>

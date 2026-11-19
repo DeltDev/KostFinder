@@ -43,7 +43,13 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useIntl } from "react-intl";
 import type { RoomDetailResponseDto } from "@/api/types.gen";
+import {
+  manageRoomMessages,
+  manageRoomValueMessages,
+} from "@/i18n/messages/manage-rooms";
+import { getImageUrl } from "@/lib/image";
 import { RoomCard } from "./room-card";
 
 export interface RoomTableProps {
@@ -63,6 +69,7 @@ export function RoomTable({
   onUpdateAvailabilityClick,
   className = "",
 }: RoomTableProps) {
+  const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState("");
   const [availabilityFilter, setAvailabilityFilter] = useState<
     "All" | "Available" | "Full"
@@ -70,8 +77,7 @@ export function RoomTable({
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
 
   const isFilterActive =
-    availabilityFilter !== "All" ||
-    searchQuery.trim() !== "";
+    availabilityFilter !== "All" || searchQuery.trim() !== "";
 
   const handleResetFilter = () => {
     setSearchQuery("");
@@ -85,7 +91,7 @@ export function RoomTable({
         !q ||
         (room.name ?? "").toLowerCase().includes(q) ||
         (room.facilities ?? []).some((f) =>
-          (f.name ?? "").toLowerCase().includes(q)
+          (f.name ?? "").toLowerCase().includes(q),
         ) ||
         (room.description && room.description.toLowerCase().includes(q));
 
@@ -116,7 +122,9 @@ export function RoomTable({
             <InputGroupInput
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari tipe kamar atau fasilitas..."
+              placeholder={intl.formatMessage(
+                manageRoomMessages.searchPlaceholder,
+              )}
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
@@ -125,7 +133,9 @@ export function RoomTable({
                   onClick={() => setSearchQuery("")}
                 >
                   <X className="size-3.5" />
-                  <span className="sr-only">Hapus pencarian</span>
+                  <span className="sr-only">
+                    {intl.formatMessage(manageRoomMessages.clearSearch)}
+                  </span>
                 </InputGroupButton>
               </InputGroupAddon>
             )}
@@ -139,7 +149,7 @@ export function RoomTable({
                   variant={isFilterActive ? "default" : "outline"}
                   size="icon"
                   className="shrink-0 relative size-8"
-                  title="Filter Tipe Kamar"
+                  title={intl.formatMessage(manageRoomMessages.filterTitle)}
                 />
               }
             >
@@ -147,11 +157,15 @@ export function RoomTable({
               {isFilterActive && (
                 <span className="absolute -top-1 -right-1 size-2 rounded-full bg-primary ring-2 ring-background" />
               )}
-              <span className="sr-only">Filter</span>
+              <span className="sr-only">
+                {intl.formatMessage(manageRoomMessages.filter)}
+              </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Ketersediaan Kamar</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  {intl.formatMessage(manageRoomMessages.availabilityLabel)}
+                </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={availabilityFilter}
                   onValueChange={(val) =>
@@ -159,13 +173,15 @@ export function RoomTable({
                   }
                 >
                   <DropdownMenuRadioItem value="All">
-                    Semua Ketersediaan
+                    {intl.formatMessage(manageRoomMessages.availabilityAll)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Available">
-                    Kamar Kosong (Tersedia)
+                    {intl.formatMessage(
+                      manageRoomMessages.availabilityAvailable,
+                    )}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Full">
-                    Kamar Penuh
+                    {intl.formatMessage(manageRoomMessages.availabilityFull)}
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
@@ -177,7 +193,7 @@ export function RoomTable({
                     onClick={handleResetFilter}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
-                    Reset Filter
+                    {intl.formatMessage(manageRoomMessages.resetFilter)}
                   </DropdownMenuItem>
                 </>
               )}
@@ -193,7 +209,7 @@ export function RoomTable({
               className="text-xs text-muted-foreground h-8 px-2.5 gap-1 hover:text-foreground"
             >
               <X className="size-3.5" />
-              <span>Reset</span>
+              <span>{intl.formatMessage(manageRoomMessages.reset)}</span>
             </Button>
           )}
         </div>
@@ -207,7 +223,7 @@ export function RoomTable({
               size="icon"
               className="size-7"
               onClick={() => setViewMode("table")}
-              title="Tampilan Tabel"
+              title={intl.formatMessage(manageRoomMessages.viewTable)}
             >
               <LayoutList className="size-3.5" />
             </Button>
@@ -217,7 +233,7 @@ export function RoomTable({
               size="icon"
               className="size-7"
               onClick={() => setViewMode("grid")}
-              title="Tampilan Grid Kartu"
+              title={intl.formatMessage(manageRoomMessages.viewGrid)}
             >
               <LayoutGrid className="size-3.5" />
             </Button>
@@ -233,18 +249,18 @@ export function RoomTable({
           </div>
           <h3 className="font-semibold text-sm text-foreground mb-1">
             {rooms.length === 0
-              ? "Belum ada tipe kamar yang didaftarkan"
-              : "Tidak ada tipe kamar yang cocok"}
+              ? intl.formatMessage(manageRoomMessages.emptyTitle)
+              : intl.formatMessage(manageRoomMessages.emptyNoMatchTitle)}
           </h3>
           <p className="text-xs text-muted-foreground max-w-sm mb-4">
             {rooms.length === 0
-              ? "Daftarkan tipe kamar pertama kost ini agar tarif termurah dapat dihitung dan listing siap ditayangkan."
-              : "Coba ubah kata kunci pencarian atau sesuaikan filter ketersediaan kamar."}
+              ? intl.formatMessage(manageRoomMessages.emptyDescription)
+              : intl.formatMessage(manageRoomMessages.emptyNoMatchDescription)}
           </p>
           {rooms.length === 0 && (
             <Button size="sm" onClick={onAddRoom} className="gap-1.5 text-xs">
               <Plus className="size-3.5" />
-              <span>Tambah Tipe Kamar Pertama</span>
+              <span>{intl.formatMessage(manageRoomMessages.emptyAddFirst)}</span>
             </Button>
           )}
         </Card>
@@ -266,19 +282,19 @@ export function RoomTable({
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
                 <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tipe Kamar
+                  {intl.formatMessage(manageRoomMessages.tableRoomType)}
                 </TableHead>
                 <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Fasilitas
+                  {intl.formatMessage(manageRoomMessages.tableFacilities)}
                 </TableHead>
                 <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tarif Sewa
+                  {intl.formatMessage(manageRoomMessages.tablePrice)}
                 </TableHead>
                 <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Ketersediaan
+                  {intl.formatMessage(manageRoomMessages.tableAvailability)}
                 </TableHead>
                 <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Aksi
+                  {intl.formatMessage(manageRoomMessages.tableActions)}
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -297,8 +313,13 @@ export function RoomTable({
                       <div className="flex items-center gap-3">
                         {primaryImage ? (
                           <img
-                            src={primaryImage}
-                            alt={room.name ?? "Foto kamar"}
+                            src={getImageUrl(primaryImage)}
+                            alt={
+                              room.name ||
+                              intl.formatMessage(
+                                manageRoomMessages.photoFallback,
+                              )
+                            }
                             className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
                           />
                         ) : (
@@ -353,13 +374,19 @@ export function RoomTable({
                       <span className="text-sm font-semibold text-foreground">
                         {formatPrice(room.priceMonthly ?? 0)}
                       </span>
-                      <span className="text-xs text-muted-foreground"> / bln</span>
+                      <span className="text-xs text-muted-foreground">
+                        {" "}
+                        {intl.formatMessage(manageRoomMessages.perMonth)}
+                      </span>
                     </TableCell>
 
                     {/* Availability Unit Text */}
                     <TableCell className="px-4 py-3 whitespace-nowrap">
                       <span className="text-sm font-medium text-foreground">
-                        {room.availableRooms ?? 0} Unit
+                        {intl.formatMessage(
+                          manageRoomValueMessages.metricsUnits,
+                          { count: room.availableRooms ?? 0 },
+                        )}
                       </span>
                     </TableCell>
 
@@ -376,24 +403,36 @@ export function RoomTable({
                           }
                         >
                           <MoreVertical className="size-4" />
-                          <span className="sr-only">Menu Aksi</span>
+                          <span className="sr-only">
+                            {intl.formatMessage(manageRoomMessages.actionsMenu)}
+                          </span>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
                           <DropdownMenuGroup>
-                            <DropdownMenuLabel>Aksi Kamar</DropdownMenuLabel>
+                            <DropdownMenuLabel>
+                              {intl.formatMessage(manageRoomMessages.actionsLabel)}
+                            </DropdownMenuLabel>
                             <DropdownMenuItem
                               onClick={() => onUpdateAvailabilityClick(room)}
                               className="cursor-pointer gap-2 whitespace-nowrap"
                             >
                               <SlidersHorizontal className="size-4" />
-                              <span>Ubah Ketersediaan</span>
+                              <span>
+                                {intl.formatMessage(
+                                  manageRoomMessages.updateAvailability,
+                                )}
+                              </span>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => onEditRoom(room)}
                               className="cursor-pointer gap-2 whitespace-nowrap"
                             >
                               <Edit2 className="size-4" />
-                              <span>Ubah Tipe Kamar</span>
+                              <span>
+                                {intl.formatMessage(
+                                  manageRoomMessages.editRoomType,
+                                )}
+                              </span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -401,7 +440,11 @@ export function RoomTable({
                               className="cursor-pointer gap-2 text-destructive focus:text-destructive whitespace-nowrap"
                             >
                               <Trash2 className="size-4" />
-                              <span>Hapus Tipe Kamar</span>
+                              <span>
+                                {intl.formatMessage(
+                                  manageRoomMessages.deleteRoomType,
+                                )}
+                              </span>
                             </DropdownMenuItem>
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
@@ -417,4 +460,3 @@ export function RoomTable({
     </div>
   );
 }
-

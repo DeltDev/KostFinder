@@ -1,5 +1,5 @@
 import type { OfficeResponseDto } from "@/api/types.gen";
-import { ThemeToggle } from "@/components/layout";
+import { LanguageToggle, ThemeToggle } from "@/components/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,10 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { SidebarHeader, SidebarTrigger } from "@/components/ui/sidebar";
+import {
+  publicKostMessages,
+  publicKostValueMessages,
+} from "@/i18n/messages/public-kosts";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpDown, Filter, Search } from "lucide-react";
 import type {
@@ -26,19 +30,27 @@ import type {
   KostSortBy,
   KostSortDirection,
 } from "./types";
-import { formatDistance, formatPrice } from "./utils";
+import { formatDistance } from "./utils";
+import { useIntl } from "react-intl";
+
+type Intl = ReturnType<typeof useIntl>;
 
 const getSortLabel = (
+  intl: Intl,
   sortBy: KostSortBy,
   sortDirection: KostSortDirection
 ): string => {
   if (sortBy === "price") {
-    return sortDirection === "desc" ? "Harga Tertinggi" : "Harga Terendah";
+    return intl.formatMessage(
+      sortDirection === "desc"
+        ? publicKostMessages.sortPriceDesc
+        : publicKostMessages.sortPriceAsc
+    );
   }
   if (sortBy === "available") {
-    return "Kamar Terbanyak";
+    return intl.formatMessage(publicKostMessages.sortAvailableDesc);
   }
-  return "Jarak Terdekat";
+  return intl.formatMessage(publicKostMessages.sortDistanceAsc);
 };
 
 export interface KostExplorerSidebarHeaderProps {
@@ -51,7 +63,6 @@ export interface KostExplorerSidebarHeaderProps {
   onClearSearch: () => void;
   activeFilter: KostExplorerFilterState;
   activeFilterCount: number;
-  totalKosts: number;
   facilityMap: Record<string, string>;
   onOpenSortDialog: () => void;
   onOpenFilterDialog: () => void;
@@ -76,7 +87,6 @@ export function KostExplorerSidebarHeader({
   onClearSearch,
   activeFilter,
   activeFilterCount,
-  totalKosts,
   facilityMap,
   onOpenSortDialog,
   onOpenFilterDialog,
@@ -90,8 +100,17 @@ export function KostExplorerSidebarHeader({
   onRemoveFacilityFilter,
   onResetFilters,
 }: KostExplorerSidebarHeaderProps) {
+  const intl = useIntl();
   const isSorted = sortBy !== "distance" || sortDirection !== "asc";
   const hasActiveModifiers = activeFilterCount > 0 || isSorted;
+
+  const formatPrice = (price: number) => {
+    return intl.formatNumber(price, {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    });
+  };
   return (
     <SidebarHeader className="border-b bg-card/60 p-4 flex flex-col gap-3">
       {/* Brand & Quick Home Navigation */}
@@ -104,10 +123,13 @@ export function KostExplorerSidebarHeader({
         </Link>
 
         <div className="flex items-center gap-1">
+          <LanguageToggle />
           <ThemeToggle />
           <SidebarTrigger
             className="size-8 cursor-pointer text-muted-foreground hover:text-foreground"
-            title="Tutup Sidebar (Ctrl+B)"
+            title={intl.formatMessage(
+              publicKostMessages.sidebarCloseSidebarShortcut
+            )}
           />
         </div>
       </div>
@@ -122,14 +144,20 @@ export function KostExplorerSidebarHeader({
       >
         <ComboboxInput
           placeholder={
-            isLoadingOffices ? "Memuat kantor..." : "Pilih kantor..."
+            isLoadingOffices
+              ? intl.formatMessage(publicKostMessages.sidebarOfficeLoading)
+              : intl.formatMessage(publicKostMessages.sidebarOfficePlaceholder)
           }
         />
         <ComboboxContent>
-          <ComboboxEmpty>Kantor tidak ditemukan.</ComboboxEmpty>
+          <ComboboxEmpty>
+            {intl.formatMessage(publicKostMessages.sidebarOfficeNotFound)}
+          </ComboboxEmpty>
           <ComboboxList>
             <ComboboxGroup>
-              <ComboboxLabel>Kantor Formulatrix</ComboboxLabel>
+              <ComboboxLabel>
+                {intl.formatMessage(publicKostMessages.sidebarOfficeGroup)}
+              </ComboboxLabel>
               {offices.map((office) => (
                 <ComboboxItem key={office.id} value={office}>
                   {office.name}
@@ -148,7 +176,9 @@ export function KostExplorerSidebarHeader({
           </InputGroupAddon>
           <InputGroupInput
             type="text"
-            placeholder="Cari nama atau alamat kost..."
+            placeholder={intl.formatMessage(
+              publicKostMessages.sidebarSearchPlaceholder
+            )}
             value={searchInput}
             onChange={(e) => onSearchInputChange(e.target.value)}
             className="text-xs"
@@ -159,8 +189,10 @@ export function KostExplorerSidebarHeader({
                 size="icon-xs"
                 variant="ghost"
                 onClick={onClearSearch}
-                title="Hapus pencarian"
-                aria-label="Hapus pencarian"
+                title={intl.formatMessage(publicKostMessages.filterClearSearch)}
+                aria-label={intl.formatMessage(
+                  publicKostMessages.filterClearSearch
+                )}
               >
                 ✕
               </InputGroupButton>
@@ -175,8 +207,8 @@ export function KostExplorerSidebarHeader({
           size="icon"
           onClick={onOpenSortDialog}
           className="size-9 shrink-0 relative cursor-pointer"
-          title="Urutkan"
-          aria-label="Urutkan"
+          title={intl.formatMessage(publicKostMessages.sidebarSort)}
+          aria-label={intl.formatMessage(publicKostMessages.sidebarSort)}
         >
           <ArrowUpDown className="size-4" />
         </Button>
@@ -188,8 +220,10 @@ export function KostExplorerSidebarHeader({
           size="icon"
           onClick={onOpenFilterDialog}
           className="size-9 shrink-0 relative cursor-pointer"
-          title="Filter Lanjutan"
-          aria-label="Filter Lanjutan"
+          title={intl.formatMessage(publicKostMessages.sidebarAdvancedFilter)}
+          aria-label={intl.formatMessage(
+            publicKostMessages.sidebarAdvancedFilter
+          )}
         >
           <Filter className="size-4" />
           {activeFilterCount > 0 && (
@@ -209,7 +243,11 @@ export function KostExplorerSidebarHeader({
               className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
               onClick={onRemoveSort}
             >
-              <span>Urutan: {getSortLabel(sortBy, sortDirection)}</span>
+              <span>
+                {intl.formatMessage(publicKostValueMessages.sidebarSortBadge, {
+                  sort: getSortLabel(intl, sortBy, sortDirection),
+                })}
+              </span>
               <span>✕</span>
             </Badge>
           )}
@@ -219,7 +257,11 @@ export function KostExplorerSidebarHeader({
               className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
               onClick={onRemoveTypeFilter}
             >
-              <span>Tipe: {activeFilter.type}</span>
+              <span>
+                {intl.formatMessage(publicKostValueMessages.sidebarTypeBadge, {
+                  type: activeFilter.type,
+                })}
+              </span>
               <span>✕</span>
             </Badge>
           )}
@@ -229,7 +271,9 @@ export function KostExplorerSidebarHeader({
               className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
               onClick={onRemoveOnlyAvailableFilter}
             >
-              <span>Kamar Kosong</span>
+              <span>
+                {intl.formatMessage(publicKostMessages.sidebarAvailableRooms)}
+              </span>
               <span>✕</span>
             </Badge>
           )}
@@ -260,7 +304,13 @@ export function KostExplorerSidebarHeader({
               className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
               onClick={() => onRemoveFacilityFilter(facId)}
             >
-              <span>{facilityMap[facId] ?? `Fasilitas #${facId}`}</span>
+              <span>
+                {facilityMap[facId] ??
+                  intl.formatMessage(
+                    publicKostValueMessages.sidebarFacilityFallback,
+                    { id: facId }
+                  )}
+              </span>
               <span>✕</span>
             </Badge>
           ))}
@@ -271,7 +321,7 @@ export function KostExplorerSidebarHeader({
             onClick={onResetFilters}
             className="h-5 px-1.5 text-[10px] text-muted-foreground hover:text-destructive ml-auto cursor-pointer"
           >
-            Reset Semua
+            {intl.formatMessage(publicKostMessages.sidebarResetAll)}
           </Button>
         </div>
       )}

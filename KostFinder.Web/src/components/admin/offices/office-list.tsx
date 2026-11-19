@@ -27,6 +27,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
+import { adminMessages } from "@/i18n/messages/admin";
 import { cn } from "@/lib/utils";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
@@ -41,6 +42,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useIntl } from "react-intl";
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -61,6 +63,7 @@ export function OfficeList({
   onClickDeleteOffice,
   className,
 }: OfficeListProps) {
+  const intl = useIntl();
   const search = useSearch({ from: "/_authenticated/_admin/admin/office/" });
   const navigate = useNavigate({ from: "/admin/office/" });
 
@@ -141,14 +144,18 @@ export function OfficeList({
             <InputGroupInput
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Cari nama, kota, atau alamat..."
-              aria-label="Cari kantor"
+              placeholder={intl.formatMessage(
+                adminMessages.officesSearchPlaceholder,
+              )}
+              aria-label={intl.formatMessage(adminMessages.officesSearchAria)}
             />
             {searchInput && (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton size="icon-xs" onClick={handleClearSearch}>
                   <X />
-                  <span className="sr-only">Hapus pencarian</span>
+                  <span className="sr-only">
+                    {intl.formatMessage(adminMessages.clearSearch)}
+                  </span>
                 </InputGroupButton>
               </InputGroupAddon>
             )}
@@ -166,23 +173,27 @@ export function OfficeList({
               }
             >
               <Filter />
-              <span className="sr-only">Filter</span>
+              <span className="sr-only">
+                {intl.formatMessage(adminMessages.filter)}
+              </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Filter Status</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  {intl.formatMessage(adminMessages.officesFilterLabel)}
+                </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={statusFilter}
                   onValueChange={handleStatusFilterChange}
                 >
                   <DropdownMenuRadioItem value="all">
-                    Semua Status
+                    {intl.formatMessage(adminMessages.officesFilterAll)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="active">
-                    Aktif
+                    {intl.formatMessage(adminMessages.officesStatusActive)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="inactive">
-                    Nonaktif
+                    {intl.formatMessage(adminMessages.officesStatusInactive)}
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
@@ -194,7 +205,7 @@ export function OfficeList({
                     onClick={handleResetFilters}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
-                    Reset Filter
+                    {intl.formatMessage(adminMessages.resetFilter)}
                   </DropdownMenuItem>
                 </>
               )}
@@ -205,7 +216,7 @@ export function OfficeList({
         {/* Create Branch Button */}
         <Button onClick={onClickCreateOffice}>
           <Plus data-icon="inline-start" />
-          <span>Tambah Cabang</span>
+          <span>{intl.formatMessage(adminMessages.officesAddButton)}</span>
         </Button>
       </div>
 
@@ -239,13 +250,14 @@ export function OfficeList({
       ) : offices.length === 0 ? (
         <Card className="p-12 text-center text-xs text-muted-foreground">
           {isFilterActive
-            ? "Tidak ada lokasi kantor yang cocok dengan pencarian atau filter."
-            : "Belum ada lokasi kantor yang terdaftar."}
+            ? intl.formatMessage(adminMessages.officesEmptyFiltered)
+            : intl.formatMessage(adminMessages.officesEmpty)}
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {offices.map((office) => {
-            const name = office.name || "Kantor Tanpa Nama";
+            const name =
+              office.name || intl.formatMessage(adminMessages.officesUnnamed);
             const city = office.city || "-";
             const address = office.address || "-";
             const latitude = office.latitude ?? 0;
@@ -258,7 +270,11 @@ export function OfficeList({
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="outline">{city}</Badge>
                     <Badge variant={isActive ? "default" : "secondary"}>
-                      {isActive ? "Aktif" : "Nonaktif"}
+                      {isActive
+                        ? intl.formatMessage(adminMessages.officesStatusActive)
+                        : intl.formatMessage(
+                            adminMessages.officesStatusInactive,
+                          )}
                     </Badge>
                   </div>
                   <CardTitle className="pt-1">{name}</CardTitle>
@@ -271,23 +287,33 @@ export function OfficeList({
                 <CardContent className="flex flex-col gap-2 text-xs">
                   <div className="flex flex-col gap-1.5 border-t pt-3 text-muted-foreground">
                     <div className="flex items-center justify-between gap-2">
-                      <span>Kota:</span>
+                      <span>{intl.formatMessage(adminMessages.officesCardCity)}</span>
                       <span className="font-medium text-foreground truncate">
                         {city}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span>Koordinat:</span>
+                      <span>
+                        {intl.formatMessage(adminMessages.officesCardCoordinates)}
+                      </span>
                       <span className="font-mono text-[11px] text-foreground">
                         {latitude.toFixed(4)}, {longitude.toFixed(4)}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span>Status:</span>
+                      <span>
+                        {intl.formatMessage(adminMessages.officesCardStatus)}
+                      </span>
                       <span className="font-medium text-foreground">
-                        {isActive ? "Beroperasi" : "Tidak Aktif"}
+                        {isActive
+                          ? intl.formatMessage(
+                              adminMessages.officesCardOperating,
+                            )
+                          : intl.formatMessage(
+                              adminMessages.officesCardNotOperating,
+                            )}
                       </span>
                     </div>
                   </div>
@@ -306,7 +332,9 @@ export function OfficeList({
                     }
                   >
                     <ExternalLink data-icon="inline-start" />
-                    <span>Maps</span>
+                    <span>
+                      {intl.formatMessage(adminMessages.officesCardMaps)}
+                    </span>
                   </Button>
 
                   <DropdownMenu>
@@ -320,16 +348,24 @@ export function OfficeList({
                       }
                     >
                       <MoreVertical />
-                      <span className="sr-only">Menu Aksi</span>
+                      <span className="sr-only">
+                        {intl.formatMessage(adminMessages.actionsMenu)}
+                      </span>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-44">
                       <DropdownMenuGroup>
-                        <DropdownMenuLabel>Aksi Cabang</DropdownMenuLabel>
+                        <DropdownMenuLabel>
+                          {intl.formatMessage(adminMessages.officesActionsLabel)}
+                        </DropdownMenuLabel>
                         <DropdownMenuItem
                           onClick={() => onClickEditOffice?.(office)}
                         >
                           <Edit2 />
-                          <span>Ubah Data</span>
+                          <span>
+                            {intl.formatMessage(
+                              adminMessages.officesActionsEdit,
+                            )}
+                          </span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -337,7 +373,11 @@ export function OfficeList({
                           onClick={() => onClickDeleteOffice?.(office)}
                         >
                           <Trash2 />
-                          <span>Hapus Cabang</span>
+                          <span>
+                            {intl.formatMessage(
+                              adminMessages.officesActionsDelete,
+                            )}
+                          </span>
                         </DropdownMenuItem>
                       </DropdownMenuGroup>
                     </DropdownMenuContent>

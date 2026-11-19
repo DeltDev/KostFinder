@@ -7,23 +7,33 @@ namespace KostFinder.Infrastructure.Repositories;
 
 public class RefreshTokenRepository(AppDbContext context) : IRefreshTokenRepository
 {
-    public async Task<RefreshToken?> GetByTokenAsync(string token)
+    public async Task<RefreshToken?> GetByTokenAsync(
+        string token,
+        CancellationToken cancellationToken = default
+    )
     {
         return await context.RefreshTokens.FirstOrDefaultAsync(
-            rt => rt.Token == token
+            rt => rt.Token == token,
+            cancellationToken
         );
     }
 
-    public async Task AddAsync(RefreshToken refreshToken)
+    public async Task AddAsync(
+        RefreshToken refreshToken,
+        CancellationToken cancellationToken = default
+    )
     {
-        await context.RefreshTokens.AddAsync(refreshToken);
-        await context.SaveChangesAsync();
+        await context.RefreshTokens.AddAsync(refreshToken, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task UpdateAsync(RefreshToken refreshToken)
+    public async Task UpdateAsync(
+        RefreshToken refreshToken,
+        CancellationToken cancellationToken = default
+    )
     {
         context.RefreshTokens.Update(refreshToken);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task RevokeAllByUserIdAsync(

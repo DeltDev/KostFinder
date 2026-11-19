@@ -11,6 +11,10 @@ import {
 } from "@/components/ui/map";
 import { SidebarInset } from "@/components/ui/sidebar";
 import {
+  publicKostMessages,
+  publicKostValueMessages,
+} from "@/i18n/messages/public-kosts";
+import {
   Building2,
   Compass,
   ExternalLink,
@@ -19,7 +23,9 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useOsrmRoute } from "@/hooks";
-import { formatDistance, formatDuration, formatPrice } from "./utils";
+import { getImageUrl } from "@/lib/image";
+import { formatDistance } from "./utils";
+import { FormattedMessage, useIntl } from "react-intl";
 
 export interface KostExplorerMapProps {
   mapRef: React.RefObject<MapRef | null>;
@@ -50,9 +56,49 @@ export function KostExplorerMap({
 }: KostExplorerMapProps) {
   const {
     coordinates: routeCoordinates,
+    distanceMeters: routeDistanceMeters,
     durationSeconds: routeDurationSeconds,
     isFallback: isRouteFallback,
   } = useOsrmRoute(selectedOffice, selectedKost);
+
+  const intl = useIntl();
+
+  const formatPrice = (price: number) => {
+    return intl.formatNumber(price, {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    });
+  };
+
+  const formatDuration = (seconds: number) => {
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 1) {
+      return intl.formatMessage(
+        publicKostValueMessages.durationLessThanMinute
+      );
+    }
+    if (minutes >= 60) {
+      const hours = Math.floor(minutes / 60);
+      const remainingMins = minutes % 60;
+      return remainingMins > 0
+        ? intl.formatMessage(publicKostValueMessages.durationHoursMinutes, {
+            hours,
+            minutes: remainingMins,
+          })
+        : intl.formatMessage(publicKostValueMessages.durationHours, {
+            hours,
+          });
+    }
+    return intl.formatMessage(publicKostValueMessages.durationMinutes, {
+      minutes,
+    });
+  };
+
+  const displayRouteDistanceMeters =
+    !isRouteFallback && routeDistanceMeters != null
+      ? routeDistanceMeters
+      : (selectedKost?.distanceToOfficeMeters ?? 0);
 
   return (
     <SidebarInset className="relative flex-1 h-full overflow-hidden bg-muted/20">
@@ -69,31 +115,54 @@ export function KostExplorerMap({
             onClick={onToggleSidebar}
             className="h-8 text-xs px-2.5 gap-1.5 shadow-md bg-background/95 backdrop-blur-md hover:bg-background cursor-pointer"
             title={
-              isSidebarOpen ? "Tutup Panel (Ctrl+B)" : "Buka Panel (Ctrl+B)"
+              isSidebarOpen
+                ? intl.formatMessage(publicKostMessages.mapClosePanelShortcut)
+                : intl.formatMessage(publicKostMessages.mapOpenPanelShortcut)
             }
-            aria-label={isSidebarOpen ? "Tutup Panel" : "Buka Panel"}
+            aria-label={
+              isSidebarOpen
+                ? intl.formatMessage(publicKostMessages.mapClosePanel)
+                : intl.formatMessage(publicKostMessages.mapOpenPanel)
+            }
           >
             <PanelLeft className="size-3.5 text-primary" />
-            <span>{isSidebarOpen ? "Tutup Panel" : "Buka Panel"}</span>
+            <span>
+              {isSidebarOpen
+                ? intl.formatMessage(publicKostMessages.mapClosePanel)
+                : intl.formatMessage(publicKostMessages.mapOpenPanel)}
+            </span>
           </Button>
 
           {selectedKost && (
             <div className="flex items-center gap-1.5 rounded-lg border border-primary/40 bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs">
               <span className="size-2 rounded-full bg-primary animate-pulse" />
               <span className="text-foreground font-medium truncate max-w-[160px] sm:max-w-xs">
-                Rute: <strong>{selectedKost.name}</strong> (
-                {formatDistance(selectedKost.distanceToOfficeMeters ?? 0)}
-                {routeDurationSeconds != null && !isRouteFallback
-                  ? ` • ~${formatDuration(routeDurationSeconds)}`
-                  : ""}
-                )
+                <FormattedMessage
+                  {...publicKostValueMessages.mapRouteLabel}
+                  values={{
+                    strong: (chunks) => <strong>{chunks}</strong>,
+                    kostName: selectedKost.name ?? "",
+                    distance: formatDistance(displayRouteDistanceMeters),
+                    durationSuffix:
+                      routeDurationSeconds != null && !isRouteFallback
+                        ? intl.formatMessage(
+                            publicKostValueMessages.mapRouteDuration,
+                            {
+                              duration: formatDuration(routeDurationSeconds),
+                            }
+                          )
+                        : "",
+                  }}
+                />
               </span>
               <button
                 type="button"
                 onClick={onClearSelectedKost}
                 className="ml-1 text-muted-foreground hover:text-destructive cursor-pointer text-xs font-bold"
-                title="Hapus Rute"
-                aria-label="Hapus Rute"
+                title={intl.formatMessage(publicKostMessages.mapRemoveRoute)}
+                aria-label={intl.formatMessage(
+                  publicKostMessages.mapRemoveRoute
+                )}
               >
                 ✕
               </button>
@@ -125,12 +194,17 @@ export function KostExplorerMap({
             className="h-8 text-xs px-2.5 gap-1.5 shadow-md bg-background/95 backdrop-blur-md hover:bg-background cursor-pointer"
             title={
               selectedOffice
-                ? `Pusatkan ke ${selectedOffice.name}`
-                : "Pusatkan ke Kantor"
+                ? intl.formatMessage(
+                    publicKostValueMessages.mapCenterToOfficeNamed,
+                    { officeName: selectedOffice.name ?? "" }
+                  )
+                : intl.formatMessage(publicKostMessages.mapCenterToOffice)
             }
           >
             <RotateCcw className="size-3" />
-            <span className="hidden sm:inline">Pusatkan ke Kantor</span>
+            <span className="hidden sm:inline">
+              {intl.formatMessage(publicKostMessages.mapCenterToOffice)}
+            </span>
           </Button>
 
           {selectedOffice && (
@@ -141,7 +215,9 @@ export function KostExplorerMap({
               className="hidden xl:inline-flex items-center gap-1 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-md text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <ExternalLink className="size-3" />
-              <span>Buka di Google Maps</span>
+              <span>
+                {intl.formatMessage(publicKostMessages.mapOpenInGoogleMaps)}
+              </span>
             </a>
           )}
         </div>
@@ -212,8 +288,12 @@ export function KostExplorerMap({
                     </div>
                     <div className="text-[10px] text-muted-foreground pt-1.5 border-t border-border/50">
                       {isSelectedOffice
-                        ? "Kantor terpilih untuk perhitungan jarak hunian"
-                        : "Klik untuk memilih kantor ini"}
+                        ? intl.formatMessage(
+                            publicKostMessages.mapOfficeSelectedHint
+                          )
+                        : intl.formatMessage(
+                            publicKostMessages.mapOfficeSelectHint
+                          )}
                     </div>
                   </MarkerPopup>
                 </MapMarker>
@@ -252,8 +332,13 @@ export function KostExplorerMap({
                     <div className="relative size-16 rounded-lg overflow-hidden shrink-0 border bg-muted flex items-center justify-center">
                       {kost.primaryThumbnailUrl ? (
                         <img
-                          src={kost.primaryThumbnailUrl}
-                          alt={kost.name ?? "Kost"}
+                          src={getImageUrl(kost.primaryThumbnailUrl)}
+                          alt={
+                            kost.name ??
+                            intl.formatMessage(
+                              publicKostMessages.commonKostImageAlt
+                            )
+                          }
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -267,10 +352,14 @@ export function KostExplorerMap({
                           className="text-[9px] py-0 px-1 font-semibold"
                         >
                           {kost.type === "Male"
-                            ? "Putra"
+                            ? intl.formatMessage(publicKostMessages.typeMale)
                             : kost.type === "Female"
-                              ? "Putri"
-                              : "Campur"}
+                              ? intl.formatMessage(
+                                  publicKostMessages.typeFemale
+                                )
+                              : intl.formatMessage(
+                                  publicKostMessages.typeMixed
+                                )}
                         </Badge>
                       </div>
                       <div className="font-bold text-xs text-foreground truncate mt-0.5">
@@ -280,7 +369,13 @@ export function KostExplorerMap({
                         <Compass className="size-3 shrink-0 text-primary" />
                         <span className="truncate">
                           {selectedOffice
-                            ? `${formatDistance(distanceMeters)} ke ${selectedOffice.name}`
+                            ? intl.formatMessage(
+                                publicKostValueMessages.mapDistanceToOffice,
+                                {
+                                  distance: formatDistance(distanceMeters),
+                                  officeName: selectedOffice.name ?? "",
+                                }
+                              )
                             : "-"}
                         </span>
                       </div>
@@ -288,7 +383,9 @@ export function KostExplorerMap({
                         {formatPrice(kost.basePriceMonthly ?? 0)}
                         <span className="text-[10px] font-normal text-muted-foreground">
                           {" "}
-                          / bulan
+                          {intl.formatMessage(
+                            publicKostMessages.commonPerMonth
+                          )}
                         </span>
                       </div>
                     </div>
@@ -296,8 +393,13 @@ export function KostExplorerMap({
                   <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px]">
                     <span className="text-muted-foreground font-medium">
                       {(kost.availableRooms ?? 0) > 0
-                        ? `${kost.availableRooms} kamar kosong`
-                        : "Kamar Penuh"}
+                        ? intl.formatMessage(
+                            publicKostValueMessages.commonRoomsAvailable,
+                            { count: kost.availableRooms }
+                          )
+                        : intl.formatMessage(
+                            publicKostMessages.commonRoomsFull
+                          )}
                     </span>
                     <a
                       href={`https://www.google.com/maps/search/?api=1&query=${kost.latitude},${kost.longitude}`}

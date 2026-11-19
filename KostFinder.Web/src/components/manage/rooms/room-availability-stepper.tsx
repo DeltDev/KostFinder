@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
+import { manageRoomMessages } from "@/i18n/messages/manage-rooms";
 import { Minus, Plus } from "lucide-react";
 import type { ChangeEvent } from "react";
+import { useIntl } from "react-intl";
 
 export interface RoomAvailabilityStepperProps {
   value: number;
@@ -19,6 +21,8 @@ export function RoomAvailabilityStepper({
   max = 999,
   className = "",
 }: RoomAvailabilityStepperProps) {
+  const intl = useIntl();
+
   const handleDecrement = () => {
     if (value > min) {
       onChange(value - 1);
@@ -50,7 +54,7 @@ export function RoomAvailabilityStepper({
         className="size-7 rounded-md border-border/80 text-muted-foreground hover:text-foreground shrink-0"
         onClick={handleDecrement}
         disabled={disabled || value <= min}
-        title="Kurangi ketersediaan kamar"
+        title={intl.formatMessage(manageRoomMessages.stepperDecrement)}
       >
         <Minus className="size-3.5" />
       </Button>
@@ -72,7 +76,7 @@ export function RoomAvailabilityStepper({
         className="size-7 rounded-md border-border/80 text-muted-foreground hover:text-foreground shrink-0"
         onClick={handleIncrement}
         disabled={disabled || value >= max}
-        title="Tambah ketersediaan kamar"
+        title={intl.formatMessage(manageRoomMessages.stepperIncrement)}
       >
         <Plus className="size-3.5" />
       </Button>

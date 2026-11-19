@@ -23,12 +23,17 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import {
+  adminUserMessages,
+  adminUserValueMessages,
+} from "@/i18n/messages/admin-users";
 import { getErrorMessage } from "@/lib/error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   editUserSchema,
   type EditUserFormValues,
@@ -45,6 +50,7 @@ export function EditUserDialog({
   user,
   onOpenChange,
 }: EditUserDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
 
   const form = useForm<EditUserFormValues>({
@@ -71,8 +77,13 @@ export function EditUserDialog({
       queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
 
       toast.add({
-        title: "Data Pengguna Diperbarui",
-        description: `Profil pengguna ${data.fullName ?? variables.body?.fullName ?? ""} berhasil disimpan.`,
+        title: intl.formatMessage(adminUserMessages.editSuccessTitle),
+        description: intl.formatMessage(
+          adminUserValueMessages.editSuccessDescription,
+          {
+            name: data.fullName ?? variables.body?.fullName ?? "",
+          },
+        ),
         type: "success",
       });
 
@@ -80,10 +91,10 @@ export function EditUserDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Memperbarui Pengguna",
+        title: intl.formatMessage(adminUserMessages.editErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat memperbarui data pengguna.",
+          intl.formatMessage(adminUserMessages.editErrorFallback),
         ),
         type: "error",
       });
@@ -121,9 +132,11 @@ export function EditUserDialog({
             className="flex flex-col gap-4"
           >
             <DialogHeader>
-              <DialogTitle>Ubah Data Pengguna</DialogTitle>
+              <DialogTitle>
+                {intl.formatMessage(adminUserMessages.editTitle)}
+              </DialogTitle>
               <DialogDescription>
-                Perbarui nama lengkap dan alamat email akun pengguna.
+                {intl.formatMessage(adminUserMessages.editDescription)}
               </DialogDescription>
             </DialogHeader>
 
@@ -133,10 +146,14 @@ export function EditUserDialog({
                 name="fullName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nama Lengkap</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage(adminUserMessages.formFullName)}
+                    </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Contoh: Budi Santoso"
+                        placeholder={intl.formatMessage(
+                          adminUserMessages.formFullNamePlaceholder,
+                        )}
                         disabled={updateUserMutation.isPending}
                         autoFocus
                         {...field}
@@ -152,11 +169,15 @@ export function EditUserDialog({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage(adminUserMessages.formEmail)}
+                    </FormLabel>
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="Contoh: budi.santoso@formulatrix.com"
+                        placeholder={intl.formatMessage(
+                          adminUserMessages.formEmailPlaceholder,
+                        )}
                         disabled={updateUserMutation.isPending}
                         autoComplete="email"
                         {...field}
@@ -175,13 +196,13 @@ export function EditUserDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={updateUserMutation.isPending}
               >
-                Batal
+                {intl.formatMessage(adminUserMessages.cancel)}
               </Button>
               <Button type="submit" disabled={updateUserMutation.isPending}>
                 {updateUserMutation.isPending && (
                   <Loader2 className="animate-spin" data-icon="inline-start" />
                 )}
-                Simpan Perubahan
+                {intl.formatMessage(adminUserMessages.saveChanges)}
               </Button>
             </DialogFooter>
           </form>

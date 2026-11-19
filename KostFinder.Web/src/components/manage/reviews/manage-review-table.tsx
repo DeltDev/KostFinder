@@ -66,6 +66,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  manageReviewMessages,
+  manageReviewValueMessages,
+} from "@/i18n/messages/manage-reviews";
 import { getImageUrl } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import {
@@ -82,6 +86,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useIntl } from "react-intl";
 import type { KostReview } from "./types";
 
 export type ManageReviewRatingFilter = "all" | "5" | "4" | "3" | "low";
@@ -110,14 +115,6 @@ interface KostOption {
   label: string;
 }
 
-const RATING_FILTER_LABELS: Record<string, string> = {
-  all: "Semua Rating",
-  "5": "Bintang 5",
-  "4": "Bintang 4",
-  "3": "Bintang 3",
-  low: "Bintang 1 - 2 (Rendah)",
-};
-
 export function ManageReviewTable({
   reviews,
   searchQuery,
@@ -136,6 +133,16 @@ export function ManageReviewTable({
   availableKosts = [],
   className,
 }: ManageReviewTableProps) {
+  const intl = useIntl();
+
+  const ratingFilterLabels: Record<string, string> = {
+    all: intl.formatMessage(manageReviewMessages.allRatings),
+    "5": intl.formatMessage(manageReviewMessages.rating5),
+    "4": intl.formatMessage(manageReviewMessages.rating4),
+    "3": intl.formatMessage(manageReviewMessages.rating3),
+    low: intl.formatMessage(manageReviewMessages.ratingLow),
+  };
+
   // Filter Dialog States
   const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
   const [draftRating, setDraftRating] =
@@ -155,7 +162,7 @@ export function ManageReviewTable({
   // Available kost options for Combobox in { value, label } shape for Base UI
   const kostOptions: KostOption[] = useMemo(
     () => [
-      { value: "all", label: "Semua Properti Kos" },
+      { value: "all", label: intl.formatMessage(manageReviewMessages.allKosts) },
       ...availableKosts.map((k) => ({ value: k.id, label: k.name })),
     ],
     [availableKosts],
@@ -188,7 +195,7 @@ export function ManageReviewTable({
   const formatDate = (dateString?: string) => {
     if (!dateString) return "—";
     try {
-      return new Intl.DateTimeFormat("id-ID", {
+      return new Intl.DateTimeFormat(intl.locale, {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -217,7 +224,9 @@ export function ManageReviewTable({
             <InputGroupInput
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Cari berdasarkan nama, kost, atau ulasan..."
+              placeholder={intl.formatMessage(
+                manageReviewMessages.searchPlaceholder,
+              )}
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
@@ -226,7 +235,9 @@ export function ManageReviewTable({
                   onClick={() => onSearchChange("")}
                 >
                   <X />
-                  <span className="sr-only">Hapus pencarian</span>
+                  <span className="sr-only">
+                    {intl.formatMessage(manageReviewMessages.clearSearch)}
+                  </span>
                 </InputGroupButton>
               </InputGroupAddon>
             )}
@@ -238,13 +249,15 @@ export function ManageReviewTable({
             size="icon"
             onClick={handleOpenFilterDialog}
             className="shrink-0 relative"
-            title="Filter Ulasan"
+            title={intl.formatMessage(manageReviewMessages.filterTooltip)}
           >
             <Filter />
             {isFilterActive && (
               <span className="absolute -top-1 -right-1 size-2 rounded-full bg-primary ring-2 ring-background" />
             )}
-            <span className="sr-only">Filter</span>
+            <span className="sr-only">
+              {intl.formatMessage(manageReviewMessages.filter)}
+            </span>
           </Button>
 
           {/* Inline Reset Button when filter is active */}
@@ -256,7 +269,7 @@ export function ManageReviewTable({
               className="text-xs text-muted-foreground h-9 px-2.5 gap-1 hover:text-foreground"
             >
               <X className="size-3.5" />
-              <span>Reset</span>
+              <span>{intl.formatMessage(manageReviewMessages.reset)}</span>
             </Button>
           )}
         </div>
@@ -268,22 +281,22 @@ export function ManageReviewTable({
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Pengulas
+                {intl.formatMessage(manageReviewMessages.tableReviewer)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Properti Kost
+                {intl.formatMessage(manageReviewMessages.tableKost)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Rating
+                {intl.formatMessage(manageReviewMessages.tableRating)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Isi Ulasan
+                {intl.formatMessage(manageReviewMessages.tableComment)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Tanggal
+                {intl.formatMessage(manageReviewMessages.tableDate)}
               </TableHead>
               <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Aksi
+                {intl.formatMessage(manageReviewMessages.tableActions)}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -295,8 +308,8 @@ export function ManageReviewTable({
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
                   {isLoading
-                    ? "Memuat ulasan..."
-                    : "Tidak ada ulasan yang cocok dengan kriteria."}
+                    ? intl.formatMessage(manageReviewMessages.loading)
+                    : intl.formatMessage(manageReviewMessages.empty)}
                 </TableCell>
               </TableRow>
             ) : (
@@ -347,9 +360,19 @@ export function ManageReviewTable({
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                        <span>Bersih {review.cleanlinessRating ?? "—"}/5</span>
+                        <span>
+                          {intl.formatMessage(
+                            manageReviewValueMessages.ratingCleanliness,
+                            { value: review.cleanlinessRating ?? "—" },
+                          )}
+                        </span>
                         <span className="text-muted-foreground/40">•</span>
-                        <span>Aman {review.safetyRating ?? "—"}/5</span>
+                        <span>
+                          {intl.formatMessage(
+                            manageReviewValueMessages.ratingSafety,
+                            { value: review.safetyRating ?? "—" },
+                          )}
+                        </span>
                       </div>
                     </div>
                   </TableCell>
@@ -363,7 +386,10 @@ export function ManageReviewTable({
                       {review.images && review.images.length > 0 && (
                         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                           <ImageIcon className="size-3" />
-                          {review.images.length} Foto Terlampir
+                          {intl.formatMessage(
+                            manageReviewValueMessages.photosAttached,
+                            { count: review.images.length },
+                          )}
                         </span>
                       )}
                     </div>
@@ -390,17 +416,27 @@ export function ManageReviewTable({
                         }
                       >
                         <MoreVertical />
-                        <span className="sr-only">Menu Aksi</span>
+                        <span className="sr-only">
+                          {intl.formatMessage(manageReviewMessages.actionsMenu)}
+                        </span>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuGroup>
-                          <DropdownMenuLabel>Aksi</DropdownMenuLabel>
+                          <DropdownMenuLabel>
+                            {intl.formatMessage(
+                              manageReviewMessages.tableActions,
+                            )}
+                          </DropdownMenuLabel>
                           <DropdownMenuItem
                             onClick={() => setSelectedReviewForDetail(review)}
                             className="cursor-pointer"
                           >
                             <Eye />
-                            <span>Lihat Detail</span>
+                            <span>
+                              {intl.formatMessage(
+                                manageReviewMessages.viewDetail,
+                              )}
+                            </span>
                           </DropdownMenuItem>
                           {canModerate && (
                             <>
@@ -410,7 +446,11 @@ export function ManageReviewTable({
                                 className="cursor-pointer text-destructive focus:text-destructive"
                               >
                                 <Trash2 />
-                                <span>Hapus Ulasan</span>
+                                <span>
+                                  {intl.formatMessage(
+                                    manageReviewMessages.deleteReview,
+                                  )}
+                                </span>
                               </DropdownMenuItem>
                             </>
                           )}
@@ -428,17 +468,17 @@ export function ManageReviewTable({
       {/* Pagination */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
         <div>
-          Menampilkan{" "}
+          {intl.formatMessage(manageReviewMessages.paginationShowing)}{" "}
           <span className="font-medium text-foreground">
             {totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1}
           </span>
           {" - "}
           <span className="font-medium text-foreground">
             {(pageNumber - 1) * pageSize + reviews.length}
-          </span>
-          {" dari "}
+          </span>{" "}
+          {intl.formatMessage(manageReviewMessages.paginationOf)}{" "}
           <span className="font-medium text-foreground">{totalCount}</span>{" "}
-          ulasan
+          {intl.formatMessage(manageReviewMessages.paginationUnit)}
         </div>
 
         {totalPages > 1 && (
@@ -497,18 +537,22 @@ export function ManageReviewTable({
       <Dialog open={isFilterDialogOpen} onOpenChange={setIsFilterDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Filter Ulasan</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage(manageReviewMessages.filterTitle)}
+            </DialogTitle>
             <DialogDescription>
-              Saring daftar ulasan berdasarkan rating bintang dan properti kost.
+              {intl.formatMessage(manageReviewMessages.filterDescription)}
             </DialogDescription>
           </DialogHeader>
 
           <FieldGroup>
             {/* Rating Filter */}
             <Field>
-              <FieldLabel htmlFor="rating-filter">Rating Bintang</FieldLabel>
+              <FieldLabel htmlFor="rating-filter">
+                {intl.formatMessage(manageReviewMessages.ratingLabel)}
+              </FieldLabel>
               <Select
-                items={RATING_FILTER_LABELS}
+                items={ratingFilterLabels}
                 value={draftRating}
                 onValueChange={(val) => {
                   if (val) {
@@ -517,21 +561,35 @@ export function ManageReviewTable({
                 }}
               >
                 <SelectTrigger id="rating-filter" className="w-full">
-                  <SelectValue placeholder="Pilih Rating Bintang">
+                  <SelectValue
+                    placeholder={intl.formatMessage(
+                      manageReviewMessages.ratingPlaceholder,
+                    )}
+                  >
                     {(value: string | null) =>
                       value
-                        ? (RATING_FILTER_LABELS[value] ?? value)
-                        : "Semua Rating"
+                        ? (ratingFilterLabels[value] ?? value)
+                        : intl.formatMessage(manageReviewMessages.allRatings)
                     }
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value="all">Semua Rating</SelectItem>
-                    <SelectItem value="5">Bintang 5</SelectItem>
-                    <SelectItem value="4">Bintang 4</SelectItem>
-                    <SelectItem value="3">Bintang 3</SelectItem>
-                    <SelectItem value="low">Bintang 1 - 2 (Rendah)</SelectItem>
+                    <SelectItem value="all">
+                      {intl.formatMessage(manageReviewMessages.allRatings)}
+                    </SelectItem>
+                    <SelectItem value="5">
+                      {intl.formatMessage(manageReviewMessages.rating5)}
+                    </SelectItem>
+                    <SelectItem value="4">
+                      {intl.formatMessage(manageReviewMessages.rating4)}
+                    </SelectItem>
+                    <SelectItem value="3">
+                      {intl.formatMessage(manageReviewMessages.rating3)}
+                    </SelectItem>
+                    <SelectItem value="low">
+                      {intl.formatMessage(manageReviewMessages.ratingLow)}
+                    </SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -540,7 +598,9 @@ export function ManageReviewTable({
             {/* Kost Filter via Official Shadcn Base UI Combobox */}
             {availableKosts.length > 0 && (
               <Field>
-                <FieldLabel htmlFor="kost-filter">Properti Kost</FieldLabel>
+                <FieldLabel htmlFor="kost-filter">
+                  {intl.formatMessage(manageReviewMessages.kostLabel)}
+                </FieldLabel>
                 <Combobox
                   items={kostOptions}
                   value={selectedDraftKostOption}
@@ -550,10 +610,14 @@ export function ManageReviewTable({
                 >
                   <ComboboxInput
                     id="kost-filter"
-                    placeholder="Cari atau pilih properti kost..."
+                    placeholder={intl.formatMessage(
+                      manageReviewMessages.kostPlaceholder,
+                    )}
                   />
                   <ComboboxContent>
-                    <ComboboxEmpty>Properti tidak ditemukan.</ComboboxEmpty>
+                    <ComboboxEmpty>
+                      {intl.formatMessage(manageReviewMessages.kostEmpty)}
+                    </ComboboxEmpty>
                     <ComboboxList>
                       {kostOptions.map((item) => (
                         <ComboboxItem key={item.value} value={item}>
@@ -575,9 +639,11 @@ export function ManageReviewTable({
                 !isFilterActive && draftRating === "all" && draftKost === "all"
               }
             >
-              Reset
+              {intl.formatMessage(manageReviewMessages.reset)}
             </Button>
-            <Button onClick={handleApplyFilter}>Terapkan Filter</Button>
+            <Button onClick={handleApplyFilter}>
+              {intl.formatMessage(manageReviewMessages.apply)}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -589,7 +655,9 @@ export function ManageReviewTable({
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Detail Ulasan Penghuni</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage(manageReviewMessages.detailTitle)}
+            </DialogTitle>
             <DialogDescription>
               {selectedReviewForDetail?.kostName}
             </DialogDescription>
@@ -621,7 +689,7 @@ export function ManageReviewTable({
               <div className="grid grid-cols-3 gap-2">
                 <div className="flex flex-col items-center justify-center p-2.5 rounded-lg border bg-card">
                   <span className="text-[10px] text-muted-foreground mb-1">
-                    Skor Utama
+                    {intl.formatMessage(manageReviewMessages.scoreMain)}
                   </span>
                   <div className="flex items-center gap-1 font-bold text-sm text-foreground">
                     <Star className="size-3.5 fill-current" />
@@ -630,7 +698,7 @@ export function ManageReviewTable({
                 </div>
                 <div className="flex flex-col items-center justify-center p-2.5 rounded-lg border bg-card">
                   <span className="text-[10px] text-muted-foreground mb-1">
-                    Kebersihan
+                    {intl.formatMessage(manageReviewMessages.cleanliness)}
                   </span>
                   <div className="font-bold text-sm text-foreground">
                     {selectedReviewForDetail.cleanlinessRating ?? "—"} / 5
@@ -638,7 +706,7 @@ export function ManageReviewTable({
                 </div>
                 <div className="flex flex-col items-center justify-center p-2.5 rounded-lg border bg-card">
                   <span className="text-[10px] text-muted-foreground mb-1">
-                    Keamanan
+                    {intl.formatMessage(manageReviewMessages.safety)}
                   </span>
                   <div className="font-bold text-sm text-foreground">
                     {selectedReviewForDetail.safetyRating ?? "—"} / 5
@@ -649,7 +717,7 @@ export function ManageReviewTable({
               {/* Full Comment */}
               <div className="flex flex-col gap-1.5">
                 <span className="font-semibold text-foreground">
-                  Isi Ulasan:
+                  {intl.formatMessage(manageReviewMessages.commentLabel)}
                 </span>
                 <p className="p-3 rounded-lg border bg-muted/20 text-foreground leading-relaxed">
                   {selectedReviewForDetail.comment}
@@ -661,7 +729,9 @@ export function ManageReviewTable({
                 selectedReviewForDetail.images.length > 0 && (
                   <div className="flex flex-col gap-1.5">
                     <span className="font-semibold text-foreground">
-                      Foto Lampiran ({selectedReviewForDetail.images.length})
+                      {intl.formatMessage(manageReviewValueMessages.photosLabel, {
+                        count: selectedReviewForDetail.images.length,
+                      })}
                     </span>
                     <div className="grid grid-cols-2 gap-2">
                       {selectedReviewForDetail.images.map((image) => (
@@ -671,7 +741,12 @@ export function ManageReviewTable({
                         >
                           <img
                             src={getImageUrl(image.imagePath)}
-                            alt={image.caption || "Foto lampiran ulasan"}
+                            alt={
+                              image.caption ||
+                              intl.formatMessage(
+                                manageReviewMessages.photoAlt,
+                              )
+                            }
                             className="h-28 w-full rounded-md object-cover border bg-muted"
                           />
                           {image.caption && (
@@ -696,26 +771,28 @@ export function ManageReviewTable({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Hapus Ulasan Bermasalah?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {intl.formatMessage(manageReviewMessages.deleteTitle)}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Apakah Anda yakin ingin menghapus ulasan dari{" "}
-              <strong className="text-foreground">
-                "{reviewToDelete?.userName}"
-              </strong>{" "}
-              pada properti{" "}
-              <strong className="text-foreground">
-                "{reviewToDelete?.kostName}"
-              </strong>
-              ? Tindakan ini tidak dapat dibatalkan.
+              {intl.formatMessage(
+                manageReviewValueMessages.deleteDescription,
+                {
+                  user: reviewToDelete?.userName ?? "-",
+                  kost: reviewToDelete?.kostName ?? "-",
+                },
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogCancel>
+              {intl.formatMessage(manageReviewMessages.cancel)}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Hapus Ulasan
+              {intl.formatMessage(manageReviewMessages.deleteReview)}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -3,8 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SidebarContent } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { publicKostMessages } from "@/i18n/messages/public-kosts";
 import { AlertCircle, RefreshCw, SearchX } from "lucide-react";
 import { KostExplorerItemCard } from "./kost-explorer-item-card";
+import { useIntl } from "react-intl";
 
 export interface KostExplorerSidebarListProps {
   kosts: KostSummaryDto[];
@@ -27,6 +29,8 @@ export function KostExplorerSidebarList({
   onRetry,
   onResetFilters,
 }: KostExplorerSidebarListProps) {
+  const intl = useIntl();
+
   return (
     <SidebarContent className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
       {isLoading ? (
@@ -61,10 +65,12 @@ export function KostExplorerSidebarList({
           </div>
           <div className="flex flex-col gap-1">
             <h4 className="font-heading font-semibold text-sm text-foreground">
-              Gagal Memuat Daftar Kost
+              {intl.formatMessage(publicKostMessages.sidebarListErrorTitle)}
             </h4>
             <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-              Terjadi kendala saat menghubungi server. Silakan coba kembali.
+              {intl.formatMessage(
+                publicKostMessages.sidebarListErrorDescription
+              )}
             </p>
           </div>
           <Button
@@ -74,7 +80,7 @@ export function KostExplorerSidebarList({
             className="gap-1.5 cursor-pointer mt-1"
           >
             <RefreshCw className="size-3.5" />
-            <span>Coba Lagi</span>
+            <span>{intl.formatMessage(publicKostMessages.commonRetry)}</span>
           </Button>
         </div>
       ) : kosts.length === 0 ? (
@@ -84,10 +90,12 @@ export function KostExplorerSidebarList({
           </div>
           <div className="flex flex-col gap-1">
             <h4 className="font-heading font-semibold text-sm text-foreground">
-              Tidak Ada Kost yang Cocok
+              {intl.formatMessage(publicKostMessages.sidebarListEmptyTitle)}
             </h4>
             <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-              Coba sesuaikan kata kunci pencarian atau ubah pengaturan filter hunian Anda.
+              {intl.formatMessage(
+                publicKostMessages.sidebarListEmptyDescription
+              )}
             </p>
           </div>
           <Button
@@ -96,7 +104,7 @@ export function KostExplorerSidebarList({
             onClick={onResetFilters}
             className="cursor-pointer mt-1"
           >
-            Reset Semua Filter
+            {intl.formatMessage(publicKostMessages.commonResetAllFilters)}
           </Button>
         </div>
       ) : (

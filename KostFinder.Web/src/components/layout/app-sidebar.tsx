@@ -1,15 +1,4 @@
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -24,6 +13,7 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks";
+import { navMessages } from "@/i18n/messages/portal";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Building2,
@@ -34,48 +24,36 @@ import {
   MessageSquareQuote,
   Settings,
   Sparkles,
+  Star,
+  UserRound,
   Users,
 } from "lucide-react";
 import * as React from "react";
+import { useIntl } from "react-intl";
+import { LogoutConfirmDialog } from "./logout-confirm-dialog";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { user, logout } = useAuth();
+  const intl = useIntl();
+  const { user } = useAuth();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
+  const [isLogoutOpen, setIsLogoutOpen] = React.useState(false);
 
   const roles = user?.roles?.map((r) => r.toLowerCase()) ?? [];
   const isAdmin = roles.includes("admin");
-  const isHr =
-    roles.includes("humanresources") || roles.includes("hr") || isAdmin;
+  const isHr = roles.includes("humanresources") || roles.includes("hr");
   const isOwner = roles.includes("kostowner") || isHr || isAdmin;
-
-  const primaryRole = user?.roles?.[0] || (isAdmin ? "Admin" : "Kost-Owner");
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      {/* Sidebar Header: App Brand & User Role */}
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              render={<Link to="/dashboard" />}
-              className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
-            >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Building2 className="size-4" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-extrabold text-foreground">
-                  KostFinder
-                </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {primaryRole}
-                </span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      {/* Sidebar Header: App Brand */}
+      <SidebarHeader className="h-14 justify-center px-4">
+        <Link
+          to="/dashboard"
+          className="font-semibold text-base tracking-tight text-foreground transition-colors hover:text-primary group-data-[collapsible=icon]:hidden"
+        >
+          KostFinder
+        </Link>
       </SidebarHeader>
 
       <SidebarSeparator />
@@ -84,7 +62,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         {/* Group 1: Menu Utama */}
         <SidebarGroup>
-          <SidebarGroupLabel>Menu Utama</SidebarGroupLabel>
+          <SidebarGroupLabel>
+            {intl.formatMessage(navMessages.groupMain)}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
@@ -94,20 +74,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     currentPath === "/dashboard" ||
                     currentPath === "/dashboard/"
                   }
-                  tooltip="Dashboard Hub"
+                  tooltip={intl.formatMessage(navMessages.dashboard)}
                 >
                   <LayoutDashboard />
-                  <span>Dashboard Hub</span>
+                  <span>{intl.formatMessage(navMessages.dashboard)}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
               <SidebarMenuItem>
                 <SidebarMenuButton
                   render={<Link to="/" />}
-                  tooltip="Katalog Pencarian Publik"
+                  tooltip={intl.formatMessage(navMessages.catalogTooltip)}
                 >
                   <Globe />
-                  <span>Katalog Pencarian</span>
+                  <span>{intl.formatMessage(navMessages.catalog)}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -117,7 +97,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* Group 2: Kelola Properti (Owner, HR, Admin) */}
         {isOwner && (
           <SidebarGroup>
-            <SidebarGroupLabel>Kelola Properti</SidebarGroupLabel>
+            <SidebarGroupLabel>
+              {intl.formatMessage(navMessages.groupManage)}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
@@ -127,10 +109,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       currentPath === "/manage/kosts" ||
                       currentPath === "/manage/kosts/"
                     }
-                    tooltip={isAdmin || isHr ? "Kelola & Delegasi Kost" : "Daftar Kost Saya"}
+                    tooltip={intl.formatMessage(
+                      isAdmin || isHr
+                        ? navMessages.manageKostsAdmin
+                        : navMessages.manageKostsOwner,
+                    )}
                   >
                     <Building2 />
-                    <span>{isAdmin || isHr ? "Kelola & Delegasi Kost" : "Daftar Kost Saya"}</span>
+                    <span>
+                      {intl.formatMessage(
+                        isAdmin || isHr
+                          ? navMessages.manageKostsAdmin
+                          : navMessages.manageKostsOwner,
+                      )}
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
 
@@ -141,10 +133,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       currentPath === "/manage/reviews" ||
                       currentPath === "/manage/reviews/"
                     }
-                    tooltip={isAdmin || isHr ? "Ulasan & Moderasi" : "Ulasan Penghuni"}
+                    tooltip={intl.formatMessage(
+                      isAdmin || isHr
+                        ? navMessages.reviewsAdmin
+                        : navMessages.reviewsOwner,
+                    )}
                   >
                     <MessageSquareQuote />
-                    <span>{isAdmin || isHr ? "Ulasan & Moderasi" : "Ulasan Penghuni"}</span>
+                    <span>
+                      {intl.formatMessage(
+                        isAdmin || isHr
+                          ? navMessages.reviewsAdmin
+                          : navMessages.reviewsOwner,
+                      )}
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -152,20 +154,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarGroup>
         )}
 
-        {/* Group 3: HR Onboarding (HR, Admin) */}
+        {/* Group 3: HR Onboarding (HR Only) */}
         {isHr && (
           <SidebarGroup>
-            <SidebarGroupLabel>HR Onboarding</SidebarGroupLabel>
+            <SidebarGroupLabel>
+              {intl.formatMessage(navMessages.groupHr)}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     render={<Link to="/hr/recommendations" />}
                     isActive={currentPath.startsWith("/hr/recommendations")}
-                    tooltip="Rekomendasi Kos HR"
+                    tooltip={intl.formatMessage(navMessages.hrRecommendations)}
                   >
                     <Sparkles />
-                    <span>Rekomendasi Kos HR</span>
+                    <span>{intl.formatMessage(navMessages.hrRecommendations)}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -176,17 +180,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* Group 4: Admin & GA Center (Admin Only) */}
         {isAdmin && (
           <SidebarGroup>
-            <SidebarGroupLabel>Admin & GA Center</SidebarGroupLabel>
+            <SidebarGroupLabel>
+              {intl.formatMessage(navMessages.groupAdmin)}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     render={<Link to="/admin/users" />}
                     isActive={currentPath.startsWith("/admin/users")}
-                    tooltip="Pengguna & Role (RBAC)"
+                    tooltip={intl.formatMessage(navMessages.users)}
                   >
                     <Users />
-                    <span>Pengguna & Role (RBAC)</span>
+                    <span>{intl.formatMessage(navMessages.users)}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
 
@@ -194,10 +200,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <SidebarMenuButton
                     render={<Link to="/admin/facilities" />}
                     isActive={currentPath.startsWith("/admin/facilities")}
-                    tooltip="Master Fasilitas"
+                    tooltip={intl.formatMessage(navMessages.facilities)}
                   >
                     <Settings />
-                    <span>Master Fasilitas</span>
+                    <span>{intl.formatMessage(navMessages.facilities)}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
 
@@ -205,23 +211,55 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <SidebarMenuButton
                     render={<Link to="/admin/office" />}
                     isActive={currentPath.startsWith("/admin/office")}
-                    tooltip="Cabang Kantor FMLX"
+                    tooltip={intl.formatMessage(navMessages.offices)}
                   >
                     <MapPin />
-                    <span>Cabang Kantor FMLX</span>
+                    <span>{intl.formatMessage(navMessages.offices)}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+
+        {/* Group 5: Akun Saya */}
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            {intl.formatMessage(navMessages.groupAccount)}
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link to="/account/profile" />}
+                  isActive={currentPath.startsWith("/account/profile")}
+                  tooltip={intl.formatMessage(navMessages.account)}
+                >
+                  <UserRound />
+                  <span>{intl.formatMessage(navMessages.account)}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link to="/account/reviews" />}
+                  isActive={currentPath.startsWith("/account/reviews")}
+                  tooltip={intl.formatMessage(navMessages.reviews)}
+                >
+                  <Star />
+                  <span>{intl.formatMessage(navMessages.reviews)}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
 
       <SidebarSeparator />
 
       {/* Sidebar Footer: User Profile & Controls */}
       <SidebarFooter>
-        <SidebarMenu>
+        <SidebarMenu className="gap-1.5">
           <SidebarMenuItem>
             <div className="flex items-center gap-2 p-1.5 min-w-0 group-data-[collapsible=icon]:hidden">
               <div className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold shrink-0">
@@ -229,7 +267,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-xs font-semibold text-foreground truncate">
-                  {user?.fullName || "User"}
+                  {user?.fullName || intl.formatMessage(navMessages.userFallback)}
                 </span>
                 <span className="text-[10px] text-muted-foreground truncate">
                   {user?.email}
@@ -239,37 +277,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
 
           <SidebarMenuItem>
-            <AlertDialog>
-              <AlertDialogTrigger
-                render={
-                  <SidebarMenuButton
-                    tooltip="Keluar Akun"
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  />
-                }
-              >
-                <LogOut />
-                <span>Keluar Akun</span>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Konfirmasi Keluar</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Apakah Anda yakin ingin keluar dari akun? Sesi Anda akan
-                    berakhir.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Batal</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={logout}>
-                    Keluar
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <SidebarMenuButton
+              tooltip={intl.formatMessage(navMessages.logout)}
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => setIsLogoutOpen(true)}
+            >
+              <LogOut />
+              <span>{intl.formatMessage(navMessages.logout)}</span>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+
+      <LogoutConfirmDialog
+        open={isLogoutOpen}
+        onOpenChange={setIsLogoutOpen}
+      />
 
       {/* Expand/Collapse Draggable Rail */}
       <SidebarRail />

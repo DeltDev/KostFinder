@@ -1,15 +1,13 @@
-import { getApiAuthMe, postApiAuthRefresh, postApiAuthRevoke } from "@/api/sdk.gen";
+import { postApiAuthRefresh, postApiAuthRevoke } from "@/api/sdk.gen";
 import type { AuthUserDto } from "@/api/types.gen";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { refreshAccessToken, useAuth } from "./use-auth";
 
 vi.mock("@/api/sdk.gen", () => ({
-  getApiAuthMe: vi.fn(),
   postApiAuthRefresh: vi.fn(),
   postApiAuthRevoke: vi.fn(),
 }));
 
-const mockedGetMe = vi.mocked(getApiAuthMe);
 const mockedRefresh = vi.mocked(postApiAuthRefresh);
 const mockedRevoke = vi.mocked(postApiAuthRevoke);
 
@@ -226,43 +224,5 @@ describe("refreshTokens", () => {
     await expect(useAuth.getState().refreshTokens()).resolves.toBe(
       "new-access",
     );
-  });
-});
-
-describe("refreshUser", () => {
-  it("does nothing without an access token", async () => {
-    await useAuth.getState().refreshUser();
-
-    expect(mockedGetMe).not.toHaveBeenCalled();
-  });
-
-  it("replaces the cached user", async () => {
-    authenticatedState();
-    const updated = { ...user, fullName: "Nama Baru" };
-    mockedGetMe.mockResolvedValue({ data: updated } as never);
-
-    await useAuth.getState().refreshUser();
-
-    expect(mockedGetMe).toHaveBeenCalledWith({ throwOnError: true });
-    expect(useAuth.getState()).toMatchObject({
-      user: updated,
-      isAuthenticated: true,
-      isLoading: false,
-    });
-  });
-
-  it("logs out when fetching the profile fails", async () => {
-    authenticatedState();
-    mockedGetMe.mockRejectedValue(new Error("token expired"));
-    mockedRevoke.mockResolvedValue({} as never);
-
-    await useAuth.getState().refreshUser();
-
-    expect(useAuth.getState()).toMatchObject({
-      token: null,
-      user: null,
-      isAuthenticated: false,
-      isLoading: false,
-    });
   });
 });

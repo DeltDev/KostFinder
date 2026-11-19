@@ -48,11 +48,17 @@ builder.Services.AddAutoMapper(
 builder.Services.AddScoped<IValidator<LoginRequestDto>, LoginRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RefreshTokenRequestDto>, RefreshTokenRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<RevokeTokenRequestDto>, RevokeTokenRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<UpdateProfileRequestDto>, UpdateProfileRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateKostRequestDto>, CreateKostRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateKostRequestDto>, UpdateKostRequestDtoValidator>();
 builder.Services.AddScoped<
     IValidator<UpdateKostStatusRequestDto>,
     UpdateKostStatusRequestDtoValidator
+>();
+builder.Services.AddScoped<
+    IValidator<AssignKostOwnerRequestDto>,
+    AssignKostOwnerRequestDtoValidator
 >();
 builder.Services.AddScoped<IValidator<KostFilterQueryDto>, KostFilterQueryDtoValidator>();
 builder.Services.AddScoped<
@@ -115,6 +121,9 @@ builder.Services.AddScoped<IOfficeRepository, OfficeRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+
+// KostDataSeeder downloads its seed photos before uploading them through IFileStorageService.
+builder.Services.AddHttpClient();
 
 // 3. Configure JWT Authentication
 var jwtOptions =
@@ -206,6 +215,13 @@ builder.Services.AddSwaggerGen(options =>
     var xmlDocumentationPath = Path.Combine(AppContext.BaseDirectory, "KostFinder.API.xml");
     if (File.Exists(xmlDocumentationPath))
         options.IncludeXmlComments(xmlDocumentationPath, true);
+
+    var applicationXmlDocumentationPath = Path.Combine(
+        AppContext.BaseDirectory,
+        "KostFinder.Application.xml"
+    );
+    if (File.Exists(applicationXmlDocumentationPath))
+        options.IncludeXmlComments(applicationXmlDocumentationPath, true);
 });
 
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -241,6 +257,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors();
+
 var storageRootPath =
     app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RootPath")
     ?? FileStorageOptions.DefaultRootPath;
@@ -261,8 +279,6 @@ app.UseStaticFiles(
         RequestPath = "/" + storageRequestPath.Trim('/'),
     }
 );
-
-app.UseCors();
 
 app.UseHttpsRedirection();
 

@@ -20,6 +20,10 @@ import {
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import {
+  publicKostMessages,
+  publicKostValueMessages,
+} from "@/i18n/messages/public-kosts";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -28,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { useIntl, type MessageDescriptor } from "react-intl";
 import type { KostExplorerFilterState, KostType } from "./types";
 
 export interface KostFilterDialogProps {
@@ -38,31 +43,12 @@ export interface KostFilterDialogProps {
   selectedOffice?: OfficeResponseDto | null;
 }
 
-const TYPE_OPTIONS: Record<KostType | "All", string> = {
-  All: "Semua Tipe",
-  Male: "Putra",
-  Female: "Putri",
-  Mixed: "Campur",
-  Unknown: "Lainnya",
-};
-
-const DISTANCE_OPTIONS: Record<string, string> = {
-  all: "Semua Jarak (Bebas)",
-  "1000": "≤ 1 km",
-  "2000": "≤ 2 km",
-  "3000": "≤ 3 km",
-  "5000": "≤ 5 km",
-  custom: "Kustom",
-};
-
-const PRICE_OPTIONS: Record<string, string> = {
-  all: "Bebas",
-  "1000000": "≤ Rp 1.000.000",
-  "1500000": "≤ Rp 1.500.000",
-  "2000000": "≤ Rp 2.000.000",
-  "2500000": "≤ Rp 2.500.000",
-  "3000000": "≤ Rp 3.000.000",
-  custom: "Kustom",
+const TYPE_OPTIONS: Record<KostType | "All", MessageDescriptor> = {
+  All: publicKostMessages.typeAllTypes,
+  Male: publicKostMessages.typeMale,
+  Female: publicKostMessages.typeFemale,
+  Mixed: publicKostMessages.typeMixed,
+  Unknown: publicKostMessages.typeUnknown,
 };
 
 const PRESET_DISTANCES = ["1000", "2000", "3000", "5000"];
@@ -70,11 +56,11 @@ const PRESET_PRICES = ["1000000", "1500000", "2000000", "2500000", "3000000"];
 
 const CATEGORY_ORDER = ["Room", "Shared", "Environment", "Policy"];
 
-const CATEGORY_TITLES: Record<string, string> = {
-  Room: "Fasilitas Kamar",
-  Shared: "Fasilitas Bersama",
-  Environment: "Keamanan & Lingkungan",
-  Policy: "Peraturan & Ketentuan",
+const CATEGORY_TITLES: Record<string, MessageDescriptor> = {
+  Room: publicKostMessages.filterDialogCategoryRoom,
+  Shared: publicKostMessages.filterDialogCategoryShared,
+  Environment: publicKostMessages.filterDialogCategoryEnvironment,
+  Policy: publicKostMessages.filterDialogCategoryPolicy,
 };
 
 const INITIAL_FILTER: KostExplorerFilterState = {
@@ -96,8 +82,42 @@ export function KostFilterDialog({
   onApply,
   selectedOffice,
 }: KostFilterDialogProps) {
+  const intl = useIntl();
   const [draftFilter, setDraftFilter] =
     useState<KostExplorerFilterState>(filter);
+
+  const formatPrice = (price: number) => {
+    return intl.formatNumber(price, {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    });
+  };
+
+  const getDistanceOptionLabel = (value: string) => {
+    if (value === "all") {
+      return intl.formatMessage(publicKostMessages.filterDialogDistanceAll);
+    }
+    if (value === "custom") {
+      return intl.formatMessage(publicKostMessages.filterDialogCustom);
+    }
+    return intl.formatMessage(
+      publicKostValueMessages.filterDialogDistanceOption,
+      { km: Number(value) / 1000 }
+    );
+  };
+
+  const getPriceOptionLabel = (value: string) => {
+    if (value === "all") {
+      return intl.formatMessage(publicKostMessages.filterDialogPriceFree);
+    }
+    if (value === "custom") {
+      return intl.formatMessage(publicKostMessages.filterDialogCustom);
+    }
+    return intl.formatMessage(publicKostValueMessages.filterDialogPriceOption, {
+      price: formatPrice(Number(value)),
+    });
+  };
 
   const [distanceMode, setDistanceMode] = useState<string>(() => {
     if (filter.maxDistanceMeters == null) return "all";
@@ -195,17 +215,29 @@ export function KostFilterDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Filter Hunian Kost</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage(publicKostMessages.filterDialogTitle)}
+          </DialogTitle>
           <DialogDescription>
-            Sesuaikan kriteria pencarian di sekitar{" "}
-            {selectedOffice?.name ?? "kantor"}.
+            {intl.formatMessage(
+              publicKostValueMessages.filterDialogDescription,
+              {
+                office:
+                  selectedOffice?.name ??
+                  intl.formatMessage(
+                    publicKostMessages.filterDialogOfficeFallback
+                  ),
+              }
+            )}
           </DialogDescription>
         </DialogHeader>
 
         <FieldGroup className="gap-4 py-2">
           {/* 1. Tipe Penghuni */}
           <Field>
-            <FieldLabel htmlFor="filter-kost-type">Tipe Penghuni</FieldLabel>
+            <FieldLabel htmlFor="filter-kost-type">
+              {intl.formatMessage(publicKostMessages.filterDialogOccupantType)}
+            </FieldLabel>
             <Select
               value={draftFilter.type}
               onValueChange={(val) =>
@@ -216,19 +248,33 @@ export function KostFilterDialog({
               }
             >
               <SelectTrigger id="filter-kost-type" className="w-full">
-                <SelectValue placeholder="Pilih tipe penghuni">
+                <SelectValue
+                  placeholder={intl.formatMessage(
+                    publicKostMessages.filterDialogSelectOccupantType
+                  )}
+                >
                   {(val: string | null) =>
                     val
-                      ? (TYPE_OPTIONS[val as KostType | "All"] ?? val)
-                      : "Pilih tipe penghuni"
+                      ? intl.formatMessage(TYPE_OPTIONS[val as KostType | "All"])
+                      : intl.formatMessage(
+                          publicKostMessages.filterDialogSelectOccupantType
+                        )
                   }
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="All">Semua Tipe</SelectItem>
-                <SelectItem value="Male">Putra</SelectItem>
-                <SelectItem value="Female">Putri</SelectItem>
-                <SelectItem value="Mixed">Campur</SelectItem>
+                <SelectItem value="All">
+                  {intl.formatMessage(publicKostMessages.typeAllTypes)}
+                </SelectItem>
+                <SelectItem value="Male">
+                  {intl.formatMessage(publicKostMessages.typeMale)}
+                </SelectItem>
+                <SelectItem value="Female">
+                  {intl.formatMessage(publicKostMessages.typeFemale)}
+                </SelectItem>
+                <SelectItem value="Mixed">
+                  {intl.formatMessage(publicKostMessages.typeMixed)}
+                </SelectItem>
               </SelectContent>
             </Select>
           </Field>
@@ -236,7 +282,16 @@ export function KostFilterDialog({
           {/* 2. Maksimal Jarak ke Kantor */}
           <Field>
             <FieldLabel htmlFor="filter-max-distance">
-              Maksimal Jarak ke {selectedOffice?.name ?? "Kantor"}
+              {intl.formatMessage(
+                publicKostValueMessages.filterDialogMaxDistance,
+                {
+                  office:
+                    selectedOffice?.name ??
+                    intl.formatMessage(
+                      publicKostMessages.filterDialogOfficeFallbackCapitalized
+                    ),
+                }
+              )}
             </FieldLabel>
             <Select
               value={distanceMode}
@@ -264,19 +319,53 @@ export function KostFilterDialog({
               }}
             >
               <SelectTrigger id="filter-max-distance" className="w-full">
-                <SelectValue placeholder="Pilih batas jarak">
+                <SelectValue
+                  placeholder={intl.formatMessage(
+                    publicKostMessages.filterDialogSelectDistance
+                  )}
+                >
                   {(val: string | null) =>
-                    val ? (DISTANCE_OPTIONS[val] ?? val) : "Pilih batas jarak"
+                    val
+                      ? getDistanceOptionLabel(val)
+                      : intl.formatMessage(
+                          publicKostMessages.filterDialogSelectDistance
+                        )
                   }
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua Jarak (Bebas)</SelectItem>
-                <SelectItem value="1000">≤ 1 km</SelectItem>
-                <SelectItem value="2000">≤ 2 km</SelectItem>
-                <SelectItem value="3000">≤ 3 km</SelectItem>
-                <SelectItem value="5000">≤ 5 km</SelectItem>
-                <SelectItem value="custom">Kustom</SelectItem>
+                <SelectItem value="all">
+                  {intl.formatMessage(
+                    publicKostMessages.filterDialogDistanceAll
+                  )}
+                </SelectItem>
+                <SelectItem value="1000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogDistanceOption,
+                    { km: 1 }
+                  )}
+                </SelectItem>
+                <SelectItem value="2000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogDistanceOption,
+                    { km: 2 }
+                  )}
+                </SelectItem>
+                <SelectItem value="3000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogDistanceOption,
+                    { km: 3 }
+                  )}
+                </SelectItem>
+                <SelectItem value="5000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogDistanceOption,
+                    { km: 5 }
+                  )}
+                </SelectItem>
+                <SelectItem value="custom">
+                  {intl.formatMessage(publicKostMessages.filterDialogCustom)}
+                </SelectItem>
               </SelectContent>
             </Select>
 
@@ -287,7 +376,9 @@ export function KostFilterDialog({
                   type="number"
                   min="0.1"
                   step="0.5"
-                  placeholder="Masukkan batas jarak"
+                  placeholder={intl.formatMessage(
+                    publicKostMessages.filterDialogCustomDistancePlaceholder
+                  )}
                   value={customDistanceKm}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -312,7 +403,7 @@ export function KostFilterDialog({
           {/* 3. Maksimal Harga Sewa */}
           <Field>
             <FieldLabel htmlFor="filter-max-price">
-              Maksimal Harga Sewa per Bulan
+              {intl.formatMessage(publicKostMessages.filterDialogMaxPrice)}
             </FieldLabel>
             <Select
               value={priceMode}
@@ -339,20 +430,57 @@ export function KostFilterDialog({
               }}
             >
               <SelectTrigger id="filter-max-price" className="w-full">
-                <SelectValue placeholder="Pilih batas harga">
+                <SelectValue
+                  placeholder={intl.formatMessage(
+                    publicKostMessages.filterDialogSelectPrice
+                  )}
+                >
                   {(val: string | null) =>
-                    val ? (PRICE_OPTIONS[val] ?? val) : "Pilih batas harga"
+                    val
+                      ? getPriceOptionLabel(val)
+                      : intl.formatMessage(
+                          publicKostMessages.filterDialogSelectPrice
+                        )
                   }
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Bebas</SelectItem>
-                <SelectItem value="1000000">≤ Rp 1.000.000</SelectItem>
-                <SelectItem value="1500000">≤ Rp 1.500.000</SelectItem>
-                <SelectItem value="2000000">≤ Rp 2.000.000</SelectItem>
-                <SelectItem value="2500000">≤ Rp 2.500.000</SelectItem>
-                <SelectItem value="3000000">≤ Rp 3.000.000</SelectItem>
-                <SelectItem value="custom">Kustom</SelectItem>
+                <SelectItem value="all">
+                  {intl.formatMessage(publicKostMessages.filterDialogPriceFree)}
+                </SelectItem>
+                <SelectItem value="1000000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogPriceOption,
+                    { price: formatPrice(1000000) }
+                  )}
+                </SelectItem>
+                <SelectItem value="1500000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogPriceOption,
+                    { price: formatPrice(1500000) }
+                  )}
+                </SelectItem>
+                <SelectItem value="2000000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogPriceOption,
+                    { price: formatPrice(2000000) }
+                  )}
+                </SelectItem>
+                <SelectItem value="2500000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogPriceOption,
+                    { price: formatPrice(2500000) }
+                  )}
+                </SelectItem>
+                <SelectItem value="3000000">
+                  {intl.formatMessage(
+                    publicKostValueMessages.filterDialogPriceOption,
+                    { price: formatPrice(3000000) }
+                  )}
+                </SelectItem>
+                <SelectItem value="custom">
+                  {intl.formatMessage(publicKostMessages.filterDialogCustom)}
+                </SelectItem>
               </SelectContent>
             </Select>
 
@@ -366,7 +494,9 @@ export function KostFilterDialog({
                   type="number"
                   min="0"
                   step="100000"
-                  placeholder="Masukkan batas harga"
+                  placeholder={intl.formatMessage(
+                    publicKostMessages.filterDialogCustomPricePlaceholder
+                  )}
                   value={customPriceInput}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -398,13 +528,15 @@ export function KostFilterDialog({
               htmlFor="only-available"
               className="text-sm font-normal cursor-pointer"
             >
-              Hanya tampilkan kost dengan kamar kosong
+              {intl.formatMessage(publicKostMessages.filterDialogOnlyAvailable)}
             </Label>
           </div>
 
           {/* 5. Fasilitas (Dikelompokkan per Kategori) */}
           <div className="space-y-3 pt-2 border-t">
-            <FieldLabel className="text-sm font-semibold">Fasilitas</FieldLabel>
+            <FieldLabel className="text-sm font-semibold">
+              {intl.formatMessage(publicKostMessages.filterDialogFacilities)}
+            </FieldLabel>
             {isLoadingFacilities ? (
               <div className="flex gap-2 flex-wrap">
                 {Array.from({ length: 6 }).map((_, i) => (
@@ -416,19 +548,19 @@ export function KostFilterDialog({
               </div>
             ) : availableFacilities.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                Tidak ada fasilitas ditemukan.
+                {intl.formatMessage(publicKostMessages.filterDialogNoFacilities)}
               </p>
             ) : (
               <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
                 {sortedCategories.map((category) => {
                   const items = groupedFacilities[category];
                   if (!items || items.length === 0) return null;
-                  const title = CATEGORY_TITLES[category] ?? category;
+                  const title = CATEGORY_TITLES[category];
 
                   return (
                     <div key={category} className="space-y-1.5">
                       <span className="text-xs font-medium text-muted-foreground block">
-                        {title}
+                        {title ? intl.formatMessage(title) : category}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {items.map((facility) => {
@@ -466,10 +598,10 @@ export function KostFilterDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={handleReset}>
-            Reset
+            {intl.formatMessage(publicKostMessages.commonReset)}
           </Button>
           <Button type="button" variant="default" onClick={handleApply}>
-            Terapkan Filter
+            {intl.formatMessage(publicKostMessages.filterDialogApply)}
           </Button>
         </DialogFooter>
       </DialogContent>

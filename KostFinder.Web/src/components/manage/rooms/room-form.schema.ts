@@ -1,26 +1,35 @@
+import { translateMessage } from "@/i18n/intl-runtime";
+import { validationMessages } from "@/i18n/messages/validation";
 import { z } from "zod";
 
 export const roomFormSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Nama tipe kamar wajib diisi.")
-    .max(100, "Nama tipe kamar maksimal 100 karakter."),
+    .min(1, {
+      error: () => translateMessage(validationMessages.roomNameRequired),
+    })
+    .max(100, {
+      error: () => translateMessage(validationMessages.roomNameMax100),
+    }),
   priceMonthly: z
     .string()
     .trim()
-    .min(1, "Tarif sewa bulanan wajib diisi.")
-    .refine(
-      (val) => Number.isFinite(Number(val)) && Number(val) > 0,
-      "Tarif sewa per bulan harus berupa angka lebih dari 0."
-    ),
+    .min(1, {
+      error: () => translateMessage(validationMessages.roomPriceRequired),
+    })
+    .refine((val) => Number.isFinite(Number(val)) && Number(val) > 0, {
+      error: () => translateMessage(validationMessages.roomPriceInvalid),
+    }),
   availableRooms: z
     .string()
     .trim()
-    .min(1, "Jumlah kamar wajib diisi.")
+    .min(1, {
+      error: () => translateMessage(validationMessages.roomCountRequired),
+    })
     .refine(
       (val) => Number.isInteger(Number(val)) && Number(val) >= 0,
-      "Jumlah kamar harus berupa bilangan bulat tidak negatif."
+      { error: () => translateMessage(validationMessages.roomCountInvalid) },
     ),
   length: z
     .string()
@@ -32,7 +41,7 @@ export const roomFormSchema = z.object({
         (Number.isFinite(Number(val)) &&
           Number(val) > 0 &&
           Number(val) <= 99.99),
-      "Panjang kamar harus berupa angka valid (0 - 99.99 meter)."
+      { error: () => translateMessage(validationMessages.roomLengthInvalid) },
     ),
   width: z
     .string()
@@ -44,12 +53,11 @@ export const roomFormSchema = z.object({
         (Number.isFinite(Number(val)) &&
           Number(val) > 0 &&
           Number(val) <= 99.99),
-      "Lebar kamar harus berupa angka valid (0 - 99.99 meter)."
+      { error: () => translateMessage(validationMessages.roomWidthInvalid) },
     ),
-  description: z
-    .string()
-    .trim()
-    .max(1000, "Deskripsi maksimal 1000 karakter."),
+  description: z.string().trim().max(1000, {
+    error: () => translateMessage(validationMessages.roomDescriptionMax1000),
+  }),
 });
 
 export type RoomFormValues = z.infer<typeof roomFormSchema>;

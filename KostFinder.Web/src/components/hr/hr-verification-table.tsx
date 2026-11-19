@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { getImageUrl } from "@/lib/image";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,18 +45,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { commonMessages } from "@/i18n/messages";
+import { hrMessages, hrValueMessages } from "@/i18n/messages/hr";
+import { publicKostValueMessages } from "@/i18n/messages/public-kosts";
 import {
   Compass,
   Filter,
   MapPin,
   MoreVertical,
-  Phone,
+  User,
   Search,
   Sparkles,
   X,
   XCircle,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 import type { HrKostListing } from "./types";
 
 export interface HrVerificationTableProps {
@@ -69,6 +74,7 @@ export function HrVerificationTable({
   onToggleRecommend,
   className,
 }: HrVerificationTableProps) {
+  const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "recommended" | "regular">("all");
   const [currentPage, setCurrentPage] = useState(1);
@@ -78,11 +84,11 @@ export function HrVerificationTable({
   const [kostToConfirm, setKostToConfirm] = useState<HrKostListing | null>(null);
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
+    return intl.formatNumber(price, {
       style: "currency",
       currency: "IDR",
       maximumFractionDigits: 0,
-    }).format(price);
+    });
   };
 
   const filteredListings = useMemo(() => {
@@ -92,7 +98,7 @@ export function HrVerificationTable({
         q === "" ||
         k.name.toLowerCase().includes(q) ||
         k.address.toLowerCase().includes(q) ||
-        k.area.toLowerCase().includes(q);
+        k.officeName.toLowerCase().includes(q);
 
       const matchStatus =
         statusFilter === "all" ||
@@ -132,7 +138,7 @@ export function HrVerificationTable({
             <InputGroupInput
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama atau lokasi kost..."
+              placeholder={intl.formatMessage(hrMessages.tableSearchPlaceholder)}
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
@@ -141,7 +147,9 @@ export function HrVerificationTable({
                   onClick={() => setSearchQuery("")}
                 >
                   <X />
-                  <span className="sr-only">Hapus pencarian</span>
+                  <span className="sr-only">
+                    {intl.formatMessage(hrMessages.tableClearSearch)}
+                  </span>
                 </InputGroupButton>
               </InputGroupAddon>
             )}
@@ -159,11 +167,15 @@ export function HrVerificationTable({
               }
             >
               <Filter />
-              <span className="sr-only">Filter</span>
+              <span className="sr-only">
+                {intl.formatMessage(hrMessages.tableFilter)}
+              </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Filter Rekomendasi</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  {intl.formatMessage(hrMessages.tableFilterTitle)}
+                </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={statusFilter}
                   onValueChange={(v) =>
@@ -171,13 +183,13 @@ export function HrVerificationTable({
                   }
                 >
                   <DropdownMenuRadioItem value="all">
-                    Semua Kos
+                    {intl.formatMessage(hrMessages.tableFilterAll)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="recommended">
-                    HR Recommended
+                    {intl.formatMessage(hrMessages.statusRecommended)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="regular">
-                    Reguler
+                    {intl.formatMessage(hrMessages.statusRegular)}
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
@@ -188,7 +200,7 @@ export function HrVerificationTable({
                     onClick={() => setStatusFilter("all")}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
-                    Reset Filter
+                    {intl.formatMessage(hrMessages.tableResetFilter)}
                   </DropdownMenuItem>
                 </>
               )}
@@ -203,22 +215,22 @@ export function HrVerificationTable({
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Properti Kost
+                {intl.formatMessage(hrMessages.tableColumnProperty)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Jarak ke Kantor
+                {intl.formatMessage(hrMessages.tableColumnDistance)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Tarif & Kamar
+                {intl.formatMessage(hrMessages.tableColumnPrice)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Kontak Pemilik
+                {intl.formatMessage(hrMessages.tableColumnContact)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Status Rekomendasi
+                {intl.formatMessage(hrMessages.tableColumnStatus)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">
-                Aksi
+                {intl.formatMessage(hrMessages.tableColumnActions)}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -229,7 +241,7 @@ export function HrVerificationTable({
                   colSpan={6}
                   className="h-32 text-center text-xs text-muted-foreground"
                 >
-                  Tidak ada data kos yang sesuai dengan pencarian atau filter.
+                  {intl.formatMessage(hrMessages.tableEmpty)}
                 </TableCell>
               </TableRow>
             ) : (
@@ -242,7 +254,7 @@ export function HrVerificationTable({
                   <TableCell className="px-4 py-3.5">
                     <div className="flex items-center gap-3">
                       <img
-                        src={kost.primaryImage}
+                        src={getImageUrl(kost.primaryImage)}
                         alt={kost.name}
                         className="size-10 rounded-lg object-cover shrink-0 bg-muted"
                       />
@@ -267,11 +279,13 @@ export function HrVerificationTable({
                     <div className="flex flex-col gap-0.5">
                       <span className="font-medium text-foreground flex items-center gap-1">
                         <Compass className="size-3 text-muted-foreground" />
-                        {kost.distanceMeters} m
+                        {kost.distanceMeters != null
+                          ? `${kost.distanceMeters} m`
+                          : "—"}
                       </span>
                       <span className="text-muted-foreground text-[11px] flex items-center gap-1">
                         <MapPin className="size-3 text-muted-foreground" />
-                        {kost.area}
+                        {kost.officeName || "—"}
                       </span>
                     </div>
                   </TableCell>
@@ -283,22 +297,20 @@ export function HrVerificationTable({
                         {formatPrice(kost.basePriceMonthly)}
                       </span>
                       <span className="text-[11px] text-muted-foreground">
-                        {kost.availableRooms} kosong / {kost.totalRooms} total
+                        {intl.formatMessage(
+                          publicKostValueMessages.commonRoomsAvailable,
+                          { count: kost.availableRooms }
+                        )}
                       </span>
                     </div>
                   </TableCell>
 
                   {/* Contact */}
                   <TableCell className="px-4 py-3.5 whitespace-nowrap text-xs">
-                    <a
-                      href={`https://wa.me/62${kost.contactWhatsApp.replace(/^0/, "")}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-foreground hover:text-primary hover:underline flex items-center gap-1"
-                    >
-                      <Phone className="size-3 text-muted-foreground" />
-                      <span>{kost.contactWhatsApp}</span>
-                    </a>
+                    <div className="flex items-center gap-1 text-foreground">
+                      <User className="size-3 text-muted-foreground" />
+                      <span>{kost.ownerName ?? "—"}</span>
+                    </div>
                   </TableCell>
 
                   {/* Status Badge */}
@@ -306,11 +318,11 @@ export function HrVerificationTable({
                     {kost.isRecommended ? (
                       <Badge variant="default" className="gap-1 text-[11px]">
                         <Sparkles className="size-3" />
-                        HR Recommended
+                        {intl.formatMessage(hrMessages.statusRecommended)}
                       </Badge>
                     ) : (
                       <Badge variant="outline" className="text-muted-foreground text-[11px]">
-                        Reguler
+                        {intl.formatMessage(hrMessages.statusRegular)}
                       </Badge>
                     )}
                   </TableCell>
@@ -328,18 +340,26 @@ export function HrVerificationTable({
                         }
                       >
                         <MoreVertical />
-                        <span className="sr-only">Menu Aksi</span>
+                        <span className="sr-only">
+                          {intl.formatMessage(hrMessages.tableActionMenu)}
+                        </span>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-52">
                         <DropdownMenuGroup>
-                          <DropdownMenuLabel>Aksi Kurasi HR</DropdownMenuLabel>
+                          <DropdownMenuLabel>
+                            {intl.formatMessage(hrMessages.tableActionTitle)}
+                          </DropdownMenuLabel>
                           {kost.isRecommended ? (
                             <DropdownMenuItem
                               onClick={() => setKostToConfirm(kost)}
                               className="cursor-pointer text-destructive focus:text-destructive"
                             >
                               <XCircle />
-                              <span>Cabut Rekomendasi</span>
+                              <span>
+                                {intl.formatMessage(
+                                  hrMessages.actionUnrecommend
+                                )}
+                              </span>
                             </DropdownMenuItem>
                           ) : (
                             <DropdownMenuItem
@@ -347,7 +367,11 @@ export function HrVerificationTable({
                               className="cursor-pointer"
                             >
                               <Sparkles />
-                              <span>Tandai HR Recommended</span>
+                              <span>
+                                {intl.formatMessage(
+                                  hrMessages.actionMarkRecommended
+                                )}
+                              </span>
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuGroup>
@@ -364,21 +388,23 @@ export function HrVerificationTable({
       {/* Pagination */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
         <div>
-          Menampilkan{" "}
-          <span className="font-medium text-foreground">
-            {filteredListings.length === 0
-              ? 0
-              : (currentPage - 1) * itemsPerPage + 1}
-          </span>
-          {" - "}
-          <span className="font-medium text-foreground">
-            {Math.min(currentPage * itemsPerPage, filteredListings.length)}
-          </span>
-          {" dari "}
-          <span className="font-medium text-foreground">
-            {filteredListings.length}
-          </span>{" "}
-          properti kos
+          <FormattedMessage
+            {...hrValueMessages.tablePaginationRange}
+            values={{
+              start:
+                filteredListings.length === 0
+                  ? 0
+                  : (currentPage - 1) * itemsPerPage + 1,
+              end: Math.min(
+                currentPage * itemsPerPage,
+                filteredListings.length
+              ),
+              total: filteredListings.length,
+              strong: (chunks) => (
+                <span className="font-medium text-foreground">{chunks}</span>
+              ),
+            }}
+          />
         </div>
 
         {totalPages > 1 && (
@@ -386,6 +412,7 @@ export function HrVerificationTable({
             <PaginationContent>
               <PaginationItem>
                 <PaginationPrevious
+                  text={intl.formatMessage(hrMessages.tablePaginationPrevious)}
                   onClick={(e) => {
                     e.preventDefault();
                     if (currentPage > 1) setCurrentPage((p) => p - 1);
@@ -415,6 +442,7 @@ export function HrVerificationTable({
 
               <PaginationItem>
                 <PaginationNext
+                  text={intl.formatMessage(hrMessages.tablePaginationNext)}
                   onClick={(e) => {
                     e.preventDefault();
                     if (currentPage < totalPages) setCurrentPage((p) => p + 1);
@@ -439,20 +467,31 @@ export function HrVerificationTable({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {kostToConfirm?.isRecommended
-                ? "Cabut Rekomendasi HR?"
-                : "Tandai sebagai HR Recommended?"}
+              {intl.formatMessage(
+                kostToConfirm?.isRecommended
+                  ? hrMessages.dialogUnrecommendTitle
+                  : hrMessages.dialogRecommendTitle
+              )}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {kostToConfirm?.isRecommended
-                ? `Apakah Anda yakin ingin mencabut lencana rekomendasi HR dari "${kostToConfirm?.name}"? Kos ini akan kembali berstatus reguler.`
-                : `Apakah Anda yakin ingin merekomendasikan "${kostToConfirm?.name}"? Kos ini akan mendapat badge resmi HR Recommended di katalog.`}
+              {intl.formatMessage(
+                kostToConfirm?.isRecommended
+                  ? hrValueMessages.dialogUnrecommendDescription
+                  : hrValueMessages.dialogRecommendDescription,
+                { name: kostToConfirm?.name ?? "" }
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogCancel>
+              {intl.formatMessage(commonMessages.cancel)}
+            </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmToggle}>
-              {kostToConfirm?.isRecommended ? "Cabut Rekomendasi" : "Ya, Rekomendasikan"}
+              {intl.formatMessage(
+                kostToConfirm?.isRecommended
+                  ? hrMessages.actionUnrecommend
+                  : hrMessages.actionRecommend
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

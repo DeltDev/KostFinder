@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
@@ -5,6 +6,7 @@ using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 
@@ -47,11 +49,11 @@ public class AuthControllerTests
         };
         var serviceResult = ServiceResult<LoginResponseDto>.Success(loginData, "Login successful.");
 
-        _authServiceMock.Setup(s => s.LoginAsync(request))
+        _authServiceMock.Setup(s => s.LoginAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
 
         // Act
-        var result = await _controller.Login(request);
+        var result = await _controller.Login(request, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<OkObjectResult>();
@@ -70,11 +72,11 @@ public class AuthControllerTests
         };
         var failureResult = ServiceResult<LoginResponseDto>.Failure("Invalid email or password.", ServiceErrorType.Unauthorized);
 
-        _authServiceMock.Setup(s => s.LoginAsync(request))
+        _authServiceMock.Setup(s => s.LoginAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(failureResult);
 
         // Act
-        var result = await _controller.Login(request);
+        var result = await _controller.Login(request, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<UnauthorizedObjectResult>();
@@ -100,11 +102,11 @@ public class AuthControllerTests
         };
         var serviceResult = ServiceResult<RefreshTokenResponseDto>.Success(refreshData, "Token refreshed successfully.");
 
-        _authServiceMock.Setup(s => s.RefreshTokenAsync(request))
+        _authServiceMock.Setup(s => s.RefreshTokenAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
 
         // Act
-        var result = await _controller.RefreshToken(request);
+        var result = await _controller.RefreshToken(request, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<OkObjectResult>();
@@ -122,11 +124,11 @@ public class AuthControllerTests
         };
         var failureResult = ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.", ServiceErrorType.Validation);
 
-        _authServiceMock.Setup(s => s.RefreshTokenAsync(request))
+        _authServiceMock.Setup(s => s.RefreshTokenAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(failureResult);
 
         // Act
-        var result = await _controller.RefreshToken(request);
+        var result = await _controller.RefreshToken(request, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<BadRequestObjectResult>();
@@ -146,11 +148,11 @@ public class AuthControllerTests
         };
         var serviceResult = ServiceResult<bool>.Success(true, "Token revoked successfully.");
 
-        _authServiceMock.Setup(s => s.RevokeTokenAsync(request))
+        _authServiceMock.Setup(s => s.RevokeTokenAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
 
         // Act
-        var result = await _controller.RevokeToken(request);
+        var result = await _controller.RevokeToken(request, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<OkObjectResult>();
@@ -166,11 +168,11 @@ public class AuthControllerTests
         };
         var failureResult = ServiceResult<bool>.Failure("Refresh token not found.", ServiceErrorType.Validation);
 
-        _authServiceMock.Setup(s => s.RevokeTokenAsync(request))
+        _authServiceMock.Setup(s => s.RevokeTokenAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(failureResult);
 
         // Act
-        var result = await _controller.RevokeToken(request);
+        var result = await _controller.RevokeToken(request, CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<BadRequestObjectResult>();
@@ -178,5 +180,270 @@ public class AuthControllerTests
         badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
         var error = badRequestResult.Value as ErrorResponse;
         error!.Message.Should().Be("Refresh token not found.");
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_ValidRequest_ReturnsOkWithAuthUserDto()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new UpdateProfileRequestDto("Budi Santoso");
+        var authUser = new AuthUserDto
+        {
+            Id = userId,
+            Email = "budi@example.com",
+            FullName = "Budi Santoso",
+            Roles = new List<string> { nameof(UserRole.User) }
+        };
+        var serviceResult = ServiceResult<AuthUserDto>.Success(authUser, "Profile updated successfully.");
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.UpdateCurrentUser(request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.Should().BeEquivalentTo(authUser);
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_MissingUserIdentifierClaim_ReturnsUnauthorized()
+    {
+        // Arrange
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
+
+        // Act
+        var result = await _controller.UpdateCurrentUser(
+            new UpdateProfileRequestDto("Budi Santoso"),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<UnauthorizedObjectResult>();
+        _authServiceMock.Verify(
+            s => s.UpdateProfileAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<UpdateProfileRequestDto>(),
+                It.IsAny<CancellationToken>()
+            ),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_UserNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var failureResult = ServiceResult<AuthUserDto>.Failure("User not found.", ServiceErrorType.NotFound);
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, It.IsAny<UpdateProfileRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.UpdateCurrentUser(
+            new UpdateProfileRequestDto("Budi Santoso"),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<NotFoundObjectResult>();
+        var notFoundResult = result as NotFoundObjectResult;
+        var error = notFoundResult!.Value as ErrorResponse;
+        error!.Message.Should().Be("User not found.");
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_ValidationFailure_ReturnsBadRequest()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var failureResult = ServiceResult<AuthUserDto>.Failure(
+            "Validation failed.",
+            ServiceErrorType.Validation,
+            new[] { "Full name is required." }
+        );
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, It.IsAny<UpdateProfileRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.UpdateCurrentUser(
+            new UpdateProfileRequestDto(""),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        var error = badRequestResult!.Value as ErrorResponse;
+        error!.Errors.Should().Contain("Full name is required.");
+    }
+
+    [Test]
+    public async Task UpdateCurrentUser_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        using var cts = new CancellationTokenSource();
+        var request = new UpdateProfileRequestDto("Budi Santoso");
+        var authUser = new AuthUserDto
+        {
+            Id = userId,
+            Email = "budi@example.com",
+            FullName = "Budi Santoso"
+        };
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, request, cts.Token))
+            .ReturnsAsync(ServiceResult<AuthUserDto>.Success(authUser));
+
+        // Act
+        await _controller.UpdateCurrentUser(request, cts.Token);
+
+        // Assert
+        _authServiceMock.Verify(s => s.UpdateProfileAsync(userId, request, cts.Token), Times.Once);
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_ValidRequest_ReturnsOk()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var request = new ChangePasswordRequestDto("current-password", "new-password");
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.ChangePasswordAsync(userId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "Password changed successfully."));
+
+        // Act
+        var result = await _controller.ChangeCurrentUserPassword(request, CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_MissingUserIdentifierClaim_ReturnsUnauthorized()
+    {
+        // Arrange
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
+
+        // Act
+        var result = await _controller.ChangeCurrentUserPassword(
+            new ChangePasswordRequestDto("current-password", "new-password"),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<UnauthorizedObjectResult>();
+        _authServiceMock.Verify(
+            s => s.ChangePasswordAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<ChangePasswordRequestDto>(),
+                It.IsAny<CancellationToken>()
+            ),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_UserNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var failureResult = ServiceResult<bool>.Failure("User not found.", ServiceErrorType.NotFound);
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(
+                s => s.ChangePasswordAsync(userId, It.IsAny<ChangePasswordRequestDto>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.ChangeCurrentUserPassword(
+            new ChangePasswordRequestDto("current-password", "new-password"),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<NotFoundObjectResult>();
+        var notFoundResult = result as NotFoundObjectResult;
+        var error = notFoundResult!.Value as ErrorResponse;
+        error!.Message.Should().Be("User not found.");
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_ValidationFailure_ReturnsBadRequest()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var failureResult = ServiceResult<bool>.Failure(
+            "Failed to change password.",
+            ServiceErrorType.Validation,
+            new[] { "Incorrect password." }
+        );
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(
+                s => s.ChangePasswordAsync(userId, It.IsAny<ChangePasswordRequestDto>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.ChangeCurrentUserPassword(
+            new ChangePasswordRequestDto("wrong-password", "new-password"),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        var error = badRequestResult!.Value as ErrorResponse;
+        error!.Errors.Should().Contain("Incorrect password.");
+    }
+
+    [Test]
+    public async Task ChangeCurrentUserPassword_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        using var cts = new CancellationTokenSource();
+        var request = new ChangePasswordRequestDto("current-password", "new-password");
+
+        SetAuthenticatedUser(userId);
+        _authServiceMock.Setup(s => s.ChangePasswordAsync(userId, request, cts.Token))
+            .ReturnsAsync(ServiceResult<bool>.Success(true, "Password changed successfully."));
+
+        // Act
+        await _controller.ChangeCurrentUserPassword(request, cts.Token);
+
+        // Assert
+        _authServiceMock.Verify(s => s.ChangePasswordAsync(userId, request, cts.Token), Times.Once);
+    }
+
+    private void SetAuthenticatedUser(Guid userId)
+    {
+        var identity = new ClaimsIdentity(
+            new[] { new Claim(ClaimTypes.NameIdentifier, userId.ToString()) },
+            "TestAuthentication"
+        );
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+        };
     }
 }

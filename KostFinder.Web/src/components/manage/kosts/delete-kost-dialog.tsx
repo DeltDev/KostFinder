@@ -17,9 +17,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages/common";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import { useIntl } from "react-intl";
 import type { ManagedKost } from "./types";
 
 export interface DeleteKostDialogProps {
@@ -33,6 +39,7 @@ export function DeleteKostDialog({
   kost,
   onOpenChange,
 }: DeleteKostDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
 
   const invalidateKostQueries = (kostId?: string) => {
@@ -54,17 +61,24 @@ export function DeleteKostDialog({
       invalidateKostQueries(restoredKost?.id);
 
       toast.add({
-        title: "Kost Dipulihkan",
-        description: `Properti kost "${restoredKost?.name || "kost"}" berhasil dipulihkan.`,
+        title: intl.formatMessage(manageKostMessages.deleteRestoredTitle),
+        description: intl.formatMessage(
+          manageKostValueMessages.deleteRestoredDescription,
+          {
+            kostName:
+              restoredKost?.name ||
+              intl.formatMessage(manageKostMessages.deleteFallbackName),
+          },
+        ),
         type: "success",
       });
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Memulihkan Kost",
+        title: intl.formatMessage(manageKostMessages.deleteRestoreErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat memulihkan properti kost.",
+          intl.formatMessage(manageKostMessages.deleteRestoreErrorDescription),
         ),
         type: "error",
       });
@@ -75,17 +89,21 @@ export function DeleteKostDialog({
     ...deleteApiKostsByIdMutation(),
     onSuccess: (_data, variables) => {
       const deletedId = variables.path.id;
-      const deletedName = kost?.name || "kost";
+      const deletedName =
+        kost?.name || intl.formatMessage(manageKostMessages.deleteFallbackName);
 
       invalidateKostQueries(deletedId);
 
       const toastId = toast.add({
-        title: "Kost Dihapus",
-        description: `Properti kost "${deletedName}" berhasil dihapus.`,
+        title: intl.formatMessage(manageKostMessages.deleteDeletedTitle),
+        description: intl.formatMessage(
+          manageKostValueMessages.deleteDeletedDescription,
+          { kostName: deletedName },
+        ),
         type: "success",
         timeout: 8000,
         actionProps: {
-          children: "Urungkan",
+          children: intl.formatMessage(manageKostMessages.deleteUndo),
           onClick: () => {
             toast.close(toastId);
             restoreKostMutation.mutate({
@@ -99,10 +117,10 @@ export function DeleteKostDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menghapus Kost",
+        title: intl.formatMessage(manageKostMessages.deleteDeleteErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menghapus properti kost.",
+          intl.formatMessage(manageKostMessages.deleteDeleteErrorDescription),
         ),
         type: "error",
       });
@@ -128,20 +146,22 @@ export function DeleteKostDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Hapus Properti Kost?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {intl.formatMessage(manageKostMessages.deleteTitle)}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Apakah Anda yakin ingin menghapus properti kost{" "}
+            {intl.formatMessage(manageKostMessages.deleteDescriptionPrefix)}{" "}
             <span className="font-medium text-foreground">
-              {kost?.name || "ini"}
+              {kost?.name ||
+                intl.formatMessage(manageKostMessages.deleteFallbackName)}
             </span>
-            ? Properti kost beserta seluruh kamar dan fasilitasnya tidak akan
-            lagi ditampilkan di katalog publik.
+            {intl.formatMessage(manageKostMessages.deleteDescriptionSuffix)}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteKostMutation.isPending}>
-            Batal
+            {intl.formatMessage(commonMessages.cancel)}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -151,7 +171,7 @@ export function DeleteKostDialog({
             {deleteKostMutation.isPending && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}
-            Hapus Kost
+            {intl.formatMessage(manageKostMessages.deleteKost)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -1,8 +1,4 @@
-import {
-  getApiKostsManageOptions,
-  getApiKostsManageQueryKey,
-  getApiKostsManageSummaryQueryKey,
-} from "@/api/@tanstack/react-query.gen";
+import { getApiKostsManageOptions } from "@/api/@tanstack/react-query.gen";
 import type { KostType, PublicationStatus } from "@/api/types.gen";
 import {
   AssignOwnerDialog,
@@ -11,15 +7,15 @@ import {
   ManageKostMetrics,
   ToggleKostStatusDialog,
   type ManagedKost,
-  type ManageListingStatus,
 } from "@/components/manage/kosts";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { manageKostMessages } from "@/i18n/messages/manage-kosts";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useIntl } from "react-intl";
 import { manageKostsSearchSchema } from "@/lib/route-search";
 
 export type { ManageKostsSearch } from "@/lib/route-search";
@@ -30,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/_manage/manage/kosts/")({
 });
 
 function ManageKostsPage() {
-  const queryClient = useQueryClient();
+  const intl = useIntl();
   const searchParams = Route.useSearch();
 
   const { user } = useAuth();
@@ -82,23 +78,6 @@ function ManageKostsPage() {
     setKostStatusToChange(targetKost);
   };
 
-  const handleAssignOwner = (
-    kost: ManagedKost,
-    targetOwner?: { id: string; fullName: string },
-  ) => {
-    queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
-    queryClient.invalidateQueries({
-      queryKey: getApiKostsManageSummaryQueryKey(),
-    });
-    toast.add({
-      title: "Kepemilikan Ditautkan",
-      description: targetOwner
-        ? `${kost.name} berhasil ditautkan ke ${targetOwner.fullName}.`
-        : `Tautan kepemilikan ${kost.name} dicabut.`,
-      type: "success",
-    });
-  };
-
   const rawItems = (pagedData?.items as ManagedKost[]) ?? [];
 
   // Scoped kosts: Admin/HR see all, Kost Owner sees only their owned kosts
@@ -117,14 +96,18 @@ function ManageKostsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {canAssignOwner
-              ? "Manajemen Properti Kost"
-              : "Kelola Properti Kost"}
+            {intl.formatMessage(
+              canAssignOwner
+                ? manageKostMessages.pageAdminTitle
+                : manageKostMessages.pageOwnerTitle,
+            )}
           </h1>
           <p className="text-xs text-muted-foreground">
-            {canAssignOwner
-              ? "Kelola semua listing properti kost mitra, delegasikan kepemilikan akun Kost Owner, dan pantau ketersediaan kamar."
-              : "Kelola daftar kamar kost Anda, perbarui ketersediaan unit kosong secara instan, dan pastikan data listing selalu mutakhir."}
+            {intl.formatMessage(
+              canAssignOwner
+                ? manageKostMessages.pageAdminDescription
+                : manageKostMessages.pageOwnerDescription,
+            )}
           </p>
         </div>
 
@@ -134,7 +117,7 @@ function ManageKostsPage() {
           className="gap-2 self-start sm:self-auto shrink-0"
         >
           <Plus className="size-4" />
-          <span>Tambah Kost Baru</span>
+          <span>{intl.formatMessage(manageKostMessages.addKost)}</span>
         </Button>
       </div>
 
@@ -161,7 +144,6 @@ function ManageKostsPage() {
           if (!open) setSelectedKostToAssign(null);
         }}
         kost={selectedKostToAssign}
-        onAssign={handleAssignOwner}
       />
 
       {/* Change Publication Status Dialog */}

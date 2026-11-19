@@ -1,7 +1,13 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
 import { Image as ImageIcon, Info, Layers, MessageCircle } from "lucide-react";
+import { getImageUrl } from "@/lib/image";
+import { useIntl } from "react-intl";
 import type { PublicRoomTier } from "./types";
 
 export interface PublicRoomCardProps {
@@ -17,12 +23,13 @@ export function PublicRoomCard({
   contactWhatsApp = "081234567890",
   className = "",
 }: PublicRoomCardProps) {
+  const intl = useIntl();
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
+    return intl.formatNumber(price, {
       style: "currency",
       currency: "IDR",
       maximumFractionDigits: 0,
-    }).format(price);
+    });
   };
 
   const primaryImage =
@@ -32,7 +39,9 @@ export function PublicRoomCard({
 
   const cleanPhone = contactWhatsApp.replace(/\D/g, "");
   const waUrl = `https://wa.me/${cleanPhone.startsWith("0") ? "62" + cleanPhone.slice(1) : cleanPhone}?text=${encodeURIComponent(
-    `Halo, saya ingin menanyakan ketersediaan kamar tipe "${room.name}" di KostFinder.`
+    intl.formatMessage(kostDetailValueMessages.roomCardInquiry, {
+      roomName: room.name,
+    })
   )}`;
 
   return (
@@ -44,14 +53,16 @@ export function PublicRoomCard({
         <div className="relative aspect-video w-full bg-muted overflow-hidden flex items-center justify-center">
           {primaryImage ? (
             <img
-              src={primaryImage}
+              src={getImageUrl(primaryImage)}
               alt={room.name}
               className="size-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
           ) : (
             <div className="flex flex-col items-center gap-1 text-muted-foreground">
               <ImageIcon className="size-8 stroke-1" />
-              <span className="text-[11px]">Foto Belum Tersedia</span>
+              <span className="text-[11px]">
+                {intl.formatMessage(kostDetailMessages.roomCardNoPhoto)}
+              </span>
             </div>
           )}
 
@@ -62,14 +73,17 @@ export function PublicRoomCard({
                 variant="outline"
                 className="border-emerald-500/40 bg-emerald-500/90 text-white backdrop-blur-xs text-[11px] font-semibold shadow-xs"
               >
-                {room.availableRooms} Kamar Kosong
+                {intl.formatMessage(
+                  kostDetailValueMessages.roomCardRoomsAvailable,
+                  { count: room.availableRooms },
+                )}
               </Badge>
             ) : (
               <Badge
                 variant="secondary"
                 className="bg-background/90 text-muted-foreground backdrop-blur-xs text-[11px] font-medium shadow-xs"
               >
-                Kamar Penuh
+                {intl.formatMessage(kostDetailMessages.roomCardFull)}
               </Badge>
             )}
           </div>
@@ -77,7 +91,9 @@ export function PublicRoomCard({
           {/* Total photos badge */}
           {room.images?.length > 1 && (
             <div className="absolute top-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-xs px-2 py-0.5 text-[10px] text-white font-medium">
-              {room.images.length} Foto
+              {intl.formatMessage(kostDetailValueMessages.roomCardPhotoCount, {
+                count: room.images.length,
+              })}
             </div>
           )}
 
@@ -87,7 +103,10 @@ export function PublicRoomCard({
               <span className="text-sm font-bold text-foreground">
                 {formatPrice(room.priceMonthly)}
               </span>
-              <span className="text-[10px] text-muted-foreground"> /bln</span>
+              <span className="text-[10px] text-muted-foreground">
+                {" "}
+                {intl.formatMessage(kostDetailMessages.perMonthShort)}
+              </span>
             </div>
           </div>
         </div>
@@ -102,7 +121,13 @@ export function PublicRoomCard({
               <div className="flex items-center gap-1 text-[11px] text-muted-foreground mt-0.5">
                 <Layers className="size-3" />
                 <span>
-                  {room.length ?? "-"} x {room.width ?? "-"} meter
+                  {intl.formatMessage(
+                    kostDetailValueMessages.roomCardDimensions,
+                    {
+                      length: room.length ?? "-",
+                      width: room.width ?? "-",
+                    },
+                  )}
                 </span>
               </div>
             )}
@@ -131,7 +156,10 @@ export function PublicRoomCard({
                   variant="outline"
                   className="text-[10px] font-normal px-1.5 py-0.5 text-muted-foreground"
                 >
-                  +{room.facilities.length - 4} lainnya
+                  {intl.formatMessage(
+                    kostDetailValueMessages.roomCardMoreFacilities,
+                    { count: room.facilities.length - 4 },
+                  )}
                 </Badge>
               )}
             </div>
@@ -149,7 +177,7 @@ export function PublicRoomCard({
           onClick={() => onViewDetail(room)}
         >
           <Info className="size-3.5" />
-          <span>Lihat Detail</span>
+          <span>{intl.formatMessage(kostDetailMessages.roomCardViewDetail)}</span>
         </Button>
 
         {isAvailable && (
@@ -158,10 +186,12 @@ export function PublicRoomCard({
             size="sm"
             className="text-xs h-8 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3"
             onClick={() => window.open(waUrl, "_blank")}
-            title="Hubungi Pemilik Kost via WhatsApp"
+            title={intl.formatMessage(kostDetailMessages.roomCardContactOwner)}
           >
             <MessageCircle className="size-3.5" />
-            <span className="hidden sm:inline">Tanya</span>
+            <span className="hidden sm:inline">
+              {intl.formatMessage(kostDetailMessages.roomCardAsk)}
+            </span>
           </Button>
         )}
       </div>

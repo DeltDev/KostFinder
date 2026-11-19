@@ -1,4 +1,4 @@
-using KostFinder.Application.DTOs.Rooms;
+﻿using KostFinder.Application.DTOs.Rooms;
 using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.DTOs.Kosts;
@@ -18,6 +18,7 @@ public record KostDetailResponseDto
     public string ContactName { get; init; } = string.Empty;
     public string ContactNumber { get; init; } = string.Empty;
     public PublicationStatus Status { get; init; }
+    public bool IsRecommended { get; init; }
     public Guid? CreatedByUserId { get; init; }
     public Guid? UpdatedByUserId { get; init; }
     public DateTime CreatedAt { get; init; }

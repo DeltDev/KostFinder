@@ -1,6 +1,11 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  publicKostMessages,
+  publicKostValueMessages,
+} from "@/i18n/messages/public-kosts";
+import { getImageUrl } from "@/lib/image";
+import {
   Card,
   CardContent,
   CardFooter,
@@ -18,6 +23,7 @@ import {
   Wind,
 } from "lucide-react";
 import type { KostItem } from "./types";
+import { useIntl } from "react-intl";
 
 export interface KostCardProps {
   kost: KostItem;
@@ -26,19 +32,31 @@ export interface KostCardProps {
 }
 
 export function KostCard({ kost, onSelect, className }: KostCardProps) {
+  const intl = useIntl();
+
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
+    return intl.formatNumber(price, {
       style: "currency",
       currency: "IDR",
       maximumFractionDigits: 0,
-    }).format(price);
+    });
   };
 
   const formatDistance = (meters: number) => {
     if (meters < 1000) {
-      return `${meters} m ke kantor`;
+      return intl.formatMessage(publicKostValueMessages.cardDistanceMeters, {
+        distance: meters,
+      });
     }
-    return `${(meters / 1000).toFixed(1)} km ke kantor`;
+    return intl.formatMessage(
+      publicKostValueMessages.cardDistanceKilometers,
+      {
+        distance: intl.formatNumber(meters / 1000, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }),
+      }
+    );
   };
 
   const getKostTypeBadge = (type: KostItem["type"]) => {
@@ -49,7 +67,7 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
             variant="outline"
             className="border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 font-medium"
           >
-            Putra
+            {intl.formatMessage(publicKostMessages.typeMale)}
           </Badge>
         );
       case "Female":
@@ -58,7 +76,7 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
             variant="outline"
             className="border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 font-medium"
           >
-            Putri
+            {intl.formatMessage(publicKostMessages.typeFemale)}
           </Badge>
         );
       case "Mixed":
@@ -68,7 +86,7 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
             variant="outline"
             className="border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300 font-medium"
           >
-            Campur
+            {intl.formatMessage(publicKostMessages.typeMixed)}
           </Badge>
         );
     }
@@ -77,7 +95,9 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
   const handleWhatsAppClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     const message = encodeURIComponent(
-      `Halo, saya ingin menanyakan ketersediaan kamar di ${kost.name} (informasi dari Formulatrix Kost Finder). Apakah masih ada kamar kosong? Terima kasih.`
+      intl.formatMessage(publicKostValueMessages.cardWhatsAppMessage, {
+        kostName: kost.name,
+      })
     );
     window.open(
       `https://wa.me/${kost.contactWhatsApp}?text=${message}`,
@@ -103,7 +123,7 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
       {/* Image & Badges Container */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
         <img
-          src={kost.primaryImage}
+          src={getImageUrl(kost.primaryImage)}
           alt={kost.name}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           loading="lazy"
@@ -120,8 +140,13 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
             className="shadow-sm backdrop-blur-md"
           >
             {kost.availableRooms > 0
-              ? `${kost.availableRooms} Kamar Tersedia`
-              : "Kamar Penuh"}
+              ? intl.formatMessage(
+                  publicKostValueMessages.cardRoomsAvailable,
+                  {
+                    count: kost.availableRooms,
+                  }
+                )
+              : intl.formatMessage(publicKostMessages.commonRoomsFull)}
           </Badge>
         </div>
 
@@ -162,7 +187,9 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
           ))}
           {kost.facilities.length > 4 && (
             <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-              +{kost.facilities.length - 4} lainnya
+              {intl.formatMessage(publicKostValueMessages.commonMoreItems, {
+                count: kost.facilities.length - 4,
+              })}
             </span>
           )}
         </div>
@@ -175,7 +202,9 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
                 kost.electricityIncluded ? "bg-emerald-500" : "bg-amber-500"
               }`}
             />
-            {kost.electricityIncluded ? "Listrik Termasuk" : "Token Mandiri"}
+            {kost.electricityIncluded
+              ? intl.formatMessage(publicKostMessages.cardElectricityIncluded)
+              : intl.formatMessage(publicKostMessages.cardElectricityToken)}
           </span>
           <span className="flex items-center gap-1">
             <span
@@ -183,7 +212,9 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
                 kost.waterIncluded ? "bg-emerald-500" : "bg-muted-foreground"
               }`}
             />
-            {kost.waterIncluded ? "Air Bersih Termasuk" : "Air Bayar"}
+            {kost.waterIncluded
+              ? intl.formatMessage(publicKostMessages.cardWaterIncluded)
+              : intl.formatMessage(publicKostMessages.cardWaterPaid)}
           </span>
         </div>
       </CardContent>
@@ -191,12 +222,16 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
       {/* Footer: Price & CTA */}
       <CardFooter className="p-4 pt-0 flex items-center justify-between border-t border-border/50 mt-1 bg-muted/10">
         <div className="flex flex-col">
-          <span className="text-xs text-muted-foreground">Mulai dari</span>
+          <span className="text-xs text-muted-foreground">
+            {intl.formatMessage(publicKostMessages.commonStartingFrom)}
+          </span>
           <div className="flex items-baseline gap-1">
             <span className="text-base font-bold text-foreground">
               {formatPrice(kost.basePriceMonthly)}
             </span>
-            <span className="text-xs text-muted-foreground">/ bln</span>
+            <span className="text-xs text-muted-foreground">
+              {intl.formatMessage(publicKostMessages.commonPerMonthShort)}
+            </span>
           </div>
         </div>
 

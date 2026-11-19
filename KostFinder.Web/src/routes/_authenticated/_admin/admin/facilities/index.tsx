@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useDebounceValue } from "@/hooks";
 import { getErrorMessage } from "@/lib/error";
+import { adminMessages, adminValueMessages } from "@/i18n/messages/admin";
 import {
   keepPreviousData,
   useMutation,
@@ -28,6 +29,7 @@ import {
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useIntl } from "react-intl";
 import { z } from "zod";
 
 const facilitySearchSchema = z.object({
@@ -60,6 +62,7 @@ export const Route = createFileRoute(
 });
 
 function AdminFacilitiesPage() {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -120,17 +123,22 @@ function AdminFacilitiesPage() {
       invalidateFacilities();
 
       toast.add({
-        title: "Fasilitas Ditambahkan",
-        description: `Fasilitas "${created?.name ?? ""}" berhasil ditambahkan ke master data.`,
+        title: intl.formatMessage(adminMessages.facilitiesToastCreateTitle),
+        description: intl.formatMessage(
+          adminValueMessages.facilitiesToastCreateDescription,
+          { name: created?.name ?? "" },
+        ),
         type: "success",
       });
     },
     onError: (mutationError) => {
       toast.add({
-        title: "Gagal Menambahkan Fasilitas",
+        title: intl.formatMessage(adminMessages.facilitiesToastCreateErrorTitle),
         description: getErrorMessage(
           mutationError,
-          "Terjadi kesalahan saat menambahkan fasilitas.",
+          intl.formatMessage(
+            adminMessages.facilitiesToastCreateErrorFallback,
+          ),
         ),
         type: "error",
       });
@@ -143,17 +151,22 @@ function AdminFacilitiesPage() {
       invalidateFacilities();
 
       toast.add({
-        title: "Fasilitas Diperbarui",
-        description: `Fasilitas "${updated?.name ?? ""}" berhasil diperbarui.`,
+        title: intl.formatMessage(adminMessages.facilitiesToastUpdateTitle),
+        description: intl.formatMessage(
+          adminValueMessages.facilitiesToastUpdateDescription,
+          { name: updated?.name ?? "" },
+        ),
         type: "success",
       });
     },
     onError: (mutationError) => {
       toast.add({
-        title: "Gagal Memperbarui Fasilitas",
+        title: intl.formatMessage(adminMessages.facilitiesToastUpdateErrorTitle),
         description: getErrorMessage(
           mutationError,
-          "Terjadi kesalahan saat memperbarui fasilitas.",
+          intl.formatMessage(
+            adminMessages.facilitiesToastUpdateErrorFallback,
+          ),
         ),
         type: "error",
       });
@@ -174,17 +187,21 @@ function AdminFacilitiesPage() {
       invalidateFacilities();
 
       toast.add({
-        title: "Fasilitas Dihapus",
-        description: "Fasilitas telah dihapus dari master data.",
+        title: intl.formatMessage(adminMessages.facilitiesToastDeleteTitle),
+        description: intl.formatMessage(
+          adminMessages.facilitiesToastDeleteDescription,
+        ),
         type: "success",
       });
     },
     onError: (mutationError) => {
       toast.add({
-        title: "Gagal Menghapus Fasilitas",
+        title: intl.formatMessage(adminMessages.facilitiesToastDeleteErrorTitle),
         description: getErrorMessage(
           mutationError,
-          "Terjadi kesalahan saat menghapus fasilitas.",
+          intl.formatMessage(
+            adminMessages.facilitiesToastDeleteErrorFallback,
+          ),
         ),
         type: "error",
       });
@@ -239,11 +256,10 @@ function AdminFacilitiesPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Master Fasilitas
+          {intl.formatMessage(adminMessages.facilitiesTitle)}
         </h1>
         <p className="text-xs text-muted-foreground">
-          Kelola master data fasilitas kamar, fasilitas bersama, keamanan
-          sekitar, dan kebijakan kost.
+          {intl.formatMessage(adminMessages.facilitiesDescription)}
         </p>
       </div>
 
@@ -253,8 +269,12 @@ function AdminFacilitiesPage() {
           <div className="flex items-center gap-2">
             <AlertCircle className="size-4 shrink-0" />
             <span>
-              Gagal memuat data fasilitas:{" "}
-              {getErrorMessage(error, "Terjadi kesalahan saat memuat data.")}
+              {intl.formatMessage(adminValueMessages.facilitiesLoadError, {
+                message: getErrorMessage(
+                  error,
+                  intl.formatMessage(adminMessages.loadErrorFallback),
+                ),
+              })}
             </span>
           </div>
           <Button
@@ -263,7 +283,7 @@ function AdminFacilitiesPage() {
             onClick={() => refetch()}
             disabled={isFetching}
           >
-            Coba Lagi
+            {intl.formatMessage(adminMessages.retry)}
           </Button>
         </div>
       )}

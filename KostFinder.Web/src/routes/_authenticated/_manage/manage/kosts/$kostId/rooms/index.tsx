@@ -11,11 +11,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  manageRoomMessages,
+  manageRoomValueMessages,
+} from "@/i18n/messages/manage-rooms";
 import { getErrorMessage } from "@/lib/error";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, ArrowLeft, Plus, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useIntl } from "react-intl";
 
 export const Route = createFileRoute(
   "/_authenticated/_manage/manage/kosts/$kostId/rooms/"
@@ -26,6 +31,7 @@ export const Route = createFileRoute(
 function ManageKostRoomsPage() {
   const { kostId } = Route.useParams();
   const navigate = useNavigate();
+  const intl = useIntl();
 
   // Query: Fetch Parent Kost with Rooms
   const {
@@ -61,11 +67,11 @@ function ManageKostRoomsPage() {
   }, [rooms]);
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
+    return intl.formatNumber(price, {
       style: "currency",
       currency: "IDR",
       maximumFractionDigits: 0,
-    }).format(price);
+    });
   };
 
   // Handlers
@@ -123,12 +129,14 @@ function ManageKostRoomsPage() {
           </div>
           <div className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold text-foreground">
-              Data Kost Tidak Ditemukan
+              {intl.formatMessage(manageRoomMessages.notFoundKostTitle)}
             </h2>
             <p className="text-xs text-muted-foreground">
               {getErrorMessage(
                 kostError,
-                "Properti kost tidak ditemukan atau gagal dimuat dari server."
+                intl.formatMessage(
+                  manageRoomMessages.notFoundKostDescription,
+                ),
               )}
             </p>
           </div>
@@ -140,7 +148,9 @@ function ManageKostRoomsPage() {
               className="gap-1.5"
             >
               <ArrowLeft className="size-4" />
-              <span>Kembali ke Manajemen Kost</span>
+              <span>
+                {intl.formatMessage(manageRoomMessages.backToKostManagement)}
+              </span>
             </Button>
             <Button
               size="sm"
@@ -148,7 +158,7 @@ function ManageKostRoomsPage() {
               className="gap-1.5"
             >
               <RefreshCw className="size-4" />
-              <span>Coba Lagi</span>
+              <span>{intl.formatMessage(manageRoomMessages.retry)}</span>
             </Button>
           </div>
         </Card>
@@ -163,7 +173,9 @@ function ManageKostRoomsPage() {
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Kelola Kamar &mdash; {kost.name}
+              {intl.formatMessage(manageRoomValueMessages.pageTitle, {
+                kostName: kost.name ?? "",
+              })}
             </h1>
             {kost.status && (
               <Badge
@@ -175,7 +187,7 @@ function ManageKostRoomsPage() {
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            Atur harga, foto, spesifikasi, dan sesuaikan ketersediaan unit kosong.
+            {intl.formatMessage(manageRoomMessages.pageDescription)}
           </p>
         </div>
 
@@ -186,7 +198,7 @@ function ManageKostRoomsPage() {
           className="gap-2 self-start sm:self-auto shrink-0"
         >
           <Plus className="size-4" />
-          <span>Tambah Tipe Kamar</span>
+          <span>{intl.formatMessage(manageRoomMessages.addRoom)}</span>
         </Button>
       </div>
 
@@ -195,10 +207,12 @@ function ManageKostRoomsPage() {
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Total Varian Kamar
+              {intl.formatMessage(manageRoomMessages.metricsTotalTypes)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {rooms.length} Tipe
+              {intl.formatMessage(manageRoomValueMessages.metricsTypesCount, {
+                count: rooms.length,
+              })}
             </div>
           </CardContent>
         </Card>
@@ -206,10 +220,12 @@ function ManageKostRoomsPage() {
         <Card className="p-4">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Kamar Siap Huni
+              {intl.formatMessage(manageRoomMessages.metricsAvailableRooms)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {totalAvailableRooms} Unit
+              {intl.formatMessage(manageRoomValueMessages.metricsUnits, {
+                count: totalAvailableRooms,
+              })}
             </div>
           </CardContent>
         </Card>
@@ -217,13 +233,13 @@ function ManageKostRoomsPage() {
         <Card className="p-4 col-span-2 sm:col-span-1">
           <CardContent className="p-0 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground font-medium">
-              Tarif Termurah (Base Price)
+              {intl.formatMessage(manageRoomMessages.metricsLowestPrice)}
             </span>
             <div className="text-xl font-bold tracking-tight text-foreground truncate">
-              {basePrice > 0 ? formatPrice(basePrice) : "Rp 0"}
+              {formatPrice(basePrice)}
               <span className="text-xs font-normal text-muted-foreground">
                 {" "}
-                /bln
+                {intl.formatMessage(manageRoomMessages.perMonth)}
               </span>
             </div>
           </CardContent>

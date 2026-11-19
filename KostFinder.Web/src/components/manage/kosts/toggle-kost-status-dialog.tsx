@@ -22,10 +22,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages/common";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useIntl } from "react-intl";
 import type { ManagedKost } from "./types";
 
 export interface ToggleKostStatusDialogProps {
@@ -39,9 +45,15 @@ export function ToggleKostStatusDialog({
   onOpenChange,
   kost,
 }: ToggleKostStatusDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] =
     useState<PublicationStatus>("Private");
+
+  const statusLabels: Record<PublicationStatus, string> = {
+    Public: intl.formatMessage(manageKostMessages.statusPublic),
+    Private: intl.formatMessage(manageKostMessages.statusPrivate),
+  };
 
   useEffect(() => {
     if (kost) {
@@ -56,22 +68,27 @@ export function ToggleKostStatusDialog({
       queryClient.invalidateQueries({
         queryKey: getApiKostsManageSummaryQueryKey(),
       });
-      const isPublic = selectedStatus === "Public";
       toast.add({
-        title: "Status Berhasil Diperbarui",
-        description: `Status properti "${kost?.name ?? "Kost"}" kini menjadi ${
-          isPublic ? "Publik" : "Privat"
-        }.`,
+        title: intl.formatMessage(manageKostMessages.statusDialogSuccessTitle),
+        description: intl.formatMessage(
+          manageKostValueMessages.statusDialogSuccessDescription,
+          {
+            kostName:
+              kost?.name ||
+              intl.formatMessage(manageKostMessages.statusDialogFallbackName),
+            status: statusLabels[selectedStatus],
+          },
+        ),
         type: "success",
       });
       onOpenChange(false);
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Mengubah Status",
+        title: intl.formatMessage(manageKostMessages.statusDialogErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat memperbarui status kost.",
+          intl.formatMessage(manageKostMessages.statusDialogErrorDescription),
         ),
         type: "error",
       });
@@ -91,16 +108,26 @@ export function ToggleKostStatusDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ubah Status Publikasi</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage(manageKostMessages.statusDialogTitle)}
+          </DialogTitle>
           <DialogDescription>
-            Pilih status publikasi untuk properti{" "}
-            <strong>{kost?.name ?? "kost"}</strong>.
+            {intl.formatMessage(
+              manageKostMessages.statusDialogDescriptionPrefix,
+            )}{" "}
+            <strong>
+              {kost?.name ||
+                intl.formatMessage(manageKostMessages.statusDialogFallbackName)}
+            </strong>
+            .
           </DialogDescription>
         </DialogHeader>
 
         <FieldGroup className="py-2">
           <Field>
-            <FieldLabel>Status Properti</FieldLabel>
+            <FieldLabel>
+              {intl.formatMessage(manageKostMessages.statusDialogLabel)}
+            </FieldLabel>
             <Select
               value={selectedStatus}
               onValueChange={(val) => {
@@ -110,11 +137,27 @@ export function ToggleKostStatusDialog({
               }}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Pilih status..." />
+                <SelectValue
+                  placeholder={intl.formatMessage(
+                    manageKostMessages.statusDialogPlaceholder,
+                  )}
+                >
+                  {(value: string | null) =>
+                    value
+                      ? (statusLabels[value as PublicationStatus] ?? value)
+                      : intl.formatMessage(
+                          manageKostMessages.statusDialogPlaceholder,
+                        )
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Public">Publik</SelectItem>
-                <SelectItem value="Private">Privat</SelectItem>
+                <SelectItem value="Public">
+                  {intl.formatMessage(manageKostMessages.statusPublic)}
+                </SelectItem>
+                <SelectItem value="Private">
+                  {intl.formatMessage(manageKostMessages.statusPrivate)}
+                </SelectItem>
               </SelectContent>
             </Select>
           </Field>
@@ -126,7 +169,7 @@ export function ToggleKostStatusDialog({
             disabled={updateStatusMutation.isPending}
             onClick={() => onOpenChange(false)}
           >
-            Batal
+            {intl.formatMessage(commonMessages.cancel)}
           </Button>
           <Button
             onClick={handleSave}
@@ -135,7 +178,7 @@ export function ToggleKostStatusDialog({
             {updateStatusMutation.isPending && (
               <Loader2 className="size-4 animate-spin mr-2" />
             )}
-            Simpan Status
+            {intl.formatMessage(manageKostMessages.statusDialogSave)}
           </Button>
         </DialogFooter>
       </DialogContent>

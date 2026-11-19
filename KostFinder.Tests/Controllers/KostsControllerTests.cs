@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -613,6 +613,101 @@ public class KostsControllerTests
     }
 
     [Test]
+    public async Task AssignOwner_ValidRequest_ReturnsOkWithKostOwnerAssignmentResponseDto()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var updatedAt = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+        var request = new AssignKostOwnerRequestDto(ownerId);
+        var responseDto = new KostOwnerAssignmentResponseDto(
+            kostId,
+            ownerId,
+            "Budi Owner",
+            updatedAt);
+
+        _kostServiceMock
+            .Setup(s => s.AssignOwnerAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                ServiceResult<KostOwnerAssignmentResponseDto>.Success(
+                    responseDto,
+                    "Kost owner assigned successfully."));
+
+        // Act
+        var result = await _controller.AssignOwner(kostId, request, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(responseDto);
+    }
+
+    [Test]
+    public async Task AssignOwner_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new AssignKostOwnerRequestDto(Guid.Empty);
+        _kostServiceMock
+            .Setup(s => s.AssignOwnerAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                ["Owner ID must not be an empty GUID."]));
+
+        // Act
+        var result = await _controller.AssignOwner(kostId, request, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task AssignOwner_NotFoundFailure_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new AssignKostOwnerRequestDto(Guid.NewGuid());
+        _kostServiceMock
+            .Setup(s => s.AssignOwnerAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostOwnerAssignmentResponseDto>.Failure(
+                "Kost not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.AssignOwner(kostId, request, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost not found.");
+    }
+
+    [Test]
+    public void AssignOwner_HttpPatchAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.AssignOwner));
+
+        // Act
+        var httpPatchAttribute = method?.GetCustomAttributes(typeof(HttpPatchAttribute), true)
+            .Cast<HttpPatchAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpPatchAttribute.Should().NotBeNull();
+        httpPatchAttribute!.Template.Should().Be("{id:guid}/owner");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
+    }
+
+    [Test]
     public async Task Delete_ValidRequest_ReturnsNoContent()
     {
         // Arrange
@@ -866,6 +961,8 @@ public class KostsControllerTests
                     "Kost Mawar",
                     KostType.Female,
                     "Jl. Mawar",
+                    -7.485552m,
+                    110.218137m,
                     1000000m,
                     "/images/kosts/thumb.webp",
                     4,
@@ -877,7 +974,8 @@ public class KostsControllerTests
                     string.Empty,
                     null,
                     DateTime.UtcNow,
-                    null
+                    null,
+                    false
                 )
             ],
             PageNumber = 1,
@@ -1033,5 +1131,187 @@ public class KostsControllerTests
         authorizeAttribute!.Roles.Should().Be(
             $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)},{nameof(UserRole.KostOwner)}"
         );
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendation_ValidRequest_ReturnsOkWithKostRecommendationResponseDto()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+        var responseDto = new KostRecommendationResponseDto
+        {
+            Id = kostId,
+            IsRecommended = true,
+            UpdatedByUserId = Guid.NewGuid(),
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        _kostServiceMock
+            .Setup(s => s.UpdateHrRecommendationAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostRecommendationResponseDto>.Success(
+                responseDto,
+                "Kost property recommendation updated successfully."));
+
+        // Act
+        var result = await _controller.UpdateHrRecommendation(kostId, request, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeEquivalentTo(responseDto);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendation_ValidationFailure_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = null };
+        _kostServiceMock
+            .Setup(s => s.UpdateHrRecommendationAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostRecommendationResponseDto>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.UpdateHrRecommendation(kostId, request, CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Validation failed.");
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendation_UnauthorizedFailure_ReturnsUnauthorizedWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+        _kostServiceMock
+            .Setup(s => s.UpdateHrRecommendationAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostRecommendationResponseDto>.Failure(
+                "Authentication is required.",
+                ServiceErrorType.Unauthorized));
+
+        // Act
+        var result = await _controller.UpdateHrRecommendation(kostId, request, CancellationToken.None);
+
+        // Assert
+        var unauthorized = result.Should().BeOfType<UnauthorizedObjectResult>().Subject;
+        unauthorized.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Authentication is required.");
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendation_ForbiddenFailure_Returns403WithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+        _kostServiceMock
+            .Setup(s => s.UpdateHrRecommendationAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostRecommendationResponseDto>.Failure(
+                "Forbidden.",
+                ServiceErrorType.Forbidden));
+
+        // Act
+        var result = await _controller.UpdateHrRecommendation(kostId, request, CancellationToken.None);
+
+        // Assert
+        var forbidden = result.Should().BeOfType<ObjectResult>().Subject;
+        forbidden.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        forbidden.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Forbidden.");
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendation_NotFoundFailure_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+        _kostServiceMock
+            .Setup(s => s.UpdateHrRecommendationAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostRecommendationResponseDto>.Failure(
+                "Kost not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.UpdateHrRecommendation(kostId, request, CancellationToken.None);
+
+        // Assert
+        var notFound = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFound.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost not found.");
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendation_ConflictFailure_Returns409WithErrorResponse()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = true };
+        _kostServiceMock
+            .Setup(s => s.UpdateHrRecommendationAsync(kostId, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostRecommendationResponseDto>.Failure(
+                "Kost property was modified by another user.",
+                ServiceErrorType.Conflict));
+
+        // Act
+        var result = await _controller.UpdateHrRecommendation(kostId, request, CancellationToken.None);
+
+        // Assert
+        var conflict = result.Should().BeOfType<ObjectResult>().Subject;
+        conflict.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        conflict.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Kost property was modified by another user.");
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendation_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        var request = new UpdateKostRecommendationRequestDto { IsRecommended = false };
+        using var cancellationTokenSource = new CancellationTokenSource();
+        _kostServiceMock
+            .Setup(s => s.UpdateHrRecommendationAsync(
+                kostId,
+                request,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<KostRecommendationResponseDto>.Success(
+                new KostRecommendationResponseDto { Id = kostId }));
+
+        // Act
+        await _controller.UpdateHrRecommendation(kostId, request, cancellationTokenSource.Token);
+
+        // Assert
+        _kostServiceMock.Verify(
+            s => s.UpdateHrRecommendationAsync(kostId, request, cancellationTokenSource.Token),
+            Times.Once);
+    }
+
+    [Test]
+    public void UpdateHrRecommendation_HttpPatchAndAuthorizeAttributes_RestrictToStaffRoles()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.UpdateHrRecommendation));
+
+        // Act
+        var httpPatchAttribute = method?.GetCustomAttributes(typeof(HttpPatchAttribute), true)
+            .Cast<HttpPatchAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpPatchAttribute.Should().NotBeNull();
+        httpPatchAttribute!.Template.Should().Be("{id:guid}/recommendation");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(
+            $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}");
     }
 }

@@ -31,21 +31,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
+import {
+  adminUserMessages,
+  adminUserValueMessages,
+} from "@/i18n/messages/admin-users";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { useIntl } from "react-intl";
 import {
   createUserSchema,
   type CreateUserFormValues,
 } from "./create-user-dialog.schema";
-
-const ROLE_OPTIONS: Record<string, string> = {
-  User: "User",
-  KostOwner: "Kost Owner",
-  HumanResources: "HR Onboarding",
-  Admin: "Administrator",
-};
 
 export interface CreateUserDialogProps {
   open: boolean;
@@ -56,7 +54,14 @@ export function CreateUserDialog({
   open,
   onOpenChange,
 }: CreateUserDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
+  const roleOptions: Record<string, string> = {
+    User: intl.formatMessage(adminUserMessages.roleUser),
+    KostOwner: intl.formatMessage(adminUserMessages.roleKostOwner),
+    HumanResources: intl.formatMessage(adminUserMessages.roleHr),
+    Admin: intl.formatMessage(adminUserMessages.roleAdmin),
+  };
   const form = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
     defaultValues: {
@@ -74,8 +79,13 @@ export function CreateUserDialog({
       queryClient.invalidateQueries({ queryKey: getApiUsersSummaryQueryKey() });
 
       toast.add({
-        title: "Pengguna Ditambahkan",
-        description: `Akun ${data.fullName ?? variables.body?.fullName ?? ""} berhasil dibuat.`,
+        title: intl.formatMessage(adminUserMessages.createSuccessTitle),
+        description: intl.formatMessage(
+          adminUserValueMessages.createSuccessDescription,
+          {
+            name: data.fullName ?? variables.body?.fullName ?? "",
+          },
+        ),
         type: "success",
       });
 
@@ -84,10 +94,10 @@ export function CreateUserDialog({
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menambahkan Pengguna",
+        title: intl.formatMessage(adminUserMessages.createErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat membuat akun pengguna.",
+          intl.formatMessage(adminUserMessages.createErrorFallback),
         ),
         type: "error",
       });
@@ -124,9 +134,11 @@ export function CreateUserDialog({
             className="flex flex-col gap-4"
           >
             <DialogHeader>
-              <DialogTitle>Tambah Pengguna Baru</DialogTitle>
+              <DialogTitle>
+                {intl.formatMessage(adminUserMessages.createTitle)}
+              </DialogTitle>
               <DialogDescription>
-                Masukkan data pengguna untuk membuat akun baru.
+                {intl.formatMessage(adminUserMessages.createDescription)}
               </DialogDescription>
             </DialogHeader>
 
@@ -136,10 +148,14 @@ export function CreateUserDialog({
                 name="fullName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nama Lengkap</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage(adminUserMessages.formFullName)}
+                    </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Contoh: Budi Santoso"
+                        placeholder={intl.formatMessage(
+                          adminUserMessages.formFullNamePlaceholder,
+                        )}
                         disabled={createUserMutation.isPending}
                         autoFocus
                         {...field}
@@ -155,11 +171,15 @@ export function CreateUserDialog({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage(adminUserMessages.formEmail)}
+                    </FormLabel>
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="Contoh: budi.santoso@formulatrix.com"
+                        placeholder={intl.formatMessage(
+                          adminUserMessages.formEmailPlaceholder,
+                        )}
                         disabled={createUserMutation.isPending}
                         autoComplete="email"
                         {...field}
@@ -175,11 +195,15 @@ export function CreateUserDialog({
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage(adminUserMessages.formPassword)}
+                    </FormLabel>
                     <FormControl>
                       <Input
                         type="password"
-                        placeholder="Masukkan password awal (minimal 6 karakter)..."
+                        placeholder={intl.formatMessage(
+                          adminUserMessages.formPasswordPlaceholder,
+                        )}
                         disabled={createUserMutation.isPending}
                         autoComplete="new-password"
                         {...field}
@@ -195,9 +219,11 @@ export function CreateUserDialog({
                 name="role"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Hak Akses (Role)</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage(adminUserMessages.formRole)}
+                    </FormLabel>
                     <Select
-                      items={ROLE_OPTIONS}
+                      items={roleOptions}
                       value={field.value}
                       disabled={createUserMutation.isPending}
                       onValueChange={(val) => {
@@ -208,23 +234,35 @@ export function CreateUserDialog({
                     >
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Pilih role...">
+                          <SelectValue
+                            placeholder={intl.formatMessage(
+                              adminUserMessages.rolePlaceholder,
+                            )}
+                          >
                             {(value: string | null) =>
                               value
-                                ? (ROLE_OPTIONS[value] ?? value)
-                                : "Pilih role..."
+                                ? (roleOptions[value] ?? value)
+                                : intl.formatMessage(
+                                    adminUserMessages.rolePlaceholder,
+                                  )
                             }
                           </SelectValue>
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         <SelectGroup>
-                          <SelectItem value="User">User</SelectItem>
-                          <SelectItem value="KostOwner">Kost Owner</SelectItem>
-                          <SelectItem value="HumanResources">
-                            HR Onboarding
+                          <SelectItem value="User">
+                            {roleOptions.User}
                           </SelectItem>
-                          <SelectItem value="Admin">Administrator</SelectItem>
+                          <SelectItem value="KostOwner">
+                            {roleOptions.KostOwner}
+                          </SelectItem>
+                          <SelectItem value="HumanResources">
+                            {roleOptions.HumanResources}
+                          </SelectItem>
+                          <SelectItem value="Admin">
+                            {roleOptions.Admin}
+                          </SelectItem>
                         </SelectGroup>
                       </SelectContent>
                     </Select>
@@ -241,13 +279,13 @@ export function CreateUserDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={createUserMutation.isPending}
               >
-                Batal
+                {intl.formatMessage(adminUserMessages.cancel)}
               </Button>
               <Button type="submit" disabled={createUserMutation.isPending}>
                 {createUserMutation.isPending && (
                   <Loader2 className="animate-spin" data-icon="inline-start" />
                 )}
-                Simpan
+                {intl.formatMessage(adminUserMessages.createSubmit)}
               </Button>
             </DialogFooter>
           </form>

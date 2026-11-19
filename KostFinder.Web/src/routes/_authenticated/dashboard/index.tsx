@@ -8,14 +8,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/hooks";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
-  ArrowRight,
-  Building2,
-  Plus,
-  Shield,
-  Sparkles,
-} from "lucide-react";
+  accountMessages,
+  dashboardMessages,
+  dashboardValueMessages,
+} from "@/i18n/messages/portal";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { ArrowRight, Building2, Plus, Shield, Sparkles } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   beforeLoad: () => {
@@ -38,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/")({
 });
 
 function Dashboard() {
+  const intl = useIntl();
   const { user } = useAuth();
 
   return (
@@ -47,12 +48,13 @@ function Dashboard() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              Selamat Datang, {user?.fullName || user?.email}!
+              {intl.formatMessage(dashboardValueMessages.welcome, {
+                name: user?.fullName || user?.email || "",
+              })}
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Pusat kendali dan dashboard multi-role Formulatrix Kost Finder
-            Platform.
+            {intl.formatMessage(dashboardMessages.subtitle)}
           </p>
         </div>
 
@@ -68,7 +70,7 @@ function Dashboard() {
       {/* Role Action Portals Grid */}
       <div>
         <h2 className="text-base font-bold text-foreground mb-4">
-          Akses Cepat Modul Berdasarkan Wewenang
+          {intl.formatMessage(dashboardMessages.quickAccess)}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Kelola Kost (Owner, HR, Admin) */}
@@ -78,11 +80,10 @@ function Dashboard() {
                 <Building2 className="size-5" />
               </div>
               <CardTitle className="text-base font-bold">
-                Kelola Properti Kost
+                {intl.formatMessage(dashboardMessages.kostsTitle)}
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
-                Daftarkan hunian baru, edit foto & harga, serta ubah ketersediaan
-                kamar kosong secara instan.
+                {intl.formatMessage(dashboardMessages.kostsDescription)}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
@@ -93,7 +94,7 @@ function Dashboard() {
                   size="sm"
                   className="w-full justify-between gap-2"
                 >
-                  <span>Buka Kelola Kost</span>
+                  <span>{intl.formatMessage(dashboardMessages.kostsOpen)}</span>
                   <ArrowRight className="size-3.5" />
                 </Button>
                 <Button
@@ -102,7 +103,9 @@ function Dashboard() {
                   size="sm"
                   className="w-full justify-between gap-2 text-xs"
                 >
-                  <span>+ Tambah Kost Baru</span>
+                  <span>
+                    {intl.formatMessage(dashboardMessages.kostsCreate)}
+                  </span>
                   <Plus className="size-3.5" />
                 </Button>
               </div>
@@ -116,11 +119,10 @@ function Dashboard() {
                 <Sparkles className="size-5" />
               </div>
               <CardTitle className="text-base font-bold">
-                Kurasi Rekomendasi HR
+                {intl.formatMessage(dashboardMessages.hrTitle)}
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
-                Kelola rekomendasi hunian rekanan resmi Formulatrix untuk
-                karyawan baru dan mahasiswa magang.
+                {intl.formatMessage(dashboardMessages.hrDescription)}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
@@ -130,7 +132,7 @@ function Dashboard() {
                 size="sm"
                 className="w-full justify-between gap-2 bg-sky-600 hover:bg-sky-700"
               >
-                <span>Buka Rekomendasi HR</span>
+                <span>{intl.formatMessage(dashboardMessages.hrOpen)}</span>
                 <ArrowRight className="size-3.5" />
               </Button>
             </CardContent>
@@ -143,11 +145,10 @@ function Dashboard() {
                 <Shield className="size-5" />
               </div>
               <CardTitle className="text-base font-bold">
-                Admin & GA Control
+                {intl.formatMessage(dashboardMessages.adminTitle)}
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
-                Manajemen akun pengguna, penetapan peran RBAC, moderasi global,
-                serta titik acuan kantor FMLX.
+                {intl.formatMessage(dashboardMessages.adminDescription)}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
@@ -157,7 +158,7 @@ function Dashboard() {
                 size="sm"
                 className="w-full justify-between gap-2 bg-purple-600 hover:bg-purple-700"
               >
-                <span>Buka Admin Center</span>
+                <span>{intl.formatMessage(dashboardMessages.adminOpen)}</span>
                 <ArrowRight className="size-3.5" />
               </Button>
             </CardContent>
@@ -169,22 +170,30 @@ function Dashboard() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-bold">Profil Akun Aktif</CardTitle>
+            <CardTitle className="text-sm font-bold">
+              {intl.formatMessage(dashboardMessages.accountTitle)}
+            </CardTitle>
             <CardDescription className="text-xs">
-              Identitas dan hak otorisasi sesi saat ini
+              {intl.formatMessage(dashboardMessages.accountDescription)}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-xs">
             <div className="flex items-center justify-between border-b pb-2">
-              <span className="text-muted-foreground">Nama Lengkap</span>
+              <span className="text-muted-foreground">
+                {intl.formatMessage(accountMessages.fullNameLabel)}
+              </span>
               <span className="font-medium text-foreground">{user?.fullName}</span>
             </div>
             <div className="flex items-center justify-between border-b pb-2">
-              <span className="text-muted-foreground">Alamat Email</span>
+              <span className="text-muted-foreground">
+                {intl.formatMessage(accountMessages.emailLabel)}
+              </span>
               <span className="font-medium text-foreground">{user?.email}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Peran Pengguna</span>
+              <span className="text-muted-foreground">
+                {intl.formatMessage(accountMessages.rolesLabel)}
+              </span>
               <div className="flex flex-wrap gap-1">
                 {user?.roles?.map((role) => (
                   <Badge key={role} variant="outline" className="text-[10px]">
@@ -198,18 +207,19 @@ function Dashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-bold">Keamanan & Sesi</CardTitle>
+            <CardTitle className="text-sm font-bold">
+              {intl.formatMessage(dashboardMessages.securityTitle)}
+            </CardTitle>
             <CardDescription className="text-xs">
-              Token JWT Bearer dan hak akses endpoint
+              {intl.formatMessage(dashboardMessages.securityDescription)}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-xs text-muted-foreground">
             <p className="leading-relaxed">
-              Autentikasi dikelola dengan aman di browser local storage dan
-              otomatis disematkan pada setiap request API KostFinder.
+              {intl.formatMessage(dashboardMessages.securityBody)}
             </p>
             <div className="rounded-lg border bg-muted/20 p-2.5 text-[11px] text-muted-foreground mt-1">
-              💡 <em>Untuk berganti akun dengan role berbeda (Admin / HR / Owner), gunakan tombol Logout di navbar.</em>
+              💡 <em>{intl.formatMessage(dashboardMessages.securityTip)}</em>
             </div>
           </CardContent>
         </Card>

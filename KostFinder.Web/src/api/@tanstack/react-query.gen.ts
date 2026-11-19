@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteApiFacilitiesById, deleteApiKostsById, deleteApiOfficesById, deleteApiReviewsById, deleteApiRoomsById, deleteApiUsersById, getApiAuthMe, getApiFacilities, getApiFacilitiesAll, getApiKosts, getApiKostsById, getApiKostsManage, getApiKostsManageSummary, getApiOffices, getApiOfficesManage, getApiOfficesManageSummary, getApiReviews, getApiReviewsById, getApiReviewsKostByKostId, getApiRoomsById, getApiUsers, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesReviews, postApiImagesRooms, postApiKosts, postApiKostsByIdRestore, postApiOffices, postApiOfficesByIdRestore, postApiReviews, postApiRooms, postApiUsers, putApiFacilitiesById, putApiKostsById, putApiOfficesById, putApiReviewsById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiKostsByIdData, DeleteApiKostsByIdError, DeleteApiKostsByIdResponse, DeleteApiOfficesByIdData, DeleteApiOfficesByIdError, DeleteApiOfficesByIdResponse, DeleteApiReviewsByIdData, DeleteApiReviewsByIdError, DeleteApiReviewsByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiFacilitiesAllData, GetApiFacilitiesAllError, GetApiFacilitiesAllResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsManageData, GetApiKostsManageError, GetApiKostsManageResponse, GetApiKostsManageSummaryData, GetApiKostsManageSummaryError, GetApiKostsManageSummaryResponse, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesManageData, GetApiOfficesManageError, GetApiOfficesManageResponse, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryError, GetApiOfficesManageSummaryResponse, GetApiOfficesResponse, GetApiReviewsByIdData, GetApiReviewsByIdError, GetApiReviewsByIdResponse, GetApiReviewsData, GetApiReviewsError, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdError, GetApiReviewsKostByKostIdResponse, GetApiReviewsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesReviewsData, PostApiImagesReviewsError, PostApiImagesReviewsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreError, PostApiKostsByIdRestoreResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreError, PostApiOfficesByIdRestoreResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiReviewsData, PostApiReviewsError, PostApiReviewsResponse, PostApiRoomsData, PostApiRoomsError, PostApiRoomsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiReviewsByIdData, PutApiReviewsByIdError, PutApiReviewsByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
+import { deleteApiFacilitiesById, deleteApiKostsById, deleteApiOfficesById, deleteApiReviewsById, deleteApiRoomsById, deleteApiUsersById, getApiFacilities, getApiFacilitiesAll, getApiKosts, getApiKostsById, getApiKostsFeatured, getApiKostsManage, getApiKostsManageSummary, getApiOffices, getApiOfficesManage, getApiOfficesManageSummary, getApiReviews, getApiReviewsById, getApiReviewsKostByKostId, getApiRoomsById, getApiUsers, getApiUsersKostOwners, getApiUsersSummary, getImagesTempByCategoryByFileName, type Options, patchApiKostsByIdOwner, patchApiKostsByIdRecommendation, patchApiKostsByIdStatus, patchApiRoomsByIdAvailability, patchApiUsersByIdRole, postApiAuthLogin, postApiAuthRefresh, postApiAuthRevoke, postApiFacilities, postApiImagesKosts, postApiImagesReviews, postApiImagesRooms, postApiKosts, postApiKostsByIdRestore, postApiOffices, postApiOfficesByIdRestore, postApiReviews, postApiRooms, postApiUsers, putApiAuthMe, putApiAuthMePassword, putApiFacilitiesById, putApiKostsById, putApiOfficesById, putApiReviewsById, putApiRoomsById, putApiUsersById } from '../sdk.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdError, DeleteApiFacilitiesByIdResponse, DeleteApiKostsByIdData, DeleteApiKostsByIdError, DeleteApiKostsByIdResponse, DeleteApiOfficesByIdData, DeleteApiOfficesByIdError, DeleteApiOfficesByIdResponse, DeleteApiReviewsByIdData, DeleteApiReviewsByIdError, DeleteApiReviewsByIdResponse, DeleteApiRoomsByIdData, DeleteApiRoomsByIdError, DeleteApiRoomsByIdResponse, DeleteApiUsersByIdData, DeleteApiUsersByIdError, DeleteApiUsersByIdResponse, GetApiFacilitiesAllData, GetApiFacilitiesAllError, GetApiFacilitiesAllResponse, GetApiFacilitiesData, GetApiFacilitiesError, GetApiFacilitiesResponse, GetApiKostsByIdData, GetApiKostsByIdError, GetApiKostsByIdResponse, GetApiKostsData, GetApiKostsError, GetApiKostsFeaturedData, GetApiKostsFeaturedError, GetApiKostsFeaturedResponse, GetApiKostsManageData, GetApiKostsManageError, GetApiKostsManageResponse, GetApiKostsManageSummaryData, GetApiKostsManageSummaryError, GetApiKostsManageSummaryResponse, GetApiKostsResponse, GetApiOfficesData, GetApiOfficesError, GetApiOfficesManageData, GetApiOfficesManageError, GetApiOfficesManageResponse, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryError, GetApiOfficesManageSummaryResponse, GetApiOfficesResponse, GetApiReviewsByIdData, GetApiReviewsByIdError, GetApiReviewsByIdResponse, GetApiReviewsData, GetApiReviewsError, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdError, GetApiReviewsKostByKostIdResponse, GetApiReviewsResponse, GetApiRoomsByIdData, GetApiRoomsByIdError, GetApiRoomsByIdResponse, GetApiUsersData, GetApiUsersError, GetApiUsersKostOwnersData, GetApiUsersKostOwnersError, GetApiUsersKostOwnersResponse, GetApiUsersResponse, GetApiUsersSummaryData, GetApiUsersSummaryError, GetApiUsersSummaryResponse, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameError, GetImagesTempByCategoryByFileNameResponse, PatchApiKostsByIdOwnerData, PatchApiKostsByIdOwnerError, PatchApiKostsByIdOwnerResponse, PatchApiKostsByIdRecommendationData, PatchApiKostsByIdRecommendationError, PatchApiKostsByIdRecommendationResponse, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusError, PatchApiKostsByIdStatusResponse, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityError, PatchApiRoomsByIdAvailabilityResponse, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleError, PatchApiUsersByIdRoleResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthRefreshData, PostApiAuthRefreshError, PostApiAuthRefreshResponse, PostApiAuthRevokeData, PostApiAuthRevokeError, PostApiFacilitiesData, PostApiFacilitiesError, PostApiFacilitiesResponse, PostApiImagesKostsData, PostApiImagesKostsError, PostApiImagesKostsResponse, PostApiImagesReviewsData, PostApiImagesReviewsError, PostApiImagesReviewsResponse, PostApiImagesRoomsData, PostApiImagesRoomsError, PostApiImagesRoomsResponse, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreError, PostApiKostsByIdRestoreResponse, PostApiKostsData, PostApiKostsError, PostApiKostsResponse, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreError, PostApiOfficesByIdRestoreResponse, PostApiOfficesData, PostApiOfficesError, PostApiOfficesResponse, PostApiReviewsData, PostApiReviewsError, PostApiReviewsResponse, PostApiRoomsData, PostApiRoomsError, PostApiRoomsResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiAuthMeData, PutApiAuthMeError, PutApiAuthMePasswordData, PutApiAuthMePasswordError, PutApiAuthMeResponse, PutApiFacilitiesByIdData, PutApiFacilitiesByIdError, PutApiFacilitiesByIdResponse, PutApiKostsByIdData, PutApiKostsByIdError, PutApiKostsByIdResponse, PutApiOfficesByIdData, PutApiOfficesByIdError, PutApiOfficesByIdResponse, PutApiReviewsByIdData, PutApiReviewsByIdError, PutApiReviewsByIdResponse, PutApiRoomsByIdData, PutApiRoomsByIdError, PutApiRoomsByIdResponse, PutApiUsersByIdData, PutApiUsersByIdError, PutApiUsersByIdResponse } from '../types.gen';
 
 /**
  * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
@@ -57,6 +57,40 @@ export const postApiAuthRevokeMutation = (options?: Partial<Options<PostApiAuthR
     return mutationOptions;
 };
 
+/**
+ * Update the profile details of the currently authenticated user.
+ */
+export const putApiAuthMeMutation = (options?: Partial<Options<PutApiAuthMeData>>): UseMutationOptions<PutApiAuthMeResponse, PutApiAuthMeError, Options<PutApiAuthMeData>> => {
+    const mutationOptions: UseMutationOptions<PutApiAuthMeResponse, PutApiAuthMeError, Options<PutApiAuthMeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiAuthMe({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change the password of the currently authenticated user.
+ */
+export const putApiAuthMePasswordMutation = (options?: Partial<Options<PutApiAuthMePasswordData>>): UseMutationOptions<unknown, PutApiAuthMePasswordError, Options<PutApiAuthMePasswordData>> => {
+    const mutationOptions: UseMutationOptions<unknown, PutApiAuthMePasswordError, Options<PutApiAuthMePasswordData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiAuthMePassword({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
         _id: string;
@@ -89,24 +123,6 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     }
     return [params];
 };
-
-export const getApiAuthMeQueryKey = (options?: Options<GetApiAuthMeData>) => createQueryKey('getApiAuthMe', options);
-
-/**
- * Get details of the currently authenticated user.
- */
-export const getApiAuthMeOptions = (options?: Options<GetApiAuthMeData>) => queryOptions<GetApiAuthMeResponse, GetApiAuthMeError, GetApiAuthMeResponse, ReturnType<typeof getApiAuthMeQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getApiAuthMe({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: getApiAuthMeQueryKey(options)
-});
 
 export const getApiFacilitiesAllQueryKey = (options?: Options<GetApiFacilitiesAllData>) => createQueryKey('getApiFacilitiesAll', options);
 
@@ -460,6 +476,24 @@ export const postApiKostsMutation = (options?: Partial<Options<PostApiKostsData>
     return mutationOptions;
 };
 
+export const getApiKostsFeaturedQueryKey = (options?: Options<GetApiKostsFeaturedData>) => createQueryKey('getApiKostsFeatured', options);
+
+/**
+ * Get the three nearest available kosts per active office for the landing page.
+ */
+export const getApiKostsFeaturedOptions = (options?: Options<GetApiKostsFeaturedData>) => queryOptions<GetApiKostsFeaturedResponse, GetApiKostsFeaturedError, GetApiKostsFeaturedResponse, ReturnType<typeof getApiKostsFeaturedQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiKostsFeatured({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiKostsFeaturedQueryKey(options)
+});
+
 export const getApiKostsManageQueryKey = (options?: Options<GetApiKostsManageData>) => createQueryKey('getApiKostsManage', options);
 
 /**
@@ -570,12 +604,99 @@ export const patchApiKostsByIdStatusMutation = (options?: Partial<Options<PatchA
 };
 
 /**
+ * Assign or unassign a KostOwner account to a kost property (Admin and HumanResources only).
+ * Send ownerId = null to detach the current owner.
+ */
+export const patchApiKostsByIdOwnerMutation = (options?: Partial<Options<PatchApiKostsByIdOwnerData>>): UseMutationOptions<PatchApiKostsByIdOwnerResponse, PatchApiKostsByIdOwnerError, Options<PatchApiKostsByIdOwnerData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiKostsByIdOwnerResponse, PatchApiKostsByIdOwnerError, Options<PatchApiKostsByIdOwnerData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiKostsByIdOwner({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
  * Restore a soft-deleted kost property by ID (KostOwner owner, HumanResources, or Admin).
  */
 export const postApiKostsByIdRestoreMutation = (options?: Partial<Options<PostApiKostsByIdRestoreData>>): UseMutationOptions<PostApiKostsByIdRestoreResponse, PostApiKostsByIdRestoreError, Options<PostApiKostsByIdRestoreData>> => {
     const mutationOptions: UseMutationOptions<PostApiKostsByIdRestoreResponse, PostApiKostsByIdRestoreError, Options<PostApiKostsByIdRestoreData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiKostsByIdRestore({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set or clear the HR recommended flag of a kost property.
+ *
+ * Allowed roles: HumanResources and Admin. A KostOwner may not change the recommendation of a
+ * property, even one they own.
+ *
+ * Only the recommendation flag changes; the kost's owner, publication status, rooms and images
+ * are untouched.
+ *
+ * Sample request:
+ *
+ * PATCH /api/kosts/f565e8b4-bc50-4343-aecb-ff9d604c8be4/recommendation
+ * Authorization: Bearer {token}
+ *
+ * {
+ * "isRecommended": true
+ * }
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+ * "isRecommended": true,
+ * "updatedByUserId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+ * "updatedAt": "2026-11-18T06:12:45Z"
+ * }
+ *
+ * Error responses:
+ *
+ * 400 Bad Request - isRecommended is missing:
+ * {
+ * "message": "Validation failed.",
+ * "errors": ["IsRecommended is required."]
+ * }
+ *
+ * 401 Unauthorized - no bearer token was supplied.
+ *
+ * 403 Forbidden - the caller is not HumanResources or Admin, for example a KostOwner:
+ * {
+ * "message": "You do not have permission to update a kost recommendation.",
+ * "errors": []
+ * }
+ *
+ * 404 Not Found - the kost does not exist or was soft-deleted:
+ * {
+ * "message": "Kost property 'f565e8b4-bc50-4343-aecb-ff9d604c8be4' was not found.",
+ * "errors": []
+ * }
+ *
+ * 409 Conflict - the kost was modified concurrently; reload and retry:
+ * {
+ * "message": "The kost property has been modified by another user. Please reload and try again.",
+ * "errors": []
+ * }
+ */
+export const patchApiKostsByIdRecommendationMutation = (options?: Partial<Options<PatchApiKostsByIdRecommendationData>>): UseMutationOptions<PatchApiKostsByIdRecommendationResponse, PatchApiKostsByIdRecommendationError, Options<PatchApiKostsByIdRecommendationData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiKostsByIdRecommendationResponse, PatchApiKostsByIdRecommendationError, Options<PatchApiKostsByIdRecommendationData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiKostsByIdRecommendation({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -1180,6 +1301,41 @@ export const postApiUsersMutation = (options?: Partial<Options<PostApiUsersData>
     };
     return mutationOptions;
 };
+
+export const getApiUsersKostOwnersQueryKey = (options?: Options<GetApiUsersKostOwnersData>) => createQueryKey('getApiUsersKostOwners', options);
+
+/**
+ * Get every active KostOwner account without pagination, optionally filtered by search text.
+ *
+ * Returns every user with the KostOwner role, ordered by full name. Soft-deleted users are excluded.
+ * Available to Administrator and HumanResources so both roles can populate the owner picker when
+ * assigning a kost owner.
+ *
+ * - `search` matches the full name or email, case-insensitively and trimmed. Omit it to return
+ * every KostOwner.
+ *
+ * Sample request:
+ *
+ * GET /api/Users/kost-owners?search=budi
+ *
+ * Sample response (200 OK):
+ *
+ * [
+ * { "id": "0c4d2f6e-...", "fullName": "Budi", "email": "budi@example.com" }
+ * ]
+ */
+export const getApiUsersKostOwnersOptions = (options?: Options<GetApiUsersKostOwnersData>) => queryOptions<GetApiUsersKostOwnersResponse, GetApiUsersKostOwnersError, GetApiUsersKostOwnersResponse, ReturnType<typeof getApiUsersKostOwnersQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiUsersKostOwners({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiUsersKostOwnersQueryKey(options)
+});
 
 export const getApiUsersSummaryQueryKey = (options?: Options<GetApiUsersSummaryData>) => createQueryKey('getApiUsersSummary', options);
 

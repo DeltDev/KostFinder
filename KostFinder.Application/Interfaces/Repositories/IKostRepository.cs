@@ -25,6 +25,9 @@ public interface IKostRepository
         KostFilterQueryDto filter,
         CancellationToken cancellationToken = default
     );
+    Task<IReadOnlyList<FeaturedOfficeGroupDto>> GetFeaturedAsync(
+        CancellationToken cancellationToken = default
+    );
     Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
         ManageKostFilterQueryDto filter,
         CancellationToken cancellationToken = default
@@ -45,6 +48,13 @@ public interface IKostRepository
         DateTime updatedAt,
         CancellationToken cancellationToken = default
     );
+    Task<bool> AssignOwnerAsync(
+        Guid id,
+        Guid? ownerId,
+        Guid updatedByUserId,
+        DateTime updatedAt,
+        CancellationToken cancellationToken = default
+    );
     Task<bool> DeleteAsync(
         Guid id,
         Guid updatedByUserId,
@@ -58,4 +68,12 @@ public interface IKostRepository
         IReadOnlyCollection<KostOfficeDistance>? recalculatedDistances = null,
         CancellationToken cancellationToken = default
     );
+
+    Task<bool> UpdateHrRecommendationAsync(
+        Guid id,
+        bool isRecommended,
+        Guid updatedByUserId,
+        DateTime updatedAt,
+        CancellationToken cancellationToken = default
+        );
 }

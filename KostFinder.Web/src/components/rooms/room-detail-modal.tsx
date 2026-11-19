@@ -22,6 +22,12 @@ import {
   Wind,
 } from "lucide-react";
 import { useState } from "react";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
+import { getImageUrl } from "@/lib/image";
+import { useIntl } from "react-intl";
 import type { PublicRoomTier } from "./types";
 
 export interface RoomDetailModalProps {
@@ -37,16 +43,17 @@ export function RoomDetailModal({
   room,
   contactWhatsApp = "081234567890",
 }: RoomDetailModalProps) {
+  const intl = useIntl();
   if (!room) return null;
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
+    return intl.formatNumber(price, {
       style: "currency",
       currency: "IDR",
       maximumFractionDigits: 0,
-    }).format(price);
+    });
   };
 
   const images = room.images ?? [];
@@ -67,7 +74,9 @@ export function RoomDetailModal({
 
   const cleanPhone = contactWhatsApp.replace(/\D/g, "");
   const waUrl = `https://wa.me/${cleanPhone.startsWith("0") ? "62" + cleanPhone.slice(1) : cleanPhone}?text=${encodeURIComponent(
-    `Halo, saya tertarik dengan kamar tipe "${room.name}" di KostFinder. Apakah masih tersedia?`
+    intl.formatMessage(kostDetailValueMessages.roomDetailInquiry, {
+      roomName: room.name,
+    })
   )}`;
 
   return (
@@ -80,7 +89,7 @@ export function RoomDetailModal({
                 {room.name}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                Rincian spesifikasi, foto kamar, dan fasilitas unit
+                {intl.formatMessage(kostDetailMessages.roomDetailDescription)}
               </DialogDescription>
             </div>
 
@@ -90,11 +99,14 @@ export function RoomDetailModal({
                   variant="outline"
                   className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold"
                 >
-                  {room.availableRooms} Kamar Tersedia
+                  {intl.formatMessage(
+                    kostDetailValueMessages.roomDetailRoomsAvailable,
+                    { count: room.availableRooms },
+                  )}
                 </Badge>
               ) : (
                 <Badge variant="secondary" className="text-muted-foreground text-xs font-semibold">
-                  Kamar Penuh
+                  {intl.formatMessage(kostDetailMessages.roomDetailFull)}
                 </Badge>
               )}
             </div>
@@ -106,14 +118,16 @@ export function RoomDetailModal({
           <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-muted flex items-center justify-center border">
             {currentImage ? (
               <img
-                src={currentImage.imagePath}
+                src={getImageUrl(currentImage.imagePath)}
                 alt={currentImage.caption || room.name}
                 className="size-full object-cover"
               />
             ) : (
               <div className="flex flex-col items-center gap-1 text-muted-foreground">
                 <ImageIcon className="size-10 stroke-1" />
-                <span className="text-xs">Foto belum tersedia</span>
+                <span className="text-xs">
+                  {intl.formatMessage(kostDetailMessages.roomDetailNoPhoto)}
+                </span>
               </div>
             )}
 
@@ -139,8 +153,14 @@ export function RoomDetailModal({
                   }`}
                 >
                   <img
-                    src={img.thumbnailPath || img.imagePath}
-                    alt={img.caption || `Foto ${idx + 1}`}
+                    src={getImageUrl(img.thumbnailPath || img.imagePath)}
+                    alt={
+                      img.caption ||
+                      intl.formatMessage(
+                        kostDetailValueMessages.roomDetailPhotoAlt,
+                        { index: idx + 1 },
+                      )
+                    }
                     className="size-full object-cover"
                   />
                 </button>
@@ -154,21 +174,33 @@ export function RoomDetailModal({
           {/* Price & Dimensions Highlight */}
           <div className="grid grid-cols-2 gap-3 p-3 rounded-lg border bg-muted/20">
             <div>
-              <span className="text-[11px] text-muted-foreground block">Tarif Sewa</span>
+              <span className="text-[11px] text-muted-foreground block">
+                {intl.formatMessage(kostDetailMessages.roomDetailPrice)}
+              </span>
               <span className="text-base font-bold text-foreground">
                 {formatPrice(room.priceMonthly)}
               </span>
-              <span className="text-[11px] text-muted-foreground"> / bulan</span>
+              <span className="text-[11px] text-muted-foreground">
+                {" "}
+                {intl.formatMessage(kostDetailMessages.perMonth)}
+              </span>
             </div>
 
             <div>
-              <span className="text-[11px] text-muted-foreground block">Dimensi Kamar</span>
+              <span className="text-[11px] text-muted-foreground block">
+                {intl.formatMessage(kostDetailMessages.roomDetailDimensions)}
+              </span>
               <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground mt-0.5">
                 <Layers className="size-3.5 text-muted-foreground" />
                 <span>
                   {room.length && room.width
-                    ? `${room.length} x ${room.width} meter`
-                    : "Ukuran standar"}
+                    ? intl.formatMessage(
+                        kostDetailValueMessages.roomDetailDimensions,
+                        { length: room.length, width: room.width },
+                      )
+                    : intl.formatMessage(
+                        kostDetailMessages.roomDetailStandardSize,
+                      )}
                 </span>
               </div>
             </div>
@@ -177,7 +209,9 @@ export function RoomDetailModal({
           {/* Description */}
           {room.description && (
             <div className="flex flex-col gap-1">
-              <span className="font-semibold text-foreground">Deskripsi Kamar</span>
+              <span className="font-semibold text-foreground">
+                {intl.formatMessage(kostDetailMessages.roomDetailRoomDescription)}
+              </span>
               <p className="text-muted-foreground leading-relaxed">
                 {room.description}
               </p>
@@ -187,7 +221,7 @@ export function RoomDetailModal({
           {/* Room Facilities */}
           <div className="flex flex-col gap-2">
             <span className="font-semibold text-foreground">
-              Fasilitas di Dalam Kamar
+              {intl.formatMessage(kostDetailMessages.roomDetailFacilities)}
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {room.facilities.map((facility) => (
@@ -211,7 +245,7 @@ export function RoomDetailModal({
             size="sm"
             onClick={() => onOpenChange(false)}
           >
-            Tutup
+            {intl.formatMessage(kostDetailMessages.roomDetailClose)}
           </Button>
 
           <Button
@@ -220,7 +254,9 @@ export function RoomDetailModal({
             onClick={() => window.open(waUrl, "_blank")}
           >
             <MessageCircle className="size-4" />
-            <span>Tanya Ketersediaan via WhatsApp</span>
+            <span>
+              {intl.formatMessage(kostDetailMessages.roomDetailAskWhatsApp)}
+            </span>
           </Button>
         </div>
       </DialogContent>

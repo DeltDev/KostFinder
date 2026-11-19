@@ -1,8 +1,13 @@
 import { getApiKostsManageSummaryOptions } from "@/api/@tanstack/react-query.gen";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 
 export interface ManageKostMetricsProps {
   canAssignOwner?: boolean;
@@ -13,6 +18,7 @@ export function ManageKostMetrics({
   canAssignOwner = false,
   className,
 }: ManageKostMetricsProps = {}) {
+  const intl = useIntl();
   const { data: summary, isLoading } = useQuery({
     ...getApiKostsManageSummaryOptions(),
   });
@@ -28,7 +34,7 @@ export function ManageKostMetrics({
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Total Properti
+            {intl.formatMessage(manageKostMessages.metricsTotal)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
@@ -43,7 +49,7 @@ export function ManageKostMetrics({
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Listing Publik
+            {intl.formatMessage(manageKostMessages.metricsPublic)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
@@ -58,7 +64,7 @@ export function ManageKostMetrics({
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Listing Privat
+            {intl.formatMessage(manageKostMessages.metricsPrivate)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
@@ -73,13 +79,19 @@ export function ManageKostMetrics({
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            {canAssignOwner ? "Belum Di-assign" : "Kamar Tersedia"}
+            {canAssignOwner
+              ? intl.formatMessage(manageKostMessages.notAssigned)
+              : intl.formatMessage(manageKostMessages.metricsAvailableRooms)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {canAssignOwner ? unassignedCount : `${availableRooms} Unit`}
+              {canAssignOwner
+                ? unassignedCount
+                : intl.formatMessage(manageKostValueMessages.availableUnits, {
+                    count: availableRooms,
+                  })}
             </div>
           )}
         </CardContent>

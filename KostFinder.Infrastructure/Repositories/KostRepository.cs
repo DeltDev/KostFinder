@@ -1,4 +1,4 @@
-using KostFinder.Application.Common.Exceptions;
+﻿using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.DTOs.Kosts;
@@ -120,6 +120,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                         .FirstOrDefault() ?? string.Empty,
                 AvailableRooms = k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
                 IsAvailable = (k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0) > 0,
+                IsRecommended = k.IsRecommended,
                 OfficeId = targetOfficeId.HasValue
                     ? k
                         .KostOfficeDistances.Where(d =>
@@ -179,6 +180,76 @@ public class KostRepository(AppDbContext context) : IKostRepository
         };
     }
 
+    public async Task<IReadOnlyList<FeaturedOfficeGroupDto>> GetFeaturedAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var offices = await context
+            .Offices.AsNoTracking()
+            .Where(o => o.IsActive)
+            .Select(o => new { o.Id, o.Name, o.City })
+            .ToListAsync(cancellationToken);
+
+        var candidates = await (
+            from kost in context.KostProperties.AsNoTracking()
+            where kost.Status == PublicationStatus.Public && kost.Rooms.Any(r => r.AvailableRooms > 0)
+            from distance in kost.KostOfficeDistances
+            where distance.Office != null && distance.Office.IsActive
+            select new
+            {
+                distance.OfficeId,
+                distance.DistanceMeters,
+                kost.Id,
+                kost.Name,
+                kost.Type,
+                kost.Address,
+                kost.BasePriceMonthly,
+                kost.ContactNumber,
+                AvailableRooms = kost.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                PrimaryThumbnailUrl = kost.Images.OrderBy(i => i.DisplayOrder)
+                    .Select(i =>
+                        !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath
+                    )
+                    .FirstOrDefault() ?? string.Empty,
+            }
+        ).ToListAsync(cancellationToken);
+
+        var facilityNames = await context
+            .KostFacilities.AsNoTracking()
+            .Select(kf => new { kf.KostId, Name = kf.Facility!.Name })
+            .ToListAsync(cancellationToken);
+
+        return offices
+            .Select(office => new FeaturedOfficeGroupDto
+            {
+                OfficeId = office.Id,
+                OfficeName = office.Name,
+                City = office.City,
+                Kosts = candidates
+                    .Where(c => c.OfficeId == office.Id)
+                    .OrderBy(c => c.DistanceMeters)
+                    .Take(3)
+                    .Select(c => new FeaturedKostDto
+                    {
+                        Id = c.Id,
+                        Name = c.Name,
+                        Type = c.Type,
+                        Address = c.Address,
+                        PrimaryThumbnailUrl = c.PrimaryThumbnailUrl,
+                        DistanceToOfficeMeters = c.DistanceMeters,
+                        BasePriceMonthly = c.BasePriceMonthly,
+                        AvailableRooms = c.AvailableRooms,
+                        Facilities = facilityNames
+                            .Where(f => f.KostId == c.Id)
+                            .Select(f => f.Name)
+                            .ToList(),
+                        ContactNumber = c.ContactNumber,
+                    })
+                    .ToList(),
+            })
+            .ToList();
+    }
+
     public async Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
         ManageKostFilterQueryDto filter,
         CancellationToken cancellationToken = default
@@ -200,6 +271,8 @@ public class KostRepository(AppDbContext context) : IKostRepository
                 k.Name,
                 k.Type,
                 k.Address,
+                k.Latitude,
+                k.Longitude,
                 k.BasePriceMonthly,
                 k.Images.OrderBy(i => i.DisplayOrder)
                     .Select(i =>
@@ -261,7 +334,8 @@ public class KostRepository(AppDbContext context) : IKostRepository
                         .Select(d => (int?)d.DistanceMeters)
                         .FirstOrDefault(),
                 k.CreatedAt,
-                k.UpdatedAt
+                k.UpdatedAt,
+                k.IsRecommended
             ))
             .ToListAsync(cancellationToken);
 
@@ -490,6 +564,47 @@ public class KostRepository(AppDbContext context) : IKostRepository
         return true;
     }
 
+    public async Task<bool> AssignOwnerAsync(
+        Guid id,
+        Guid? ownerId,
+        Guid updatedByUserId,
+        DateTime updatedAt,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var existing = await context.KostProperties.FirstOrDefaultAsync(
+            k => k.Id == id,
+            cancellationToken
+        );
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        if (existing.OwnerId != ownerId)
+        {
+            existing.OwnerId = ownerId;
+            existing.UpdatedByUserId = updatedByUserId;
+            existing.UpdatedAt = updatedAt;
+            existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw new ConcurrencyConflictException(
+                    "The kost property has been modified by another user. Please reload and try again.",
+                    ex
+                );
+            }
+        }
+
+        return true;
+    }
+
     public async Task<bool> DeleteAsync(
         Guid id,
         Guid updatedByUserId,
@@ -572,6 +687,42 @@ public class KostRepository(AppDbContext context) : IKostRepository
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async  Task<bool> UpdateHrRecommendationAsync(
+        Guid id, 
+        bool isRecommended,
+        Guid updatedByUserId, 
+        DateTime updatedAt,
+        CancellationToken cancellationToken)
+    {
+        var existing = await context.KostProperties.FirstOrDefaultAsync(
+            k => k.Id == id,
+            cancellationToken
+        );
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        existing.IsRecommended = isRecommended;
+        existing.UpdatedByUserId = updatedByUserId;
+        existing.UpdatedAt = updatedAt;
+        existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(
+                "The kost property has been modified by another user. Please reload and try again.",
+                ex
+            );
+        }
+
         return true;
     }
 
