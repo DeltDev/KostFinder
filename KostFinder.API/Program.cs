@@ -87,6 +87,7 @@ builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IOfficeService, OfficeService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));

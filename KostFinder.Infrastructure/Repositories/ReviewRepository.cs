@@ -37,6 +37,18 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         };
     }
 
+    public Task<int> CountLowRatedSinceAsync(
+        int maxRating,
+        DateTime since,
+        CancellationToken cancellationToken = default)
+    {
+        return context.Reviews
+            .AsNoTracking()
+            .CountAsync(
+                review => review.Rating <= maxRating && review.CreatedAt >= since,
+                cancellationToken);
+    }
+
     public async Task<PagedResult<PublicReviewDto>> GetKostReviewsAsync(
         Guid kostId,
         KostReviewQueryDto query,

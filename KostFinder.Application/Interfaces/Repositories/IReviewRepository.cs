@@ -11,6 +11,11 @@ public interface IReviewRepository
         Guid? ownerId = null,
         CancellationToken cancellationToken = default);
 
+    Task<int> CountLowRatedSinceAsync(
+        int maxRating,
+        DateTime since,
+        CancellationToken cancellationToken = default);
+
     Task<PagedResult<PublicReviewDto>> GetKostReviewsAsync(
         Guid kostId,
         KostReviewQueryDto query,

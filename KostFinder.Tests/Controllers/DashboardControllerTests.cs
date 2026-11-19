@@ -1,0 +1,139 @@
+using System.Reflection;
+using FluentAssertions;
+using KostFinder.API.Controllers;
+using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Result;
+using KostFinder.Application.DTOs.Dashboard;
+using KostFinder.Application.Interfaces.Services;
+using KostFinder.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+
+namespace KostFinder.Tests.Controllers;
+
+[TestFixture]
+public class DashboardControllerTests
+{
+    private Mock<IAdminDashboardService> _adminDashboardServiceMock = null!;
+    private DashboardController _controller = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _adminDashboardServiceMock = new Mock<IAdminDashboardService>();
+        _controller = new DashboardController(_adminDashboardServiceMock.Object);
+    }
+
+    [Test]
+    public void GetAdminDashboard_HttpGetAndAuthorizeAttributes_MatchExpectedRouteAndRoles()
+    {
+        // Arrange
+        var method = typeof(DashboardController).GetMethod(
+            nameof(DashboardController.GetAdminDashboard)
+        );
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var authorizeAttribute = method?.GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("admin");
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be(nameof(UserRole.Admin));
+    }
+
+    [Test]
+    public async Task GetAdminDashboard_ServiceSucceeds_ReturnsOkWithDashboard()
+    {
+        // Arrange
+        var dashboard = new AdminDashboardResponseDto
+        {
+            Users = new AdminDashboardUsersDto(
+                TotalUsers: 128,
+                NewUsersThisMonth: 7,
+                UserCount: 96,
+                KostOwnerCount: 22,
+                HumanResourcesCount: 6,
+                AdminCount: 4
+            ),
+            Kosts = new AdminDashboardKostsDto(
+                TotalKosts: 48,
+                PublicCount: 39,
+                PrivateCount: 9,
+                UnassignedCount: 5
+            ),
+            Offices = new AdminDashboardOfficesDto(
+                TotalOffices: 3,
+                ActiveOffices: 2,
+                InactiveOffices: 1,
+                TotalCities: 3
+            ),
+            Facilities = new AdminDashboardFacilitiesDto(TotalFacilities: 24),
+            Reviews = new AdminDashboardReviewsDto(LowRatingLast30Days: 6),
+            RecentUsers =
+            [
+                new AdminDashboardRecentUserDto(
+                    Id: Guid.NewGuid(),
+                    FullName: "Nadia Kusuma",
+                    Email: "nadia.kusuma@example.com",
+                    Role: UserRole.User,
+                    CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
+                ),
+            ],
+        };
+
+        _adminDashboardServiceMock
+            .Setup(service =>
+                service.GetAdminDashboardAsync(It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(
+                ServiceResult<AdminDashboardResponseDto>.Success(
+                    dashboard,
+                    "Admin dashboard retrieved successfully."
+                )
+            );
+
+        // Act
+        var result = await _controller.GetAdminDashboard(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.Should().BeSameAs(dashboard);
+
+        _adminDashboardServiceMock.Verify(
+            service => service.GetAdminDashboardAsync(It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GetAdminDashboard_ServiceFails_ReturnsBadRequestWithErrorResponse()
+    {
+        // Arrange
+        _adminDashboardServiceMock
+            .Setup(service =>
+                service.GetAdminDashboardAsync(It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(
+                ServiceResult<AdminDashboardResponseDto>.Failure(
+                    "Admin dashboard could not be retrieved.",
+                    ServiceErrorType.Validation
+                )
+            );
+
+        // Act
+        var result = await _controller.GetAdminDashboard(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
+        var errorResponse = badRequestResult.Value as ErrorResponse;
+        errorResponse!.Message.Should().Be("Admin dashboard could not be retrieved.");
+    }
+}

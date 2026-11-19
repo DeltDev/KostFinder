@@ -139,6 +139,46 @@ public class ReviewRepositoryTests
     }
 
     [Test]
+    public async Task CountLowRatedSinceAsync_MixedRatingsAndDates_ReturnsOnlyReviewsInsideWindow()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var since = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        await SeedReviewAsync(kost.Id, author.Id, 1, "Terlalu lama.", since.AddDays(-1));
+        await SeedReviewAsync(kost.Id, author.Id, 2, "Tepat di batas.", since);
+        await SeedReviewAsync(kost.Id, author.Id, 3, "Rating cukup.", since.AddDays(1));
+        await SeedReviewAsync(kost.Id, author.Id, 1, "Bising.", since.AddDays(1));
+        await SeedReviewAsync(kost.Id, author.Id, 2, "Gelap.", since.AddDays(2));
+
+        // Act
+        var count = await _repository.CountLowRatedSinceAsync(2, since);
+
+        // Assert
+        count.Should().Be(3);
+    }
+
+    [Test]
+    public async Task CountLowRatedSinceAsync_SoftDeletedKost_ExcludesItsReviews()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var since = DateTime.UtcNow.AddDays(-30);
+        await SeedReviewAsync(kost.Id, author.Id, 1, "Kotor.", since.AddDays(1));
+
+        kost.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var count = await _repository.CountLowRatedSinceAsync(2, since);
+
+        // Assert
+        count.Should().Be(0);
+    }
+
+    [Test]
     public async Task GetPagedAsync_OwnerFilter_ReturnsOnlyThatOwnersReviews()
     {
         // Arrange

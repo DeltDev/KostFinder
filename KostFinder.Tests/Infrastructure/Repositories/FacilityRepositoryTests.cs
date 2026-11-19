@@ -297,6 +297,33 @@ public class FacilityRepositoryTests
     }
 
     [Test]
+    public async Task CountAsync_FacilitiesExist_ReturnsTotalFacilityCount()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
+            CreateFacility("CCTV", FacilityCategory.Environment, "cctv"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var count = await _repository.CountAsync();
+
+        // Assert
+        count.Should().Be(3);
+    }
+
+    [Test]
+    public async Task CountAsync_NoFacilities_ReturnsZero()
+    {
+        // Act
+        var count = await _repository.CountAsync();
+
+        // Assert
+        count.Should().Be(0);
+    }
+
+    [Test]
     public async Task GetByIdsAsync_MatchingIdsExist_ReturnsMatchingFacilitiesOrderedById()
     {
         // Arrange
