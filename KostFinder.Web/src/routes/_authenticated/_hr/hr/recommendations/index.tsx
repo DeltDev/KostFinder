@@ -1,13 +1,19 @@
-import { getApiKostsManageOptions } from "@/api/@tanstack/react-query.gen";
+import {
+  getApiKostsManageOptions,
+  getApiKostsManageQueryKey,
+  getApiKostsManageSummaryQueryKey,
+  patchApiKostsByIdRecommendationMutation,
+} from "@/api/@tanstack/react-query.gen";
 import type { ManagedKostItemDto } from "@/api/types.gen";
 import { HrVerificationTable } from "@/components/hr";
 import type { HrKostListing } from "@/components/hr";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
-import { useQuery } from "@tanstack/react-query";
+import { getErrorMessage } from "@/lib/error";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 export const Route = createFileRoute(
   "/_authenticated/_hr/hr/recommendations/"
@@ -34,10 +40,7 @@ function toHrListing(kost: ManagedKostItemDto): HrKostListing {
 }
 
 function HrRecommendationsPage() {
-  // Toggle results are kept locally until the write endpoint is wired up.
-  const [pendingRecommendations, setPendingRecommendations] = useState<
-    Record<string, boolean>
-  >({});
+  const queryClient = useQueryClient();
 
   const { data, isLoading, isError, refetch } = useQuery({
     ...getApiKostsManageOptions({
@@ -46,35 +49,55 @@ function HrRecommendationsPage() {
   });
 
   const listings = useMemo<HrKostListing[]>(
-    () =>
-      (data?.items ?? []).map((kost) => {
-        const listing = toHrListing(kost);
-        const pending = pendingRecommendations[listing.id];
-        return pending === undefined
-          ? listing
-          : { ...listing, isRecommended: pending };
-      }),
-    [data?.items, pendingRecommendations]
+    () => (data?.items ?? []).map(toHrListing),
+    [data?.items]
   );
+
+  const updateRecommendationMutation = useMutation({
+    ...patchApiKostsByIdRecommendationMutation(),
+    onSuccess: (result, variables) => {
+      queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsManageSummaryQueryKey(),
+      });
+
+      const nextVal =
+        result?.isRecommended ?? variables.body?.isRecommended ?? false;
+      const name =
+        listings.find((l) => l.id === variables.path.id)?.name ?? "Kost";
+
+      toast.add({
+        title: nextVal ? "Ditandai Rekomendasi HR" : "Rekomendasi Dicabut",
+        description: `${name} sekarang ${
+          nextVal
+            ? "resmi berlabel HR Recommended untuk karyawan baru"
+            : "berstatus listing reguler"
+        }.`,
+        type: nextVal ? "success" : "info",
+      });
+    },
+    onError: (error) => {
+      toast.add({
+        title: "Gagal Mengubah Rekomendasi",
+        description: getErrorMessage(
+          error,
+          "Terjadi kesalahan saat memperbarui rekomendasi kost."
+        ),
+        type: "error",
+      });
+    },
+  });
 
   const recommendedCount = listings.filter((l) => l.isRecommended).length;
   const regularCount = listings.length - recommendedCount;
 
   const handleToggleRecommend = (id: string) => {
     const listing = listings.find((l) => l.id === id);
-    if (!listing) return;
+    if (!listing || updateRecommendationMutation.isPending) return;
 
-    const nextVal = !listing.isRecommended;
-    setPendingRecommendations((prev) => ({ ...prev, [id]: nextVal }));
-
-    toast.add({
-      title: nextVal ? "Ditandai Rekomendasi HR" : "Rekomendasi Dicabut",
-      description: `${listing.name} sekarang ${
-        nextVal
-          ? "resmi berlabel HR Recommended untuk karyawan baru"
-          : "berstatus listing reguler"
-      }.`,
-      type: nextVal ? "success" : "info",
+    updateRecommendationMutation.mutate({
+      path: { id },
+      body: { isRecommended: !listing.isRecommended },
     });
   };
 
