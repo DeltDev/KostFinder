@@ -2,13 +2,11 @@ import { dashboardMessages } from "@/i18n/messages/dashboard";
 import {
   Building2,
   LayoutGrid,
-  LockKeyhole,
   MapPin,
   MessageSquareQuote,
   Plus,
   Settings,
   Sparkles,
-  Star,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -221,109 +219,6 @@ export const ownerQuickActions: DashboardQuickAction[] = [
     description: dashboardMessages.quickCatalogDescription,
     href: "/",
     icon: LayoutGrid,
-  },
-];
-
-export const hrSummary = {
-  totalKosts: 48,
-  publicCount: 39,
-  privateCount: 9,
-  unassignedCount: 5,
-  availableRooms: 126,
-  totalRooms: 214,
-  lowReviewCount: 6,
-};
-
-export const hrActionItems: DashboardActionItem[] = [
-  {
-    id: "unassigned",
-    title: dashboardMessages.hrActionUnassignedTitle,
-    description: dashboardMessages.hrActionUnassignedDescription,
-    count: hrSummary.unassignedCount,
-    href: "/manage/kosts",
-    icon: Building2,
-  },
-  {
-    id: "private",
-    title: dashboardMessages.hrActionPrivateTitle,
-    description: dashboardMessages.hrActionPrivateDescription,
-    count: 3,
-    href: "/manage/kosts",
-    icon: LockKeyhole,
-  },
-  {
-    id: "reviews",
-    title: dashboardMessages.hrActionReviewsTitle,
-    description: dashboardMessages.hrActionReviewsDescription,
-    count: hrSummary.lowReviewCount,
-    href: "/manage/reviews",
-    icon: Star,
-  },
-  {
-    id: "recommendations",
-    title: dashboardMessages.hrActionRecommendationsTitle,
-    description: dashboardMessages.hrActionRecommendationsDescription,
-    count: 2,
-    href: "/hr/recommendations",
-    icon: Sparkles,
-  },
-];
-
-export const hrLowRatingReviews: DashboardReview[] = [
-  {
-    id: "hr-review-sari",
-    reviewerName: "Sari Wulandari",
-    kostName: "Kost Banyu Biru",
-    rating: 2,
-    comment: "Wi-Fi sering terputus di lantai dua dan perlu dipasang ulang.",
-    createdAt: daysAgo(1),
-  },
-  {
-    id: "hr-review-andi",
-    reviewerName: "Andi Setiawan",
-    kostName: "Kost Melati",
-    rating: 1,
-    comment:
-      "Kamar mandi tidak sesuai foto dan airnya keruh saat malam.",
-    createdAt: daysAgo(3),
-  },
-  {
-    id: "hr-review-maya",
-    reviewerName: "Maya Lestari",
-    kostName: "Kost Cendana",
-    rating: 2,
-    comment: "Kebersihan area bersama kurang terjaga sejak bulan lalu.",
-    createdAt: daysAgo(5),
-  },
-];
-
-export const hrRecommendations: DashboardRecommendedKost[] = [
-  {
-    id: "hr-recommendation-griya",
-    name: "Kost Griya Salatiga",
-    area: "Salatiga · Diponegoro",
-    distanceKm: 1.2,
-    availableRooms: 6,
-    monthlyPrice: 1_450_000,
-    rating: 4.8,
-  },
-  {
-    id: "hr-recommendation-arum",
-    name: "Kost Arum Residence",
-    area: "Salatiga · Kartini",
-    distanceKm: 1.6,
-    availableRooms: 3,
-    monthlyPrice: 1_250_000,
-    rating: 4.6,
-  },
-  {
-    id: "hr-recommendation-banyu",
-    name: "Kost Banyu Biru",
-    area: "Semarang · Setiabudi",
-    distanceKm: 2.4,
-    availableRooms: 5,
-    monthlyPrice: 1_650_000,
-    rating: 4.4,
   },
 ];
 

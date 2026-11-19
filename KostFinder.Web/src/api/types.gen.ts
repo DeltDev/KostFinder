@@ -237,6 +237,54 @@ export type FeaturedOfficeGroupDto = {
     kosts?: Array<FeaturedKostDto> | null;
 };
 
+/**
+ * A low-rated review that Human Resources should follow up on.
+ */
+export type HrDashboardLowRatingReviewDto = {
+    id?: string;
+    reviewerName?: string | null;
+    kostName?: string | null;
+    rating?: number;
+    comment?: string | null;
+    createdAt?: string;
+};
+
+/**
+ * A kost recommended by Human Resources, shown with the details needed for onboarding.
+ */
+export type HrDashboardRecommendationDto = {
+    id?: string;
+    name?: string | null;
+    area?: string | null;
+    distanceKm?: number;
+    availableRooms?: number;
+    monthlyPrice?: number;
+    rating?: number;
+};
+
+/**
+ * Every metric shown on the Human Resources dashboard in a single payload.
+ */
+export type HrDashboardResponseDto = {
+    summary?: HrDashboardSummaryDto;
+    recommendations?: Array<HrDashboardRecommendationDto> | null;
+    lowRatingReviews?: Array<HrDashboardLowRatingReviewDto> | null;
+};
+
+/**
+ * Kost and review totals on the Human Resources dashboard.
+ */
+export type HrDashboardSummaryDto = {
+    totalKosts?: number;
+    publicCount?: number;
+    privateCount?: number;
+    unassignedCount?: number;
+    totalRooms?: number;
+    availableRooms?: number;
+    lowRatingLast30Days?: number;
+    recommendedCount?: number;
+};
+
 export type KostDetailResponseDto = {
     id?: string;
     ownerId?: string | null;
@@ -924,6 +972,39 @@ export type GetApiDashboardAdminResponses = {
 };
 
 export type GetApiDashboardAdminResponse = GetApiDashboardAdminResponses[keyof GetApiDashboardAdminResponses];
+
+export type GetApiDashboardHrData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/Dashboard/hr';
+};
+
+export type GetApiDashboardHrErrors = {
+    /**
+     * Failed to retrieve the Human Resources dashboard metrics.
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized - Authentication token missing or invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden - Only Human Resources can view the HR dashboard.
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDashboardHrError = GetApiDashboardHrErrors[keyof GetApiDashboardHrErrors];
+
+export type GetApiDashboardHrResponses = {
+    /**
+     * Human Resources dashboard metrics retrieved successfully.
+     */
+    200: HrDashboardResponseDto;
+};
+
+export type GetApiDashboardHrResponse = GetApiDashboardHrResponses[keyof GetApiDashboardHrResponses];
 
 export type GetApiFacilitiesAllData = {
     body?: never;

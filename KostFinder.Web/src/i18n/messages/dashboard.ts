@@ -149,6 +149,18 @@ export const dashboardMessages = defineMessages({
     id: "dashboard.hr.manageKosts",
     defaultMessage: "Kelola Kost",
   },
+  hrLoadError: {
+    id: "dashboard.hr.loadError",
+    defaultMessage: "Gagal memuat data dashboard.",
+  },
+  hrLoading: {
+    id: "dashboard.hr.loading",
+    defaultMessage: "Memuat data dashboard...",
+  },
+  hrRetry: {
+    id: "dashboard.hr.retry",
+    defaultMessage: "Coba Lagi",
+  },
   hrKpiUnassigned: {
     id: "dashboard.hr.kpi.unassigned",
     defaultMessage: "Belum Ada Owner",
@@ -199,11 +211,11 @@ export const dashboardMessages = defineMessages({
   },
   hrActionRecommendationsTitle: {
     id: "dashboard.hr.action.recommendationsTitle",
-    defaultMessage: "Rekomendasi HR kedaluwarsa",
+    defaultMessage: "Rekomendasi HR aktif",
   },
   hrActionRecommendationsDescription: {
     id: "dashboard.hr.action.recommendationsDescription",
-    defaultMessage: "Perbarui daftar kost rekomendasi onboarding.",
+    defaultMessage: "Tinjau kost yang saat ini direkomendasikan.",
   },
   hrReviewsTitle: {
     id: "dashboard.hr.reviews.title",
