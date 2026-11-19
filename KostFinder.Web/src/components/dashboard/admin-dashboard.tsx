@@ -127,8 +127,8 @@ export function AdminDashboard() {
       />
 
       {isError ? (
-        <Card className="p-4">
-          <CardContent className="flex flex-col items-start justify-between gap-3 p-0 sm:flex-row sm:items-center">
+        <Card>
+          <CardContent className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
             <p className="text-sm text-muted-foreground">
               {intl.formatMessage(dashboardMessages.adminLoadError)}
             </p>
@@ -150,8 +150,8 @@ export function AdminDashboard() {
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
-              <Card key={index} className="p-4">
-                <CardContent className="flex flex-col gap-2 p-0">
+              <Card key={index}>
+                <CardContent className="flex flex-col gap-2">
                   <Skeleton className="h-3 w-24" />
                   <Skeleton className="h-8 w-16" />
                   <Skeleton className="h-3 w-20" />

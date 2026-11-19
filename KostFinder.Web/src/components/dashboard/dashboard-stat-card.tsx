@@ -15,8 +15,8 @@ export function DashboardStatCard({
   icon: Icon,
 }: DashboardStatCardProps) {
   return (
-    <Card className="p-4">
-      <CardContent className="flex flex-col gap-2 p-0">
+    <Card>
+      <CardContent className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-medium text-muted-foreground">
             {label}
@@ -28,9 +28,7 @@ export function DashboardStatCard({
           {value}
         </div>
 
-        {hint ? (
-          <p className="text-xs text-muted-foreground">{hint}</p>
-        ) : null}
+        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       </CardContent>
     </Card>
   );
