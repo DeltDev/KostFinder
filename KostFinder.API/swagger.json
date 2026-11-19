@@ -1958,6 +1958,56 @@
         }
       }
     },
+    "/api/Kosts/featured": {
+      "get": {
+        "tags": [
+          "Kosts"
+        ],
+        "summary": "Get the three nearest available kosts per active office for the landing page.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedKostsResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedKostsResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedKostsResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Kosts/manage": {
       "get": {
         "tags": [
@@ -6701,6 +6751,92 @@
           "hasNextPage": {
             "type": "boolean",
             "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeaturedKostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/KostType"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "primaryThumbnailUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "distanceToOfficeMeters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "basePriceMonthly": {
+            "type": "number",
+            "format": "double"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "facilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "contactNumber": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeaturedKostsResponseDto": {
+        "type": "object",
+        "properties": {
+          "offices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeaturedOfficeGroupDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeaturedOfficeGroupDto": {
+        "type": "object",
+        "properties": {
+          "officeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "officeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "kosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeaturedKostDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false

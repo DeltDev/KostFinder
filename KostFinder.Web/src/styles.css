@@ -172,6 +172,30 @@ body {
   animation: pulse-slow 8s ease-in-out infinite;
 }
 
+@keyframes carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.carousel-timer {
+  gap: 0;
+}
+
+.carousel-timer [data-slot="progress-track"] {
+  height: 2px;
+}
+
+.carousel-timer [data-slot="progress-indicator"] {
+  width: 100%;
+  transform-origin: left;
+  animation: carousel-progress var(--timer-duration, 15s) linear forwards;
+  animation-play-state: var(--timer-play-state, running);
+}
+
 /* mapcn / MapLibre styling */
 .maplibregl-popup-content {
   background: transparent !important;

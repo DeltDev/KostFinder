@@ -1,7 +1,47 @@
-import type { PublicReviewDto } from "@/api/types.gen";
-import type { KostReviewSummary } from "./types";
+import type {
+  FeaturedKostDto,
+  FeaturedOfficeGroupDto,
+  PublicReviewDto,
+} from "@/api/types.gen";
+import type {
+  FeaturedKostCardItem,
+  FeaturedOfficeGroup,
+  KostReviewSummary,
+} from "./types";
 
 export { formatDistance, formatDuration, formatPrice, formatReviewDate } from "@/lib/format";
+
+function toCardItem(kost: FeaturedKostDto): FeaturedKostCardItem {
+  return {
+    id: kost.id ?? "",
+    name: kost.name ?? "",
+    type: kost.type ?? "Mixed",
+    address: kost.address ?? "",
+    primaryImage: kost.primaryThumbnailUrl ?? "",
+    distanceMeters: kost.distanceToOfficeMeters ?? 0,
+    basePriceMonthly: kost.basePriceMonthly ?? 0,
+    availableRooms: kost.availableRooms ?? 0,
+    facilities: kost.facilities ?? [],
+    contactNumber: kost.contactNumber ?? "",
+  };
+}
+
+/** Maps the featured API response into one carousel slide per office. */
+export function buildFeaturedOfficeGroups(
+  offices?: FeaturedOfficeGroupDto[] | null,
+): FeaturedOfficeGroup[] {
+  return (offices ?? []).map((office) => {
+    const city = office.city ?? "";
+
+    return {
+      officeId: office.officeId ?? "",
+      officeName: office.officeName ?? "",
+      city,
+      title: `Kost Pilihan Dekat Kantor ${city}`,
+      kosts: (office.kosts ?? []).map(toCardItem),
+    };
+  });
+}
 
 /** Average of the values that exist; reviews that skipped a sub-rating are not counted as zero. */
 function averageOf(values: Array<number | null | undefined>): number | null {

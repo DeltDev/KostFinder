@@ -21,6 +21,10 @@ public interface IKostService
         CancellationToken cancellationToken = default
     );
 
+    Task<ServiceResult<FeaturedKostsResponseDto>> GetFeaturedAsync(
+        CancellationToken cancellationToken = default
+    );
+
     Task<ServiceResult<PagedResult<ManagedKostItemDto>>> GetManagedAsync(
         ManageKostFilterQueryDto query,
         CancellationToken cancellationToken = default
