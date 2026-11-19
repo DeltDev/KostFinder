@@ -1,4 +1,4 @@
-using KostFinder.Application.Common.Exceptions;
+﻿using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.DTOs.Kosts;
@@ -120,6 +120,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                         .FirstOrDefault() ?? string.Empty,
                 AvailableRooms = k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
                 IsAvailable = (k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0) > 0,
+                IsRecommended = k.IsRecommended,
                 OfficeId = targetOfficeId.HasValue
                     ? k
                         .KostOfficeDistances.Where(d =>
@@ -333,7 +334,8 @@ public class KostRepository(AppDbContext context) : IKostRepository
                         .Select(d => (int?)d.DistanceMeters)
                         .FirstOrDefault(),
                 k.CreatedAt,
-                k.UpdatedAt
+                k.UpdatedAt,
+                k.IsRecommended
             ))
             .ToListAsync(cancellationToken);
 
@@ -685,6 +687,42 @@ public class KostRepository(AppDbContext context) : IKostRepository
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async  Task<bool> UpdateHrRecommendationAsync(
+        Guid id, 
+        bool isRecommended,
+        Guid updatedByUserId, 
+        DateTime updatedAt,
+        CancellationToken cancellationToken)
+    {
+        var existing = await context.KostProperties.FirstOrDefaultAsync(
+            k => k.Id == id,
+            cancellationToken
+        );
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        existing.IsRecommended = isRecommended;
+        existing.UpdatedByUserId = updatedByUserId;
+        existing.UpdatedAt = updatedAt;
+        existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(
+                "The kost property has been modified by another user. Please reload and try again.",
+                ex
+            );
+        }
+
         return true;
     }
 

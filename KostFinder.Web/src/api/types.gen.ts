@@ -20,8 +20,17 @@ export type ChangePasswordRequestDto = {
     newPassword?: string | null;
 };
 
+/**
+ * Payload for creating a new facility in the master data.
+ */
 export type CreateFacilityDto = {
+    /**
+     * Facility display name, unique across the master data.
+     */
     name?: string | null;
+    /**
+     * Icon identifier the client maps to its icon set, e.g. "air-vent".
+     */
     iconName?: string | null;
     facilityCategory?: FacilityCategory;
 };
@@ -63,12 +72,19 @@ export type CreateOfficeRequestDto = {
     longitude?: number;
 };
 
+/**
+ * A photo of a review to create: the stored paths returned by the review image upload plus the
+ * caption the reviewer wrote for that photo.
+ */
 export type CreateReviewImageDto = {
     imagePath?: string | null;
     thumbnailPath?: string | null;
     caption?: string | null;
 };
 
+/**
+ * A review to create for a kost, including the captions of the photos the reviewer uploaded beforehand.
+ */
 export type CreateReviewRequestDto = {
     kostId?: string;
     rating?: number;
@@ -166,6 +182,7 @@ export type KostDetailResponseDto = {
     contactName?: string | null;
     contactNumber?: string | null;
     status?: PublicationStatus;
+    isRecommended?: boolean;
     createdByUserId?: string | null;
     updatedByUserId?: string | null;
     createdAt?: string;
@@ -213,6 +230,28 @@ export type KostOwnerOptionDto = {
     email?: string | null;
 };
 
+/**
+ * State of a kost property after its HR recommendation flag was changed.
+ */
+export type KostRecommendationResponseDto = {
+    /**
+     * Identifier of the updated kost property.
+     */
+    id?: string;
+    /**
+     * Current HR recommendation flag of the kost.
+     */
+    isRecommended?: boolean;
+    /**
+     * Identifier of the HR or Admin user who changed the flag.
+     */
+    updatedByUserId?: string | null;
+    /**
+     * UTC timestamp of the change.
+     */
+    updatedAt?: string;
+};
+
 export type KostSummaryDto = {
     id?: string;
     name?: string | null;
@@ -224,6 +263,7 @@ export type KostSummaryDto = {
     primaryThumbnailUrl?: string | null;
     availableRooms?: number;
     isAvailable?: boolean;
+    isRecommended?: boolean;
     officeId?: string | null;
     officeName?: string | null;
     distanceToOfficeMeters?: number | null;
@@ -281,6 +321,7 @@ export type ManagedKostItemDto = {
     distanceToOfficeMeters?: number | null;
     createdAt?: string;
     updatedAt?: string | null;
+    isRecommended?: boolean;
 };
 
 export type ManagedKostItemDtoPagedResult = {
@@ -320,6 +361,10 @@ export type ProblemDetails = {
     [key: string]: unknown;
 };
 
+/**
+ * A review as the public kost page sees it: the ratings, the comment and the photos, without the
+ * reviewer's account details.
+ */
 export type PublicReviewDto = {
     id?: string;
     userName?: string | null;
@@ -353,6 +398,9 @@ export type RefreshTokenResponseDto = {
     expiresIn?: number;
 };
 
+/**
+ * A review as the moderation screen sees it, with the reviewer's account details and the kost it targets.
+ */
 export type ReviewDto = {
     id?: string;
     kostId?: string;
@@ -379,6 +427,9 @@ export type ReviewDtoPagedResult = {
     readonly hasNextPage?: boolean;
 };
 
+/**
+ * A photo attached to a review, including the caption the reviewer gave it.
+ */
 export type ReviewImageDto = {
     id?: string;
     imagePath?: string | null;
@@ -420,17 +471,45 @@ export type RoomImageDto = {
     displayOrder?: number;
 };
 
+/**
+ * Result of a successful file save. Every upload produces two files: the resized image and a
+ * smaller thumbnail of it, both stored as WebP.
+ */
 export type StoredFileDto = {
+    /**
+     * Public, relative URL of the stored image.
+     */
     url?: string | null;
+    /**
+     * Generated image file name on disk.
+     */
     fileName?: string | null;
+    /**
+     * Number of bytes written for the image.
+     */
     sizeBytes?: number;
+    /**
+     * Public, relative URL of the generated thumbnail.
+     */
     thumbnailUrl?: string | null;
+    /**
+     * Generated thumbnail file name on disk.
+     */
     thumbnailFileName?: string | null;
+    /**
+     * Number of bytes written for the thumbnail.
+     */
     thumbnailSizeBytes?: number;
 };
 
 export type UpdateFacilityDto = {
+    /**
+     * Facility display name, unique across the master data.
+     */
     name?: string | null;
+    /**
+     * Icon identifier the client maps to its icon set, e.g. "air-vent".
+     */
     iconName?: string | null;
     facilityCategory?: FacilityCategory;
 };
@@ -440,6 +519,17 @@ export type UpdateFacilityDtoResponse = {
     name?: string | null;
     facilityCategory?: string | null;
     iconName?: string | null;
+};
+
+/**
+ * Recommendation change applied to a kost property.
+ */
+export type UpdateKostRecommendationRequestDto = {
+    /**
+     * New HR recommendation flag. Required. True marks the kost as HR Recommended, false clears
+     * the badge.
+     */
+    isRecommended?: boolean | null;
 };
 
 export type UpdateKostRequestDto = {
@@ -475,6 +565,12 @@ export type UpdateProfileRequestDto = {
     fullName?: string | null;
 };
 
+/**
+ * The new content of a review: the ratings, the comment and the full list of photos the review should
+ * keep, each with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath, so a
+ * photo that is re-uploaded over its existing file keeps its row; a listed photo the review does not have
+ * yet is added, and a stored photo that is left out of the list is removed.
+ */
 export type UpdateReviewRequestDto = {
     rating?: number;
     cleanlinessRating?: number | null;
@@ -762,8 +858,18 @@ export type GetApiFacilitiesData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Free-text search over the facility name, case-insensitive and trimmed. Null, empty or whitespace
+         * returns every facility.
+         */
         SearchTerm?: string;
+        /**
+         * Category to filter by. Null (the frontend's "All categories" option) returns every category.
+         */
         Category?: FacilityCategory;
+        /**
+         * One-based page number. Values below 1 are treated as the first page.
+         */
         PageNumber?: number;
     };
     url: '/api/facilities';
@@ -1573,6 +1679,59 @@ export type PostApiKostsByIdRestoreResponses = {
 };
 
 export type PostApiKostsByIdRestoreResponse = PostApiKostsByIdRestoreResponses[keyof PostApiKostsByIdRestoreResponses];
+
+export type PatchApiKostsByIdRecommendationData = {
+    /**
+     * The new recommendation flag. Required.
+     */
+    body?: UpdateKostRecommendationRequestDto;
+    path: {
+        /**
+         * Identifier of the kost property to update.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Kosts/{id}/recommendation';
+};
+
+export type PatchApiKostsByIdRecommendationErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type PatchApiKostsByIdRecommendationError = PatchApiKostsByIdRecommendationErrors[keyof PatchApiKostsByIdRecommendationErrors];
+
+export type PatchApiKostsByIdRecommendationResponses = {
+    /**
+     * OK
+     */
+    200: KostRecommendationResponseDto;
+};
+
+export type PatchApiKostsByIdRecommendationResponse = PatchApiKostsByIdRecommendationResponses[keyof PatchApiKostsByIdRecommendationResponses];
 
 export type GetApiOfficesData = {
     body?: never;

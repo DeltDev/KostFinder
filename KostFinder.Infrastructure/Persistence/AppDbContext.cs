@@ -91,6 +91,9 @@ public class AppDbContext(
                 .HasMaxLength(20)
                 .HasDefaultValue(PublicationStatus.Private);
 
+            entity.Property(k => k.IsRecommended)
+                .HasDefaultValue(false);
+
             entity.Property(k => k.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 

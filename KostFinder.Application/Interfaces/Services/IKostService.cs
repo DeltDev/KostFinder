@@ -58,4 +58,10 @@ public interface IKostService
         Guid id,
         CancellationToken cancellationToken = default
     );
+
+    Task<ServiceResult<KostRecommendationResponseDto>> UpdateHrRecommendationAsync(
+        Guid id,
+        UpdateKostRecommendationRequestDto request,
+        CancellationToken cancellationToken = default
+            );
 }

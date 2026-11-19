@@ -498,6 +498,7 @@
           {
             "name": "SearchTerm",
             "in": "query",
+            "description": "Free-text search over the facility name, case-insensitive and trimmed. Null, empty or whitespace\r\nreturns every facility.",
             "schema": {
               "type": "string"
             }
@@ -505,6 +506,7 @@
           {
             "name": "Category",
             "in": "query",
+            "description": "Category to filter by. Null (the frontend's \"All categories\" option) returns every category.",
             "schema": {
               "$ref": "#/components/schemas/FacilityCategory"
             }
@@ -512,6 +514,7 @@
           {
             "name": "PageNumber",
             "in": "query",
+            "description": "One-based page number. Values below 1 are treated as the first page.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -3099,6 +3102,109 @@
                 }
               },
               "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Kosts/{id}/recommendation": {
+      "patch": {
+        "tags": [
+          "Kosts"
+        ],
+        "summary": "Set or clear the HR recommended flag of a kost property.",
+        "description": "Allowed roles: HumanResources and Admin. A KostOwner may not change the recommendation of a\r\nproperty, even one they own.\r\n            \r\nOnly the recommendation flag changes; the kost's owner, publication status, rooms and images\r\nare untouched.\r\n            \r\nSample request:\r\n            \r\n    PATCH /api/kosts/f565e8b4-bc50-4343-aecb-ff9d604c8be4/recommendation\r\n    Authorization: Bearer {token}\r\n            \r\n    {\r\n      \"isRecommended\": true\r\n    }\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n      \"isRecommended\": true,\r\n      \"updatedByUserId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n      \"updatedAt\": \"2026-11-18T06:12:45Z\"\r\n    }\r\n            \r\nError responses:\r\n            \r\n    400 Bad Request - isRecommended is missing:\r\n    {\r\n      \"message\": \"Validation failed.\",\r\n      \"errors\": [\"IsRecommended is required.\"]\r\n    }\r\n            \r\n    401 Unauthorized - no bearer token was supplied.\r\n            \r\n    403 Forbidden - the caller is not HumanResources or Admin, for example a KostOwner:\r\n    {\r\n      \"message\": \"You do not have permission to update a kost recommendation.\",\r\n      \"errors\": []\r\n    }\r\n            \r\n    404 Not Found - the kost does not exist or was soft-deleted:\r\n    {\r\n      \"message\": \"Kost property 'f565e8b4-bc50-4343-aecb-ff9d604c8be4' was not found.\",\r\n      \"errors\": []\r\n    }\r\n            \r\n    409 Conflict - the kost was modified concurrently; reload and retry:\r\n    {\r\n      \"message\": \"The kost property has been modified by another user. Please reload and try again.\",\r\n      \"errors\": []\r\n    }",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the kost property to update.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The new recommendation flag. Required.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateKostRecommendationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KostRecommendationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -6268,17 +6374,20 @@
         "properties": {
           "name": {
             "type": "string",
+            "description": "Facility display name, unique across the master data.",
             "nullable": true
           },
           "iconName": {
             "type": "string",
+            "description": "Icon identifier the client maps to its icon set, e.g. \"air-vent\".",
             "nullable": true
           },
           "facilityCategory": {
             "$ref": "#/components/schemas/FacilityCategory"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Payload for creating a new facility in the master data."
       },
       "CreateFacilityDtoResponse": {
         "type": "object",
@@ -6427,7 +6536,8 @@
             "nullable": true
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A photo of a review to create: the stored paths returned by the review image upload plus the\r\ncaption the reviewer wrote for that photo."
       },
       "CreateReviewRequestDto": {
         "type": "object",
@@ -6462,7 +6572,8 @@
             "nullable": true
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A review to create for a kost, including the captions of the photos the reviewer uploaded beforehand."
       },
       "CreateRoomImageDto": {
         "type": "object",
@@ -6784,6 +6895,9 @@
           "status": {
             "$ref": "#/components/schemas/PublicationStatus"
           },
+          "isRecommended": {
+            "type": "boolean"
+          },
           "createdByUserId": {
             "type": "string",
             "format": "uuid",
@@ -6954,6 +7068,37 @@
         },
         "additionalProperties": false
       },
+      "KostRecommendationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifier of the updated kost property.",
+            "format": "uuid",
+            "example": "f565e8b4-bc50-4343-aecb-ff9d604c8be4"
+          },
+          "isRecommended": {
+            "type": "boolean",
+            "description": "Current HR recommendation flag of the kost.",
+            "example": true
+          },
+          "updatedByUserId": {
+            "type": "string",
+            "description": "Identifier of the HR or Admin user who changed the flag.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "UTC timestamp of the change.",
+            "format": "date-time",
+            "example": "2026-11-18T06:12:45Z"
+          }
+        },
+        "additionalProperties": false,
+        "description": "State of a kost property after its HR recommendation flag was changed."
+      },
       "KostSummaryDto": {
         "type": "object",
         "properties": {
@@ -6993,6 +7138,9 @@
             "format": "int32"
           },
           "isAvailable": {
+            "type": "boolean"
+          },
+          "isRecommended": {
             "type": "boolean"
           },
           "officeId": {
@@ -7200,6 +7348,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "isRecommended": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -7370,7 +7521,8 @@
             "format": "date-time"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A review as the public kost page sees it: the ratings, the comment and the photos, without the\r\nreviewer's account details."
       },
       "PublicReviewDtoPagedResult": {
         "type": "object",
@@ -7507,7 +7659,8 @@
             "format": "date-time"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A review as the moderation screen sees it, with the reviewer's account details and the kost it targets."
       },
       "ReviewDtoPagedResult": {
         "type": "object",
@@ -7567,7 +7720,8 @@
             "nullable": true
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A photo attached to a review, including the caption the reviewer gave it."
       },
       "RevokeTokenRequestDto": {
         "type": "object",
@@ -7694,40 +7848,49 @@
         "properties": {
           "url": {
             "type": "string",
+            "description": "Public, relative URL of the stored image.",
             "nullable": true
           },
           "fileName": {
             "type": "string",
+            "description": "Generated image file name on disk.",
             "nullable": true
           },
           "sizeBytes": {
             "type": "integer",
+            "description": "Number of bytes written for the image.",
             "format": "int64"
           },
           "thumbnailUrl": {
             "type": "string",
+            "description": "Public, relative URL of the generated thumbnail.",
             "nullable": true
           },
           "thumbnailFileName": {
             "type": "string",
+            "description": "Generated thumbnail file name on disk.",
             "nullable": true
           },
           "thumbnailSizeBytes": {
             "type": "integer",
+            "description": "Number of bytes written for the thumbnail.",
             "format": "int64"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Result of a successful file save. Every upload produces two files: the resized image and a\r\nsmaller thumbnail of it, both stored as WebP."
       },
       "UpdateFacilityDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
+            "description": "Facility display name, unique across the master data.",
             "nullable": true
           },
           "iconName": {
             "type": "string",
+            "description": "Icon identifier the client maps to its icon set, e.g. \"air-vent\".",
             "nullable": true
           },
           "facilityCategory": {
@@ -7757,6 +7920,19 @@
           }
         },
         "additionalProperties": false
+      },
+      "UpdateKostRecommendationRequestDto": {
+        "type": "object",
+        "properties": {
+          "isRecommended": {
+            "type": "boolean",
+            "description": "New HR recommendation flag. Required. True marks the kost as HR Recommended, false clears\r\nthe badge.",
+            "nullable": true,
+            "example": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Recommendation change applied to a kost property."
       },
       "UpdateKostRequestDto": {
         "type": "object",
@@ -7901,7 +8077,8 @@
             "nullable": true
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "The new content of a review: the ratings, the comment and the full list of photos the review should\r\nkeep, each with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath, so a\r\nphoto that is re-uploaded over its existing file keeps its row; a listed photo the review does not have\r\nyet is added, and a stored photo that is left out of the list is removed."
       },
       "UpdateRoomAvailabilityRequestDto": {
         "type": "object",
