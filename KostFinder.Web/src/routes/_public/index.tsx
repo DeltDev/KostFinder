@@ -1,8 +1,10 @@
 import { Reveal } from "@/components/animation";
 import { FeaturedKostsCarousel } from "@/components/landing";
+import { commonMessages, homeMessages } from "@/i18n/messages";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Mail, MapPin, Play, ShieldCheck } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export const Route = createFileRoute("/_public/")({
   component: HomePage,
@@ -671,6 +673,14 @@ function IsometricMapBoard({ className }: { className?: string }) {
 }
 
 function HomePage() {
+  const intl = useIntl();
+
+  const applicationSubject = intl.formatMessage(homeMessages.emailSubject);
+  const applicationBody = intl.formatMessage(homeMessages.emailBody);
+  const applicationMailto = `mailto:hrd-salatiga@formulatrix.com?subject=${encodeURIComponent(
+    applicationSubject
+  )}&body=${encodeURIComponent(applicationBody)}`;
+
   return (
     <div className="flex flex-col gap-16 md:gap-24 lg:gap-32 pb-24 md:pb-32">
       {/* Hero Section: Split Bento Collage matching Hero 171 style */}
@@ -681,15 +691,13 @@ function HomePage() {
             <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center">
               <Reveal>
                 <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-foreground leading-[1.12]">
-                  Cari Kost Dekat Kantor Lebih Mudah
+                  {intl.formatMessage(homeMessages.heroTitle)}
                 </h1>
               </Reveal>
 
               <Reveal delay={100}>
                 <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
-                  Direktori hunian resmi bagi seluruh tim PT Formulatrix
-                  Indonesia. Akses informasi lokasi, fasilitas, dan ketersediaan
-                  kamar secara transparan.
+                  {intl.formatMessage(homeMessages.heroSubtitle)}
                 </p>
               </Reveal>
 
@@ -697,7 +705,7 @@ function HomePage() {
               <Reveal delay={200}>
                 <div className="mt-8 flex flex-wrap items-center gap-3">
                   <Button size="lg" render={<Link to="/kosts" />}>
-                    Mulai Cari Kost
+                    {intl.formatMessage(homeMessages.startSearch)}
                   </Button>
                   <Button
                     variant="outline"
@@ -708,7 +716,7 @@ function HomePage() {
                         ?.scrollIntoView({ behavior: "smooth" });
                     }}
                   >
-                    Daftarkan Kost
+                    {intl.formatMessage(homeMessages.registerKost)}
                   </Button>
                 </div>
               </Reveal>
@@ -723,10 +731,10 @@ function HomePage() {
                   </div>
                   <div className="text-xs">
                     <div className="font-semibold text-foreground">
-                      Tanpa Biaya Perantara
+                      {intl.formatMessage(homeMessages.noMiddleman)}
                     </div>
                     <div className="text-muted-foreground">
-                      Hubungi langsung pemilik kost
+                      {intl.formatMessage(homeMessages.contactOwner)}
                     </div>
                   </div>
                 </div>
@@ -743,16 +751,16 @@ function HomePage() {
                         ?.scrollIntoView({ behavior: "smooth" });
                     }}
                     className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-muted/60 text-foreground shadow-2xs hover:bg-muted transition-colors cursor-pointer"
-                    title="Lihat Kost Pilihan"
+                    title={intl.formatMessage(homeMessages.viewFeatured)}
                   >
                     <Play className="size-4 fill-foreground translate-x-0.5" />
                   </button>
                   <div className="text-xs">
                     <div className="font-semibold text-foreground">
-                      Multi-Lokasi Kantor
+                      {intl.formatMessage(homeMessages.multiOffice)}
                     </div>
                     <div className="text-muted-foreground">
-                      Salatiga, Semarang & Bandung
+                      {intl.formatMessage(commonMessages.cities)}
                     </div>
                   </div>
                 </div>
@@ -789,8 +797,7 @@ function HomePage() {
                       </div>
                     </div>
                     <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-4">
-                      Data kost akurat &amp; terverifikasi langsung terhadap titik
-                      lokasi kantor
+                      {intl.formatMessage(homeMessages.verifiedData)}
                     </p>
                   </div>
                 </Reveal>
@@ -871,20 +878,19 @@ function HomePage() {
               <div className="space-y-5">
                 <div className="space-y-2">
                   <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                    Lihat Sebaran Seluruh Kost di Peta Interaktif
+                    {intl.formatMessage(homeMessages.explorerTitle)}
                   </h3>
                   <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl">
-                    Buka tampilan peta interaktif untuk membandingkan jarak riil
-                    setiap hunian terhadap berbagai lokasi kantor PT Formulatrix
-                    Indonesia, lengkap dengan filter tipe kamar, fasilitas, dan
-                    anggaran.
+                    {intl.formatMessage(homeMessages.explorerDescription)}
                   </p>
                 </div>
 
                 <div className="pt-2">
                   <Button render={<Link to="/kosts" />} className="gap-2">
                     <MapPin className="size-4" />
-                    <span>Buka Peta Interaktif & Seluruh Kost</span>
+                    <span>
+                      {intl.formatMessage(homeMessages.explorerOpen)}
+                    </span>
                   </Button>
                 </div>
               </div>
@@ -903,10 +909,10 @@ function HomePage() {
                   <IsometricMapBoard className="size-28 text-foreground transition-transform duration-500 group-hover:scale-105" />
                   <div className="mt-4 space-y-1">
                     <div className="text-xs font-semibold text-foreground">
-                      Titik Kantor Formulatrix
+                      {intl.formatMessage(homeMessages.officePoints)}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
-                      Salatiga, Semarang & Bandung
+                      {intl.formatMessage(commonMessages.cities)}
                     </div>
                   </div>
                 </div>
@@ -926,12 +932,10 @@ function HomePage() {
         <Reveal>
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Pendaftaran Kost Baru
+              {intl.formatMessage(homeMessages.registrationTitle)}
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Punya properti kost di sekitar kantor Formulatrix? Daftarkan hunian
-              Anda melalui tim HRD via email untuk verifikasi resmi dan
-              penayangan langsung di direktori.
+              {intl.formatMessage(homeMessages.registrationDescription)}
             </p>
           </div>
         </Reveal>
@@ -948,7 +952,7 @@ function HomePage() {
                     hrd-salatiga@formulatrix.com
                   </div>
                   <div className="text-[11px] text-muted-foreground">
-                    Verifikasi Resmi Formulatrix
+                    {intl.formatMessage(homeMessages.officialVerification)}
                   </div>
                 </div>
               </div>
@@ -968,11 +972,10 @@ function HomePage() {
                     01
                   </span>
                   <div className="font-semibold text-xs text-foreground">
-                    Kirim Email ke HRD
+                    {intl.formatMessage(homeMessages.step1Title)}
                   </div>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Kirim rincian nama kost, alamat, tipe kamar, fasilitas,
-                    rentang harga, dan kontak WhatsApp.
+                    {intl.formatMessage(homeMessages.step1Description)}
                   </p>
                   {/* Vector Arrow 1 -> 2 */}
                   <DoodleStepArrow className="absolute -right-4.5 top-4 z-20 w-7 h-4 text-muted-foreground/60 hidden sm:block pointer-events-none translate-x-1/2" />
@@ -985,11 +988,10 @@ function HomePage() {
                     02
                   </span>
                   <div className="font-semibold text-xs text-foreground">
-                    Verifikasi HRD
+                    {intl.formatMessage(homeMessages.step2Title)}
                   </div>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Tim HRD meninjau keabsahan dan kelayakan jarak riil terhadap
-                    kantor PT Formulatrix Indonesia.
+                    {intl.formatMessage(homeMessages.step2Description)}
                   </p>
                   {/* Vector Arrow 2 -> 3 (Bottom Arc) */}
                   <DoodleStepArrowBottom className="absolute -right-4.5 bottom-4 z-20 w-8 h-4 text-muted-foreground/60 hidden sm:block pointer-events-none translate-x-1/2 rotate-3" />
@@ -1002,11 +1004,10 @@ function HomePage() {
                     03
                   </span>
                   <div className="font-semibold text-xs text-foreground">
-                    Akun Dibuatkan Admin
+                    {intl.formatMessage(homeMessages.step3Title)}
                   </div>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Admin membuatkan kredensial login portal dan properti Anda
-                    otomatis tampil di direktori.
+                    {intl.formatMessage(homeMessages.step3Description)}
                   </p>
                 </div>
               </Reveal>
@@ -1017,12 +1018,12 @@ function HomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Button
                   size="lg"
-                  render={
-                    <a href="mailto:hrd-salatiga@formulatrix.com?subject=Pengajuan%20Pendaftaran%20Kost%20Baru%20-%20Formulatrix%20Salatiga&body=Halo%20Tim%20HRD%20Formulatrix%20Salatiga,%0A%0ASaya%20ingin%20mengajukan%20pendaftaran%20kost%20untuk%20katalog%20KostFinder.%0A%0A-%20Nama%20Kost:%20%0A-%20Alamat%20Lengkap:%20%0A-%20Estimasi%20Jarak%20ke%20Kantor:%20%0A-%20Tipe%20(Putra/Putri/Campur):%20%0A-%20Fasilitas%20Utama:%20%0A-%20Rentang%20Harga:%20%0A-%20Nomor%20WhatsApp%20Pemilik:%20%0A%0ATerima%20kasih." />
-                  }
+                  render={<a href={applicationMailto} />}
                 >
                   <Mail className="size-4" />
-                  <span>Kirim Pengajuan via Email</span>
+                  <span>
+                    {intl.formatMessage(homeMessages.sendEmail)}
+                  </span>
                 </Button>
 
                 <Button
@@ -1030,7 +1031,7 @@ function HomePage() {
                   size="lg"
                   render={<Link to="/auth/login" />}
                 >
-                  Sudah Punya Akun? Masuk
+                  {intl.formatMessage(homeMessages.haveAccount)}
                 </Button>
               </div>
             </Reveal>

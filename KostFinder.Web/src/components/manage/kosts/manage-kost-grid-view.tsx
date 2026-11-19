@@ -5,7 +5,9 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { manageKostMessages } from "@/i18n/messages/manage-kosts";
 import { Building2 } from "lucide-react";
+import { useIntl } from "react-intl";
 import { ManageKostCard } from "./manage-kost-card";
 import type { ManagedKost, ManageListingStatus } from "./types";
 
@@ -28,6 +30,8 @@ export function ManageKostGridView({
   onDeleteKost,
   canDeleteKost,
 }: ManageKostGridViewProps) {
+  const intl = useIntl();
+
   return (
     <div>
       {isLoading ? (
@@ -61,10 +65,10 @@ export function ManageKostGridView({
           <div className="flex flex-col items-center justify-center">
             <Building2 className="size-8 text-muted-foreground mb-3" />
             <h3 className="text-base font-semibold text-foreground">
-              Belum ada kost ditemukan
+              {intl.formatMessage(manageKostMessages.listGridEmptyTitle)}
             </h3>
             <p className="text-xs text-muted-foreground max-w-sm mt-1">
-              Tidak ada properti kost yang cocok dengan filter atau pencarian Anda.
+              {intl.formatMessage(manageKostMessages.listGridEmptyDescription)}
             </p>
           </div>
         </Card>

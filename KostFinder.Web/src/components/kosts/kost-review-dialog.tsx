@@ -13,9 +13,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
+import { useIntl } from "react-intl";
 import {
   KostReviewForm,
   type CreateKostReviewFormValues,
@@ -49,6 +54,7 @@ export function KostReviewDialog({
   review,
   onSuccess,
 }: KostReviewDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const isEdit = !!review;
 
@@ -67,10 +73,12 @@ export function KostReviewDialog({
     queryClient.invalidateQueries({ queryKey: getApiReviewsQueryKey() });
 
     toast.add({
-      title: isEdit ? "Ulasan Diperbarui" : "Ulasan Berhasil Dikirim",
+      title: isEdit
+        ? intl.formatMessage(kostDetailMessages.updatedTitle)
+        : intl.formatMessage(kostDetailMessages.createdTitle),
       description: isEdit
-        ? "Perubahan ulasan Anda berhasil disimpan."
-        : "Terima kasih atas ulasan dan penilaian yang Anda berikan!",
+        ? intl.formatMessage(kostDetailMessages.updatedDescription)
+        : intl.formatMessage(kostDetailMessages.createdDescription),
       type: "success",
     });
 
@@ -83,10 +91,10 @@ export function KostReviewDialog({
     onSuccess: handleSaved,
     onError: (error) => {
       toast.add({
-        title: "Gagal Mengirim Ulasan",
+        title: intl.formatMessage(kostDetailMessages.createFailedTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat mengirim ulasan.",
+          intl.formatMessage(kostDetailMessages.createFailedDescription),
         ),
         type: "error",
       });
@@ -98,10 +106,10 @@ export function KostReviewDialog({
     onSuccess: handleSaved,
     onError: (error) => {
       toast.add({
-        title: "Gagal Memperbarui Ulasan",
+        title: intl.formatMessage(kostDetailMessages.updateFailedTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat memperbarui ulasan.",
+          intl.formatMessage(kostDetailMessages.updateFailedDescription),
         ),
         type: "error",
       });
@@ -153,11 +161,23 @@ export function KostReviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Ulasan" : "Tulis Ulasan"}</DialogTitle>
+          <DialogTitle>
+            {isEdit
+              ? intl.formatMessage(kostDetailMessages.editTitle)
+              : intl.formatMessage(kostDetailMessages.createTitle)}
+          </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? `Perbarui ulasan dan penilaian Anda untuk ${kostName || "kost ini"}.`
-              : `Bagikan pengalaman Anda tinggal atau berkunjung di ${kostName || "kost ini"}.`}
+              ? intl.formatMessage(kostDetailValueMessages.editDescription, {
+                  kostName:
+                    kostName ||
+                    intl.formatMessage(kostDetailMessages.thisKost),
+                })
+              : intl.formatMessage(kostDetailValueMessages.createDescription, {
+                  kostName:
+                    kostName ||
+                    intl.formatMessage(kostDetailMessages.thisKost),
+                })}
           </DialogDescription>
         </DialogHeader>
 

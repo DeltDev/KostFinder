@@ -19,12 +19,15 @@ import {
   resolveMyReview,
   useKostReviews,
 } from "@/components/kosts";
+import { kostDetailMessages } from "@/i18n/messages/kost-detail";
+import { useIntl } from "react-intl";
 
 export const Route = createFileRoute("/_public/kosts/$kostId/")({
   component: KostDetailPage,
 });
 
 function KostDetailPage() {
+  const intl = useIntl();
   const { kostId } = Route.useParams();
   const { user } = useAuth();
 
@@ -47,8 +50,9 @@ function KostDetailPage() {
   const kost = liveKost ?? mockFallback;
 
   const rooms = useMemo(() => {
-    if (kost?.rooms && kost.rooms.length > 0) {
-      return kost.rooms;
+    const kostRooms = kost && "rooms" in kost ? kost.rooms : undefined;
+    if (kostRooms && kostRooms.length > 0) {
+      return kostRooms;
     }
     return getMockRoomsForKost(kost?.id);
   }, [kost]);
@@ -95,10 +99,10 @@ function KostDetailPage() {
     return (
       <div className="container max-w-lg mx-auto px-4 py-20 text-center space-y-4">
         <h2 className="text-2xl font-bold text-foreground">
-          Kost Tidak Ditemukan
+          {intl.formatMessage(kostDetailMessages.notFoundTitle)}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Kost yang Anda cari tidak ditemukan atau telah dinonaktifkan.
+          {intl.formatMessage(kostDetailMessages.notFoundDescription)}
         </p>
         <Button
           variant="outline"
@@ -106,7 +110,7 @@ function KostDetailPage() {
           className="gap-2 cursor-pointer mt-2"
         >
           <ArrowLeft className="size-4" />
-          <span>Kembali ke Peta Pencarian</span>
+          <span>{intl.formatMessage(kostDetailMessages.backToSearchMap)}</span>
         </Button>
       </div>
     );
@@ -143,9 +147,9 @@ function KostDetailPage() {
             rooms={rooms}
             contactWhatsApp={
               ("contactWhatsApp" in kost ? kost.contactWhatsApp : undefined) ||
-              kost.contactNumber
+              ("contactNumber" in kost ? kost.contactNumber : undefined)
             }
-            contactName={kost.contactName}
+            contactName={"contactName" in kost ? kost.contactName : undefined}
             kostName={kost.name}
           />
 

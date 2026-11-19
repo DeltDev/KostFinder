@@ -1,6 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  publicKostMessages,
+  publicKostValueMessages,
+} from "@/i18n/messages/public-kosts";
+import {
   Check,
   Compass,
   RotateCcw,
@@ -11,6 +15,7 @@ import {
 import { AVAILABLE_FACILITIES } from "./mock-kosts";
 import type { KostFilterState, KostType } from "./types";
 import { useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 export interface KostFilterProps {
   filter: KostFilterState;
@@ -27,6 +32,7 @@ export function KostFilter({
   totalResults,
   className,
 }: KostFilterProps) {
+  const intl = useIntl();
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const handleTypeSelect = (type: KostType | "All") => {
@@ -65,14 +71,16 @@ export function KostFilter({
             onChange={(e) =>
               onChange({ ...filter, searchQuery: e.target.value })
             }
-            placeholder="Cari nama kost atau jalan (misal: Argomulyo, Soekarno Hatta)..."
+            placeholder={intl.formatMessage(
+              publicKostMessages.filterSearchPlaceholder
+            )}
             className="pl-10 pr-9 h-11 text-sm bg-background"
           />
           {filter.searchQuery && (
             <button
               onClick={() => onChange({ ...filter, searchQuery: "" })}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              aria-label="Hapus pencarian"
+              aria-label={intl.formatMessage(publicKostMessages.filterClearSearch)}
             >
               <X className="size-4" />
             </button>
@@ -88,7 +96,7 @@ export function KostFilter({
             onClick={() => setShowAdvanced(!showAdvanced)}
           >
             <SlidersHorizontal className="size-4" />
-            <span>Filter Detail</span>
+            <span>{intl.formatMessage(publicKostMessages.filterDetail)}</span>
             {filter.selectedFacilities.length > 0 && (
               <span className="flex size-5 items-center justify-center rounded-full bg-primary-foreground text-primary text-xs font-bold">
                 {filter.selectedFacilities.length}
@@ -103,7 +111,7 @@ export function KostFilter({
               size="icon"
               onClick={onReset}
               className="h-11 w-11 text-muted-foreground hover:text-foreground"
-              title="Reset Semua Filter"
+              title={intl.formatMessage(publicKostMessages.commonResetAllFilters)}
             >
               <RotateCcw className="size-4" />
             </Button>
@@ -116,14 +124,14 @@ export function KostFilter({
         {/* Kost Type Pills */}
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-xs font-medium text-muted-foreground mr-1">
-            Tipe Kost:
+            {intl.formatMessage(publicKostMessages.filterTypeLabel)}
           </span>
           {(
             [
-              { label: "Semua", value: "All" },
-              { label: "Putra", value: "Male" },
-              { label: "Putri", value: "Female" },
-              { label: "Campur", value: "Mixed" },
+              { label: publicKostMessages.commonAll, value: "All" },
+              { label: publicKostMessages.typeMale, value: "Male" },
+              { label: publicKostMessages.typeFemale, value: "Female" },
+              { label: publicKostMessages.typeMixed, value: "Mixed" },
             ] as const
           ).map((item) => {
             const isSelected = filter.type === item.value;
@@ -138,7 +146,7 @@ export function KostFilter({
                     : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                 }`}
               >
-                {item.label}
+                {intl.formatMessage(item.label)}
               </button>
             );
           })}
@@ -147,20 +155,21 @@ export function KostFilter({
         {/* Distance Filter Pills */}
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-xs font-medium text-muted-foreground mr-1 flex items-center gap-1">
-            <Compass className="size-3.5" /> Jarak ke Kantor:
+            <Compass className="size-3.5" />{" "}
+            {intl.formatMessage(publicKostMessages.filterDistanceLabel)}
           </span>
           {(
             [
-              { label: "Semua", value: null },
-              { label: "< 1 km", value: 1 },
-              { label: "< 2 km", value: 2 },
-              { label: "< 3 km", value: 3 },
+              { label: null, value: null },
+              { label: 1, value: 1 },
+              { label: 2, value: 2 },
+              { label: 3, value: 3 },
             ] as const
           ).map((item) => {
             const isSelected = filter.maxDistanceKm === item.value;
             return (
               <button
-                key={item.label}
+                key={String(item.value)}
                 type="button"
                 onClick={() => handleDistanceSelect(item.value)}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
@@ -169,7 +178,12 @@ export function KostFilter({
                     : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                 }`}
               >
-                {item.label}
+                {item.label == null
+                  ? intl.formatMessage(publicKostMessages.commonAll)
+                  : intl.formatMessage(
+                      publicKostValueMessages.filterLessThanKm,
+                      { km: item.label }
+                    )}
               </button>
             );
           })}
@@ -181,7 +195,7 @@ export function KostFilter({
         <div className="flex flex-col gap-4 rounded-lg bg-muted/40 p-4 border border-dashed animate-in fade-in-50 duration-200">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block mb-2">
-              Fasilitas Populer
+              {intl.formatMessage(publicKostMessages.filterPopularFacilities)}
             </span>
             <div className="flex flex-wrap gap-2">
               {AVAILABLE_FACILITIES.map((facility) => {
@@ -209,14 +223,23 @@ export function KostFilter({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">
-                Urutkan Berdasarkan:
+                {intl.formatMessage(publicKostMessages.filterSortLabel)}
               </span>
               <div className="flex items-center gap-1">
                 {(
                   [
-                    { label: "Jarak Terdekat", value: "distance-asc" },
-                    { label: "Harga Terendah", value: "price-asc" },
-                    { label: "Harga Tertinggi", value: "price-desc" },
+                    {
+                      label: publicKostMessages.sortDistanceAsc,
+                      value: "distance-asc",
+                    },
+                    {
+                      label: publicKostMessages.sortPriceAsc,
+                      value: "price-asc",
+                    },
+                    {
+                      label: publicKostMessages.sortPriceDesc,
+                      value: "price-desc",
+                    },
                   ] as const
                 ).map((s) => {
                   const isSelected = filter.sortBy === s.value;
@@ -233,7 +256,7 @@ export function KostFilter({
                           : "bg-background text-muted-foreground border hover:text-foreground"
                       }`}
                     >
-                      {s.label}
+                      {intl.formatMessage(s.label)}
                     </button>
                   );
                 })}
@@ -241,7 +264,13 @@ export function KostFilter({
             </div>
 
             <span className="text-xs text-muted-foreground">
-              Ditemukan <strong>{totalResults}</strong> kost sesuai kriteria
+              <FormattedMessage
+                {...publicKostValueMessages.filterFoundResults}
+                values={{
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                  count: totalResults,
+                }}
+              />
             </span>
           </div>
         </div>

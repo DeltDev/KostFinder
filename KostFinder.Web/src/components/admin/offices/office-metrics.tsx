@@ -1,14 +1,17 @@
 import { getApiOfficesManageSummaryOptions } from "@/api/@tanstack/react-query.gen";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { adminMessages, adminValueMessages } from "@/i18n/messages/admin";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 
 export interface OfficeMetricsProps {
   className?: string;
 }
 
 export function OfficeMetrics({ className }: OfficeMetricsProps = {}) {
+  const intl = useIntl();
   const { data: summary, isLoading } = useQuery({
     ...getApiOfficesManageSummaryOptions(),
   });
@@ -22,7 +25,7 @@ export function OfficeMetrics({ className }: OfficeMetricsProps = {}) {
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Total Lokasi
+            {intl.formatMessage(adminMessages.officesMetricsTotal)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
@@ -37,7 +40,7 @@ export function OfficeMetrics({ className }: OfficeMetricsProps = {}) {
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Lokasi Aktif
+            {intl.formatMessage(adminMessages.officesMetricsActive)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-16" />
@@ -52,13 +55,15 @@ export function OfficeMetrics({ className }: OfficeMetricsProps = {}) {
       <Card className="p-4">
         <CardContent className="p-0 flex flex-col gap-1">
           <span className="text-xs text-muted-foreground font-medium">
-            Kota Operasional
+            {intl.formatMessage(adminMessages.officesMetricsCities)}
           </span>
           {isLoading ? (
             <Skeleton className="h-8 w-24" />
           ) : (
             <div className="text-2xl font-bold tracking-tight text-foreground truncate">
-              {totalCities} Kota
+              {intl.formatMessage(adminValueMessages.officesMetricsCityCount, {
+                count: totalCities,
+              })}
             </div>
           )}
         </CardContent>

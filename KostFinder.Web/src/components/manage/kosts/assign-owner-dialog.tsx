@@ -35,10 +35,16 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+import { commonMessages } from "@/i18n/messages/common";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useIntl } from "react-intl";
 import type { ManagedKost } from "./types";
 
 interface KostOwnerOption {
@@ -46,12 +52,6 @@ interface KostOwnerOption {
   fullName: string;
   email: string;
 }
-
-const UNASSIGNED_OWNER: KostOwnerOption = {
-  id: "unassigned",
-  fullName: "Belum Ada Pemilik",
-  email: "",
-};
 
 export interface AssignOwnerDialogProps {
   open: boolean;
@@ -64,8 +64,15 @@ export function AssignOwnerDialog({
   onOpenChange,
   kost,
 }: AssignOwnerDialogProps) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("unassigned");
+
+  const unassignedOwner: KostOwnerOption = {
+    id: "unassigned",
+    fullName: intl.formatMessage(manageKostMessages.assignUnassignedOwner),
+    email: "",
+  };
 
   useEffect(() => {
     if (kost) {
@@ -87,7 +94,9 @@ export function AssignOwnerDialog({
     )
     .map((owner) => ({
       id: owner.id,
-      fullName: owner.fullName?.trim() || "Tanpa Nama",
+      fullName:
+        owner.fullName?.trim() ||
+        intl.formatMessage(manageKostMessages.assignNoName),
       email: owner.email?.trim() || "",
     }));
 
@@ -97,12 +106,14 @@ export function AssignOwnerDialog({
   ) {
     ownerOptions.unshift({
       id: kost.ownerId,
-      fullName: kost.ownerName?.trim() || "Pemilik saat ini",
+      fullName:
+        kost.ownerName?.trim() ||
+        intl.formatMessage(manageKostMessages.assignCurrentOwner),
       email: "",
     });
   }
 
-  const comboboxItems = [UNASSIGNED_OWNER, ...ownerOptions];
+  const comboboxItems = [unassignedOwner, ...ownerOptions];
 
   const selectedOwner =
     comboboxItems.find((owner) => owner.id === selectedOwnerId) ?? null;
@@ -116,21 +127,39 @@ export function AssignOwnerDialog({
       });
 
       const isAssigned = Boolean(variables.body?.ownerId);
+      const kostName =
+        kost?.name || intl.formatMessage(manageKostMessages.cardFallbackName);
+
       toast.add({
-        title: isAssigned ? "Kepemilikan Ditautkan" : "Kepemilikan Dicabut",
+        title: intl.formatMessage(
+          isAssigned
+            ? manageKostMessages.assignLinkedTitle
+            : manageKostMessages.assignUnlinkedTitle,
+        ),
         description: isAssigned
-          ? `${kost?.name ?? "Kost"} berhasil ditautkan ke ${data?.ownerName ?? "pemilik baru"}.`
-          : `Tautan kepemilikan ${kost?.name ?? "kost"} dicabut.`,
+          ? intl.formatMessage(
+              manageKostValueMessages.assignLinkedDescription,
+              {
+                kostName,
+                ownerName:
+                  data?.ownerName ||
+                  intl.formatMessage(manageKostMessages.assignNewOwner),
+              },
+            )
+          : intl.formatMessage(
+              manageKostValueMessages.assignUnlinkedDescription,
+              { kostName },
+            ),
         type: "success",
       });
       onOpenChange(false);
     },
     onError: (error) => {
       toast.add({
-        title: "Gagal Menyimpan Delegasi",
+        title: intl.formatMessage(manageKostMessages.assignErrorTitle),
         description: getErrorMessage(
           error,
-          "Terjadi kesalahan saat menyimpan delegasi kepemilikan.",
+          intl.formatMessage(manageKostMessages.assignErrorDescription),
         ),
         type: "error",
       });
@@ -154,17 +183,20 @@ export function AssignOwnerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Tautkan Pemilik Kost (Delegasi)</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage(manageKostMessages.assignTitle)}
+          </DialogTitle>
           <DialogDescription>
-            Tautkan properti <strong>{kost?.name}</strong> ke akun Kost Owner
-            terdaftar agar pemilik dapat mengelola kamar secara mandiri.
+            {intl.formatMessage(manageKostMessages.assignDescriptionPrefix)}{" "}
+            <strong>{kost?.name}</strong>{" "}
+            {intl.formatMessage(manageKostMessages.assignDescriptionSuffix)}
           </DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="assign-owner-combobox">
-              Pilih Kost Owner
+              {intl.formatMessage(manageKostMessages.assignOwnerLabel)}
             </FieldLabel>
             <Combobox
               items={comboboxItems}
@@ -178,15 +210,17 @@ export function AssignOwnerDialog({
             >
               <ComboboxInput
                 id="assign-owner-combobox"
-                placeholder={
+                placeholder={intl.formatMessage(
                   ownersQuery.isLoading
-                    ? "Memuat daftar Kost Owner..."
-                    : "Cari atau pilih Kost Owner..."
-                }
+                    ? manageKostMessages.assignLoading
+                    : manageKostMessages.assignPlaceholder,
+                )}
                 disabled={ownersQuery.isLoading}
               />
               <ComboboxContent>
-                <ComboboxEmpty>Kost Owner tidak ditemukan.</ComboboxEmpty>
+                <ComboboxEmpty>
+                  {intl.formatMessage(manageKostMessages.assignEmpty)}
+                </ComboboxEmpty>
                 <ComboboxList>
                   {(owner: KostOwnerOption) => (
                     <ComboboxItem key={owner.id} value={owner}>
@@ -202,11 +236,15 @@ export function AssignOwnerDialog({
             {ownersQuery.isError && (
               <Alert variant="destructive">
                 <AlertCircle />
-                <AlertTitle>Gagal memuat daftar Kost Owner</AlertTitle>
+                <AlertTitle>
+                  {intl.formatMessage(manageKostMessages.assignLoadErrorTitle)}
+                </AlertTitle>
                 <AlertDescription>
                   {getErrorMessage(
                     ownersQuery.error,
-                    "Terjadi kesalahan saat memuat data.",
+                    intl.formatMessage(
+                      manageKostMessages.assignLoadErrorDescription,
+                    ),
                   )}
                 </AlertDescription>
                 <AlertAction>
@@ -216,7 +254,7 @@ export function AssignOwnerDialog({
                     onClick={() => ownersQuery.refetch()}
                     disabled={ownersQuery.isFetching}
                   >
-                    Coba Lagi
+                    {intl.formatMessage(manageKostMessages.assignRetry)}
                   </Button>
                 </AlertAction>
               </Alert>
@@ -224,7 +262,7 @@ export function AssignOwnerDialog({
 
             {ownersQuery.isSuccess && ownerOptions.length === 0 && (
               <FieldDescription>
-                Belum ada akun Kost Owner terdaftar.
+                {intl.formatMessage(manageKostMessages.assignNoOwners)}
               </FieldDescription>
             )}
           </Field>
@@ -236,7 +274,7 @@ export function AssignOwnerDialog({
             onClick={() => onOpenChange(false)}
             disabled={assignOwnerMutation.isPending}
           >
-            Batal
+            {intl.formatMessage(commonMessages.cancel)}
           </Button>
           <Button
             onClick={handleSave}
@@ -245,7 +283,7 @@ export function AssignOwnerDialog({
             {assignOwnerMutation.isPending && (
               <Loader2 className="animate-spin" data-icon="inline-start" />
             )}
-            Simpan Delegasi
+            {intl.formatMessage(manageKostMessages.assignSave)}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -7,18 +7,22 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { accountMessages } from "@/i18n/messages/portal";
 import { Link } from "@tanstack/react-router";
 import { MessageSquareQuote, Search } from "lucide-react";
+import { useIntl } from "react-intl";
 
 export function MyReviewsView() {
+  const intl = useIntl();
+
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Review Saya
+          {intl.formatMessage(accountMessages.reviewsTitle)}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Ulasan yang pernah Anda tulis untuk kost.
+          {intl.formatMessage(accountMessages.reviewsSubtitle)}
         </p>
       </div>
 
@@ -27,16 +31,17 @@ export function MyReviewsView() {
           <EmptyMedia variant="icon">
             <MessageSquareQuote />
           </EmptyMedia>
-          <EmptyTitle>Belum ada ulasan</EmptyTitle>
+          <EmptyTitle>
+            {intl.formatMessage(accountMessages.reviewsEmptyTitle)}
+          </EmptyTitle>
           <EmptyDescription>
-            Ulasan yang Anda tulis akan muncul di sini setelah Anda menginap dan
-            memberikan penilaian.
+            {intl.formatMessage(accountMessages.reviewsEmptyDescription)}
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button render={<Link to="/kosts" />}>
             <Search />
-            <span>Jelajahi Kost</span>
+            <span>{intl.formatMessage(accountMessages.reviewsExplore)}</span>
           </Button>
         </EmptyContent>
       </Empty>

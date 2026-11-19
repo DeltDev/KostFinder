@@ -1,17 +1,29 @@
+import { translateMessage } from "@/i18n/intl-runtime";
+import { validationMessages } from "@/i18n/messages/validation";
 import { z } from "zod";
 
 export const createUserSchema = z.object({
   fullName: z
     .string()
-    .min(1, "Nama lengkap wajib diisi.")
-    .max(100, "Nama lengkap maksimal 100 karakter."),
-  email: z.email("Format email tidak valid."),
+    .min(1, {
+      error: () => translateMessage(validationMessages.fullNameRequired),
+    })
+    .max(100, {
+      error: () => translateMessage(validationMessages.fullNameMax100),
+    }),
+  email: z.email({
+    error: () => translateMessage(validationMessages.emailInvalid),
+  }),
   password: z
     .string()
-    .min(1, "Password wajib diisi.")
-    .min(6, "Password minimal 6 karakter."),
+    .min(1, {
+      error: () => translateMessage(validationMessages.passwordRequired),
+    })
+    .min(6, {
+      error: () => translateMessage(validationMessages.passwordMinLength),
+    }),
   role: z.enum(["Admin", "HumanResources", "KostOwner", "User"] as const, {
-    message: "Pilih hak akses yang valid.",
+    error: () => translateMessage(validationMessages.roleInvalid),
   }),
 });
 

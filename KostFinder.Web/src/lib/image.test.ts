@@ -12,10 +12,10 @@ describe("getImageUrl", () => {
     client.setConfig({ baseUrl: "" });
   });
 
-  it("returns the placeholder for empty values", () => {
-    expect(getImageUrl()).toBe("/images/placeholder.webp");
-    expect(getImageUrl(null)).toBe("/images/placeholder.webp");
-    expect(getImageUrl("")).toBe("/images/placeholder.webp");
+  it("returns an empty string for empty values", () => {
+    expect(getImageUrl()).toBe("");
+    expect(getImageUrl(null)).toBe("");
+    expect(getImageUrl("")).toBe("");
   });
 
   it("leaves absolute and inline URLs untouched", () => {

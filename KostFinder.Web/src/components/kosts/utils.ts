@@ -31,13 +31,10 @@ export function buildFeaturedOfficeGroups(
   offices?: FeaturedOfficeGroupDto[] | null,
 ): FeaturedOfficeGroup[] {
   return (offices ?? []).map((office) => {
-    const city = office.city ?? "";
-
     return {
       officeId: office.officeId ?? "",
       officeName: office.officeName ?? "",
-      city,
-      title: `Kost Pilihan Dekat Kantor ${city}`,
+      city: office.city ?? "",
       kosts: (office.kosts ?? []).map(toCardItem),
     };
   });

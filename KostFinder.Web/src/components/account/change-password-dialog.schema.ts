@@ -1,19 +1,25 @@
+import { translateMessage } from "@/i18n/intl-runtime";
+import { validationMessages } from "@/i18n/messages/validation";
 import { z } from "zod";
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, "Password saat ini wajib diisi."),
-    newPassword: z
-      .string()
-      .min(6, "Password baru minimal 6 karakter."),
-    confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi."),
+    currentPassword: z.string().min(1, {
+      error: () => translateMessage(validationMessages.passwordCurrentRequired),
+    }),
+    newPassword: z.string().min(6, {
+      error: () => translateMessage(validationMessages.passwordNewMinLength),
+    }),
+    confirmPassword: z.string().min(1, {
+      error: () => translateMessage(validationMessages.passwordConfirmRequired),
+    }),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
-    message: "Konfirmasi password tidak cocok.",
+    error: () => translateMessage(validationMessages.passwordConfirmMismatch),
     path: ["confirmPassword"],
   })
   .refine((values) => values.newPassword !== values.currentPassword, {
-    message: "Password baru harus berbeda dari password saat ini.",
+    error: () => translateMessage(validationMessages.passwordSameAsCurrent),
     path: ["newPassword"],
   });
 

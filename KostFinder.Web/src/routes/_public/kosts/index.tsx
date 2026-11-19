@@ -24,10 +24,12 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { publicKostValueMessages } from "@/i18n/messages/public-kosts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { List } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useIntl } from "react-intl";
 import { kostsSearchSchema } from "@/lib/route-search";
 
 export type { KostsSearchParams } from "@/lib/route-search";
@@ -46,7 +48,7 @@ function KostsMapExplorerPage() {
       style={
         {
           "--sidebar-width": "480px",
-        } as React.CSSProperties
+        } as CSSProperties
       }
       className="h-screen min-h-0 w-full overflow-hidden flex flex-row relative bg-background"
     >
@@ -56,6 +58,7 @@ function KostsMapExplorerPage() {
 }
 
 function KostsExplorerContent() {
+  const intl = useIntl();
   const { isMobile, setOpenMobile, open, toggleSidebar } = useSidebar();
   const searchParams = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -113,7 +116,7 @@ function KostsExplorerContent() {
   });
 
   // Fetch specific kost directly if kostId is in URL to ensure availability
-  const { data: directKostDetail } = useQuery({
+  const { data: directKostDetail, isLoading: isLoadingDirectKost } = useQuery({
     ...getApiKostsByIdOptions({ path: { id: searchParams.kostId! } }),
     enabled: !!searchParams.kostId,
   });
@@ -132,6 +135,26 @@ function KostsExplorerContent() {
     }
     return offices[0];
   }, [offices, searchParams.officeId, searchParams.kostId, directKostDetail]);
+
+  // Keep the resolved office in the URL so the initial selection is shareable.
+  // Wait for the direct kost lookup first, otherwise the nearest office for
+  // ?kostId=... would be replaced by the first office before it loads.
+  useEffect(() => {
+    if (!selectedOffice) return;
+    if (searchParams.kostId && isLoadingDirectKost) return;
+    if (searchParams.officeId === selectedOffice.id) return;
+
+    navigate({
+      search: (prev) => ({ ...prev, officeId: selectedOffice.id }),
+      replace: true,
+    });
+  }, [
+    selectedOffice,
+    searchParams.officeId,
+    searchParams.kostId,
+    isLoadingDirectKost,
+    navigate,
+  ]);
 
   // 2. Fetch Master Facilities (for active filter badge labels)
   const { data: facilitiesData } = useQuery({
@@ -339,7 +362,10 @@ function KostsExplorerContent() {
     navigate({
       search: (prev) => ({
         ...prev,
-        type: newFilter.type === "All" ? undefined : newFilter.type,
+        type:
+          newFilter.type === "All" || newFilter.type === "Unknown"
+            ? undefined
+            : newFilter.type,
         minPrice: newFilter.minPrice,
         maxPrice: newFilter.maxPrice,
         maxDistance: newFilter.maxDistanceMeters,
@@ -432,7 +458,6 @@ function KostsExplorerContent() {
               }}
               activeFilter={activeFilter}
               activeFilterCount={activeFilterCount}
-              totalKosts={kostList.length}
               facilityMap={facilityMap}
               onOpenSortDialog={() => setShowSortModal(true)}
               onOpenFilterDialog={() => setShowFiltersModal(true)}
@@ -506,7 +531,11 @@ function KostsExplorerContent() {
           className="shadow-xl bg-foreground text-background hover:bg-foreground/90 font-medium text-xs px-4 py-2 gap-2 cursor-pointer"
         >
           <List className="size-4" />
-          <span>Lihat Daftar Kost ({kostList.length})</span>
+          <span>
+            {intl.formatMessage(publicKostValueMessages.mobileListButton, {
+              count: kostList.length,
+            })}
+          </span>
         </Button>
       </div>
 

@@ -37,6 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { adminUserMessages } from "@/i18n/messages/admin-users";
 import { useAuth } from "@/hooks/use-auth";
 import { getRouteApi } from "@tanstack/react-router";
 import {
@@ -50,6 +51,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useIntl } from "react-intl";
 
 const routeApi = getRouteApi("/_authenticated/_admin/admin/users/");
 
@@ -92,6 +94,7 @@ export function UserTable({
   onClickEditUserRole,
   onClickDeleteUser,
 }: UserTableProps) {
+  const intl = useIntl();
   const search = routeApi.useSearch();
   const navigate = routeApi.useNavigate();
   const currentUser = useAuth((state) => state.user);
@@ -213,13 +216,17 @@ export function UserTable({
             <InputGroupInput
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Cari nama atau email pengguna..."
+              placeholder={intl.formatMessage(
+                adminUserMessages.searchPlaceholder,
+              )}
             />
             {searchInput && (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton size="icon-xs" onClick={handleClearSearch}>
                   <X />
-                  <span className="sr-only">Hapus pencarian</span>
+                  <span className="sr-only">
+                    {intl.formatMessage(adminUserMessages.searchClear)}
+                  </span>
                 </InputGroupButton>
               </InputGroupAddon>
             )}
@@ -237,29 +244,33 @@ export function UserTable({
               }
             >
               <Filter />
-              <span className="sr-only">Filter</span>
+              <span className="sr-only">
+                {intl.formatMessage(adminUserMessages.filterLabel)}
+              </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Filter Role</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  {intl.formatMessage(adminUserMessages.filterRoleLabel)}
+                </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={roleFilter}
                   onValueChange={handleRoleFilterChange}
                 >
                   <DropdownMenuRadioItem value="All">
-                    Semua Role
+                    {intl.formatMessage(adminUserMessages.filterAllRoles)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="User">
-                    User
+                    {intl.formatMessage(adminUserMessages.roleUser)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="KostOwner">
-                    Kost Owner
+                    {intl.formatMessage(adminUserMessages.roleKostOwner)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="HumanResources">
-                    HR Onboarding
+                    {intl.formatMessage(adminUserMessages.roleHr)}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Admin">
-                    Administrator
+                    {intl.formatMessage(adminUserMessages.roleAdmin)}
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
@@ -271,7 +282,7 @@ export function UserTable({
                     onClick={handleResetFilters}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
-                    Reset Filter
+                    {intl.formatMessage(adminUserMessages.filterReset)}
                   </DropdownMenuItem>
                 </>
               )}
@@ -282,7 +293,7 @@ export function UserTable({
         {/* Create User Button */}
         <Button onClick={onClickCreateUser}>
           <Plus />
-          <span>Tambah Pengguna</span>
+          <span>{intl.formatMessage(adminUserMessages.createButton)}</span>
         </Button>
       </div>
 
@@ -292,19 +303,19 @@ export function UserTable({
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Nama Lengkap
+                {intl.formatMessage(adminUserMessages.tableName)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Email
+                {intl.formatMessage(adminUserMessages.tableEmail)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Role Akses
+                {intl.formatMessage(adminUserMessages.tableRole)}
               </TableHead>
               <TableHead className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Bergabung
+                {intl.formatMessage(adminUserMessages.tableJoined)}
               </TableHead>
               <TableHead className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Aksi
+                {intl.formatMessage(adminUserMessages.tableActions)}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -338,7 +349,7 @@ export function UserTable({
                   colSpan={5}
                   className="p-8 text-center text-xs text-muted-foreground"
                 >
-                  Tidak ada pengguna yang cocok dengan pencarian atau filter.
+                  {intl.formatMessage(adminUserMessages.tableEmpty)}
                 </TableCell>
               </TableRow>
             ) : (
@@ -360,23 +371,31 @@ export function UserTable({
                   {/* Role */}
                   <TableCell className="px-4 py-3.5 whitespace-nowrap">
                     {user.role === "Admin" && (
-                      <Badge variant="destructive">Administrator</Badge>
+                      <Badge variant="destructive">
+                        {intl.formatMessage(adminUserMessages.roleAdmin)}
+                      </Badge>
                     )}
                     {user.role === "HumanResources" && (
-                      <Badge variant="secondary">HR Onboarding</Badge>
+                      <Badge variant="secondary">
+                        {intl.formatMessage(adminUserMessages.roleHr)}
+                      </Badge>
                     )}
                     {user.role === "KostOwner" && (
-                      <Badge variant="default">Kost Owner</Badge>
+                      <Badge variant="default">
+                        {intl.formatMessage(adminUserMessages.roleKostOwner)}
+                      </Badge>
                     )}
                     {user.role === "User" && (
-                      <Badge variant="outline">User</Badge>
+                      <Badge variant="outline">
+                        {intl.formatMessage(adminUserMessages.roleUser)}
+                      </Badge>
                     )}
                   </TableCell>
 
                   {/* Joined At */}
                   <TableCell className="px-4 py-3.5 text-muted-foreground whitespace-nowrap text-xs">
                     {user.createdAt
-                      ? new Date(user.createdAt).toLocaleDateString("id-ID", {
+                      ? intl.formatDate(new Date(user.createdAt), {
                           day: "numeric",
                           month: "short",
                           year: "numeric",
@@ -397,17 +416,25 @@ export function UserTable({
                         }
                       >
                         <MoreVertical />
-                        <span className="sr-only">Menu Aksi</span>
+                        <span className="sr-only">
+                          {intl.formatMessage(adminUserMessages.actionsMenu)}
+                        </span>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuGroup>
-                          <DropdownMenuLabel>Aksi Pengguna</DropdownMenuLabel>
+                          <DropdownMenuLabel>
+                            {intl.formatMessage(adminUserMessages.actionsTitle)}
+                          </DropdownMenuLabel>
                           <DropdownMenuItem
                             onClick={() => onClickEditUser(user)}
                             className="cursor-pointer"
                           >
                             <Edit2 />
-                            <span>Ubah Profil</span>
+                            <span>
+                              {intl.formatMessage(
+                                adminUserMessages.actionsEditProfile,
+                              )}
+                            </span>
                           </DropdownMenuItem>
 
                           {user.id !== currentUser?.id && (
@@ -417,7 +444,11 @@ export function UserTable({
                                 className="cursor-pointer"
                               >
                                 <Shield />
-                                <span>Ubah Role</span>
+                                <span>
+                                  {intl.formatMessage(
+                                    adminUserMessages.actionsEditRole,
+                                  )}
+                                </span>
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
@@ -426,7 +457,11 @@ export function UserTable({
                                 className="cursor-pointer"
                               >
                                 <Trash2 />
-                                <span>Hapus Pengguna</span>
+                                <span>
+                                  {intl.formatMessage(
+                                    adminUserMessages.actionsDelete,
+                                  )}
+                                </span>
                               </DropdownMenuItem>
                             </>
                           )}
@@ -444,7 +479,7 @@ export function UserTable({
       {/* Pagination (Below Card) */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
         <div>
-          Menampilkan{" "}
+          {intl.formatMessage(adminUserMessages.paginationShowing)}{" "}
           <span className="font-medium text-foreground">
             {resolvedTotalCount === 0
               ? 0
@@ -454,11 +489,12 @@ export function UserTable({
           <span className="font-medium text-foreground">
             {Math.min(safeCurrentPage * pageSize, resolvedTotalCount)}
           </span>
-          {" dari "}
+          {" "}
+          {intl.formatMessage(adminUserMessages.paginationOf)}{" "}
           <span className="font-medium text-foreground">
             {resolvedTotalCount}
           </span>{" "}
-          pengguna
+          {intl.formatMessage(adminUserMessages.paginationUsers)}
         </div>
 
         {resolvedTotalPages > 1 && (

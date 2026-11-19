@@ -229,13 +229,12 @@ describe("_hr route guard", () => {
     expect(redirectTarget(HrRoute)).toBe("/auth/login");
   });
 
-  it("allows HR and admin roles regardless of casing", () => {
+  it("allows HR roles regardless of casing", () => {
     for (const role of [
       "HumanResources",
       "humanresources",
       "HR",
       "hr",
-      "Admin",
     ]) {
       signIn([role]);
 
@@ -253,7 +252,7 @@ describe("_hr route guard", () => {
   });
 
   it("redirects roles without HR access to the dashboard", () => {
-    for (const roles of [["KostOwner"], ["User"]]) {
+    for (const roles of [["Admin"], ["KostOwner"], ["User"]]) {
       signIn(roles);
 
       expect(redirectTarget(HrRoute), `roles ${roles.join(",")}`).toBe(

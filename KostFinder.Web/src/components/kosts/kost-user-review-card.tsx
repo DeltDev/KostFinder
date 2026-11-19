@@ -3,6 +3,10 @@ import type { PublicReviewDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
 import { getImageUrl } from "@/lib/image";
 import { cn } from "cn";
 import {
@@ -14,7 +18,7 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
-import { formatReviewDate } from "./utils";
+import { useIntl } from "react-intl";
 import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
 
 export interface KostUserReviewCardProps {
@@ -32,19 +36,27 @@ export function KostUserReviewCard({
   onEdit,
   onDelete,
 }: KostUserReviewCardProps) {
+  const intl = useIntl();
   const images = (review.images ?? []).map((img, idx) => ({
     id: img.id || `img-${idx}`,
     url: getImageUrl(img.thumbnailPath || img.imagePath),
     fullUrl: getImageUrl(img.imagePath || img.thumbnailPath),
-    caption: img.caption || "Foto ulasan",
+    caption:
+      img.caption || intl.formatMessage(kostDetailMessages.reviewPhotoCaption),
   }));
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const rating = review.rating ?? 5;
-  const userName = review.userName || "Saya";
-  const formattedDate =
-    formatReviewDate(review.createdAt) || "Baru saja";
+  const userName =
+    review.userName || intl.formatMessage(kostDetailMessages.reviewMe);
+  const formattedDate = review.createdAt
+    ? intl.formatDate(review.createdAt, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "";
 
   const lightbox = activeIndex !== null && (
     <KostDetailGalleryLightbox
@@ -55,7 +67,9 @@ export function KostUserReviewCard({
         if (!isOpen) setActiveIndex(null);
       }}
       onIndexChange={setActiveIndex}
-      title={`Foto ulasan ${userName}`}
+      title={intl.formatMessage(kostDetailValueMessages.reviewPhotoGalleryTitle, {
+        name: userName,
+      })}
     />
   );
 
@@ -84,7 +98,9 @@ export function KostUserReviewCard({
                   className="gap-1 border-primary/40 text-primary font-semibold text-[11px] bg-background/80"
                 >
                   <UserCheck className="size-3 text-primary" />
-                  <span>Ulasan Anda</span>
+                  <span>
+                    {intl.formatMessage(kostDetailMessages.reviewYourReview)}
+                  </span>
                 </Badge>
               </div>
             </div>
@@ -105,7 +121,7 @@ export function KostUserReviewCard({
               className="gap-1.5 cursor-pointer text-xs"
             >
               <Pencil className="size-3.5" />
-              <span>Edit Ulasan</span>
+              <span>{intl.formatMessage(kostDetailMessages.reviewEdit)}</span>
             </Button>
 
             <Button
@@ -116,7 +132,7 @@ export function KostUserReviewCard({
               className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30 cursor-pointer text-xs"
             >
               <Trash2 className="size-3.5" />
-              <span>Hapus Ulasan</span>
+              <span>{intl.formatMessage(kostDetailMessages.reviewDelete)}</span>
             </Button>
           </div>
         </div>
@@ -132,13 +148,13 @@ export function KostUserReviewCard({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground bg-background/80 rounded-md px-3 py-2 border border-primary/20">
           <span className="flex items-center gap-1">
             <Star className="size-3 text-amber-500 fill-amber-500" />
-            <span>Penilaian Keseluruhan:</span>
+            <span>{intl.formatMessage(kostDetailMessages.reviewOverall)}</span>
             <span className="font-semibold text-foreground">{rating}/5</span>
           </span>
           {review.cleanlinessRating != null && (
             <span className="flex items-center gap-1">
               <Sparkles className="size-3 text-primary" />
-              <span>Kebersihan:</span>
+              <span>{intl.formatMessage(kostDetailMessages.reviewCleanliness)}</span>
               <span className="font-semibold text-foreground">
                 {review.cleanlinessRating}/5
               </span>
@@ -147,7 +163,7 @@ export function KostUserReviewCard({
           {review.safetyRating != null && (
             <span className="flex items-center gap-1">
               <ShieldCheck className="size-3 text-emerald-500" />
-              <span>Keamanan:</span>
+              <span>{intl.formatMessage(kostDetailMessages.reviewSafety)}</span>
               <span className="font-semibold text-foreground">
                 {review.safetyRating}/5
               </span>
@@ -163,7 +179,10 @@ export function KostUserReviewCard({
                 key={img.id}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                aria-label={`Perbesar foto ulasan ${idx + 1}`}
+                aria-label={intl.formatMessage(
+                  kostDetailValueMessages.enlargeReviewPhoto,
+                  { index: idx + 1 },
+                )}
                 className="group relative size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <img
@@ -181,7 +200,11 @@ export function KostUserReviewCard({
 
         {/* Timestamp */}
         <div className="text-[11px] text-muted-foreground/80">
-          Diulas pada {formattedDate}
+          {intl.formatMessage(kostDetailValueMessages.reviewedOn, {
+            date:
+              formattedDate ||
+              intl.formatMessage(kostDetailMessages.reviewJustNow),
+          })}
         </div>
 
         {lightbox}
@@ -207,7 +230,9 @@ export function KostUserReviewCard({
               className="gap-1 border-primary/40 text-primary font-semibold text-[11px] bg-background/80 shrink-0"
             >
               <UserCheck className="size-3 text-primary" />
-              <span>Ulasan Anda</span>
+              <span>
+                {intl.formatMessage(kostDetailMessages.reviewYourReview)}
+              </span>
             </Badge>
             <span className="text-xs font-semibold text-foreground truncate">
               {userName}
@@ -226,7 +251,7 @@ export function KostUserReviewCard({
             {review.cleanlinessRating != null && (
               <span className="flex items-center gap-1">
                 <Sparkles className="size-3 text-primary" />
-                <span>Kebersihan:</span>
+                <span>{intl.formatMessage(kostDetailMessages.reviewCleanliness)}</span>
                 <span className="font-semibold text-foreground">
                   {review.cleanlinessRating}/5
                 </span>
@@ -235,7 +260,7 @@ export function KostUserReviewCard({
             {review.safetyRating != null && (
               <span className="flex items-center gap-1">
                 <ShieldCheck className="size-3 text-primary" />
-                <span>Keamanan:</span>
+                <span>{intl.formatMessage(kostDetailMessages.reviewSafety)}</span>
                 <span className="font-semibold text-foreground">
                   {review.safetyRating}/5
                 </span>
@@ -259,7 +284,10 @@ export function KostUserReviewCard({
                 key={img.id}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                aria-label={`Perbesar foto ulasan ${idx + 1}`}
+                aria-label={intl.formatMessage(
+                  kostDetailValueMessages.enlargeReviewPhoto,
+                  { index: idx + 1 },
+                )}
                 className="group relative size-14 shrink-0 cursor-zoom-in overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <img
@@ -277,7 +305,8 @@ export function KostUserReviewCard({
 
         {/* Timestamp */}
         <div className="text-[11px] text-muted-foreground">
-          {formattedDate}
+          {formattedDate ||
+            intl.formatMessage(kostDetailMessages.reviewJustNow)}
         </div>
 
         {/* Actions: Edit & Delete Review Buttons */}
@@ -289,7 +318,7 @@ export function KostUserReviewCard({
             disabled={!onEdit}
           >
             <Pencil className="size-4" />
-            <span>Edit Ulasan</span>
+            <span>{intl.formatMessage(kostDetailMessages.reviewEdit)}</span>
           </Button>
 
           <Button
@@ -299,7 +328,7 @@ export function KostUserReviewCard({
             disabled={!onDelete}
           >
             <Trash2 className="size-4" />
-            <span>Hapus Ulasan</span>
+            <span>{intl.formatMessage(kostDetailMessages.reviewDelete)}</span>
           </Button>
         </div>
 

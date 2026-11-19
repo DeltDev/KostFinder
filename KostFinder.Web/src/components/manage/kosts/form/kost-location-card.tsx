@@ -16,20 +16,27 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
+import {
+  manageKostMessages,
+  manageKostValueMessages,
+} from "@/i18n/messages/manage-kosts";
 import { extractCoordsFromGmapsUrl } from "@/lib/gmaps";
 import { useFormContext } from "react-hook-form";
+import { useIntl } from "react-intl";
 import type { KostFormValues } from "../kost-form";
 
 export function KostLocationCard() {
+  const intl = useIntl();
   const form = useFormContext<KostFormValues>();
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>2. Lokasi & Alamat Properti</CardTitle>
+        <CardTitle>
+          {intl.formatMessage(manageKostMessages.formLocationTitle)}
+        </CardTitle>
         <CardDescription>
-          Alamat fisik lengkap, tautan Google Maps, serta koordinat GPS untuk
-          menghitung jarak ke kantor Formulatrix
+          {intl.formatMessage(manageKostMessages.formLocationDescription)}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -38,17 +45,24 @@ export function KostLocationCard() {
           name="address"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Alamat Lengkap</FormLabel>
+              <FormLabel>
+                {intl.formatMessage(
+                  manageKostMessages.formLocationAddressLabel,
+                )}
+              </FormLabel>
               <FormControl>
                 <Textarea
                   rows={2}
-                  placeholder="Contoh: Jl. Soekarno Hatta Gang Melati No. 12, Kelurahan Noborejo, Kec. Argomulyo, Kota Salatiga"
+                  placeholder={intl.formatMessage(
+                    manageKostMessages.formLocationAddressPlaceholder,
+                  )}
                   {...field}
                 />
               </FormControl>
               <FormDescription>
-                Tuliskan nama jalan, nomor rumah, RT/RW, dan patokan sekitar agar
-                mudah dijangkau.
+                {intl.formatMessage(
+                  manageKostMessages.formLocationAddressHint,
+                )}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -60,7 +74,9 @@ export function KostLocationCard() {
           name="gmapsUrl"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tautan Google Maps (gmaps_url)</FormLabel>
+              <FormLabel>
+                {intl.formatMessage(manageKostMessages.formLocationGmapsLabel)}
+              </FormLabel>
               <FormControl>
                 <Input
                   type="url"
@@ -80,8 +96,13 @@ export function KostLocationCard() {
                         shouldDirty: true,
                       });
                       toast.add({
-                        title: "Koordinat Berhasil Diekstrak",
-                        description: `Latitude (${coords.lat}) & Longitude (${coords.lng}) terisi otomatis dari URL Google Maps.`,
+                        title: intl.formatMessage(
+                          manageKostMessages.formLocationCoordsTitle,
+                        ),
+                        description: intl.formatMessage(
+                          manageKostValueMessages.formLocationCoordsDescription,
+                          { lat: coords.lat, lng: coords.lng },
+                        ),
                         type: "success",
                       });
                     }
@@ -89,8 +110,7 @@ export function KostLocationCard() {
                 />
               </FormControl>
               <FormDescription>
-                Tempel tautan Google Maps kost Anda. Koordinat latitude &
-                longitude akan diekstrak otomatis jika tersedia.
+                {intl.formatMessage(manageKostMessages.formLocationGmapsHint)}
               </FormDescription>
               <FormMessage />
             </FormItem>

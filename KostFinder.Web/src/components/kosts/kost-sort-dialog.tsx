@@ -14,8 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { publicKostMessages } from "@/i18n/messages/public-kosts";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useIntl, type MessageDescriptor } from "react-intl";
 import type { KostSortBy, KostSortDirection } from "./types";
 
 export interface KostSortDialogProps {
@@ -30,8 +32,8 @@ export interface SortOptionItem {
   id: string;
   sortBy: KostSortBy;
   sortDirection: KostSortDirection;
-  label: string;
-  description: string;
+  label: MessageDescriptor;
+  description: MessageDescriptor;
 }
 
 export const KOST_SORT_OPTIONS: SortOptionItem[] = [
@@ -39,29 +41,29 @@ export const KOST_SORT_OPTIONS: SortOptionItem[] = [
     id: "distance-asc",
     sortBy: "distance",
     sortDirection: "asc",
-    label: "Jarak Terdekat",
-    description: "Urutkan dari jarak paling dekat ke kantor pilihan",
+    label: publicKostMessages.sortDistanceAsc,
+    description: publicKostMessages.sortDistanceAscDescription,
   },
   {
     id: "price-asc",
     sortBy: "price",
     sortDirection: "asc",
-    label: "Harga Terendah",
-    description: "Urutkan dari biaya sewa bulanan paling murah",
+    label: publicKostMessages.sortPriceAsc,
+    description: publicKostMessages.sortPriceAscDescription,
   },
   {
     id: "price-desc",
     sortBy: "price",
     sortDirection: "desc",
-    label: "Harga Tertinggi",
-    description: "Urutkan dari biaya sewa bulanan paling tinggi",
+    label: publicKostMessages.sortPriceDesc,
+    description: publicKostMessages.sortPriceDescDescription,
   },
   {
     id: "available-desc",
     sortBy: "available",
     sortDirection: "desc",
-    label: "Kamar Terbanyak",
-    description: "Urutkan dari sisa kamar kosong terbanyak",
+    label: publicKostMessages.sortAvailableDesc,
+    description: publicKostMessages.sortAvailableDescDescription,
   },
 ];
 
@@ -72,6 +74,7 @@ export function KostSortDialog({
   sortDirection,
   onApply,
 }: KostSortDialogProps) {
+  const intl = useIntl();
   const [draft, setDraft] = useState<{
     sortBy: KostSortBy;
     sortDirection: KostSortDirection;
@@ -94,9 +97,11 @@ export function KostSortDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Urutkan Kost</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage(publicKostMessages.sortDialogTitle)}
+          </DialogTitle>
           <DialogDescription>
-            Pilih cara pengurutan tampilan daftar hunian kost.
+            {intl.formatMessage(publicKostMessages.sortDialogDescription)}
           </DialogDescription>
         </DialogHeader>
 
@@ -135,8 +140,10 @@ export function KostSortDialog({
                 }`}
               >
                 <CardHeader>
-                  <CardTitle>{option.label}</CardTitle>
-                  <CardDescription>{option.description}</CardDescription>
+                  <CardTitle>{intl.formatMessage(option.label)}</CardTitle>
+                  <CardDescription>
+                    {intl.formatMessage(option.description)}
+                  </CardDescription>
                   {isSelected && (
                     <CardAction>
                       <Check className="size-4 text-primary" />
@@ -150,10 +157,10 @@ export function KostSortDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={handleReset}>
-            Reset
+            {intl.formatMessage(publicKostMessages.commonReset)}
           </Button>
           <Button type="button" variant="default" onClick={handleApply}>
-            Terapkan
+            {intl.formatMessage(publicKostMessages.sortDialogApply)}
           </Button>
         </DialogFooter>
       </DialogContent>
