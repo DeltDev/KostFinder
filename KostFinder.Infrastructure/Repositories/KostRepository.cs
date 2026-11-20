@@ -781,10 +781,10 @@ public class KostRepository(AppDbContext context) : IKostRepository
         return true;
     }
 
-    public async  Task<bool> UpdateHrRecommendationAsync(
-        Guid id, 
+    public async Task<bool> UpdateHrRecommendationAsync(
+        Guid id,
         bool isRecommended,
-        Guid updatedByUserId, 
+        Guid updatedByUserId,
         DateTime updatedAt,
         CancellationToken cancellationToken)
     {
