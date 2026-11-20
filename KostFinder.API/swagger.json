@@ -771,6 +771,7 @@
           {
             "name": "PageSize",
             "in": "query",
+            "description": "Number of facilities returned per page. Defaults to 100, maximum 1000.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -795,7 +796,7 @@
           {
             "name": "PageNumber",
             "in": "query",
-            "description": "One-based page number. Values below 1 are treated as the first page.",
+            "description": "One-based page number. Must be at least 1.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -1654,188 +1655,6 @@
           },
           "403": {
             "description": "The caller role may not upload review photos.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds the maximum accepted request size.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/images/reviews/{fileName}": {
-      "put": {
-        "tags": [
-          "Images"
-        ],
-        "summary": "Replace a review photo that is already stored, keeping its file name and its thumbnail name.",
-        "description": "The upload goes through the same validation and WebP conversion as a new review photo, then the stored\r\n`{guid}.webp` and `{guid}_thumb.webp` are overwritten with the new bytes. Because the names do not\r\nchange, every `ReviewImage` row that already points at that photo keeps working — send the photo's\r\nexisting `fileName` here, then save the review with `PUT /api/reviews/{id}`.\r\n            \r\n`fileName` must be a stored image name (`{32 hex chars}.webp`); a thumbnail name is not accepted,\r\nbecause the thumbnail is replaced together with its image. Overwriting the thumbnail of an image that\r\nis not stored answers 400, and replacing an image that is not stored answers 404.\r\n            \r\nAllowed roles: User, HumanResources, Admin.\r\n            \r\nSample request (multipart/form-data):\r\n            \r\n    PUT /api/images/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\r\n            \r\n    file:     new-bedroom.jpg\r\n            \r\nSample response (200 OK): the replaced photo under its existing URLs.",
-        "parameters": [
-          {
-            "name": "fileName",
-            "in": "path",
-            "description": "Name of the stored review photo to replace, e.g. `{guid}.webp`.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
-              },
-              "encoding": {
-                "file": {
-                  "style": "form"
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The photo and its thumbnail were overwritten; the body holds their unchanged URLs.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoredFileDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoredFileDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoredFileDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The file is missing, empty, unsupported or oversized, or the name is not a stored image name.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "The caller is not authenticated.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The caller role may not upload review photos.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No review photo is stored under that name.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4434,7 +4253,7 @@
         }
       }
     },
-    "/api/reviews": {
+    "/api/Reviews": {
       "get": {
         "tags": [
           "Reviews"
@@ -4445,6 +4264,7 @@
           {
             "name": "PageSize",
             "in": "query",
+            "description": "Number of reviews returned per page. Defaults to 100, maximum 1000.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -4453,6 +4273,7 @@
           {
             "name": "SearchTerm",
             "in": "query",
+            "description": "Free-text search over the reviewer's name and email, the kost name and the comment, case-insensitive\r\nand trimmed. Null, empty or whitespace returns every review.",
             "schema": {
               "type": "string"
             }
@@ -4460,6 +4281,7 @@
           {
             "name": "KostId",
             "in": "query",
+            "description": "Only return the reviews of this kost. Null returns every kost.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -4468,6 +4290,7 @@
           {
             "name": "Rating",
             "in": "query",
+            "description": "Only return the reviews with exactly this star rating (1-5). Null returns every rating.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -4476,6 +4299,7 @@
           {
             "name": "MaxRating",
             "in": "query",
+            "description": "Only return the reviews rated at most this many stars, used by the \"low rating\" filter. Null applies\r\nno ceiling.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -4484,6 +4308,7 @@
           {
             "name": "PageNumber",
             "in": "query",
+            "description": "One-based page number. Must be at least 1.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -4598,7 +4423,7 @@
           "Reviews"
         ],
         "summary": "Create a review for a kost as the signed-in user.",
-        "description": "Review photos are uploaded first through `POST /api/images/reviews`, which only validates and stores the\r\nfiles and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent\r\nhere instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates\r\nthe review row, its photo rows and their captions together.\r\n            \r\nAllowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;\r\nreviews are written by the people who stay in the kost, not by the party that owns it.\r\n            \r\nA caller may write more than one review for the same kost. To make a retry or a double submit safe,\r\nsend an `Idempotency-Key` header: the first request with a key creates the review, and every repeat with\r\nthe same key from the same caller answers with the stored review instead of inserting a second row.\r\nWithout the header each request creates a new review.\r\n            \r\nRequest rules: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are optional 1-5, `comment` is\r\nrequired up to 1000 characters, and a review may carry at most 5 photos. Every photo path must be a\r\n`.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is\r\nrequired up to 255 characters.\r\n            \r\nA photo path is not trusted on its shape alone: both files must already exist in storage, so a path\r\nthat was never uploaded answers 400 instead of leaving a review with a broken photo. The kost must also\r\nbe visible to the caller — a `Private` property is reviewable only by Admin, HumanResources and its own\r\nowner, and answers 404 to everyone else, exactly like a kost that does not exist.\r\n            \r\nSample request:\r\n            \r\n    POST /api/reviews\r\n            \r\n    {\r\n      \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n      \"rating\": 5,\r\n      \"cleanlinessRating\": 5,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n      \"images\": [\r\n        {\r\n          \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n          \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n          \"caption\": \"Kamar tidur setelah dirapikan\"\r\n        }\r\n      ]\r\n    }\r\n            \r\nSample response (201 Created), with the same shape as the moderation listing:\r\n            \r\n    {\r\n      \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n      \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n      \"kostName\": \"Kost Melati Salatiga\",\r\n      \"kostOwnerId\": null,\r\n      \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n      \"userName\": \"Normal User Demo\",\r\n      \"userEmail\": \"user@kostfinder.com\",\r\n      \"rating\": 5,\r\n      \"cleanlinessRating\": 5,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n      \"images\": [\r\n        {\r\n          \"id\": \"0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10\",\r\n          \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n          \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n          \"caption\": \"Kamar tidur setelah dirapikan\"\r\n        }\r\n      ],\r\n      \"createdAt\": \"2026-11-17T03:12:44Z\"\r\n    }",
+        "description": "Review photos are uploaded first through `POST /api/images/reviews`, which only validates and stores the\r\nfiles and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent\r\nhere instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates\r\nthe review row, its photo rows and their captions together. The photos are moved out of\r\n`/images/temp/reviews/` into `/images/reviews/` as the review is stored, out of the folder the temporary\r\ncleanup prunes.\r\n            \r\nAllowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;\r\nreviews are written by the people who stay in the kost, not by the party that owns it.\r\n            \r\nA caller may write more than one review for the same kost. To make a retry or a double submit safe,\r\nsend an `Idempotency-Key` header: the first request with a key creates the review, and every repeat with\r\nthe same key from the same caller answers with the stored review instead of inserting a second row.\r\nWithout the header each request creates a new review.\r\n            \r\nRequest rules: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are optional 1-5, `comment` is\r\nrequired up to 1000 characters, and a review may carry at most 5 photos. Every photo path must be a\r\n`.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is\r\nrequired up to 255 characters.\r\n            \r\nA photo path is not trusted on its shape alone: both files must already exist in storage, so a path\r\nthat was never uploaded answers 400 instead of leaving a review with a broken photo. The kost must also\r\nbe visible to the caller — a `Private` property is reviewable only by Admin, HumanResources and its own\r\nowner, and answers 404 to everyone else, exactly like a kost that does not exist.\r\n            \r\nSample request:\r\n            \r\n    POST /api/reviews\r\n            \r\n    {\r\n      \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n      \"rating\": 5,\r\n      \"cleanlinessRating\": 5,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n      \"images\": [\r\n        {\r\n          \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n          \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n          \"caption\": \"Kamar tidur setelah dirapikan\"\r\n        }\r\n      ]\r\n    }\r\n            \r\nSample response (201 Created), with the same shape as the moderation listing:\r\n            \r\n    {\r\n      \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n      \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n      \"kostName\": \"Kost Melati Salatiga\",\r\n      \"kostOwnerId\": null,\r\n      \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n      \"userName\": \"Normal User Demo\",\r\n      \"userEmail\": \"user@kostfinder.com\",\r\n      \"rating\": 5,\r\n      \"cleanlinessRating\": 5,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n      \"images\": [\r\n        {\r\n          \"id\": \"0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10\",\r\n          \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n          \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n          \"caption\": \"Kamar tidur setelah dirapikan\"\r\n        }\r\n      ],\r\n      \"createdAt\": \"2026-11-17T03:12:44Z\"\r\n    }",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -4753,7 +4578,7 @@
         }
       }
     },
-    "/api/reviews/kost/{kostId}": {
+    "/api/Reviews/kost/{kostId}": {
       "get": {
         "tags": [
           "Reviews"
@@ -4774,6 +4599,7 @@
           {
             "name": "SearchTerm",
             "in": "query",
+            "description": "Free-text search over the reviewer's name, the kost name and the comment, case-insensitive and trimmed.\r\nNull, empty or whitespace returns every review of the kost.",
             "schema": {
               "type": "string"
             }
@@ -4781,6 +4607,7 @@
           {
             "name": "PageNumber",
             "in": "query",
+            "description": "One-based page number. Values below 1 are treated as the first page.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -4851,13 +4678,134 @@
         }
       }
     },
-    "/api/reviews/{id}": {
+    "/api/Reviews/{id}": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get one review by its identifier, with its reviewer, its kost and its captioned photos.",
+        "description": "The body has the same shape as one item of the moderation listing, so the moderation screen can open a\r\nsingle review without refetching the page it came from.\r\n            \r\nAdmin and HumanResources read every review. A caller holding only the User role reads the reviews they\r\nwrote, and one holding only the KostOwner role reads the reviews of the kosts they own; any other review\r\nanswers 404, exactly like a review that does not exist, so the endpoint never discloses which reviews\r\nexist elsewhere.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n      \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n      \"kostName\": \"Kost Melati Salatiga\",\r\n      \"kostOwnerId\": null,\r\n      \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n      \"userName\": \"Normal User Demo\",\r\n      \"userEmail\": \"user@kostfinder.com\",\r\n      \"rating\": 5,\r\n      \"cleanlinessRating\": 5,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n      \"images\": [],\r\n      \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n    }",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the review to read.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stored review.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller's role may not read reviews.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No review visible to the caller exists with the supplied id.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The review could not be read.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Reviews"
         ],
         "summary": "Delete a review permanently.",
-        "description": "Deletion removes the review row and, through the database `ON DELETE CASCADE` on `ReviewImages.ReviewId`,\r\nevery photo record that belongs to it. Nothing else in the database refers to those rows, so a deleted\r\nreview leaves neither a review nor an image row behind.\r\n            \r\nThe stored image files are intentionally kept. Review photos live in `Storage/Images/temp/reviews` and are\r\nserved by `GET /images/temp/{category}/{fileName}`, so deleting review rows never touches the filesystem:\r\nremoving a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate\r\nconcern and is not performed here.\r\n            \r\nOnly Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but\r\ncannot remove them. A review that no longer exists answers 404, so deleting the same review twice is\r\nnot silently accepted.\r\n            \r\nSample request:\r\n            \r\n    DELETE /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4\r\n            \r\nSample response (204 No Content):\r\n            \r\n    (empty body)",
+        "description": "Deletion removes the review row and, through the database `ON DELETE CASCADE` on `ReviewImages.ReviewId`,\r\nevery photo record that belongs to it. Nothing else in the database refers to those rows, so a deleted\r\nreview leaves neither a review nor an image row behind.\r\n            \r\nThe stored image files are intentionally kept. Review photos live in `Storage/Images/temp/reviews` and are\r\nserved by `GET /images/temp/{category}/{fileName}`, so deleting review rows never touches the filesystem:\r\nremoving a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate\r\nconcern and is not performed here.\r\n            \r\nAllowed roles: User, HumanResources and Admin. A caller holding only the User role deletes the reviews they\r\nwrote and receives 403 for anyone else's review; Admin and HumanResources delete any review. Kost owners can\r\nread their properties' reviews but cannot remove them. A review that no longer exists answers 404, so\r\ndeleting the same review twice is not silently accepted.\r\n            \r\nSample request:\r\n            \r\n    DELETE /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4\r\n            \r\nSample response (204 No Content):\r\n            \r\n    (empty body)",
         "parameters": [
           {
             "name": "id",
@@ -4915,7 +4863,7 @@
             }
           },
           "403": {
-            "description": "The caller's role may not delete reviews.",
+            "description": "The caller's role may not delete reviews, or the caller did not write this one.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4981,7 +4929,7 @@
           "Reviews"
         ],
         "summary": "Edit a review the caller wrote: its ratings, its comment and its captioned photos.",
-        "description": "Only the author of the review may edit it; staff can read and delete reviews but not rewrite\r\nsomeone else's words. A review that does not exist, or whose kost was deleted, answers 404.\r\n            \r\n`images` is the complete list of photos the review should end up with, not a patch:\r\n            \r\n- a photo that is already on the review and still listed keeps its row, with the caption and\r\n  thumbnail path from the request;\r\n- a listed photo the review does not have yet is added, which is how a photo is attached;\r\n- a stored photo that is left out of the list is removed from the review.\r\n            \r\nTo change the picture behind an existing photo without changing its URL, upload the new file over it\r\nfirst with `PUT /api/images/reviews/{fileName}`, then send the same `imagePath` and `thumbnailPath`\r\nhere with the new caption. The stored file keeps its name, so nothing else about the review changes.\r\n            \r\nRequest rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are\r\noptional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,\r\nand every photo path must already exist in storage. The kost cannot be changed by an edit.\r\n            \r\nSample request:\r\n            \r\n    PUT /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4\r\n            \r\n    {\r\n      \"rating\": 4,\r\n      \"cleanlinessRating\": 4,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, hanya air panasnya agak lama.\",\r\n      \"images\": [\r\n        {\r\n          \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n          \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n          \"caption\": \"Kamar tidur setelah dirapikan ulang\"\r\n        }\r\n      ]\r\n    }\r\n            \r\nSample response (200 OK): the updated review, in the same shape as the moderation listing.",
+        "description": "Only the author of the review may edit it; staff can read and delete reviews but not rewrite\r\nsomeone else's words. A review that does not exist, or whose kost was deleted, answers 404.\r\n            \r\n`images` is the complete list of photos the review should end up with, not a patch:\r\n            \r\n- a photo that is already on the review and still listed keeps its row and its id, with the caption\r\n  and thumbnail path from the request. Its stored files are trusted as they are: a photo whose file was\r\n  pruned or moved is still kept, so an edit never requires the photo to be uploaded again;\r\n- a listed photo the review does not have yet is added, which is how a photo is attached;\r\n- a stored photo that is left out of the list is removed from the review, and only that photo's row\r\n  and files are removed;\r\n            \r\nStored files follow their rows: removing a photo deletes its `.webp` and `_thumb.webp` once the review is\r\nsaved, unless another review still points at them. To add a photo, upload it first through\r\n`POST /api/images/reviews` and list the returned paths here. To replace a photo, upload the new picture\r\nthe same way and list it in place of the old one: the old row and its files are removed and the new photo\r\nis stored under its own generated name.\r\n            \r\nA newly attached photo must be a fresh upload under `/images/temp/reviews/`; a permanent path is only\r\naccepted for a photo the review already stores, so an edit cannot attach a file that belongs to another\r\nreview. A newly attached photo is moved from `/images/temp/reviews/` to `/images/reviews/` as the edit is saved,\r\nso the temporary-storage cleanup can never delete a file a review points at. A photo that is already on\r\nthe review is not moved again; its stored paths are kept as they are.\r\n            \r\nRequest rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are\r\noptional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,\r\nand every newly attached photo must already be in storage. The kost cannot be changed by an edit.\r\n            \r\nSample request:\r\n            \r\n    PUT /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4\r\n            \r\n    {\r\n      \"rating\": 4,\r\n      \"cleanlinessRating\": 4,\r\n      \"safetyRating\": 4,\r\n      \"comment\": \"Kamar bersih, hanya air panasnya agak lama.\",\r\n      \"images\": [\r\n        {\r\n          \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n          \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n          \"caption\": \"Kamar tidur setelah dirapikan ulang\"\r\n        }\r\n      ]\r\n    }\r\n            \r\nSample response (200 OK): the updated review, in the same shape as the moderation listing.",
         "parameters": [
           {
             "name": "id",
@@ -8239,6 +8187,11 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -8377,6 +8330,11 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -8798,7 +8756,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "The new content of a review: the ratings, the comment and the full list of photos the review should\r\nkeep, each with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath, so a\r\nphoto that is re-uploaded over its existing file keeps its row; a listed photo the review does not have\r\nyet is added, and a stored photo that is left out of the list is removed."
+        "description": "The new content of a review: the ratings and the comment, plus the full list of photos the review should\r\nkeep with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath: a photo the\r\nreview already has keeps its row, a listed photo it does not have yet is added, and a stored photo that is\r\nleft out of the list is removed together with its stored files."
       },
       "UpdateRoomAvailabilityRequestDto": {
         "type": "object",

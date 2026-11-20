@@ -139,4 +139,30 @@ public class UpdateReviewRequestDtoValidatorTests
             ]
         };
     }
+
+    [Test]
+    public void Validate_PermanentStoredImagePath_IsValid()
+    {
+        // Arrange: a photo a review already stores comes back from GET under the permanent prefix, so an edit
+        // that keeps it must be accepted.
+        var dto = CreateValidDto() with
+        {
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = "/images/reviews/" + ValidHexId + ".webp",
+                    ThumbnailPath = "/images/reviews/" + ValidHexId + "_thumb.webp",
+                    Caption = "Kamar tidur setelah dirapikan"
+                }
+            ]
+        };
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+    }
+
 }

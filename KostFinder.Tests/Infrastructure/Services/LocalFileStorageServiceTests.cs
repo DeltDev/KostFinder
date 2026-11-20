@@ -887,6 +887,35 @@ public class LocalFileStorageServiceTests
     }
 
     [Test]
+    public async Task RestoreTempImagesAsync_PromotedRoomImages_MovesThemBackToTempStaging()
+    {
+        // Arrange
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(
+            new FileUploadRequest(new MemoryStream(CreateJpeg()), "room.jpg", "image/jpeg", "rooms")));
+        var pairs = new[] { new ImagePathPairDto(storedFile.Url, storedFile.ThumbnailUrl) };
+        var promoted = AssertSuccess(await _service.PromoteTempImagesAsync("rooms", pairs));
+        var permanentDir = Path.Combine(_contentRoot, "Storage", "Images", "rooms");
+
+        // Act
+        var result = await _service.RestoreTempImagesAsync("rooms", promoted.SelectMany(pair => new[]
+        {
+            pair.ImagePath,
+            pair.ThumbnailPath
+        }));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.EqualTo(2));
+            Assert.That(File.Exists(StorageDirectory("rooms", storedFile.FileName)), Is.True);
+            Assert.That(File.Exists(StorageDirectory("rooms", storedFile.ThumbnailFileName)), Is.True);
+            Assert.That(File.Exists(Path.Combine(permanentDir, storedFile.FileName)), Is.False);
+            Assert.That(File.Exists(Path.Combine(permanentDir, storedFile.ThumbnailFileName)), Is.False);
+        });
+    }
+
+    [Test]
     public async Task CleanupExpiredTempFilesAsync_ExpiredFilesPresent_DeletesExpiredFilesAndPreservesGitkeep()
     {
         // Arrange

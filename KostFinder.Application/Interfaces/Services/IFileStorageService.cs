@@ -75,6 +75,20 @@ public interface IFileStorageService
     );
 
     /// <summary>
+    /// Moves permanently stored images back into temporary staging under their own file names, undoing
+    /// <see cref="PromoteTempImagesAsync"/> when the change that needed them could not be saved.
+    /// </summary>
+    /// <param name="category">Storage category the images were promoted into, e.g. `reviews`.</param>
+    /// <param name="permanentPaths">Permanent relative paths returned by <see cref="PromoteTempImagesAsync"/>.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns>A successful result holding the count of files moved back to temporary storage.</returns>
+    Task<ServiceResult<int>> RestoreTempImagesAsync(
+        string category,
+        IEnumerable<string> permanentPaths,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Deletes temporary and spool files that were created or modified earlier than the specified threshold.
     /// Preserves .gitkeep files.
     /// </summary>

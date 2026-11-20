@@ -110,6 +110,7 @@ public class ReviewSchemaTests
             "SafetyRating",
             "Comment",
             "CreatedAt",
+            "UpdatedAt",
             "IdempotencyKey");
 
         columns.Single(c => c.Name == "Id").IsPrimaryKey.Should().BeTrue();
@@ -121,6 +122,8 @@ public class ReviewSchemaTests
         columns.Single(c => c.Name == "SafetyRating").NotNull.Should().BeFalse();
         columns.Single(c => c.Name == "Comment").NotNull.Should().BeTrue();
         columns.Single(c => c.Name == "CreatedAt").NotNull.Should().BeTrue();
+        columns.Single(c => c.Name == "UpdatedAt").Type.Should().Be("TEXT");
+        columns.Single(c => c.Name == "UpdatedAt").NotNull.Should().BeFalse();
         columns.Single(c => c.Name == "IdempotencyKey").Type.Should().Be("TEXT");
         columns.Single(c => c.Name == "IdempotencyKey").NotNull.Should().BeFalse();
     }
@@ -172,12 +175,31 @@ public class ReviewSchemaTests
         persisted.SafetyRating.Should().Be(5);
         persisted.Comment.Should().Be("Kamar bersih dan pemiliknya ramah.");
         persisted.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        persisted.UpdatedAt.Should().BeNull();
 
         var image = persisted.Images.Single();
         image.ReviewId.Should().Be(review.Id);
         image.ImagePath.Should().Be("/images/temp/reviews/review-1.webp");
         image.ThumbnailPath.Should().Be("/images/temp/reviews/review-1_thumb.webp");
         image.Caption.Should().Be("Kamar tidur");
+    }
+
+    [Test]
+    public async Task SaveChanges_ReviewWithUpdatedAt_PersistsTimestamp()
+    {
+        // Arrange
+        var (kost, author) = await AddParentRowsAsync();
+        var review = BuildReview(kost.Id, author.Id);
+        var timestamp = new DateTime(2026, 11, 19, 14, 0, 0, DateTimeKind.Utc);
+        review.UpdatedAt = timestamp;
+
+        // Act
+        _context.Reviews.Add(review);
+        await _context.SaveChangesAsync();
+
+        // Assert
+        var persisted = await _context.Reviews.SingleAsync();
+        persisted.UpdatedAt.Should().Be(timestamp);
     }
 
     [Test]

@@ -345,6 +345,9 @@ namespace KostFinder.Infrastructure.Migrations
                     b.Property<int?>("SafetyRating")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("TEXT");
 
