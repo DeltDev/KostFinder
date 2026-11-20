@@ -34,7 +34,6 @@ public static class DependencyInjection
         services.AddScoped<IUserSoftDeleteCleanupJob, UserSoftDeleteCleanupJob>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IFacilityRepository, FacilityRepository>();
-        services.AddScoped<IFacilityService, FacilityService>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IReviewRepository, ReviewRepository>();

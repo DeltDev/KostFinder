@@ -1,6 +1,4 @@
-using FluentAssertions;
-using FluentValidation;
-using FluentValidation.Results;
+﻿using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -18,31 +16,14 @@ namespace KostFinder.Tests.Controllers;
 public class FacilityControllerTests
 {
     private Mock<IFacilityService> _facilityServiceMock = null!;
-    private Mock<IValidator<CreateFacilityDto>> _createFacilityValidatorMock = null!;
-    private Mock<IValidator<UpdateFacilityDto>> _updateFacilityValidatorMock = null!;
     private FacilityController _controller = null!;
 
     [SetUp]
     public void SetUp()
     {
         _facilityServiceMock = new Mock<IFacilityService>();
-        _createFacilityValidatorMock = new Mock<IValidator<CreateFacilityDto>>();
-        _updateFacilityValidatorMock = new Mock<IValidator<UpdateFacilityDto>>();
-        _updateFacilityValidatorMock
-            .Setup(validator => validator.ValidateAsync(
-                It.IsAny<UpdateFacilityDto>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ValidationResult());
-        _createFacilityValidatorMock
-            .Setup(validator => validator.ValidateAsync(
-                It.IsAny<CreateFacilityDto>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ValidationResult());
 
-        _controller = new FacilityController(
-            _facilityServiceMock.Object,
-            _createFacilityValidatorMock.Object,
-            _updateFacilityValidatorMock.Object);
+        _controller = new FacilityController(_facilityServiceMock.Object);
     }
 
     [Test]
@@ -273,32 +254,6 @@ public class FacilityControllerTests
     }
 
     [Test]
-    public async Task CreateFacilityAsync_InvalidRequest_ReturnsValidationProblemWithoutCallingService()
-    {
-        // Arrange
-        var request = CreateFacilityRequest();
-        var validationResult = new ValidationResult(
-            [new ValidationFailure(nameof(CreateFacilityDto.Name), "Facility name is required.")]);
-
-        _createFacilityValidatorMock
-            .Setup(validator => validator.ValidateAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(validationResult);
-
-        // Act
-        var result = await _controller.CreateFacilityAsync(request, CancellationToken.None);
-
-        // Assert
-        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-        badRequestResult.Value.Should().BeOfType<ValidationProblemDetails>()
-            .Which.Errors.Should().ContainKey(nameof(CreateFacilityDto.Name));
-
-        _facilityServiceMock.Verify(
-            service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Test]
     public async Task CreateFacilityAsync_DuplicateName_ReturnsConflict()
     {
         // Arrange
@@ -337,7 +292,7 @@ public class FacilityControllerTests
     }
 
     [Test]
-    public async Task CreateFacilityAsync_CancellationTokenProvided_PassesTokenToValidatorAndService()
+    public async Task CreateFacilityAsync_CancellationTokenProvided_PassesTokenToService()
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
@@ -456,37 +411,7 @@ public class FacilityControllerTests
     }
 
     [Test]
-    public async Task UpdateFacilityAsync_InvalidRequest_ReturnsValidationProblemWithoutCallingService()
-    {
-        // Arrange
-        var validationResult = new ValidationResult(
-            [new ValidationFailure(nameof(UpdateFacilityDto.Name), "Facility name is required.")]);
-
-        _updateFacilityValidatorMock
-            .Setup(validator => validator.ValidateAsync(
-                It.IsAny<UpdateFacilityDto>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(validationResult);
-
-        // Act
-        var result = await _controller.UpdateFacilityAsync(21, UpdateFacilityRequest(), CancellationToken.None);
-
-        // Assert
-        var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-        badRequestResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-        badRequestResult.Value.Should().BeOfType<ValidationProblemDetails>()
-            .Which.Errors.Should().ContainKey(nameof(UpdateFacilityDto.Name));
-
-        _facilityServiceMock.Verify(
-            service => service.UpdateFacilityAsync(
-                It.IsAny<int>(),
-                It.IsAny<UpdateFacilityDto>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Test]
-    public async Task UpdateFacilityAsync_CancellationTokenProvided_PassesTokenToValidatorAndService()
+    public async Task UpdateFacilityAsync_CancellationTokenProvided_PassesTokenToService()
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
@@ -504,11 +429,6 @@ public class FacilityControllerTests
         await _controller.UpdateFacilityAsync(21, UpdateFacilityRequest(), token);
 
         // Assert
-        _updateFacilityValidatorMock.Verify(
-            validator => validator.ValidateAsync(
-                It.IsAny<UpdateFacilityDto>(),
-                token),
-            Times.Once);
         _facilityServiceMock.Verify(
             service => service.UpdateFacilityAsync(
                 21,

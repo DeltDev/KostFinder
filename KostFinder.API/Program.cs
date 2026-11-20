@@ -40,6 +40,7 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Application Layer Registrations (Manual Registration)
 builder.Services.AddAutoMapper(
     typeof(AuthMappingProfile),
+    typeof(FacilityMappingProfile),
     typeof(KostMappingProfile),
     typeof(RoomMappingProfile),
     typeof(UserMappingProfile),
@@ -93,6 +94,7 @@ builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IOfficeService, OfficeService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IFacilityService, FacilityService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IHrDashboardService, HrDashboardService>();
 builder.Services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();

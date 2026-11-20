@@ -539,6 +539,7 @@ export type PublicReviewDto = {
     comment?: string | null;
     images?: Array<ReviewImageDto> | null;
     createdAt?: string;
+    updatedAt?: string | null;
 };
 
 export type PublicReviewDtoPagedResult = {
@@ -580,6 +581,7 @@ export type ReviewDto = {
     comment?: string | null;
     images?: Array<ReviewImageDto> | null;
     createdAt?: string;
+    updatedAt?: string | null;
 };
 
 export type ReviewDtoPagedResult = {
@@ -731,10 +733,10 @@ export type UpdateProfileRequestDto = {
 };
 
 /**
- * The new content of a review: the ratings, the comment and the full list of photos the review should
- * keep, each with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath, so a
- * photo that is re-uploaded over its existing file keeps its row; a listed photo the review does not have
- * yet is added, and a stored photo that is left out of the list is removed.
+ * The new content of a review: the ratings and the comment, plus the full list of photos the review should
+ * keep with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath: a photo the
+ * review already has keeps its row, a listed photo it does not have yet is added, and a stored photo that is
+ * left out of the list is removed together with its stored files.
  */
 export type UpdateReviewRequestDto = {
     rating?: number;
@@ -1122,6 +1124,9 @@ export type GetApiFacilitiesData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Number of facilities returned per page. Defaults to 100, maximum 1000.
+         */
         PageSize?: number;
         /**
          * Free-text search over the facility name, case-insensitive and trimmed. Null, empty or whitespace
@@ -1133,7 +1138,7 @@ export type GetApiFacilitiesData = {
          */
         Category?: FacilityCategory;
         /**
-         * One-based page number. Values below 1 are treated as the first page.
+         * One-based page number. Must be at least 1.
          */
         PageNumber?: number;
     };
@@ -1425,58 +1430,6 @@ export type PostApiImagesReviewsResponses = {
 };
 
 export type PostApiImagesReviewsResponse = PostApiImagesReviewsResponses[keyof PostApiImagesReviewsResponses];
-
-export type PutApiImagesReviewsByFileNameData = {
-    body?: {
-        file?: Blob | File;
-    };
-    path: {
-        /**
-         * Name of the stored review photo to replace, e.g. `{guid}.webp`.
-         */
-        fileName: string;
-    };
-    query?: never;
-    url: '/api/images/reviews/{fileName}';
-};
-
-export type PutApiImagesReviewsByFileNameErrors = {
-    /**
-     * The file is missing, empty, unsupported or oversized, or the name is not a stored image name.
-     */
-    400: ErrorResponse;
-    /**
-     * The caller is not authenticated.
-     */
-    401: ProblemDetails;
-    /**
-     * The caller role may not upload review photos.
-     */
-    403: ErrorResponse;
-    /**
-     * No review photo is stored under that name.
-     */
-    404: ErrorResponse;
-    /**
-     * The request body exceeds the maximum accepted request size.
-     */
-    413: ProblemDetails;
-    /**
-     * Internal Server Error
-     */
-    500: ErrorResponse;
-};
-
-export type PutApiImagesReviewsByFileNameError = PutApiImagesReviewsByFileNameErrors[keyof PutApiImagesReviewsByFileNameErrors];
-
-export type PutApiImagesReviewsByFileNameResponses = {
-    /**
-     * The photo and its thumbnail were overwritten; the body holds their unchanged URLs.
-     */
-    200: StoredFileDto;
-};
-
-export type PutApiImagesReviewsByFileNameResponse = PutApiImagesReviewsByFileNameResponses[keyof PutApiImagesReviewsByFileNameResponses];
 
 export type GetImagesTempByCategoryByFileNameData = {
     body?: never;
@@ -2301,14 +2254,34 @@ export type GetApiReviewsData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Number of reviews returned per page. Defaults to 100, maximum 1000.
+         */
         PageSize?: number;
+        /**
+         * Free-text search over the reviewer's name and email, the kost name and the comment, case-insensitive
+         * and trimmed. Null, empty or whitespace returns every review.
+         */
         SearchTerm?: string;
+        /**
+         * Only return the reviews of this kost. Null returns every kost.
+         */
         KostId?: string;
+        /**
+         * Only return the reviews with exactly this star rating (1-5). Null returns every rating.
+         */
         Rating?: number;
+        /**
+         * Only return the reviews rated at most this many stars, used by the "low rating" filter. Null applies
+         * no ceiling.
+         */
         MaxRating?: number;
+        /**
+         * One-based page number. Must be at least 1.
+         */
         PageNumber?: number;
     };
-    url: '/api/reviews';
+    url: '/api/Reviews';
 };
 
 export type GetApiReviewsErrors = {
@@ -2354,7 +2327,7 @@ export type PostApiReviewsData = {
     };
     path?: never;
     query?: never;
-    url: '/api/reviews';
+    url: '/api/Reviews';
 };
 
 export type PostApiReviewsErrors = {
@@ -2400,10 +2373,17 @@ export type GetApiReviewsKostByKostIdData = {
         kostId: string;
     };
     query?: {
+        /**
+         * Free-text search over the reviewer's name, the kost name and the comment, case-insensitive and trimmed.
+         * Null, empty or whitespace returns every review of the kost.
+         */
         SearchTerm?: string;
+        /**
+         * One-based page number. Values below 1 are treated as the first page.
+         */
         PageNumber?: number;
     };
-    url: '/api/reviews/kost/{kostId}';
+    url: '/api/Reviews/kost/{kostId}';
 };
 
 export type GetApiReviewsKostByKostIdErrors = {
@@ -2437,7 +2417,7 @@ export type DeleteApiReviewsByIdData = {
         id: string;
     };
     query?: never;
-    url: '/api/reviews/{id}';
+    url: '/api/Reviews/{id}';
 };
 
 export type DeleteApiReviewsByIdErrors = {
@@ -2450,7 +2430,7 @@ export type DeleteApiReviewsByIdErrors = {
      */
     401: ErrorResponse;
     /**
-     * The caller's role may not delete reviews.
+     * The caller's role may not delete reviews, or the caller did not write this one.
      */
     403: ErrorResponse;
     /**
@@ -2474,6 +2454,48 @@ export type DeleteApiReviewsByIdResponses = {
 
 export type DeleteApiReviewsByIdResponse = DeleteApiReviewsByIdResponses[keyof DeleteApiReviewsByIdResponses];
 
+export type GetApiReviewsByIdData = {
+    body?: never;
+    path: {
+        /**
+         * Identifier of the review to read.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/Reviews/{id}';
+};
+
+export type GetApiReviewsByIdErrors = {
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not read reviews.
+     */
+    403: ErrorResponse;
+    /**
+     * No review visible to the caller exists with the supplied id.
+     */
+    404: ErrorResponse;
+    /**
+     * The review could not be read.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiReviewsByIdError = GetApiReviewsByIdErrors[keyof GetApiReviewsByIdErrors];
+
+export type GetApiReviewsByIdResponses = {
+    /**
+     * The stored review.
+     */
+    200: ReviewDto;
+};
+
+export type GetApiReviewsByIdResponse = GetApiReviewsByIdResponses[keyof GetApiReviewsByIdResponses];
+
 export type PutApiReviewsByIdData = {
     /**
      * The new ratings, comment and complete photo list of the review.
@@ -2486,7 +2508,7 @@ export type PutApiReviewsByIdData = {
         id: string;
     };
     query?: never;
-    url: '/api/reviews/{id}';
+    url: '/api/Reviews/{id}';
 };
 
 export type PutApiReviewsByIdErrors = {

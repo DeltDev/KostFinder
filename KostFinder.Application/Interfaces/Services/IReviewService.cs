@@ -16,6 +16,11 @@ public interface IReviewService
         KostReviewQueryDto query,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<ReviewDto>> GetReviewAsync(
+        Guid id,
+        Guid? callerId = null,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<ReviewDto>> CreateReviewAsync(
         CreateReviewRequestDto request,
         string? idempotencyKey = null,
@@ -27,5 +32,8 @@ public interface IReviewService
         UpdateReviewRequestDto request,
         CancellationToken cancellationToken = default);
 
-    Task<ServiceResult<bool>> DeleteReviewAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ServiceResult<bool>> DeleteReviewAsync(
+        Guid id,
+        Guid? callerId = null,
+        CancellationToken cancellationToken = default);
 }

@@ -8,12 +8,14 @@ using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 
-namespace KostFinder.Infrastructure.Services;
+namespace KostFinder.Application.Services;
 
 public class FacilityService(
     IFacilityRepository facilityRepository,
     IMapper mapper,
-    IValidator<FacilityQueryDto> queryValidator)
+    IValidator<FacilityQueryDto> queryValidator,
+    IValidator<CreateFacilityDto> createValidator,
+    IValidator<UpdateFacilityDto> updateValidator)
     : IFacilityService
 {
     public async Task<ServiceResult<PagedResult<FacilityDto>>> GetFacilitiesAsync(
@@ -62,6 +64,14 @@ public class FacilityService(
     {
         ArgumentNullException.ThrowIfNull(dto);
 
+        var validationResult = await createValidator.ValidateAsync(dto, cancellationToken);
+        if (!validationResult.IsValid)
+            return ServiceResult<CreateFacilityDtoResponse>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
+            );
+
         var facilityName = dto.Name.Trim();
         var iconName = dto.IconName.Trim();
 
@@ -91,6 +101,14 @@ public class FacilityService(
     )
     {
         ArgumentNullException.ThrowIfNull(dto);
+
+        var validationResult = await updateValidator.ValidateAsync(dto, cancellationToken);
+        if (!validationResult.IsValid)
+            return ServiceResult<UpdateFacilityDtoResponse>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
+            );
 
         var facility = await facilityRepository.GetByIdAsync(id, cancellationToken);
         if (facility is null)

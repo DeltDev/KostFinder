@@ -77,6 +77,7 @@ public class ReviewDataSeederTests
             i.ThumbnailPath.EndsWith("_thumb.webp"));
         reviews.Should().OnlyContain(r => r.KostId != Guid.Empty && r.UserId != Guid.Empty);
         reviews.Should().OnlyContain(r => r.Comment.Length <= 1000);
+        reviews.Should().OnlyContain(r => r.UpdatedAt == null);
     }
 
     [Test]

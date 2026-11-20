@@ -29,6 +29,13 @@ public sealed class LocalFileStorageService : IFileStorageService
     /// </summary>
     private readonly record struct EncodedSizes(long SizeBytes, long ThumbnailSizeBytes);
 
+    private enum ImageFormat
+    {
+        Jpeg,
+        Png,
+        Webp
+    }
+
     /// <summary>
     /// One gate per stored photo. Publishing a replacement renames the image and its thumbnail inside the
     /// gate, and serving a photo takes the same gate, so a reader never observes a half-swapped pair.
@@ -561,6 +568,67 @@ public sealed class LocalFileStorageService : IFileStorageService
         );
     }
 
+    public Task<ServiceResult<int>> RestoreTempImagesAsync(
+        string category,
+        IEnumerable<string> permanentPaths,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(permanentPaths);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var resolvedCategory = ResolveCategory(category);
+        if (!resolvedCategory.IsSuccess)
+        {
+            return Task.FromResult(
+                ServiceResult<int>.Failure(resolvedCategory.Message!, ServiceErrorType.Validation)
+            );
+        }
+
+        var categoryName = resolvedCategory.Data!;
+        var permanentPrefix = $"{_requestPath}/{categoryName}/";
+        var tempDirectory = Path.Combine(_rootPath, StorageSubfolderName, categoryName);
+        var permanentDirectory = Path.Combine(_rootPath, categoryName);
+
+        var restoredCount = 0;
+        foreach (var permanentPath in permanentPaths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Promotion keeps the file name, so the permanent name is also the name it had in staging.
+            var fileName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+                permanentPath,
+                permanentPrefix
+            );
+            if (fileName is null)
+            {
+                continue;
+            }
+
+            var sourcePath = Path.Combine(permanentDirectory, fileName);
+            if (!File.Exists(sourcePath))
+            {
+                continue;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(tempDirectory);
+                TryMoveBack(sourcePath, Path.Combine(tempDirectory, fileName));
+
+                // A failed move leaves the file where it was, so the source is the proof it moved.
+                if (!File.Exists(sourcePath))
+                {
+                    restoredCount++;
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        return Task.FromResult(ServiceResult<int>.Success(restoredCount));
+    }
+
     private static ServiceResult<string> ResolvePromotionPath(
         string? rawPath,
         bool isThumbnail,
@@ -672,7 +740,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         return ServiceResult<string>.Failure(
-            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms.",
+            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms, reviews.",
             ServiceErrorType.Validation
         );
     }
