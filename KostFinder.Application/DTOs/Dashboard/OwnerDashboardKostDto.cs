@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.DTOs.Dashboard;
@@ -5,6 +6,7 @@ namespace KostFinder.Application.DTOs.Dashboard;
 /// <summary>
 ///     A kost owned by the authenticated Kost Owner, shown in the dashboard preview list.
 /// </summary>
+[SuppressMessage("ReSharper", "NotAccessedPositionalProperty.Global")]
 public record OwnerDashboardKostDto(
     Guid Id = default,
     string Name = "",
