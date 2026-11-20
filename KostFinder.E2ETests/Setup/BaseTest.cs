@@ -1,3 +1,4 @@
+using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Utilities;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework.Interfaces;
@@ -15,6 +16,27 @@ public abstract class BaseTest : PageTest
     {
         Settings = TestSettings.Load();
         await LocaleSeed.SeedAsync(Context, Locale);
+    }
+
+    /// <summary>
+    /// Seeds a real authenticated session for journeys where login is not the subject.
+    /// The token comes from a supported API endpoint, never from committed state.
+    /// </summary>
+    protected async Task<AuthResult> SeedAuthAsync(TestUser user)
+    {
+        using var api = new ApiClient(Settings.ApiBaseUrl);
+        var result = await api.LoginAsync(user);
+        var seededUser = user with { Id = result.UserId, FullName = result.FullName };
+        await AuthSeed.SeedAsync(Context, seededUser, result.AccessToken, result.RefreshToken);
+        return result;
+    }
+
+    protected async Task<ApiClient> CreateAdminApiAsync()
+    {
+        var api = new ApiClient(Settings.ApiBaseUrl);
+        var admin = await api.LoginAsync(TestUser.FromEnvironment("Admin", "Admin"));
+        api.Authenticate(admin.AccessToken);
+        return api;
     }
 
     [TearDown]

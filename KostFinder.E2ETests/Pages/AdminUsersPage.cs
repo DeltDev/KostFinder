@@ -1,0 +1,52 @@
+using Microsoft.Playwright;
+
+namespace KostFinder.E2ETests.Pages;
+
+public sealed class AdminUsersPage(IPage page, string baseUrl)
+{
+    private readonly IPage _page = page;
+    private readonly string _baseUrl = baseUrl;
+
+    public ILocator SearchBox => _page.GetByPlaceholder("Cari nama atau email pengguna...");
+
+    public ILocator CreateButton => _page.GetByRole(AriaRole.Button, new() { Name = "Tambah Pengguna" });
+
+    public Task OpenAsync() => _page.GotoAsync(_baseUrl.TrimEnd('/') + "/admin/users");
+
+    public ILocator RowByEmail(string email) =>
+        _page.GetByRole(AriaRole.Row).Filter(new() { HasText = email });
+
+    public async Task CreateUserAsync(string fullName, string email, string password, string roleLabel)
+    {
+        await CreateButton.ClickAsync();
+        var dialog = _page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByLabel("Nama Lengkap", new() { Exact = true }).FillAsync(fullName);
+        await dialog.GetByLabel("Email", new() { Exact = true }).FillAsync(email);
+        await dialog.GetByLabel("Password", new() { Exact = true }).FillAsync(password);
+        await SelectRoleAsync(dialog, roleLabel);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan" }).ClickAsync();
+    }
+
+    public async Task ChangeRoleAsync(string email, string newRoleLabel)
+    {
+        var row = RowByEmail(email);
+        await OpenActionsAsync(row);
+        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Ubah Role" }).ClickAsync();
+
+        var dialog = _page.GetByRole(AriaRole.Dialog);
+        await SelectRoleAsync(dialog, newRoleLabel);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan Perubahan" }).ClickAsync();
+    }
+
+    public async Task OpenActionsAsync(ILocator row)
+    {
+        await row.GetByRole(AriaRole.Button, new() { Name = "Menu Aksi" }).ClickAsync();
+    }
+
+    private async Task SelectRoleAsync(ILocator dialog, string roleLabel)
+    {
+        await dialog.GetByRole(AriaRole.Combobox).ClickAsync();
+        // SelectContent is rendered in a portal outside the dialog DOM.
+        await _page.GetByRole(AriaRole.Option, new() { Name = roleLabel, Exact = true }).ClickAsync();
+    }
+}

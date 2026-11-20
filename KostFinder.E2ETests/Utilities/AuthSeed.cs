@@ -14,16 +14,20 @@ public static class AuthSeed
     {
         var state = JsonSerializer.Serialize(new
         {
-            token = accessToken,
-            refreshToken = refreshToken,
-            user = new
+            state = new
             {
-                id = user.Id.ToString(),
-                email = user.Email,
-                fullName = user.FullName,
-                roles = new[] { user.Role.ToLowerInvariant() }
+                token = accessToken,
+                refreshToken = refreshToken,
+                user = new
+                {
+                    id = user.Id.ToString(),
+                    email = user.Email,
+                    fullName = user.FullName,
+                    roles = new[] { user.Role.ToLowerInvariant() }
+                },
+                isAuthenticated = true
             },
-            isAuthenticated = true
+            version = 0
         });
 
         return context.AddInitScriptAsync($$"""

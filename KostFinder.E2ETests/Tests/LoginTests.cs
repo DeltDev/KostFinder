@@ -38,4 +38,26 @@ public class LoginTests : BaseTest
         await Expect(Page.GetByText("Gagal Masuk")).ToBeVisibleAsync();
         await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login/?$"));
     }
+
+    [Test]
+    public async Task Login_EmptyFields_ShowsValidationErrors()
+    {
+        var login = new LoginPage(Page, Settings.BaseUrl);
+
+        await login.OpenAsync();
+        await login.SubmitAsync();
+
+        await Expect(Page.GetByText("Format email tidak valid.")).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Password wajib diisi.")).ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task Login_AuthenticatedUser_RedirectsToHome()
+    {
+        await SeedAuthAsync(TestUser.FromEnvironment("Admin", "Admin"));
+
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/auth/login");
+
+        await Expect(Page).ToHaveURLAsync(new Regex(@"/$"));
+    }
 }
