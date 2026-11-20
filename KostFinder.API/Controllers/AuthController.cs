@@ -114,10 +114,9 @@ public class AuthController(
             return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
 
         var result = await authService.UpdateProfileAsync(userId, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -138,10 +137,9 @@ public class AuthController(
             return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
 
         var result = await authService.ChangePasswordAsync(userId, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(new { message = result.Message });
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(new { message = result.Message });
     }
 
     private void SetRefreshTokenCookie(string refreshToken, DateTime expiresAt)
@@ -184,7 +182,7 @@ public class AuthController(
         return !string.IsNullOrEmpty(userIdClaim) && Guid.TryParse(userIdClaim, out userId);
     }
 
-    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    private ObjectResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {

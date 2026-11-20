@@ -251,10 +251,7 @@ public class ReviewsController(
             return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
 
         var result = await reviewService.GetReviewsOwnedBySelfAsync(userId.Value, query, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -312,10 +309,7 @@ public class ReviewsController(
         }
 
         var result = await reviewService.DeleteReviewAsync(id, callerId, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return NoContent();
+        return !result.IsSuccess ? MapErrorResult(result) : NoContent();
     }
 
     /// <summary>

@@ -32,7 +32,6 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -248,7 +247,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
-if (builder.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+if (builder.Configuration.GetValue("Hangfire:Enabled", true))
     builder.Services.AddHangfireServices(builder.Configuration);
 
 var app = builder.Build();
@@ -266,7 +265,7 @@ using (var scope = app.Services.CreateScope())
     else
         await database.Database.EnsureCreatedAsync();
 
-    if (builder.Configuration.GetValue<bool>("Seeding:Enabled", true))
+    if (builder.Configuration.GetValue("Seeding:Enabled", true))
     {
         var useJson = builder.Configuration.GetValue<bool>("Seeding:UseJson");
         services.GetRequiredService<ILogger<Program>>()
@@ -332,7 +331,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-if (app.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+if (app.Configuration.GetValue("Hangfire:Enabled", true))
     app.UseHangfireWithRecurringJobs();
 
 app.Run();
