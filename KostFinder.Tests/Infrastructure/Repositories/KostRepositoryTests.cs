@@ -3120,4 +3120,202 @@ public class KostRepositoryTests
         salatigaGroup.Kosts[0].ContactNumber.Should().Be("6281234567890");
         result.Single(g => g.OfficeId == bandung.Id).Kosts.Should().BeEmpty();
     }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_ExistingKost_UpdatesFlagAuditFieldsAndRotatesStamp()
+    {
+        // Arrange
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "recommendation-modifier@test.com",
+            FullName = "Recommendation Modifier"
+        };
+        _context.Users.Add(modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Recommendation",
+                Type = KostType.Mixed,
+                Address = "Jl. Recommendation",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111",
+                Status = PublicationStatus.Private,
+                IsRecommended = false
+            }
+        );
+
+        var originalStamp = (await _repository.GetByIdAsync(kostId))!.ConcurrencyStamp;
+        _context.ChangeTracker.Clear();
+        var updatedAt = new DateTime(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var updated = await _repository.UpdateHrRecommendationAsync(
+            kostId,
+            true,
+            modifier.Id,
+            updatedAt,
+            CancellationToken.None
+        );
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded.Should().NotBeNull();
+        loaded!.IsRecommended.Should().BeTrue();
+        loaded.UpdatedByUserId.Should().Be(modifier.Id);
+        loaded.UpdatedAt.Should().Be(updatedAt);
+        loaded.ConcurrencyStamp.Should().NotBeNullOrWhiteSpace();
+        loaded.ConcurrencyStamp.Should().NotBe(originalStamp);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_FalseFlag_ClearsRecommendation()
+    {
+        // Arrange
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "recommendation-clearer@test.com",
+            FullName = "Recommendation Clearer"
+        };
+        _context.Users.Add(modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Clear Recommendation",
+                Type = KostType.Male,
+                Address = "Jl. Clear Recommendation",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111",
+                Status = PublicationStatus.Private,
+                IsRecommended = true
+            }
+        );
+
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var updated = await _repository.UpdateHrRecommendationAsync(
+            kostId,
+            false,
+            modifier.Id,
+            DateTime.UtcNow,
+            CancellationToken.None
+        );
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded!.IsRecommended.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_NonExistentId_ReturnsFalse()
+    {
+        // Act
+        var updated = await _repository.UpdateHrRecommendationAsync(
+            Guid.NewGuid(),
+            true,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            CancellationToken.None
+        );
+
+        // Assert
+        updated.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_CancelledToken_ThrowsOperationCanceledException()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Cancelled",
+                Type = KostType.Female,
+                Address = "Jl. Cancelled",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111"
+            }
+        );
+
+        _context.ChangeTracker.Clear();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        await cancellationTokenSource.CancelAsync();
+
+        // Act
+        var act = () => _repository.UpdateHrRecommendationAsync(
+            kostId,
+            true,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            cancellationTokenSource.Token
+        );
+
+        // Assert
+        await act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_SaveChangesThrowsConcurrencyException_WrapsInConcurrencyConflictException()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Conflicting Recommendation",
+                Type = KostType.Mixed,
+                Address = "Jl. Conflicting",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111"
+            }
+        );
+
+        _context.ChangeTracker.Clear();
+
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options;
+        await using var failingContext = new ConcurrencyFailingDbContext(options);
+        var repository = new KostRepository(failingContext);
+
+        // Act
+        var act = () => repository.UpdateHrRecommendationAsync(
+            kostId,
+            true,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            CancellationToken.None
+        );
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<ConcurrencyConflictException>()
+            .WithMessage("*modified by another user*");
+    }
+
+    private sealed class ConcurrencyFailingDbContext(DbContextOptions<AppDbContext> options)
+        : AppDbContext(options)
+    {
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            throw new DbUpdateConcurrencyException("Simulated concurrency conflict.");
+        }
+    }
 }
