@@ -389,14 +389,11 @@ public class RoomService(
                 ServiceErrorType.NotFound);
         }
 
-        if (!isPrivileged)
+        if (!isPrivileged && kost.OwnerId != currentUserId)
         {
-            if (kost.OwnerId != currentUserId)
-            {
-                return ServiceResult<KostProperty>.Failure(
-                    "You do not have permission to add rooms to this kost property.",
-                    ServiceErrorType.Forbidden);
-            }
+            return ServiceResult<KostProperty>.Failure(
+                "You do not have permission to add rooms to this kost property.",
+                ServiceErrorType.Forbidden);
         }
 
         return ServiceResult<KostProperty>.Success(kost);

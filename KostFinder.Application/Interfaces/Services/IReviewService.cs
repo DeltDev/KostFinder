@@ -18,8 +18,8 @@ public interface IReviewService
 
     Task<ServiceResult<ReviewDto>> CreateReviewAsync(
         CreateReviewRequestDto request,
-        CancellationToken cancellationToken = default,
-        string? idempotencyKey = null
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default
     );
 
     Task<ServiceResult<ReviewDto>> UpdateReviewAsync(

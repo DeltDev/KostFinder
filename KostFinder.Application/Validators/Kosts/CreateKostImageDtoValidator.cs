@@ -6,15 +6,10 @@ namespace KostFinder.Application.Validators.Kosts;
 
 public class CreateKostImageDtoValidator : AbstractValidator<CreateKostImageDto>
 {
-    public const string TempKostImagesPrefix = "/images/temp/kosts/";
-    public const string PermanentKostImagesPrefix = "/images/kosts/";
+    private const string TempKostImagesPrefix = "/images/temp/kosts/";
+    private const string PermanentKostImagesPrefix = "/images/kosts/";
 
     private readonly string[] _allowedPrefixes;
-
-    public CreateKostImageDtoValidator()
-        : this(allowPermanentPaths: false)
-    {
-    }
 
     public CreateKostImageDtoValidator(bool allowPermanentPaths)
     {
@@ -27,13 +22,13 @@ public class CreateKostImageDtoValidator : AbstractValidator<CreateKostImageDto>
         RuleFor(x => x.ImagePath)
             .NotEmpty().WithMessage("Image path is required.")
             .MaximumLength(500).WithMessage("Image path must not exceed 500 characters.")
-            .Must(path => BeValidKostImagePath(path, isThumbnail: false))
+            .Must(path => BeValidKostImagePath(path, false))
             .WithMessage($"Image path must be a relative .webp path under {allowedPrefixesLabel}.");
 
         RuleFor(x => x.ThumbnailPath)
             .NotEmpty().WithMessage("Thumbnail path is required.")
             .MaximumLength(500).WithMessage("Thumbnail path must not exceed 500 characters.")
-            .Must(path => BeValidKostImagePath(path, isThumbnail: true))
+            .Must(path => BeValidKostImagePath(path, true))
             .WithMessage($"Thumbnail path must be a relative _thumb.webp path under {allowedPrefixesLabel}.");
 
         RuleFor(x => x.Caption)
@@ -44,6 +39,8 @@ public class CreateKostImageDtoValidator : AbstractValidator<CreateKostImageDto>
             .GreaterThanOrEqualTo(0).WithMessage("Display order must be zero or greater.");
     }
 
-    private bool BeValidKostImagePath(string? path, bool isThumbnail) =>
-        ImagePathValidatorHelper.IsStrictStoredWebpPath(path, isThumbnail, _allowedPrefixes);
+    private bool BeValidKostImagePath(string? path, bool isThumbnail)
+    {
+        return ImagePathValidatorHelper.IsStrictStoredWebpPath(path, isThumbnail, _allowedPrefixes);
+    }
 }

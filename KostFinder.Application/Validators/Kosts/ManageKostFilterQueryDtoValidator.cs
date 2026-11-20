@@ -5,16 +5,17 @@ namespace KostFinder.Application.Validators.Kosts;
 
 public class ManageKostFilterQueryDtoValidator : AbstractValidator<ManageKostFilterQueryDto>
 {
-    public static readonly IReadOnlySet<string> AllowedSortByValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "newest",
-        "oldest",
-        "name_asc",
-        "name_desc",
-        "price_asc",
-        "price_desc",
-        "available_rooms_desc"
-    };
+    private static readonly HashSet<string> AllowedSortByValues =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "newest",
+            "oldest",
+            "name_asc",
+            "name_desc",
+            "price_asc",
+            "price_desc",
+            "available_rooms_desc"
+        };
 
     public ManageKostFilterQueryDtoValidator()
     {
@@ -42,7 +43,8 @@ public class ManageKostFilterQueryDtoValidator : AbstractValidator<ManageKostFil
 
         RuleFor(x => x.SortBy)
             .Must(sort => AllowedSortByValues.Contains(sort!.Trim()))
-            .WithMessage("SortBy must be one of: newest, oldest, name_asc, name_desc, price_asc, price_desc, available_rooms_desc.")
+            .WithMessage(
+                "SortBy must be one of: newest, oldest, name_asc, name_desc, price_asc, price_desc, available_rooms_desc.")
             .When(x => !string.IsNullOrWhiteSpace(x.SortBy));
     }
 }

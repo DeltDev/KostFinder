@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using KostFinder.Application.DTOs.Reviews;
 
 namespace KostFinder.Application.Validators.Reviews;
@@ -33,8 +33,7 @@ public class UpdateReviewRequestDtoValidator : AbstractValidator<UpdateReviewReq
             .WithMessage("The same photo cannot be included twice in one review.");
 
         RuleForEach(x => x.Images)
-            .SetValidator(new CreateReviewImageDtoValidator())
-            .When(x => x.Images is not null);
+            .SetValidator(new CreateReviewImageDtoValidator());
     }
 
     private static bool HasDistinctImagePaths(IReadOnlyList<CreateReviewImageDto> images) =>

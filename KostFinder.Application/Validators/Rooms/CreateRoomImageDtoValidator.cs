@@ -6,15 +6,10 @@ namespace KostFinder.Application.Validators.Rooms;
 
 public class CreateRoomImageDtoValidator : AbstractValidator<CreateRoomImageDto>
 {
-    public const string TempRoomImagesPrefix = "/images/temp/rooms/";
-    public const string PermanentRoomImagesPrefix = "/images/rooms/";
+    private const string TempRoomImagesPrefix = "/images/temp/rooms/";
+    private const string PermanentRoomImagesPrefix = "/images/rooms/";
 
     private readonly string[] _allowedPrefixes;
-
-    public CreateRoomImageDtoValidator()
-        : this(allowPermanentPaths: false)
-    {
-    }
 
     public CreateRoomImageDtoValidator(bool allowPermanentPaths)
     {
@@ -27,13 +22,13 @@ public class CreateRoomImageDtoValidator : AbstractValidator<CreateRoomImageDto>
         RuleFor(x => x.ImagePath)
             .NotEmpty().WithMessage("Image path is required.")
             .MaximumLength(500).WithMessage("Image path must not exceed 500 characters.")
-            .Must(path => BeValidRoomImagePath(path, isThumbnail: false))
+            .Must(path => BeValidRoomImagePath(path, false))
             .WithMessage($"Image path must be a relative .webp path under {allowedPrefixesLabel}.");
 
         RuleFor(x => x.ThumbnailPath)
             .NotEmpty().WithMessage("Thumbnail path is required.")
             .MaximumLength(500).WithMessage("Thumbnail path must not exceed 500 characters.")
-            .Must(path => BeValidRoomImagePath(path, isThumbnail: true))
+            .Must(path => BeValidRoomImagePath(path, true))
             .WithMessage($"Thumbnail path must be a relative _thumb.webp path under {allowedPrefixesLabel}.");
 
         RuleFor(x => x.Caption)
@@ -43,6 +38,8 @@ public class CreateRoomImageDtoValidator : AbstractValidator<CreateRoomImageDto>
             .GreaterThanOrEqualTo(0).WithMessage("Display order must be zero or greater.");
     }
 
-    private bool BeValidRoomImagePath(string? path, bool isThumbnail) =>
-        ImagePathValidatorHelper.IsStrictStoredWebpPath(path, isThumbnail, _allowedPrefixes);
+    private bool BeValidRoomImagePath(string? path, bool isThumbnail)
+    {
+        return ImagePathValidatorHelper.IsStrictStoredWebpPath(path, isThumbnail, _allowedPrefixes);
+    }
 }

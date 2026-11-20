@@ -61,10 +61,10 @@ public class ReviewService(
 
     public async Task<ServiceResult<ReviewDto>> CreateReviewAsync(
         CreateReviewRequestDto request,
-        CancellationToken cancellationToken = default,
-        string? idempotencyKey = null)
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default)
     {
-        const int MaxIdempotencyKeyLength = 64;
+        const int maxIdempotencyKeyLength = 64;
 
         ArgumentNullException.ThrowIfNull(request);
 
@@ -78,10 +78,10 @@ public class ReviewService(
         }
 
         var key = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim();
-        if (key is { Length: > MaxIdempotencyKeyLength })
+        if (key is { Length: > maxIdempotencyKeyLength })
         {
             return ServiceResult<ReviewDto>.Failure(
-                $"Idempotency key must not exceed {MaxIdempotencyKeyLength} characters.",
+                $"Idempotency key must not exceed {maxIdempotencyKeyLength} characters.",
                 ServiceErrorType.Validation);
         }
 

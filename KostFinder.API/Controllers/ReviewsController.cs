@@ -278,7 +278,7 @@ public class ReviewsController(
         CancellationToken cancellationToken,
         [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey = null)
     {
-        var result = await reviewService.CreateReviewAsync(request, cancellationToken, idempotencyKey);
+        var result = await reviewService.CreateReviewAsync(request, idempotencyKey, cancellationToken);
         return !result.IsSuccess ? MapErrorResult(result) : Created($"/api/reviews/kost/{request.KostId}", result.Data);
     }
 
