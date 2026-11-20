@@ -113,6 +113,66 @@
       "password": "User@123456",
       "fullName": "Mega Utami",
       "role": "User"
+    },
+    {
+      "email": "reviewer11@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Bagus Wicaksono",
+      "role": "User"
+    },
+    {
+      "email": "reviewer12@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Nadia Rahmawati",
+      "role": "User"
+    },
+    {
+      "email": "reviewer13@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Fajar Nugroho",
+      "role": "User"
+    },
+    {
+      "email": "reviewer14@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Siti Nurhaliza",
+      "role": "User"
+    },
+    {
+      "email": "reviewer15@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Rifki Pratama",
+      "role": "User"
+    },
+    {
+      "email": "reviewer16@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Dewi Anggraini",
+      "role": "User"
+    },
+    {
+      "email": "reviewer17@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Hendra Wijaya",
+      "role": "User"
+    },
+    {
+      "email": "reviewer18@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Ayu Lestari",
+      "role": "User"
+    },
+    {
+      "email": "reviewer19@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Dimas Setiawan",
+      "role": "User"
+    },
+    {
+      "email": "reviewer20@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Rina Permata",
+      "role": "User"
     }
   ]
 }

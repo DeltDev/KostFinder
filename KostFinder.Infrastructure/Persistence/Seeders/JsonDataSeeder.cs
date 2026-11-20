@@ -434,7 +434,6 @@ public class JsonDataSeeder(
             : null;
 
         Stream content;
-        string contentType;
         if (response is not null)
         {
             if (!response.IsSuccessStatusCode)
@@ -444,7 +443,6 @@ public class JsonDataSeeder(
                 return null;
             }
 
-            contentType = response.Content.Headers.ContentType?.MediaType ?? "image/jpeg";
             content = await response.Content.ReadAsStreamAsync(cancellationToken);
         }
         else
@@ -453,16 +451,27 @@ public class JsonDataSeeder(
             if (!File.Exists(filePath))
                 throw new FileNotFoundException($"Seed image '{source}' was not found.", filePath);
 
-            contentType = ContentTypeFor(Path.GetExtension(filePath));
             content = File.OpenRead(filePath);
+        }
+
+        if (!content.CanSeek)
+        {
+            var buffered = new MemoryStream();
+            await content.CopyToAsync(buffered, cancellationToken);
+            buffered.Position = 0;
+            await content.DisposeAsync();
+            content = buffered;
         }
 
         await using (content)
         {
             try
             {
+                // Several seed files carry a .jpg name but contain PNG bytes. Storage validates the
+                // decoded format against the declared one, so use the real bytes, not the file name.
+                var (contentType, extension) = await DetectImageFormatAsync(content, source, cancellationToken);
                 var saved = await fileStorageService.SaveFileAsync(
-                    new FileUploadRequest(content, $"seed-image{ExtensionFor(contentType)}", contentType, category),
+                    new FileUploadRequest(content, $"seed-image{extension}", contentType, category),
                     cancellationToken);
                 if (!saved.IsSuccess || saved.Data is null)
                 {
@@ -534,17 +543,36 @@ public class JsonDataSeeder(
         return value;
     }
 
-    private static string ContentTypeFor(string extension) => extension.ToLowerInvariant() switch
+    private static async Task<(string ContentType, string Extension)> DetectImageFormatAsync(
+        Stream content,
+        string source,
+        CancellationToken cancellationToken)
+    {
+        var header = new byte[12];
+        var read = await content.ReadAsync(header, cancellationToken);
+        content.Position = 0;
+
+        if (read >= 8 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E &&
+            header[3] == 0x47 && header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A &&
+            header[7] == 0x0A)
+            return ("image/png", ".png");
+
+        if (read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
+            return ("image/jpeg", ".jpg");
+
+        if (read >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 &&
+            header[3] == 0x46 && header[8] == 0x57 && header[9] == 0x45 &&
+            header[10] == 0x42 && header[11] == 0x50)
+            return ("image/webp", ".webp");
+
+        var extension = Path.GetExtension(source).ToLowerInvariant();
+        return (ContentTypeFor(extension), extension);
+    }
+
+    private static string ContentTypeFor(string extension) => extension switch
     {
         ".png" => "image/png",
         ".webp" => "image/webp",
         _ => "image/jpeg"
-    };
-
-    private static string ExtensionFor(string contentType) => contentType.ToLowerInvariant() switch
-    {
-        "image/png" => ".png",
-        "image/webp" => ".webp",
-        _ => ".jpg"
     };
 }

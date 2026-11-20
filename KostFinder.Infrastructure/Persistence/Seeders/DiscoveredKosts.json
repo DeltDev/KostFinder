@@ -2572,7 +2572,18 @@
         "Bebas Jam Malam",
         "Ruang Tamu"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-pak-cipto-ambarawa/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Pak Cipto Ambarawa",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-pak-cipto-ambarawa/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Pak Cipto Ambarawa",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -2586,7 +2597,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-pak-cipto-ambarawa/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Pak Cipto Ambarawa",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -3300,7 +3317,18 @@
         "Akses 24 Jam",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/krasan-kos/tampak-depan.jpg",
+          "caption": "Tampak Depan Krasan Kos",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/krasan-kos/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Krasan Kos",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -3315,7 +3343,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/krasan-kos/kamar-1.jpg",
+              "caption": "Interior Kamar Krasan Kos",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -3355,7 +3389,18 @@
         "Mesin Cuci",
         "Akses 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-putra-ibu-soegito/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putra Ibu Soegito",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-putra-ibu-soegito/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Putra Ibu Soegito",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -3370,7 +3415,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-putra-ibu-soegito/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Putra Ibu Soegito",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -3396,7 +3447,18 @@
         "Keamanan 24 Jam",
         "CCTV"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-griya-ayem-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Griya Ayem Salatiga",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-griya-ayem-salatiga/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Griya Ayem Salatiga",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -3761,7 +3823,18 @@
         "Ruang Jemur",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-griya-permata/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Griya Permata",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-griya-permata/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Griya Permata",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -3775,7 +3848,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-griya-permata/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Griya Permata",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -3817,7 +3896,18 @@
         "Kulkas Bersama",
         "Dapur Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-ngaliyan-asri-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Ngaliyan Asri Semarang",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-ngaliyan-asri-semarang/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Ngaliyan Asri Semarang",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -3832,7 +3922,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-ngaliyan-asri-semarang/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Ngaliyan Asri Semarang",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -4199,12 +4295,12 @@
       ],
       "images": [
         {
-          "path": "Discovered/kost-putri-exclusive-kalita-tlogosari-semarang-semarang/tampak-depan.jpg",
+          "path": "Discovered/kost-putri-exclusive-kalita-tlogosari-semarang-semarang/tampak-depan.png",
           "caption": "Tampak Depan Kost Putri Exclusive KALITA Tlogosari Semarang",
           "displayOrder": 0
         },
         {
-          "path": "Discovered/kost-putri-exclusive-kalita-tlogosari-semarang-semarang/area-foto-1.jpg",
+          "path": "Discovered/kost-putri-exclusive-kalita-tlogosari-semarang-semarang/area-foto-1.png",
           "caption": "Area Properti & Lingkungan Kost Putri Exclusive KALITA Tlogosari Semarang",
           "displayOrder": 1
         },
@@ -4730,7 +4826,7 @@
       ],
       "images": [
         {
-          "path": "Discovered/yi-kost-unnes-semarang/tampak-depan.jpg",
+          "path": "Discovered/yi-kost-unnes-semarang/tampak-depan.png",
           "caption": "Tampak Depan Yi Kost Unnes",
           "displayOrder": 0
         },
@@ -4902,7 +4998,18 @@
         "Bebas Jam Malam",
         "Penjaga Kost"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kos-putra-greentee-kaliwungu-kendal-kawasan-industri-kik/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Putra Greentee Kaliwungu Kendal - Kawasan Industri (KIK)",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kos-putra-greentee-kaliwungu-kendal-kawasan-industri-kik/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kos Putra Greentee Kaliwungu Kendal - Kawasan Industri (KIK)",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -4916,7 +5023,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kos-putra-greentee-kaliwungu-kendal-kawasan-industri-kik/kamar-1.jpg",
+              "caption": "Interior Kamar Kos Putra Greentee Kaliwungu Kendal - Kawasan Industri (KIK)",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -5148,7 +5261,7 @@
       ],
       "images": [
         {
-          "path": "Discovered/kost-jade-undip-tembalang-semarang/tampak-depan.jpg",
+          "path": "Discovered/kost-jade-undip-tembalang-semarang/tampak-depan.png",
           "caption": "Tampak Depan Kost JADE UNDIP Tembalang",
           "displayOrder": 0
         },
@@ -5271,7 +5384,18 @@
         "Kulkas Bersama",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kos-anak-uin/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Anak UIN",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kos-anak-uin/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kos Anak UIN",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -5285,7 +5409,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kos-anak-uin/kamar-1.jpg",
+              "caption": "Interior Kamar Kos Anak UIN",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -5457,12 +5587,12 @@
       ],
       "images": [
         {
-          "path": "Discovered/kost-wisesa-semarang/tampak-depan.jpg",
+          "path": "Discovered/kost-wisesa-semarang/tampak-depan.png",
           "caption": "Tampak Depan Kost wisesa",
           "displayOrder": 0
         },
         {
-          "path": "Discovered/kost-wisesa-semarang/area-foto-1.jpg",
+          "path": "Discovered/kost-wisesa-semarang/area-foto-1.png",
           "caption": "Area Properti & Lingkungan Kost wisesa",
           "displayOrder": 1
         },
@@ -5901,7 +6031,18 @@
         "Parkir Mobil",
         "Ruang Tamu"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-payung-teduh/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Payung Teduh",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-payung-teduh/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Payung Teduh",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -5916,7 +6057,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-payung-teduh/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Payung Teduh",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -6010,7 +6157,18 @@
         "Bebas Jam Malam",
         "Parkir Mobil"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/sasha-kost-ngaliyan/tampak-depan.jpg",
+          "caption": "Tampak Depan SASHA KOST NGALIYAN",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/sasha-kost-ngaliyan/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan SASHA KOST NGALIYAN",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -6051,7 +6209,7 @@
       ],
       "images": [
         {
-          "path": "Discovered/kos-grand-valora-semarang/tampak-depan.jpg",
+          "path": "Discovered/kos-grand-valora-semarang/tampak-depan.png",
           "caption": "Tampak Depan Kos Grand Valora",
           "displayOrder": 0
         },
@@ -6105,7 +6263,7 @@
       ],
       "images": [
         {
-          "path": "Discovered/kost-eksklusif-tembalang-diktar-semarang-semarang/tampak-depan.jpg",
+          "path": "Discovered/kost-eksklusif-tembalang-diktar-semarang-semarang/tampak-depan.png",
           "caption": "Tampak Depan Kost Eksklusif Tembalang DikTar Semarang",
           "displayOrder": 0
         },
@@ -6659,7 +6817,7 @@
       ],
       "images": [
         {
-          "path": "Discovered/kost-putri-dekat-undip-wisma-melati-arjuna-semarang/tampak-depan.jpg",
+          "path": "Discovered/kost-putri-dekat-undip-wisma-melati-arjuna-semarang/tampak-depan.png",
           "caption": "Tampak Depan Kost Putri Dekat Undip Wisma Melati Arjuna",
           "displayOrder": 0
         },
@@ -6853,7 +7011,7 @@
       ],
       "images": [
         {
-          "path": "Discovered/kost-kinanti-semarang/tampak-depan.jpg",
+          "path": "Discovered/kost-kinanti-semarang/tampak-depan.png",
           "caption": "Tampak Depan Kost Kinanti",
           "displayOrder": 0
         },
@@ -6918,7 +7076,18 @@
         "Ruang Tamu",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/nusa-indah/tampak-depan.jpg",
+          "caption": "Tampak Depan Nusa Indah",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/nusa-indah/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Nusa Indah",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -6933,7 +7102,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/nusa-indah/kamar-1.jpg",
+              "caption": "Interior Kamar Nusa Indah",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -7346,7 +7521,7 @@
           "displayOrder": 1
         },
         {
-          "path": "Discovered/kost-putra-88-ngaliyan-semarang/area-foto-2.jpg",
+          "path": "Discovered/kost-putra-88-ngaliyan-semarang/area-foto-2.png",
           "caption": "Area Properti & Lingkungan KOST PUTRA 88 NGALIYAN",
           "displayOrder": 2
         }
@@ -8092,7 +8267,18 @@
         "Kulkas Bersama",
         "Penjaga Kost"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kos-maldives-tembalang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos MALDIVES Tembalang",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kos-maldives-tembalang/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kos MALDIVES Tembalang",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -8106,7 +8292,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kos-maldives-tembalang/kamar-1.jpg",
+              "caption": "Interior Kamar Kos MALDIVES Tembalang",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -8129,7 +8321,18 @@
         "Dapur Bersama",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/pratama-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Pratama kost",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/pratama-kost/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Pratama kost",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -8143,7 +8346,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/pratama-kost/kamar-1.jpg",
+              "caption": "Interior Kamar Pratama kost",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -8181,7 +8390,18 @@
         "Parkir Mobil",
         "Ruang Jemur"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-ngaliyanisty/tampak-depan.jpg",
+          "caption": "Tampak Depan KOST NGALIYANISTY",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-ngaliyanisty/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan KOST NGALIYANISTY",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -8195,7 +8415,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-ngaliyanisty/kamar-1.jpg",
+              "caption": "Interior Kamar KOST NGALIYANISTY",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -9324,7 +9550,18 @@
         "Dispenser Air Bersama",
         "Kulkas Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-sigma-tubagus-ismail/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Sigma Tubagus Ismail",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-sigma-tubagus-ismail/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Sigma Tubagus Ismail",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9377,7 +9614,18 @@
         "Keamanan 24 Jam",
         "Mesin Cuci"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-pondok-teratai-dekat-unpar/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Pondok Teratai dekat UNPAR",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-pondok-teratai-dekat-unpar/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Pondok Teratai dekat UNPAR",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9391,7 +9639,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-pondok-teratai-dekat-unpar/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Pondok Teratai dekat UNPAR",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -9432,7 +9686,18 @@
         "Penjaga Kost",
         "Keamanan 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-dipatiukur-138/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Dipatiukur 138",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-dipatiukur-138/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Dipatiukur 138",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9446,7 +9711,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-dipatiukur-138/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Dipatiukur 138",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -9469,7 +9740,18 @@
         "CCTV",
         "Mesin Cuci"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-kuning-dago/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Kuning Dago",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-kuning-dago/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Kuning Dago",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -9507,7 +9789,18 @@
         "Penjaga Kost",
         "CCTV"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-modern/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Modern",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-modern/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Modern",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -9522,7 +9815,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-modern/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Modern",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -9562,7 +9861,18 @@
         "Ruang Tamu",
         "Kulkas Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-42-sarijadi/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost 42 Sarijadi",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-42-sarijadi/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost 42 Sarijadi",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9576,7 +9886,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-42-sarijadi/kamar-1.jpg",
+              "caption": "Interior Kamar Kost 42 Sarijadi",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -9617,7 +9933,18 @@
         "Ruang Jemur",
         "Keamanan 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/dela-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Dela Kost",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/dela-kost/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Dela Kost",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9631,7 +9958,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/dela-kost/kamar-1.jpg",
+              "caption": "Interior Kamar Dela Kost",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -9654,7 +9987,18 @@
         "Mesin Cuci",
         "Akses 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/rumah-kost-almj-buahbatu-bandung/tampak-depan.jpg",
+          "caption": "Tampak Depan Rumah Kost ALMJ Buahbatu Bandung",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/rumah-kost-almj-buahbatu-bandung/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Rumah Kost ALMJ Buahbatu Bandung",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -9669,7 +10013,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/rumah-kost-almj-buahbatu-bandung/kamar-1.jpg",
+              "caption": "Interior Kamar Rumah Kost ALMJ Buahbatu Bandung",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -9709,7 +10059,18 @@
         "Akses 24 Jam",
         "Ruang Tamu"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-bumi-kiara-telkom-university/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Bumi Kiara Telkom University",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-bumi-kiara-telkom-university/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Bumi Kiara Telkom University",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -9724,7 +10085,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-bumi-kiara-telkom-university/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Bumi Kiara Telkom University",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -9765,7 +10132,18 @@
         "Mesin Cuci",
         "Penjaga Kost"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-putri-zahra-uin-bandung/tampak-depan.png",
+          "caption": "Tampak Depan Kost Putri Zahra UIN Bandung",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-putri-zahra-uin-bandung/area-foto-1.png",
+          "caption": "Area Properti & Lingkungan Kost Putri Zahra UIN Bandung",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -9780,7 +10158,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-putri-zahra-uin-bandung/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Putri Zahra UIN Bandung",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -9823,7 +10207,18 @@
         "Mesin Cuci",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/rumah-kost-griya-artha-cimahi/tampak-depan.jpg",
+          "caption": "Tampak Depan Rumah Kost Griya Artha Cimahi",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/rumah-kost-griya-artha-cimahi/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Rumah Kost Griya Artha Cimahi",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9837,7 +10232,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/rumah-kost-griya-artha-cimahi/kamar-1.jpg",
+              "caption": "Interior Kamar Rumah Kost Griya Artha Cimahi",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -9879,7 +10280,18 @@
         "Penjaga Kost",
         "Akses 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-bougenville-jatinangor-unpad-itb/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Bougenville Jatinangor Unpad Itb",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-bougenville-jatinangor-unpad-itb/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Bougenville Jatinangor Unpad Itb",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9893,7 +10305,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-bougenville-jatinangor-unpad-itb/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Bougenville Jatinangor Unpad Itb",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -9933,7 +10351,18 @@
         "Bebas Jam Malam",
         "Akses 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-ibu-aan/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Ibu Aan",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-ibu-aan/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Ibu Aan",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9947,7 +10376,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-ibu-aan/kamar-1.png",
+              "caption": "Interior Kamar Kost Ibu Aan",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -9971,7 +10406,18 @@
         "Ruang Jemur",
         "Mesin Cuci"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/gold-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan GOLD KOST",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/gold-kost/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan GOLD KOST",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -9985,7 +10431,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/gold-kost/kamar-1.jpg",
+              "caption": "Interior Kamar GOLD KOST",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -10028,7 +10480,18 @@
         "Ruang Jemur",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-tubagus-ismail-timur-8/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Tubagus Ismail Timur 8",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-tubagus-ismail-timur-8/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Tubagus Ismail Timur 8",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10043,7 +10506,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-tubagus-ismail-timur-8/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Tubagus Ismail Timur 8",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -10083,7 +10552,18 @@
         "Dapur Bersama",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-putri-pondok-rachika-dipatiukur/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putri Pondok Rachika Dipatiukur",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-putri-pondok-rachika-dipatiukur/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Putri Pondok Rachika Dipatiukur",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10098,7 +10578,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-putri-pondok-rachika-dipatiukur/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Putri Pondok Rachika Dipatiukur",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -10139,7 +10625,18 @@
         "Parkir Mobil",
         "Ruang Jemur"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-putri-kartini/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putri Kartini",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-putri-kartini/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Putri Kartini",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10154,7 +10651,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-putri-kartini/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Putri Kartini",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -10197,7 +10700,18 @@
         "Penjaga Kost",
         "Keamanan 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-king-unpar/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost King Unpar",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-king-unpar/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost King Unpar",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -10211,7 +10725,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-king-unpar/kamar-1.jpg",
+              "caption": "Interior Kamar Kost King Unpar",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -10234,7 +10754,18 @@
         "CCTV",
         "Dapur Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/bobopules-kost-paviliun-eats/tampak-depan.jpg",
+          "caption": "Tampak Depan BOBOPULES | KOST PAVILIUN & EATS",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/bobopules-kost-paviliun-eats/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan BOBOPULES | KOST PAVILIUN & EATS",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10249,7 +10780,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/bobopules-kost-paviliun-eats/kamar-1.jpg",
+              "caption": "Interior Kamar BOBOPULES | KOST PAVILIUN & EATS",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -10292,7 +10829,18 @@
         "Akses 24 Jam",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-pondok-ungu-sarijadi/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Pondok Ungu Sarijadi",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-pondok-ungu-sarijadi/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Pondok Ungu Sarijadi",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -10306,7 +10854,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-pondok-ungu-sarijadi/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Pondok Ungu Sarijadi",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -10345,7 +10899,13 @@
         "Mesin Cuci",
         "CCTV"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-khusus-pasutri-sarae-drawing-class/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost KHUSUS PASUTRI & SARAE DRAWING CLASS",
+          "displayOrder": 0
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10400,7 +10960,18 @@
         "Keamanan 24 Jam",
         "CCTV"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-dekat-kampus-itb-unpad-ipdn-ikopin/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost dekat Kampus ITB UNPAD IPDN IKOPIN",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-dekat-kampus-itb-unpad-ipdn-ikopin/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost dekat Kampus ITB UNPAD IPDN IKOPIN",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10415,7 +10986,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-dekat-kampus-itb-unpad-ipdn-ikopin/kamar-1.jpg",
+              "caption": "Interior Kamar Kost dekat Kampus ITB UNPAD IPDN IKOPIN",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -10438,7 +11015,13 @@
         "Dispenser Air Bersama",
         "Dapur Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/mandiri-kost-2-uin-bandung/tampak-depan.jpg",
+          "caption": "Tampak Depan Mandiri Kost 2 UIN Bandung",
+          "displayOrder": 0
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -10494,7 +11077,18 @@
         "Mesin Cuci",
         "Kulkas Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-unjani-cimahi-pondok-naila-dua/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Unjani Cimahi - Pondok Naila Dua",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-unjani-cimahi-pondok-naila-dua/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Unjani Cimahi - Pondok Naila Dua",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10509,7 +11103,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-unjani-cimahi-pondok-naila-dua/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Unjani Cimahi - Pondok Naila Dua",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -10548,7 +11148,18 @@
         "Dapur Bersama",
         "Ruang Jemur"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-wisma-citra-wisata-universitas-telkom/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Wisma citra wisata (Universitas Telkom)",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-wisma-citra-wisata-universitas-telkom/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Wisma citra wisata (Universitas Telkom)",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10563,7 +11174,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-wisma-citra-wisata-universitas-telkom/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Wisma citra wisata (Universitas Telkom)",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -10604,7 +11221,18 @@
         "Dispenser Air Bersama",
         "Keamanan 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kos-ibu-citra/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Ibu & Citra",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kos-ibu-citra/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kos Ibu & Citra",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -10618,7 +11246,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kos-ibu-citra/kamar-1.jpg",
+              "caption": "Interior Kamar Kos Ibu & Citra",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -10642,7 +11276,18 @@
         "Mesin Cuci",
         "Parkir Mobil"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-dago-362/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Dago 362",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-dago-362/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Dago 362",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10657,7 +11302,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-dago-362/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Dago 362",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -10680,7 +11331,13 @@
         "Parkir Mobil",
         "Dapur Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kosan-58-lembang-bandung-barat/tampak-depan.jpg",
+          "caption": "Tampak Depan Kosan 58 Lembang Bandung Barat",
+          "displayOrder": 0
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -10736,7 +11393,18 @@
         "Dapur Bersama",
         "Ruang Jemur"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kosan-tubagus-ismail-viii-dalam/tampak-depan.jpg",
+          "caption": "Tampak Depan Kosan Tubagus Ismail VIII Dalam",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kosan-tubagus-ismail-viii-dalam/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kosan Tubagus Ismail VIII Dalam",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10751,7 +11419,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kosan-tubagus-ismail-viii-dalam/kamar-1.jpg",
+              "caption": "Interior Kamar Kosan Tubagus Ismail VIII Dalam",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -10777,7 +11451,18 @@
         "Parkir Mobil",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-bu-euis-sarijadi-khusus-putri/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Bu Euis Sarijadi Khusus Putri",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-bu-euis-sarijadi-khusus-putri/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Bu Euis Sarijadi Khusus Putri",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10792,7 +11477,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-bu-euis-sarijadi-khusus-putri/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Bu Euis Sarijadi Khusus Putri",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -10832,7 +11523,18 @@
         "CCTV",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-mahasiswa-unpar/tampak-depan.jpg",
+          "caption": "Tampak Depan KOST MAHASISWA UNPAR",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-mahasiswa-unpar/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan KOST MAHASISWA UNPAR",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -10846,7 +11548,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-mahasiswa-unpar/kamar-1.jpg",
+              "caption": "Interior Kamar KOST MAHASISWA UNPAR",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -10886,7 +11594,18 @@
         "Ruang Jemur",
         "CCTV"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-wanah-upi/tampak-depan.jpg",
+          "caption": "Tampak Depan KOST WANAH UPI",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-wanah-upi/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan KOST WANAH UPI",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -10900,7 +11619,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-wanah-upi/kamar-1.jpg",
+              "caption": "Interior Kamar KOST WANAH UPI",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -10926,7 +11651,18 @@
         "CCTV",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/maria-kost-bulbul/tampak-depan.jpg",
+          "caption": "Tampak Depan MARIA KOST BULBUL",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/maria-kost-bulbul/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan MARIA KOST BULBUL",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10941,7 +11677,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/maria-kost-bulbul/kamar-1.jpg",
+              "caption": "Interior Kamar MARIA KOST BULBUL",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -10964,7 +11706,18 @@
         "Kulkas Bersama",
         "Ruang Jemur"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-antapani-wetan/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Antapani Wetan",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-antapani-wetan/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Antapani Wetan",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -10979,7 +11732,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-antapani-wetan/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Antapani Wetan",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -11017,7 +11776,18 @@
         "CCTV",
         "Ruang Tamu"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-unpad-jatinangor/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Unpad Jatinangor",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-unpad-jatinangor/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Unpad Jatinangor",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -11032,7 +11802,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-unpad-jatinangor/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Unpad Jatinangor",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -11072,7 +11848,18 @@
         "Ruang Jemur",
         "Ruang Tamu"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/3m-house-uin-umb-bandung/tampak-depan.jpg",
+          "caption": "Tampak Depan 3M House UIN UMB Bandung",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/3m-house-uin-umb-bandung/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan 3M House UIN UMB Bandung",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -11273,7 +12060,18 @@
         "Ruang Tamu",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kos-lembang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Lembang",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kos-lembang/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kos Lembang",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -11287,7 +12085,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kos-lembang/kamar-1.jpg",
+              "caption": "Interior Kamar Kos Lembang",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -11329,7 +12133,18 @@
         "Bebas Jam Malam",
         "Parkir Mobil"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kosan-tubagus-ismail-15-no14/tampak-depan.jpg",
+          "caption": "Tampak Depan Kosan Tubagus Ismail 15 no.14",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kosan-tubagus-ismail-15-no14/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kosan Tubagus Ismail 15 no.14",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -11343,7 +12158,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kosan-tubagus-ismail-15-no14/kamar-1.jpg",
+              "caption": "Interior Kamar Kosan Tubagus Ismail 15 no.14",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -11385,7 +12206,18 @@
         "Ruang Tamu",
         "Akses 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/sakura-kost-unpar/tampak-depan.png",
+          "caption": "Tampak Depan Sakura Kost Unpar",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/sakura-kost-unpar/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Sakura Kost Unpar",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -11400,7 +12232,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/sakura-kost-unpar/kamar-1.png",
+              "caption": "Interior Kamar Sakura Kost Unpar",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -11531,7 +12369,18 @@
         "CCTV",
         "Dapur Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/bella-kost-sarijadi-bandung/tampak-depan.jpg",
+          "caption": "Tampak Depan Bella Kost Sarijadi Bandung",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/bella-kost-sarijadi-bandung/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Bella Kost Sarijadi Bandung",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -11545,7 +12394,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/bella-kost-sarijadi-bandung/kamar-1.jpg",
+              "caption": "Interior Kamar Bella Kost Sarijadi Bandung",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -11583,7 +12438,18 @@
         "Dapur Bersama",
         "Mesin Cuci"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/rumah-kita-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Rumah Kita Kost",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/rumah-kita-kost/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Rumah Kita Kost",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -11598,7 +12464,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/rumah-kita-kost/kamar-1.jpg",
+              "caption": "Interior Kamar Rumah Kita Kost",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -11622,7 +12494,18 @@
         "Mesin Cuci",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/cove-casa-hasa-kost-buahbatu/tampak-depan.jpg",
+          "caption": "Tampak Depan Cove Casa Hasa - Kost Buahbatu",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/cove-casa-hasa-kost-buahbatu/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Cove Casa Hasa - Kost Buahbatu",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -11636,7 +12519,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/cove-casa-hasa-kost-buahbatu/kamar-1.jpg",
+              "caption": "Interior Kamar Cove Casa Hasa - Kost Buahbatu",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -11716,7 +12605,18 @@
         "Kulkas Bersama",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-griya-de-rost-2/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Griya De Rost 2",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-griya-de-rost-2/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Griya De Rost 2",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -11731,7 +12631,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-griya-de-rost-2/kamar-1.png",
+              "caption": "Interior Kamar Kost Griya De Rost 2",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -11754,7 +12660,18 @@
         "Keamanan 24 Jam",
         "Dapur Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-la-casa-telkom-test/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost La Casa Telkom test",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-la-casa-telkom-test/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost La Casa Telkom test",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -11769,7 +12686,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-la-casa-telkom-test/kamar-1.jpg",
+              "caption": "Interior Kamar Kost La Casa Telkom test",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -11792,7 +12715,18 @@
         "Parkir Mobil",
         "Kulkas Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-jatinangor/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Jatinangor",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-jatinangor/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Jatinangor",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -11850,7 +12784,18 @@
         "Dispenser Air Bersama",
         "Akses 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/risa-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Risa Kost",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/risa-kost/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Risa Kost",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -11864,7 +12809,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/risa-kost/kamar-1.jpg",
+              "caption": "Interior Kamar Risa Kost",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -11957,7 +12908,13 @@
         "Kulkas Bersama",
         "Mesin Cuci"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-harian-bulanan-khusus-putri-dago-bandung/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Harian & Bulanan Khusus Putri Dago Bandung",
+          "displayOrder": 0
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -12012,7 +12969,18 @@
         "Penjaga Kost",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-unpar/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Unpar",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-unpar/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Unpar",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -12026,7 +12994,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-unpar/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Unpar",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -12069,7 +13043,18 @@
         "Penjaga Kost",
         "Keamanan 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-tubagus-ismail-9-no-2/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Tubagus Ismail 9 No 2",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-tubagus-ismail-9-no-2/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Tubagus Ismail 9 No 2",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -12084,7 +13069,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-tubagus-ismail-9-no-2/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Tubagus Ismail 9 No 2",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -12162,7 +13153,18 @@
         "Dispenser Air Bersama",
         "Mesin Cuci"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-abu-antapani/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Abu Antapani",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-abu-antapani/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Abu Antapani",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -12201,7 +13203,18 @@
         "Kulkas Bersama",
         "Ruang Jemur"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-awingahgar-sarijadi/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Awingahgar Sarijadi",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-awingahgar-sarijadi/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Awingahgar Sarijadi",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -12216,7 +13229,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-awingahgar-sarijadi/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Awingahgar Sarijadi",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -12256,7 +13275,18 @@
         "Dapur Bersama",
         "Parkir Mobil"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/rumahku-kost-cijawura/tampak-depan.png",
+          "caption": "Tampak Depan Rumah'ku Kost Cijawura",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/rumahku-kost-cijawura/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Rumah'ku Kost Cijawura",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -12271,7 +13301,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/rumahku-kost-cijawura/kamar-1.png",
+              "caption": "Interior Kamar Rumah'ku Kost Cijawura",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -12311,7 +13347,18 @@
         "CCTV",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-putri-wisma-mayangsari-unpad-jatinangor/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putri Wisma Mayangsari UNPAD Jatinangor",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-putri-wisma-mayangsari-unpad-jatinangor/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Putri Wisma Mayangsari UNPAD Jatinangor",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -12325,7 +13372,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-putri-wisma-mayangsari-unpad-jatinangor/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Putri Wisma Mayangsari UNPAD Jatinangor",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Deluxe VIP AC",
@@ -12366,7 +13419,18 @@
         "Ruang Jemur",
         "Bebas Jam Malam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-makiya-dormitory-english-camp-kost-djanur/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Makiya Dormitory English Camp (Kost Djanur)",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-makiya-dormitory-english-camp-kost-djanur/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Makiya Dormitory English Camp (Kost Djanur)",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -12419,7 +13483,18 @@
         "Dispenser Air Bersama",
         "Akses 24 Jam"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-pondok-gemilang-telkom-university/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Pondok Gemilang Telkom University",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-pondok-gemilang-telkom-university/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Pondok Gemilang Telkom University",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard",
@@ -12434,7 +13509,13 @@
             "Meja Kerja",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-pondok-gemilang-telkom-university/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Pondok Gemilang Telkom University",
+              "displayOrder": 0
+            }
+          ]
         },
         {
           "name": "Kamar Superior KM Dalam",
@@ -12474,7 +13555,18 @@
         "Ruang Tamu",
         "Kulkas Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-cimahi/tampak-depan.png",
+          "caption": "Tampak Depan Kost Cimahi",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-cimahi/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Cimahi",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -12488,7 +13580,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-cimahi/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Cimahi",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     },
@@ -12606,7 +13704,18 @@
         "Kulkas Bersama",
         "Dispenser Air Bersama"
       ],
-      "images": [],
+      "images": [
+        {
+          "path": "Discovered/kost-bp-ikin/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Bp ikin",
+          "displayOrder": 0
+        },
+        {
+          "path": "Discovered/kost-bp-ikin/area-foto-1.jpg",
+          "caption": "Area Properti & Lingkungan Kost Bp ikin",
+          "displayOrder": 1
+        }
+      ],
       "rooms": [
         {
           "name": "Kamar Standard Ekonomis",
@@ -12620,7 +13729,13 @@
             "Lemari",
             "Kipas Angin"
           ],
-          "images": []
+          "images": [
+            {
+              "path": "Discovered/kost-bp-ikin/kamar-1.jpg",
+              "caption": "Interior Kamar Kost Bp ikin",
+              "displayOrder": 0
+            }
+          ]
         }
       ]
     }

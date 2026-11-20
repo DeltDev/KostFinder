@@ -303,7 +303,7 @@
           "displayOrder": 5
         },
         {
-          "path": "Curated/kost-joglo-srimanganti-salatiga/area-foto-6.jpg",
+          "path": "Curated/kost-joglo-srimanganti-salatiga/area-foto-6.png",
           "caption": "Fasad Bangunan Luar",
           "displayOrder": 6
         }
@@ -492,12 +492,12 @@
           "displayOrder": 3
         },
         {
-          "path": "Curated/kos-budi-safari-salatiga/area-foto-4.jpg",
+          "path": "Curated/kos-budi-safari-salatiga/area-foto-4.png",
           "caption": "Area Bangunan Properti",
           "displayOrder": 4
         },
         {
-          "path": "Curated/kos-budi-safari-salatiga/area-foto-5.jpg",
+          "path": "Curated/kos-budi-safari-salatiga/area-foto-5.png",
           "caption": "Tampak Samping & Koridor",
           "displayOrder": 5
         },
@@ -683,12 +683,12 @@
       ],
       "images": [
         {
-          "path": "Curated/pak-kahar-salatiga/tampak-depan.jpg",
+          "path": "Curated/pak-kahar-salatiga/tampak-depan.png",
           "caption": "Tampak Depan Pak Kahar",
           "displayOrder": 0
         },
         {
-          "path": "Curated/pak-kahar-salatiga/area-foto-1.jpg",
+          "path": "Curated/pak-kahar-salatiga/area-foto-1.png",
           "caption": "Area Gedung & Parkir Pak Kahar",
           "displayOrder": 1
         },
@@ -703,7 +703,7 @@
           "displayOrder": 3
         },
         {
-          "path": "Curated/pak-kahar-salatiga/area-foto-4.jpg",
+          "path": "Curated/pak-kahar-salatiga/area-foto-4.png",
           "caption": "Area Bangunan Properti",
           "displayOrder": 4
         }
@@ -774,12 +774,12 @@
           "displayOrder": 4
         },
         {
-          "path": "Curated/kost-sukoharjo-salatiga/area-foto-5.jpg",
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-5.png",
           "caption": "Tampak Samping & Koridor",
           "displayOrder": 5
         },
         {
-          "path": "Curated/kost-sukoharjo-salatiga/area-foto-6.jpg",
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-6.png",
           "caption": "Fasad Bangunan Luar",
           "displayOrder": 6
         },
@@ -963,7 +963,7 @@
           "displayOrder": 4
         },
         {
-          "path": "Curated/dhe-lik-kos-salatiga/area-foto-5.jpg",
+          "path": "Curated/dhe-lik-kos-salatiga/area-foto-5.png",
           "caption": "Tampak Samping & Koridor",
           "displayOrder": 5
         }
@@ -1170,7 +1170,7 @@
           "displayOrder": 2
         },
         {
-          "path": "Curated/tiga-kost-salatiga/area-foto-3.jpg",
+          "path": "Curated/tiga-kost-salatiga/area-foto-3.png",
           "caption": "Fasilitas Bersama & Gerbang",
           "displayOrder": 3
         },
@@ -1587,7 +1587,7 @@
           "displayOrder": 4
         },
         {
-          "path": "Curated/kos-bu-mery-salatiga/area-foto-5.jpg",
+          "path": "Curated/kos-bu-mery-salatiga/area-foto-5.png",
           "caption": "Tampak Samping & Koridor",
           "displayOrder": 5
         }
@@ -1927,7 +1927,7 @@
           "displayOrder": 3
         },
         {
-          "path": "Curated/kost-putri-ibu-ani-salatiga/area-foto-4.jpg",
+          "path": "Curated/kost-putri-ibu-ani-salatiga/area-foto-4.png",
           "caption": "Area Bangunan Properti",
           "displayOrder": 4
         },
@@ -2178,12 +2178,12 @@
           "displayOrder": 2
         },
         {
-          "path": "Curated/kos-pak-sulis-salatiga/area-foto-3.jpg",
+          "path": "Curated/kos-pak-sulis-salatiga/area-foto-3.png",
           "caption": "Fasilitas Bersama & Gerbang",
           "displayOrder": 3
         },
         {
-          "path": "Curated/kos-pak-sulis-salatiga/area-foto-4.jpg",
+          "path": "Curated/kos-pak-sulis-salatiga/area-foto-4.png",
           "caption": "Area Bangunan Properti",
           "displayOrder": 4
         },
@@ -2245,7 +2245,7 @@
           "displayOrder": 2
         },
         {
-          "path": "Curated/kos-chaya-salatiga/area-foto-3.jpg",
+          "path": "Curated/kos-chaya-salatiga/area-foto-3.png",
           "caption": "Fasilitas Bersama & Gerbang",
           "displayOrder": 3
         },
@@ -2255,7 +2255,7 @@
           "displayOrder": 4
         },
         {
-          "path": "Curated/kos-chaya-salatiga/area-foto-5.jpg",
+          "path": "Curated/kos-chaya-salatiga/area-foto-5.png",
           "caption": "Tampak Samping & Koridor",
           "displayOrder": 5
         }
@@ -2399,7 +2399,7 @@
           "displayOrder": 5
         },
         {
-          "path": "Curated/sada-indekos-salatiga/area-foto-6.jpg",
+          "path": "Curated/sada-indekos-salatiga/area-foto-6.png",
           "caption": "Fasad Bangunan Luar",
           "displayOrder": 6
         },
@@ -2409,7 +2409,7 @@
           "displayOrder": 7
         },
         {
-          "path": "Curated/sada-indekos-salatiga/area-foto-8.jpg",
+          "path": "Curated/sada-indekos-salatiga/area-foto-8.png",
           "caption": "Area Terbuka Properti",
           "displayOrder": 8
         }
@@ -2469,7 +2469,7 @@
           "displayOrder": 2
         },
         {
-          "path": "Curated/kost-putri-sion-4-salatiga/area-foto-3.jpg",
+          "path": "Curated/kost-putri-sion-4-salatiga/area-foto-3.png",
           "caption": "Fasilitas Bersama & Gerbang",
           "displayOrder": 3
         },
@@ -2655,17 +2655,17 @@
           "displayOrder": 2
         },
         {
-          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-3.jpg",
+          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-3.png",
           "caption": "Fasilitas Bersama & Gerbang",
           "displayOrder": 3
         },
         {
-          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-4.jpg",
+          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-4.png",
           "caption": "Area Bangunan Properti",
           "displayOrder": 4
         },
         {
-          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-5.jpg",
+          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-5.png",
           "caption": "Tampak Samping & Koridor",
           "displayOrder": 5
         }
@@ -2861,7 +2861,7 @@
           "displayOrder": 3
         },
         {
-          "path": "Curated/kost-gandu-salatiga/area-foto-4.jpg",
+          "path": "Curated/kost-gandu-salatiga/area-foto-4.png",
           "caption": "Area Bangunan Properti",
           "displayOrder": 4
         },
@@ -3007,7 +3007,7 @@
           "displayOrder": 2
         },
         {
-          "path": "Curated/kos-fortuna-salatiga/area-foto-3.jpg",
+          "path": "Curated/kos-fortuna-salatiga/area-foto-3.png",
           "caption": "Fasilitas Bersama & Gerbang",
           "displayOrder": 3
         },
@@ -3193,7 +3193,7 @@
           "displayOrder": 3
         },
         {
-          "path": "Curated/kos-bono-semarang/area-foto-4.jpg",
+          "path": "Curated/kos-bono-semarang/area-foto-4.png",
           "caption": "Area Bangunan Properti",
           "displayOrder": 4
         },
