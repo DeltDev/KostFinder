@@ -1,7 +1,6 @@
 using FluentAssertions;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
-using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
@@ -151,13 +150,13 @@ public class KostSoftDeleteCleanupJobTests
         };
         _context.Users.Add(user);
 
-        IEnumerable<string>? capturedPaths = null;
+        List<string>? capturedPaths = null;
         _fileStorageServiceMock
             .Setup(s => s.DeleteStoredFilesAsync(
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<CancellationToken>()))
             .Callback<IEnumerable<string>, CancellationToken>(
-                (paths, _) => capturedPaths = paths)
+                (paths, _) => capturedPaths = paths.ToList())
             .ReturnsAsync(ServiceResult<int>.Success(4));
 
         var kostId = Guid.NewGuid();
@@ -236,7 +235,7 @@ public class KostSoftDeleteCleanupJobTests
         // Assert
         result.Should().Be(1);
         capturedPaths.Should().NotBeNull();
-        capturedPaths.Should().BeEquivalentTo(
+        capturedPaths.Should().BeEquivalentTo<string>(
         [
             "/images/kosts/cover.webp",
             "/images/rooms/room.webp",

@@ -71,7 +71,7 @@ public class UsersControllerTests
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
             "Validation failed.",
             ServiceErrorType.Validation,
-            new[] { "Email is required.", "Password too short." });
+            ["Email is required.", "Password too short."]);
 
         _userServiceMock.Setup(s => s.CreateUserAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
@@ -255,18 +255,19 @@ public class UsersControllerTests
         // Arrange
         var query = new UserFilterQueryDto();
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var serviceResult = ServiceResult<PagedResult<UserResponseDto>>.Success(
             new PagedResult<UserResponseDto>(),
             "Users retrieved successfully.");
 
-        _userServiceMock.Setup(s => s.GetAllUsersAsync(query, cts.Token))
+        _userServiceMock.Setup(s => s.GetAllUsersAsync(query, token))
             .ReturnsAsync(serviceResult);
 
         // Act
-        await _controller.GetAll(query, cts.Token);
+        await _controller.GetAll(query, token);
 
         // Assert
-        _userServiceMock.Verify(s => s.GetAllUsersAsync(query, cts.Token), Times.Once);
+        _userServiceMock.Verify(s => s.GetAllUsersAsync(query, token), Times.Once);
     }
 
     [Test]
@@ -317,18 +318,19 @@ public class UsersControllerTests
     {
         // Arrange
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var serviceResult = ServiceResult<IReadOnlyList<KostOwnerOptionDto>>.Success(
             [],
             "Kost owners retrieved successfully.");
 
-        _userServiceMock.Setup(s => s.GetKostOwnersAsync(null, cts.Token))
+        _userServiceMock.Setup(s => s.GetKostOwnersAsync(null, token))
             .ReturnsAsync(serviceResult);
 
         // Act
-        await _controller.GetKostOwners(null, cts.Token);
+        await _controller.GetKostOwners(null, token);
 
         // Assert
-        _userServiceMock.Verify(s => s.GetKostOwnersAsync(null, cts.Token), Times.Once);
+        _userServiceMock.Verify(s => s.GetKostOwnersAsync(null, token), Times.Once);
     }
 
     [Test]
@@ -380,18 +382,19 @@ public class UsersControllerTests
     {
         // Arrange
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var serviceResult = ServiceResult<UserSummaryDto>.Success(
             new UserSummaryDto(0, 0, 0, 0, 0),
             "User summary retrieved successfully.");
 
-        _userServiceMock.Setup(s => s.GetUserSummaryAsync(cts.Token))
+        _userServiceMock.Setup(s => s.GetUserSummaryAsync(token))
             .ReturnsAsync(serviceResult);
 
         // Act
-        await _controller.GetSummary(cts.Token);
+        await _controller.GetSummary(token);
 
         // Assert
-        _userServiceMock.Verify(s => s.GetUserSummaryAsync(cts.Token), Times.Once);
+        _userServiceMock.Verify(s => s.GetUserSummaryAsync(token), Times.Once);
     }
 
     [Test]
@@ -504,7 +507,7 @@ public class UsersControllerTests
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
             "Validation failed.",
             ServiceErrorType.Validation,
-            new[] { "Full name is required." });
+            ["Full name is required."]);
 
         _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
@@ -560,19 +563,20 @@ public class UsersControllerTests
             Email = "updated@kostfinder.com"
         };
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
 
         var serviceResult = ServiceResult<UserResponseDto>.Success(
             new UserResponseDto { Id = userId },
             "User updated successfully.");
 
-        _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, cts.Token))
+        _userServiceMock.Setup(s => s.UpdateUserAsync(userId, request, token))
             .ReturnsAsync(serviceResult);
 
         // Act
-        await _controller.Update(userId, request, cts.Token);
+        await _controller.Update(userId, request, token);
 
         // Assert
-        _userServiceMock.Verify(s => s.UpdateUserAsync(userId, request, cts.Token), Times.Once);
+        _userServiceMock.Verify(s => s.UpdateUserAsync(userId, request, token), Times.Once);
     }
 
     [Test]
@@ -643,7 +647,7 @@ public class UsersControllerTests
         var serviceResult = ServiceResult<UserResponseDto>.Failure(
             "Validation failed.",
             ServiceErrorType.Validation,
-            new[] { "A valid user role must be selected." });
+            ["A valid user role must be selected."]);
 
         _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
@@ -691,19 +695,20 @@ public class UsersControllerTests
         var userId = Guid.NewGuid();
         var request = new UpdateUserRoleRequestDto(UserRole.HumanResources);
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
 
         var serviceResult = ServiceResult<UserResponseDto>.Success(
             new UserResponseDto { Id = userId },
             "User role updated successfully.");
 
-        _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, cts.Token))
+        _userServiceMock.Setup(s => s.UpdateUserRoleAsync(userId, request, token))
             .ReturnsAsync(serviceResult);
 
         // Act
-        await _controller.UpdateRole(userId, request, cts.Token);
+        await _controller.UpdateRole(userId, request, token);
 
         // Assert
-        _userServiceMock.Verify(s => s.UpdateUserRoleAsync(userId, request, cts.Token), Times.Once);
+        _userServiceMock.Verify(s => s.UpdateUserRoleAsync(userId, request, token), Times.Once);
     }
 
     [Test]
@@ -792,13 +797,14 @@ public class UsersControllerTests
         // Arrange
         var userId = Guid.NewGuid();
         using var cts = new CancellationTokenSource();
-        _userServiceMock.Setup(s => s.DeleteUserAsync(userId, cts.Token))
+        var token = cts.Token;
+        _userServiceMock.Setup(s => s.DeleteUserAsync(userId, token))
             .ReturnsAsync(ServiceResult<bool>.Success(true, "User deleted successfully."));
 
         // Act
-        await _controller.Delete(userId, cts.Token);
+        await _controller.Delete(userId, token);
 
         // Assert
-        _userServiceMock.Verify(s => s.DeleteUserAsync(userId, cts.Token), Times.Once);
+        _userServiceMock.Verify(s => s.DeleteUserAsync(userId, token), Times.Once);
     }
 }

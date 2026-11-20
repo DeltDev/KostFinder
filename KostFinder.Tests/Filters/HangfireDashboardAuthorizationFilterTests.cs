@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using FluentAssertions;
 using Hangfire;
-using Hangfire.AspNetCore;
 using Hangfire.Dashboard;
 using KostFinder.API.Filters;
 using KostFinder.Tests.Support;
@@ -92,7 +91,7 @@ public class HangfireDashboardAuthorizationFilterTests
             new FakeHostEnvironment("/tmp") { EnvironmentName = Environments.Production });
     }
 
-    private static DashboardContext CreateDashboardContext(ClaimsPrincipal user)
+    private static AspNetCoreDashboardContext CreateDashboardContext(ClaimsPrincipal user)
     {
         return new AspNetCoreDashboardContext(
             Mock.Of<JobStorage>(),

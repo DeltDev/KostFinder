@@ -269,7 +269,7 @@ public class AuthControllerTests
         var failureResult = ServiceResult<AuthUserDto>.Failure(
             "Validation failed.",
             ServiceErrorType.Validation,
-            new[] { "Full name is required." }
+            ["Full name is required."]
         );
 
         SetAuthenticatedUser(userId);
@@ -278,7 +278,7 @@ public class AuthControllerTests
 
         // Act
         var result = await _controller.UpdateCurrentUser(
-            new UpdateProfileRequestDto(""),
+            new UpdateProfileRequestDto(),
             CancellationToken.None
         );
 
@@ -295,6 +295,7 @@ public class AuthControllerTests
         // Arrange
         var userId = Guid.NewGuid();
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var request = new UpdateProfileRequestDto("Budi Santoso");
         var authUser = new AuthUserDto
         {
@@ -304,14 +305,14 @@ public class AuthControllerTests
         };
 
         SetAuthenticatedUser(userId);
-        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, request, cts.Token))
+        _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, request, token))
             .ReturnsAsync(ServiceResult<AuthUserDto>.Success(authUser));
 
         // Act
-        await _controller.UpdateCurrentUser(request, cts.Token);
+        await _controller.UpdateCurrentUser(request, token);
 
         // Assert
-        _authServiceMock.Verify(s => s.UpdateProfileAsync(userId, request, cts.Token), Times.Once);
+        _authServiceMock.Verify(s => s.UpdateProfileAsync(userId, request, token), Times.Once);
     }
 
     [Test]
@@ -393,7 +394,7 @@ public class AuthControllerTests
         var failureResult = ServiceResult<bool>.Failure(
             "Failed to change password.",
             ServiceErrorType.Validation,
-            new[] { "Incorrect password." }
+            ["Incorrect password."]
         );
 
         SetAuthenticatedUser(userId);
@@ -421,23 +422,24 @@ public class AuthControllerTests
         // Arrange
         var userId = Guid.NewGuid();
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var request = new ChangePasswordRequestDto("current-password", "new-password");
 
         SetAuthenticatedUser(userId);
-        _authServiceMock.Setup(s => s.ChangePasswordAsync(userId, request, cts.Token))
+        _authServiceMock.Setup(s => s.ChangePasswordAsync(userId, request, token))
             .ReturnsAsync(ServiceResult<bool>.Success(true, "Password changed successfully."));
 
         // Act
-        await _controller.ChangeCurrentUserPassword(request, cts.Token);
+        await _controller.ChangeCurrentUserPassword(request, token);
 
         // Assert
-        _authServiceMock.Verify(s => s.ChangePasswordAsync(userId, request, cts.Token), Times.Once);
+        _authServiceMock.Verify(s => s.ChangePasswordAsync(userId, request, token), Times.Once);
     }
 
     private void SetAuthenticatedUser(Guid userId)
     {
         var identity = new ClaimsIdentity(
-            new[] { new Claim(ClaimTypes.NameIdentifier, userId.ToString()) },
+            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())],
             "TestAuthentication"
         );
 

@@ -7,7 +7,6 @@ using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Mappings;
-using KostFinder.Application.Validators.Facilities;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Services;
@@ -70,7 +69,7 @@ public class FacilityServiceTests
     public async Task GetFacilitiesAsync_FacilitiesExist_ReturnsMappedPage()
     {
         // Arrange
-        SetupFacilities(
+        SetupFacilitiesPage(
             [
                 CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"),
                 CreateFacility(3, "Wi-Fi", FacilityCategory.Shared, "wifi")
@@ -115,7 +114,7 @@ public class FacilityServiceTests
     public async Task GetFacilitiesAsync_NoFacilitiesMatch_ReturnsEmptyPageWithZeroTotal()
     {
         // Arrange
-        SetupFacilities([], totalCount: 0);
+        SetupFacilitiesPage([], totalCount: 0);
 
         // Act
         var result = await _service.GetFacilitiesAsync(new FacilityQueryDto { SearchTerm = "kolam" });
@@ -155,14 +154,15 @@ public class FacilityServiceTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         SetupFacilities(CreateFacility(1, "AC", FacilityCategory.Room, "air-vent"));
 
         // Act
-        await _service.GetFacilitiesAsync(new FacilityQueryDto(), cancellationTokenSource.Token);
+        await _service.GetFacilitiesAsync(new FacilityQueryDto(), token);
 
         // Assert
         _facilityRepositoryMock.Verify(
-            repository => repository.GetPagedAsync(It.IsAny<FacilityQueryDto>(), cancellationTokenSource.Token),
+            repository => repository.GetPagedAsync(It.IsAny<FacilityQueryDto>(), token),
             Times.Once);
     }
 
@@ -285,19 +285,20 @@ public class FacilityServiceTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         SetupNameExists(false);
 
         // Act
         await _service.CreateFacilityAsync(
             CreateFacilityRequest("Mesin Cuci", "washing-machine", FacilityCategory.Shared),
-            cancellationTokenSource.Token);
+            token);
 
         // Assert
         _facilityRepositoryMock.Verify(
-            repository => repository.FacilityNameExistsAsync("Mesin Cuci", cancellationTokenSource.Token),
+            repository => repository.FacilityNameExistsAsync("Mesin Cuci", token),
             Times.Once);
         _facilityRepositoryMock.Verify(
-            repository => repository.AddAsync(It.IsAny<Facility>(), cancellationTokenSource.Token),
+            repository => repository.AddAsync(It.IsAny<Facility>(), token),
             Times.Once);
     }
 
@@ -366,6 +367,7 @@ public class FacilityServiceTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
 
         _facilityRepositoryMock
             .Setup(repository => repository.GetByIdAsync(21, It.IsAny<CancellationToken>()))
@@ -379,14 +381,14 @@ public class FacilityServiceTests
         await _service.UpdateFacilityAsync(
             21,
             CreateUpdateRequest("Mesin Cuci", "washing-machine", FacilityCategory.Shared),
-            cancellationTokenSource.Token);
+            token);
 
         // Assert
         _facilityRepositoryMock.Verify(
-            repository => repository.GetByIdAsync(21, cancellationTokenSource.Token),
+            repository => repository.GetByIdAsync(21, token),
             Times.Once);
         _facilityRepositoryMock.Verify(
-            repository => repository.UpdateAsync(It.IsAny<Facility>(), cancellationTokenSource.Token),
+            repository => repository.UpdateAsync(It.IsAny<Facility>(), token),
             Times.Once);
     }
 
@@ -445,6 +447,7 @@ public class FacilityServiceTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
 
         _facilityRepositoryMock
             .Setup(repository => repository.GetByIdAsync(21, It.IsAny<CancellationToken>()))
@@ -455,14 +458,14 @@ public class FacilityServiceTests
             .Returns(Task.CompletedTask);
 
         // Act
-        await _service.DeleteFacilityAsync(21, cancellationTokenSource.Token);
+        await _service.DeleteFacilityAsync(21, token);
 
         // Assert
         _facilityRepositoryMock.Verify(
-            repository => repository.GetByIdAsync(21, cancellationTokenSource.Token),
+            repository => repository.GetByIdAsync(21, token),
             Times.Once);
         _facilityRepositoryMock.Verify(
-            repository => repository.DeleteAsync(It.IsAny<Facility>(), cancellationTokenSource.Token),
+            repository => repository.DeleteAsync(It.IsAny<Facility>(), token),
             Times.Once);
     }
 
@@ -555,7 +558,7 @@ public class FacilityServiceTests
             Times.Once);
     }
 
-    private void SetupFacilities(
+    private void SetupFacilitiesPage(
         Facility[] facilities,
         int? totalCount = null,
         int pageNumber = 1,
@@ -574,7 +577,7 @@ public class FacilityServiceTests
             });
     }
 
-    private void SetupFacilities(params Facility[] facilities) => SetupFacilities(facilities, null);
+    private void SetupFacilities(params Facility[] facilities) => SetupFacilitiesPage(facilities);
 
     private static Facility CreateFacility(int id, string name, FacilityCategory category, string iconName)
     {

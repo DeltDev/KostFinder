@@ -1,7 +1,6 @@
 using FluentAssertions;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Validators.Auth;
-using NUnit.Framework;
 
 namespace KostFinder.Tests.Validators;
 

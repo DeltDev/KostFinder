@@ -12,7 +12,6 @@ using KostFinder.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Moq;
-using NUnit.Framework;
 
 namespace KostFinder.Tests.Infrastructure.Services;
 
@@ -650,7 +649,7 @@ public class AuthServiceTests
         // Act
         var result = await _authService.ChangePasswordAsync(
             Guid.NewGuid(),
-            new ChangePasswordRequestDto("current-password", "")
+            new ChangePasswordRequestDto("current-password")
         );
 
         // Assert

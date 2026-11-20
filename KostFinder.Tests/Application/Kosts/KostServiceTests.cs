@@ -1409,7 +1409,6 @@ public class KostServiceTests
     {
         // Arrange
         var originalOwnerId = Guid.NewGuid();
-        var newOwnerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(originalOwnerId, nameof(UserRole.KostOwner));
 
@@ -1531,7 +1530,7 @@ public class KostServiceTests
     public async Task UpdateStatusAsync_KostWithoutRoomsSetToNonPublishedStatus_SucceedsWithoutRequiringRooms()
     {
         // Arrange
-        var targetStatus = PublicationStatus.Private;
+        const PublicationStatus targetStatus = PublicationStatus.Private;
         var ownerId = Guid.NewGuid();
         var kostId = Guid.NewGuid();
         SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));

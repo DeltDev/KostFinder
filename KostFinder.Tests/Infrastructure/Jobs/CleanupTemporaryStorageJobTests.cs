@@ -1,6 +1,5 @@
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
-using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Infrastructure.Jobs;
 using Microsoft.Extensions.Logging;
@@ -73,11 +72,8 @@ public class CleanupTemporaryStorageJobTests
             _loggerMock.Object
         );
 
-        // Act
-        AsyncTestDelegate act = () => job.ExecuteAsync(CancellationToken.None);
-
-        // Assert
-        Assert.ThrowsAsync<InvalidOperationException>(act);
+        // Act & Assert
+        Assert.ThrowsAsync<InvalidOperationException>(() => job.ExecuteAsync(CancellationToken.None));
     }
 
     [Test]

@@ -644,11 +644,11 @@ public class OfficeRepositoryTests
         saved.Longitude.Should().Be(110.33m);
         saved.IsActive.Should().BeTrue();
         saved.UpdatedAt.Should().Be(updatedAt);
-        saved.KostOfficeDistances.Should().BeEquivalentTo(new[]
-        {
+        saved.KostOfficeDistances.Should().BeEquivalentTo(
+        [
             new { KostId = kost1Id, OfficeId = officeId, DistanceMeters = 450 },
             new { KostId = kost2Id, OfficeId = officeId, DistanceMeters = 900 }
-        });
+        ]);
     }
 
     [Test]

@@ -69,7 +69,7 @@ public class ReviewDataSeederTests
         var reviews = await _context.Reviews.Include(r => r.Images).ToListAsync();
 
         reviews.Should().HaveCount(12);
-        reviews.Select(r => r.Rating).Should().BeEquivalentTo(new[] { 5, 4, 3, 5, 4, 2, 3, 2, 1, 4, 4, 5 });
+        reviews.Select(r => r.Rating).Should().BeEquivalentTo([5, 4, 3, 5, 4, 2, 3, 2, 1, 4, 4, 5]);
         reviews.Should().OnlyContain(r => r.Rating >= 1 && r.Rating <= 5);
         reviews.SelectMany(r => r.Images).Should().HaveCount(7);
         reviews.SelectMany(r => r.Images).Should().OnlyContain(i =>

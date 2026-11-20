@@ -1,7 +1,6 @@
 using FluentAssertions;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
-using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;

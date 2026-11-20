@@ -19,7 +19,7 @@ public class UpdateProfileRequestDtoValidatorTests
     public void Validate_EmptyFullName_HasValidationError()
     {
         // Arrange
-        var dto = new UpdateProfileRequestDto("");
+        var dto = new UpdateProfileRequestDto();
 
         // Act
         var result = _validator.Validate(dto);

@@ -176,10 +176,11 @@ public class UserRepositoryTests
     {
         // Arrange
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         cts.Cancel();
 
         // Act
-        Func<Task> act = () => _repository.GetAllAsync(new UserFilterQueryDto(), cts.Token);
+        Func<Task> act = () => _repository.GetAllAsync(new UserFilterQueryDto(), token);
 
         // Assert
         act.Should().ThrowAsync<OperationCanceledException>();

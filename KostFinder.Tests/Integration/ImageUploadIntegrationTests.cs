@@ -8,7 +8,6 @@ using KostFinder.Application.DTOs.Files;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -194,7 +193,7 @@ public class ImageUploadIntegrationTests
     public async Task UploadKostImageAsync_NotAuthenticated_ReturnsUnauthorized()
     {
         // Arrange
-        using var anonymousFactory = new KostFinderApiFactory(_workingDirectory, authenticateRequests: false);
+        await using var anonymousFactory = new KostFinderApiFactory(_workingDirectory, authenticateRequests: false);
         using var client = anonymousFactory.CreateClient();
         using var content = CreateMultipartContent(CreateJpeg(), "photo.jpg", "image/jpeg");
 
@@ -254,7 +253,7 @@ public class ImageUploadIntegrationTests
     public async Task UploadReviewImageAsync_NotAuthenticated_ReturnsUnauthorized()
     {
         // Arrange
-        using var anonymousFactory = new KostFinderApiFactory(_workingDirectory, authenticateRequests: false);
+        await using var anonymousFactory = new KostFinderApiFactory(_workingDirectory, authenticateRequests: false);
         using var client = anonymousFactory.CreateClient();
         using var content = CreateMultipartContent(CreateJpeg(), "bathroom.jpg", "image/jpeg");
 
@@ -387,16 +386,9 @@ public class ImageUploadIntegrationTests
     ///     Hosts the API with an isolated database and storage directory. Authentication is satisfied by a
     ///     test scheme so the tests can assert on authorization without minting real JWTs.
     /// </summary>
-    private sealed class KostFinderApiFactory : WebApplicationFactory<Program>
+    private sealed class KostFinderApiFactory(string workingDirectory, bool authenticateRequests)
+        : WebApplicationFactory<Program>
     {
-        private readonly bool _authenticateRequests;
-        private readonly string _workingDirectory;
-
-        public KostFinderApiFactory(string workingDirectory, bool authenticateRequests)
-        {
-            _workingDirectory = workingDirectory;
-            _authenticateRequests = authenticateRequests;
-        }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -404,11 +396,11 @@ public class ImageUploadIntegrationTests
 
             builder.UseSetting(
                 "ConnectionStrings:DefaultConnection",
-                $"Data Source={Path.Combine(_workingDirectory, "kostfinder.db")}");
+                $"Data Source={Path.Combine(workingDirectory, "kostfinder.db")}");
 
             builder.UseSetting(
                 "FileStorage:RootPath",
-                Path.Combine(_workingDirectory, "Storage", "Images"));
+                Path.Combine(workingDirectory, "Storage", "Images"));
 
             builder.UseSetting("FileStorage:RequestPath", "/images");
 
@@ -418,7 +410,7 @@ public class ImageUploadIntegrationTests
                 services.RemoveAll<HttpClient>();
                 services.AddTransient(_ => new HttpClient(new StubSeedImageHandler()));
 
-                if (!_authenticateRequests)
+                if (!authenticateRequests)
                 {
                     return;
                 }
@@ -443,7 +435,7 @@ public class ImageUploadIntegrationTests
             }
 
             // The SQLite pool keeps the database file open, so clear the temp database before deletion.
-            var databasePath = Path.Combine(_workingDirectory, "kostfinder.db");
+            var databasePath = Path.Combine(workingDirectory, "kostfinder.db");
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
             foreach (var file in new[] { databasePath, databasePath + "-wal", databasePath + "-shm" })

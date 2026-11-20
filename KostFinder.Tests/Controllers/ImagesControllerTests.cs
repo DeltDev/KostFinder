@@ -145,6 +145,7 @@ public class ImagesControllerTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         var file = CreateFormFile();
 
         _fileStorageServiceMock
@@ -152,11 +153,11 @@ public class ImagesControllerTests
             .ReturnsAsync(ServiceResult<StoredFileDto>.Success(StoredFile("kosts", "photo")));
 
         // Act
-        await _controller.UploadKostImageAsync(file, cancellationTokenSource.Token);
+        await _controller.UploadKostImageAsync(file, token);
 
         // Assert
         _fileStorageServiceMock.Verify(
-            s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), cancellationTokenSource.Token),
+            s => s.SaveFileAsync(It.IsAny<FileUploadRequest>(), token),
             Times.Once);
     }
 

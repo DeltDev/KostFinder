@@ -33,7 +33,7 @@ public class ChangePasswordRequestDtoValidatorTests
     public void Validate_EmptyNewPassword_HasValidationError()
     {
         // Arrange
-        var dto = new ChangePasswordRequestDto("current-password", "");
+        var dto = new ChangePasswordRequestDto("current-password");
 
         // Act
         var result = _validator.Validate(dto);

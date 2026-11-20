@@ -146,7 +146,7 @@ public class LocalFileStorageServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(storedFile.FileName, Does.EndWith(".webp"));
-            Assert.That(System.Text.Encoding.ASCII.GetString(savedBytes, 8, 4), Is.EqualTo("WEBP"));
+            Assert.That(Encoding.ASCII.GetString(savedBytes, 8, 4), Is.EqualTo("WEBP"));
         });
     }
 
@@ -447,10 +447,10 @@ public class LocalFileStorageServiceTests
         var result = await _service.GetImageAsync("kosts", storedFile.FileName);
 
         // Assert
-        Assert.That(result.IsSuccess, Is.True, result.Message);
-        Assert.That(result.Data, Is.Not.Null);
         Assert.Multiple(() =>
         {
+            Assert.That(result.IsSuccess, Is.True, result.Message);
+            Assert.That(result.Data, Is.Not.Null);
             Assert.That(result.Data!.ContentType, Is.EqualTo("image/webp"));
             Assert.That(result.Data.Content, Is.EqualTo(storedBytes));
             Assert.That(Encoding.ASCII.GetString(result.Data.Content, 8, 4), Is.EqualTo("WEBP"));
@@ -468,8 +468,11 @@ public class LocalFileStorageServiceTests
         var result = await _service.GetImageAsync("kosts", storedFile.ThumbnailFileName);
 
         // Assert
-        Assert.That(result.IsSuccess, Is.True, result.Message);
-        Assert.That(result.Data!.Content, Has.Length.EqualTo((int)storedFile.ThumbnailSizeBytes));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True, result.Message);
+            Assert.That(result.Data!.Content, Has.Length.EqualTo((int)storedFile.ThumbnailSizeBytes));
+        });
     }
 
     [Test]
@@ -585,7 +588,7 @@ public class LocalFileStorageServiceTests
             Assert.That(imageBytesAfter, Is.Not.EqualTo(imageBytesBefore));
             Assert.That(thumbnailBytesAfter, Is.Not.EqualTo(thumbnailBytesBefore));
             Assert.That(replaced.SizeBytes, Is.EqualTo(new FileInfo(imagePath).Length));
-            Assert.That(GetStoredFiles("reviews").Length, Is.EqualTo(2));
+            Assert.That(GetStoredFiles("reviews"), Has.Length.EqualTo(2));
             Assert.That(GetSpooledTempFiles(), Is.Empty);
         });
     }
@@ -669,7 +672,7 @@ public class LocalFileStorageServiceTests
             Assert.That(thumbnail.Content, Is.Not.Empty);
             Assert.That(replaced.FileName, Is.EqualTo(original.FileName));
             Assert.That(replaced.ThumbnailFileName, Is.EqualTo(original.ThumbnailFileName));
-            Assert.That(GetStoredFiles("reviews").Length, Is.EqualTo(2));
+            Assert.That(GetStoredFiles("reviews"), Has.Length.EqualTo(2));
         });
     }
 

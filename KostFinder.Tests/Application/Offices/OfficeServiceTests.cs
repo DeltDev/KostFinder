@@ -447,7 +447,7 @@ public class OfficeServiceTests
     {
         // Arrange
         var officeId = Guid.NewGuid();
-        var request = new UpdateOfficeRequestDto("", "", "", 95m, 185m, null);
+        var request = new UpdateOfficeRequestDto("", "", "", 95m, 185m);
 
         // Act
         var result = await _service.UpdateOfficeAsync(officeId, request);

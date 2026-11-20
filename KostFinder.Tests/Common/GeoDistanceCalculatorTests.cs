@@ -50,11 +50,11 @@ public class GeoDistanceCalculatorTests
         const decimal lonB = 110.33266184410834m;
 
         // Act
-        var distanceAB = GeoDistanceCalculator.CalculateDistanceMeters(latA, lonA, latB, lonB);
-        var distanceBA = GeoDistanceCalculator.CalculateDistanceMeters(latB, lonB, latA, lonA);
+        var distanceAb = GeoDistanceCalculator.CalculateDistanceMeters(latA, lonA, latB, lonB);
+        var distanceBa = GeoDistanceCalculator.CalculateDistanceMeters(latB, lonB, latA, lonA);
 
         // Assert
-        distanceAB.Should().Be(distanceBA);
-        distanceAB.Should().BeGreaterThan(40000);
+        distanceAb.Should().Be(distanceBa);
+        distanceAb.Should().BeGreaterThan(40000);
     }
 }

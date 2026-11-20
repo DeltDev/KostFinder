@@ -90,16 +90,17 @@ public class RoomsControllerTests
         // Arrange
         var roomId = Guid.NewGuid();
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _roomServiceMock
             .Setup(s => s.GetByIdAsync(roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Success(new RoomDetailResponseDto { Id = roomId }));
 
         // Act
-        await _controller.GetById(roomId, cancellationTokenSource.Token);
+        await _controller.GetById(roomId, token);
 
         // Assert
         _roomServiceMock.Verify(
-            s => s.GetByIdAsync(roomId, cancellationTokenSource.Token),
+            s => s.GetByIdAsync(roomId, token),
             Times.Once);
     }
 
@@ -403,16 +404,17 @@ public class RoomsControllerTests
         var roomId = Guid.NewGuid();
         var request = new UpdateRoomAvailabilityRequestDto { AvailableRooms = 2 };
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _roomServiceMock
             .Setup(s => s.UpdateAvailabilityAsync(roomId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Success(new RoomDetailResponseDto { Id = roomId }));
 
         // Act
-        await _controller.UpdateAvailability(roomId, request, cancellationTokenSource.Token);
+        await _controller.UpdateAvailability(roomId, request, token);
 
         // Assert
         _roomServiceMock.Verify(
-            s => s.UpdateAvailabilityAsync(roomId, request, cancellationTokenSource.Token),
+            s => s.UpdateAvailabilityAsync(roomId, request, token),
             Times.Once);
     }
 
@@ -573,16 +575,17 @@ public class RoomsControllerTests
         var roomId = Guid.NewGuid();
         var request = new UpdateRoomRequestDto();
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _roomServiceMock
             .Setup(s => s.UpdateAsync(roomId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<RoomDetailResponseDto>.Success(new RoomDetailResponseDto { Id = roomId }));
 
         // Act
-        await _controller.Update(roomId, request, cancellationTokenSource.Token);
+        await _controller.Update(roomId, request, token);
 
         // Assert
         _roomServiceMock.Verify(
-            s => s.UpdateAsync(roomId, request, cancellationTokenSource.Token),
+            s => s.UpdateAsync(roomId, request, token),
             Times.Once);
     }
 
@@ -711,16 +714,17 @@ public class RoomsControllerTests
         // Arrange
         var roomId = Guid.NewGuid();
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _roomServiceMock
             .Setup(s => s.DeleteAsync(roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<bool>.Success(true));
 
         // Act
-        await _controller.Delete(roomId, cancellationTokenSource.Token);
+        await _controller.Delete(roomId, token);
 
         // Assert
         _roomServiceMock.Verify(
-            s => s.DeleteAsync(roomId, cancellationTokenSource.Token),
+            s => s.DeleteAsync(roomId, token),
             Times.Once);
     }
 

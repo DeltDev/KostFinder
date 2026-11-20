@@ -14,6 +14,8 @@ namespace KostFinder.Tests.Infrastructure.Repositories;
 [TestFixture]
 public class KostRepositoryTests
 {
+    private static readonly string[] OrderedKostNames = ["Nearest", "Second", "Third", "Fourth"];
+
     private SqliteConnection _connection = null!;
     private AppDbContext _context = null!;
     private KostRepository _repository = null!;
@@ -393,7 +395,7 @@ public class KostRepositoryTests
         result
             .Items.Select(i => i.Name)
             .Should()
-            .BeEquivalentTo(["Kost Anggrek", "Kost Mawar", "Kost Melati"]);
+            .BeEquivalentTo<string>(["Kost Anggrek", "Kost Mawar", "Kost Melati"]);
         result
             .Items.Should()
             .NotContain(i => i.Name.Contains("Draft") || i.Name.Contains("Archived"));
@@ -459,7 +461,7 @@ public class KostRepositoryTests
 
         // Assert: Kost Mawar (has Wi-Fi + Room AC) and Kost Anggrek (has Wi-Fi + Room AC) match; Kost Melati (Wi-Fi only) does not
         result.TotalCount.Should().Be(2);
-        result.Items.Select(i => i.Name).Should().BeEquivalentTo(["Kost Mawar", "Kost Anggrek"]);
+        result.Items.Select(i => i.Name).Should().BeEquivalentTo<string>(["Kost Mawar", "Kost Anggrek"]);
     }
 
     [Test]
@@ -1576,7 +1578,7 @@ public class KostRepositoryTests
         _context.Users.Add(creator);
         await _context.SaveChangesAsync();
 
-        var initialStamp = "initial-concurrency-stamp";
+        const string initialStamp = "initial-concurrency-stamp";
         var kostId = Guid.NewGuid();
         var kost = new KostProperty
         {
@@ -3070,7 +3072,7 @@ public class KostRepositoryTests
         await _context.SaveChangesAsync();
 
         var now = DateTime.UtcNow;
-        foreach (var (name, distance) in new[] { "Nearest", "Second", "Third", "Fourth" }.Select(
+        foreach (var (name, distance) in OrderedKostNames.Select(
                      (name, index) => (name, distance: (index + 1) * 100)
                  ))
         {
@@ -3256,6 +3258,7 @@ public class KostRepositoryTests
 
         _context.ChangeTracker.Clear();
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         await cancellationTokenSource.CancelAsync();
 
         // Act
@@ -3264,7 +3267,7 @@ public class KostRepositoryTests
             true,
             Guid.NewGuid(),
             DateTime.UtcNow,
-            cancellationTokenSource.Token
+            token
         );
 
         // Assert

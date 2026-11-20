@@ -370,6 +370,7 @@ public class UserServiceTests
         // Arrange
         var query = new UserFilterQueryDto();
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var emptyPaged = new PagedResult<User>
         {
             Items = [],
@@ -378,14 +379,14 @@ public class UserServiceTests
             TotalCount = 0
         };
 
-        _userRepositoryMock.Setup(r => r.GetAllAsync(query, cts.Token))
+        _userRepositoryMock.Setup(r => r.GetAllAsync(query, token))
             .ReturnsAsync(emptyPaged);
 
         // Act
-        await _userService.GetAllUsersAsync(query, cts.Token);
+        await _userService.GetAllUsersAsync(query, token);
 
         // Assert
-        _userRepositoryMock.Verify(r => r.GetAllAsync(query, cts.Token), Times.Once);
+        _userRepositoryMock.Verify(r => r.GetAllAsync(query, token), Times.Once);
     }
 
     [Test]
@@ -459,16 +460,17 @@ public class UserServiceTests
     {
         // Arrange
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         _userRepositoryMock.Setup(r =>
-                r.GetAllByRoleAsync(UserRole.KostOwner, null, cts.Token))
+                r.GetAllByRoleAsync(UserRole.KostOwner, null, token))
             .ReturnsAsync([]);
 
         // Act
-        await _userService.GetKostOwnersAsync(null, cts.Token);
+        await _userService.GetKostOwnersAsync(null, token);
 
         // Assert
         _userRepositoryMock.Verify(
-            r => r.GetAllByRoleAsync(UserRole.KostOwner, null, cts.Token),
+            r => r.GetAllByRoleAsync(UserRole.KostOwner, null, token),
             Times.Once);
     }
 
@@ -511,15 +513,16 @@ public class UserServiceTests
     {
         // Arrange
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var summary = new UserSummaryDto(0, 0, 0, 0, 0);
-        _userRepositoryMock.Setup(r => r.GetSummaryAsync(cts.Token))
+        _userRepositoryMock.Setup(r => r.GetSummaryAsync(token))
             .ReturnsAsync(summary);
 
         // Act
-        await _userService.GetUserSummaryAsync(cts.Token);
+        await _userService.GetUserSummaryAsync(token);
 
         // Assert
-        _userRepositoryMock.Verify(r => r.GetSummaryAsync(cts.Token), Times.Once);
+        _userRepositoryMock.Verify(r => r.GetSummaryAsync(token), Times.Once);
     }
 
     [Test]
@@ -1306,7 +1309,7 @@ public class UserServiceTests
         // Arrange
         var adminId = Guid.NewGuid();
         var targetUserId = Guid.NewGuid();
-        var originalStamp = "original-stamp";
+        const string originalStamp = "original-stamp";
         var targetUser = new ApplicationUser
         {
             Id = targetUserId,
@@ -1323,9 +1326,10 @@ public class UserServiceTests
             .ReturnsAsync(IdentityResult.Success);
 
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
 
         // Act
-        var result = await _userService.DeleteUserAsync(targetUserId, cts.Token);
+        var result = await _userService.DeleteUserAsync(targetUserId, token);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -1337,7 +1341,7 @@ public class UserServiceTests
 
         _userManagerMock.Verify(m => m.UpdateAsync(targetUser), Times.Once);
         _refreshTokenRepositoryMock.Verify(
-            r => r.RevokeAllByUserIdAsync(targetUserId, It.IsAny<DateTime>(), cts.Token),
+            r => r.RevokeAllByUserIdAsync(targetUserId, It.IsAny<DateTime>(), token),
             Times.Once
         );
     }

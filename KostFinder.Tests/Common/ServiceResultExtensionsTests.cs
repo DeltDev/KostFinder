@@ -1,6 +1,5 @@
 using FluentAssertions;
 using KostFinder.Application.Common.Result;
-using NUnit.Framework;
 
 namespace KostFinder.Tests.Common;
 
