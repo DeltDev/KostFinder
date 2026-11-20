@@ -19,6 +19,7 @@ export * from "./kost-user-review-card";
 export * from "./kost-review-card";
 export * from "./review-identity";
 export * from "./use-kost-reviews";
+export * from "./use-kost-explorer-kosts";
 export * from "./detail";
 
 

@@ -3,15 +3,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SidebarContent } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { publicKostMessages } from "@/i18n/messages/public-kosts";
-import { AlertCircle, RefreshCw, SearchX } from "lucide-react";
-import { KostExplorerItemCard } from "./kost-explorer-item-card";
+import { publicKostMessages, publicKostValueMessages } from "@/i18n/messages/public-kosts";
+import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+import { AlertCircle, Loader2, RefreshCw, SearchX } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
+import { KostExplorerItemCard } from "./kost-explorer-item-card";
 
 export interface KostExplorerSidebarListProps {
   kosts: KostSummaryDto[];
+  totalCount: number;
   isLoading: boolean;
   isError: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
+  /** Changing this value (a filter/search/office change) scrolls the list back to the top. */
+  resetScrollKey: string;
   selectedKost: KostSummaryDto | null;
   selectedOffice: OfficeResponseDto | null;
   onSelectKost: (kost: KostSummaryDto) => void;
@@ -21,8 +29,13 @@ export interface KostExplorerSidebarListProps {
 
 export function KostExplorerSidebarList({
   kosts,
+  totalCount,
   isLoading,
   isError,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
+  resetScrollKey,
   selectedKost,
   selectedOffice,
   onSelectKost,
@@ -30,11 +43,25 @@ export function KostExplorerSidebarList({
   onResetFilters,
 }: KostExplorerSidebarListProps) {
   const intl = useIntl();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [resetScrollKey]);
+
+  useInfiniteScroll(loadMoreRef, {
+    onLoadMore,
+    enabled: hasNextPage && !isFetchingNextPage && !isLoading && !isError,
+  });
 
   return (
-    <SidebarContent className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
+    <SidebarContent
+      ref={scrollRef}
+      className="flex-1 overflow-y-auto p-3 flex flex-col gap-3"
+    >
       {isLoading ? (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Card
               size="sm"
@@ -108,16 +135,60 @@ export function KostExplorerSidebarList({
           </Button>
         </div>
       ) : (
-        kosts.map((kost) => (
-          <KostExplorerItemCard
-            key={kost.id}
-            kost={kost}
-            isSelected={selectedKost?.id === kost.id}
-            distanceMeters={kost.distanceToOfficeMeters ?? 0}
-            selectedOfficeName={selectedOffice?.name}
-            onSelect={onSelectKost}
-          />
-        ))
+        <>
+          <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
+            <span>
+              {intl.formatMessage(
+                publicKostValueMessages.listResultSummary,
+                { shown: kosts.length, total: totalCount }
+              )}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {kosts.map((kost) => (
+              <KostExplorerItemCard
+                key={kost.id}
+                kost={kost}
+                isSelected={selectedKost?.id === kost.id}
+                distanceMeters={kost.distanceToOfficeMeters ?? 0}
+                selectedOfficeName={selectedOffice?.name}
+                onSelect={onSelectKost}
+              />
+            ))}
+          </div>
+
+          {hasNextPage && (
+            <div
+              ref={loadMoreRef}
+              className="flex flex-col items-center gap-1 pt-1"
+            >
+              {isFetchingNextPage ? (
+                <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  {intl.formatMessage(
+                    publicKostMessages.sidebarListLoadingMore
+                  )}
+                </span>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onLoadMore}
+                  className="cursor-pointer text-xs"
+                >
+                  {intl.formatMessage(publicKostMessages.sidebarListLoadMore)}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {!hasNextPage && (
+            <p className="text-center text-[11px] text-muted-foreground">
+              {intl.formatMessage(publicKostMessages.sidebarListAllShown)}
+            </p>
+          )}
+        </>
       )}
     </SidebarContent>
   );
