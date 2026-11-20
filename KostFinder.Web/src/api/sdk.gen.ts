@@ -19,7 +19,9 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
+ * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT access token.
+ *
+ * The refresh token is issued as an HttpOnly cookie and is never exposed in the response body.
  */
 export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthLoginData, ThrowOnError>): RequestResult<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -32,29 +34,21 @@ export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options?:
 });
 
 /**
- * Refresh access token using a valid refresh token.
+ * Refresh the access token using the HttpOnly refresh token cookie.
  */
 export const postApiAuthRefresh = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthRefreshData, ThrowOnError>): RequestResult<PostApiAuthRefreshResponses, PostApiAuthRefreshErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthRefreshResponses, PostApiAuthRefreshErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/refresh',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers
-    }
+    ...options
 });
 
 /**
- * Revoke a refresh token.
+ * Revoke the refresh token stored in the HttpOnly cookie and clear the cookie.
  */
 export const postApiAuthRevoke = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthRevokeData, ThrowOnError>): RequestResult<PostApiAuthRevokeResponses, PostApiAuthRevokeErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthRevokeResponses, PostApiAuthRevokeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/revoke',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers
-    }
+    ...options
 });
 
 /**

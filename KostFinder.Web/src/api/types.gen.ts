@@ -405,7 +405,6 @@ export type LoginRequestDto = {
 
 export type LoginResponseDto = {
     accessToken?: string | null;
-    refreshToken?: string | null;
     expiresIn?: number;
     user?: AuthUserDto;
 };
@@ -554,13 +553,8 @@ export type PublicReviewDtoPagedResult = {
 
 export type PublicationStatus = 'Private' | 'Public';
 
-export type RefreshTokenRequestDto = {
-    refreshToken?: string | null;
-};
-
 export type RefreshTokenResponseDto = {
     accessToken?: string | null;
-    refreshToken?: string | null;
     expiresIn?: number;
 };
 
@@ -602,10 +596,6 @@ export type ReviewImageDto = {
     imagePath?: string | null;
     thumbnailPath?: string | null;
     caption?: string | null;
-};
-
-export type RevokeTokenRequestDto = {
-    refreshToken?: string | null;
 };
 
 export type RoomDetailResponseDto = {
@@ -879,7 +869,7 @@ export type PostApiAuthLoginResponses = {
 export type PostApiAuthLoginResponse = PostApiAuthLoginResponses[keyof PostApiAuthLoginResponses];
 
 export type PostApiAuthRefreshData = {
-    body?: RefreshTokenRequestDto;
+    body?: never;
     path?: never;
     query?: never;
     url: '/api/Auth/refresh';
@@ -904,7 +894,7 @@ export type PostApiAuthRefreshResponses = {
 export type PostApiAuthRefreshResponse = PostApiAuthRefreshResponses[keyof PostApiAuthRefreshResponses];
 
 export type PostApiAuthRevokeData = {
-    body?: RevokeTokenRequestDto;
+    body?: never;
     path?: never;
     query?: never;
     url: '/api/Auth/revoke';

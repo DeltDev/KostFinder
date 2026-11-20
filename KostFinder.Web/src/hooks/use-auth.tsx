@@ -6,12 +6,11 @@ import { persist } from "zustand/middleware";
 
 export interface AuthState {
   token: string | null;
-  refreshToken: string | null;
   user: AuthUserDto | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (token: string, refreshToken: string, user: AuthUserDto) => void;
-  setTokens: (token: string, refreshToken: string) => void;
+  login: (token: string, user: AuthUserDto) => void;
+  setTokens: (token: string) => void;
   logout: () => Promise<void>;
   refreshTokens: () => Promise<string | null>;
 }
@@ -19,7 +18,7 @@ export interface AuthState {
 let refreshPromise: Promise<string | null> | null = null;
 
 /**
- * Performs a singleton refresh operation using the stored refresh token.
+ * Performs a singleton refresh operation using the HttpOnly refresh token cookie.
  * Concurrent callers share the same promise to prevent duplicate refresh requests.
  */
 export async function refreshAccessToken(): Promise<string | null> {
@@ -27,21 +26,17 @@ export async function refreshAccessToken(): Promise<string | null> {
     return refreshPromise;
   }
 
-  const { refreshToken, logout, setTokens } = useAuth.getState();
-  if (!refreshToken) {
-    await logout();
-    return null;
-  }
+  const { logout, setTokens } = useAuth.getState();
 
   refreshPromise = (async () => {
     try {
       const { data } = await postApiAuthRefresh({
-        body: { refreshToken },
+        credentials: "include",
         throwOnError: true,
       });
 
-      if (data?.accessToken && data?.refreshToken) {
-        setTokens(data.accessToken, data.refreshToken);
+      if (data?.accessToken) {
+        setTokens(data.accessToken);
         return data.accessToken;
       }
 
@@ -60,49 +55,40 @@ export async function refreshAccessToken(): Promise<string | null> {
 
 export const useAuth = create<AuthState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       token: null,
-      refreshToken: null,
       user: null,
       isAuthenticated: false,
       isLoading: false,
 
-      login: (token: string, refreshToken: string, user: AuthUserDto) => {
+      login: (token: string, user: AuthUserDto) => {
         set({
           token,
-          refreshToken,
           user,
           isAuthenticated: true,
           isLoading: false,
         });
       },
 
-      setTokens: (token: string, refreshToken: string) => {
+      setTokens: (token: string) => {
         set({
           token,
-          refreshToken,
           isAuthenticated: true,
         });
       },
 
       logout: async () => {
-        const { refreshToken } = get();
         set({
           token: null,
-          refreshToken: null,
           user: null,
           isAuthenticated: false,
           isLoading: false,
         });
 
-        if (refreshToken) {
-          try {
-            await postApiAuthRevoke({
-              body: { refreshToken },
-            });
-          } catch {
-            // Ignore revoke errors on client logout
-          }
+        try {
+          await postApiAuthRevoke({ credentials: "include" });
+        } catch {
+          // Ignore revoke errors on client logout
         }
       },
 
@@ -112,9 +98,25 @@ export const useAuth = create<AuthState>()(
     }),
     {
       name: "kostfinder_auth",
+      version: 2,
+      migrate: (persistedState) => {
+        if (
+          persistedState &&
+          typeof persistedState === "object" &&
+          "refreshToken" in persistedState
+        ) {
+          const {
+            refreshToken: _legacyRefreshToken,
+            ...stateWithoutRefreshToken
+          } = persistedState as Record<string, unknown>;
+
+          return stateWithoutRefreshToken as unknown as AuthState;
+        }
+
+        return persistedState as AuthState;
+      },
       partialize: (state) => ({
         token: state.token,
-        refreshToken: state.refreshToken,
         user: state.user,
         isAuthenticated: !!state.token && !!state.user,
       }),
@@ -146,13 +148,12 @@ client.interceptors.response.use(async (response, request, opts) => {
     return response;
   }
 
-  const { isAuthenticated, refreshToken, logout } = useAuth.getState();
-  if (!isAuthenticated || !refreshToken) {
-    await logout();
+  const { isAuthenticated } = useAuth.getState();
+  if (!isAuthenticated) {
     return response;
   }
 
-  // Attempt token refresh
+  // Attempt token refresh using the HttpOnly refresh cookie
   const newToken = await refreshAccessToken();
   if (!newToken) {
     return response;

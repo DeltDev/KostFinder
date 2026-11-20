@@ -26,7 +26,6 @@ function storedAuth() {
     ? (JSON.parse(raw) as {
         state: {
           token: string | null;
-          refreshToken: string | null;
           user: AuthUserDto | null;
           isAuthenticated: boolean;
         };
@@ -37,7 +36,6 @@ function storedAuth() {
 function authenticatedState() {
   useAuth.setState({
     token: "old-access",
-    refreshToken: "old-refresh",
     user,
     isAuthenticated: true,
     isLoading: false,
@@ -48,7 +46,6 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   useAuth.setState({
     token: null,
-    refreshToken: null,
     user: null,
     isAuthenticated: false,
     isLoading: false,
@@ -57,57 +54,72 @@ beforeEach(() => {
 
 describe("useAuth login and tokens", () => {
   it("login stores the session and persists it", () => {
-    useAuth.getState().login("access-1", "refresh-1", user);
+    useAuth.getState().login("access-1", user);
 
     expect(useAuth.getState()).toMatchObject({
       token: "access-1",
-      refreshToken: "refresh-1",
       user,
       isAuthenticated: true,
       isLoading: false,
     });
     expect(storedAuth()?.state).toMatchObject({
       token: "access-1",
-      refreshToken: "refresh-1",
       user,
       isAuthenticated: true,
     });
+    expect(storedAuth()?.state).not.toHaveProperty("refreshToken");
   });
 
   it("setTokens keeps the cached user and marks the session authenticated", () => {
     useAuth.setState({ user, isAuthenticated: false });
 
-    useAuth.getState().setTokens("access-2", "refresh-2");
+    useAuth.getState().setTokens("access-2");
 
     expect(useAuth.getState()).toMatchObject({
       token: "access-2",
-      refreshToken: "refresh-2",
       user,
       isAuthenticated: true,
     });
   });
 
   it("only persists isAuthenticated when a user is cached", () => {
-    useAuth.getState().setTokens("access-3", "refresh-3");
+    useAuth.getState().setTokens("access-3");
 
     expect(useAuth.getState().isAuthenticated).toBe(true);
     expect(storedAuth()?.state.isAuthenticated).toBe(false);
   });
+
+  it("drops the legacy refresh token from persisted storage", async () => {
+    window.localStorage.setItem(
+      AUTH_STORAGE_KEY,
+      JSON.stringify({
+        state: {
+          token: "legacy-access",
+          refreshToken: "legacy-refresh",
+          user,
+          isAuthenticated: true,
+        },
+        version: 0,
+      }),
+    );
+
+    await useAuth.persist.rehydrate();
+
+    expect(useAuth.getState().token).toBe("legacy-access");
+    expect(storedAuth()?.state).not.toHaveProperty("refreshToken");
+  });
 });
 
 describe("useAuth logout", () => {
-  it("clears the session and revokes the refresh token", async () => {
+  it("clears the session and revokes the refresh cookie", async () => {
     authenticatedState();
     mockedRevoke.mockResolvedValue({} as never);
 
     await useAuth.getState().logout();
 
-    expect(mockedRevoke).toHaveBeenCalledWith({
-      body: { refreshToken: "old-refresh" },
-    });
+    expect(mockedRevoke).toHaveBeenCalledWith({ credentials: "include" });
     expect(useAuth.getState()).toMatchObject({
       token: null,
-      refreshToken: null,
       user: null,
       isAuthenticated: false,
       isLoading: false,
@@ -124,38 +136,29 @@ describe("useAuth logout", () => {
     expect(useAuth.getState().isAuthenticated).toBe(false);
   });
 
-  it("does not call the API when there is no refresh token", async () => {
+  it("still calls the revoke endpoint when there is no cached session", async () => {
     await useAuth.getState().logout();
 
-    expect(mockedRevoke).not.toHaveBeenCalled();
+    expect(mockedRevoke).toHaveBeenCalledWith({ credentials: "include" });
   });
 });
 
 describe("refreshAccessToken", () => {
-  it("logs out and returns null when there is no refresh token", async () => {
-    const result = await refreshAccessToken();
-
-    expect(result).toBeNull();
-    expect(mockedRefresh).not.toHaveBeenCalled();
-    expect(mockedRevoke).not.toHaveBeenCalled();
-  });
-
-  it("exchanges the refresh token and stores the new tokens", async () => {
+  it("exchanges the refresh cookie and stores the new access token", async () => {
     authenticatedState();
     mockedRefresh.mockResolvedValue({
-      data: { accessToken: "new-access", refreshToken: "new-refresh" },
+      data: { accessToken: "new-access" },
     } as never);
 
     const result = await refreshAccessToken();
 
     expect(result).toBe("new-access");
     expect(mockedRefresh).toHaveBeenCalledWith({
-      body: { refreshToken: "old-refresh" },
+      credentials: "include",
       throwOnError: true,
     });
     expect(useAuth.getState()).toMatchObject({
       token: "new-access",
-      refreshToken: "new-refresh",
       isAuthenticated: true,
     });
   });
@@ -163,16 +166,14 @@ describe("refreshAccessToken", () => {
   it("logs out when the refresh endpoint returns an incomplete payload", async () => {
     authenticatedState();
     mockedRefresh.mockResolvedValue({
-      data: { accessToken: null, refreshToken: null },
+      data: { accessToken: null },
     } as never);
 
     const result = await refreshAccessToken();
 
     expect(result).toBeNull();
     expect(console.warn).toHaveBeenCalled();
-    expect(mockedRevoke).toHaveBeenCalledWith({
-      body: { refreshToken: "old-refresh" },
-    });
+    expect(mockedRevoke).toHaveBeenCalledWith({ credentials: "include" });
     expect(useAuth.getState().isAuthenticated).toBe(false);
   });
 
@@ -185,7 +186,6 @@ describe("refreshAccessToken", () => {
     expect(result).toBeNull();
     expect(useAuth.getState()).toMatchObject({
       token: null,
-      refreshToken: null,
       isAuthenticated: false,
     });
   });
@@ -205,12 +205,12 @@ describe("refreshAccessToken", () => {
     expect(mockedRefresh).toHaveBeenCalledTimes(1);
 
     resolveRefresh({
-      data: { accessToken: "new-access", refreshToken: "new-refresh" },
+      data: { accessToken: "new-access" },
     });
 
     await expect(first).resolves.toBe("new-access");
     await expect(second).resolves.toBe("new-access");
-    expect(useAuth.getState().refreshToken).toBe("new-refresh");
+    expect(useAuth.getState().token).toBe("new-access");
   });
 });
 
@@ -218,7 +218,7 @@ describe("refreshTokens", () => {
   it("delegates to the shared refresh helper", async () => {
     authenticatedState();
     mockedRefresh.mockResolvedValue({
-      data: { accessToken: "new-access", refreshToken: "new-refresh" },
+      data: { accessToken: "new-access" },
     } as never);
 
     await expect(useAuth.getState().refreshTokens()).resolves.toBe(

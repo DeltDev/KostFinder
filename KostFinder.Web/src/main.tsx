@@ -6,7 +6,12 @@ import ReactDOM from "react-dom/client";
 import { getRouter } from "./router";
 
 if (import.meta.env.VITE_API_BASE_URL) {
-  client.setConfig({ baseUrl: import.meta.env.VITE_API_BASE_URL });
+  client.setConfig({
+    baseUrl: import.meta.env.VITE_API_BASE_URL,
+    credentials: "include",
+  });
+} else {
+  client.setConfig({ credentials: "include" });
 }
 
 const queryClient = new QueryClient();

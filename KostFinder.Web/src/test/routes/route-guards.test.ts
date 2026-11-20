@@ -43,7 +43,6 @@ function redirectTarget(route: RouteWithGuard): string | null {
 function signIn(roles?: Array<string> | null) {
   useAuth.setState({
     token: "test-access-token",
-    refreshToken: "test-refresh-token",
     user: {
       id: "user-1",
       email: "user@example.com",
@@ -58,7 +57,6 @@ function signIn(roles?: Array<string> | null) {
 function signOut() {
   useAuth.setState({
     token: null,
-    refreshToken: null,
     user: null,
     isAuthenticated: false,
     isLoading: false,
@@ -84,7 +82,6 @@ describe("_authenticated route guard", () => {
     // Current behavior: the guard trusts the flag alone.
     useAuth.setState({
       token: null,
-      refreshToken: null,
       user: null,
       isAuthenticated: true,
     });
@@ -109,7 +106,6 @@ describe("_admin route guard", () => {
   it("redirects unauthenticated visitors to login even with an admin role", () => {
     useAuth.setState({
       token: null,
-      refreshToken: null,
       user: { id: "user-1", roles: ["Admin"] },
       isAuthenticated: false,
     });
@@ -143,7 +139,6 @@ describe("_admin route guard", () => {
   it("denies an authenticated visitor without a user object", () => {
     useAuth.setState({
       token: "test-access-token",
-      refreshToken: "test-refresh-token",
       user: null,
       isAuthenticated: true,
     });
@@ -166,7 +161,6 @@ describe("_manage route guard", () => {
   it("redirects unauthenticated visitors to login even with an allowed role", () => {
     useAuth.setState({
       token: null,
-      refreshToken: null,
       user: { id: "user-1", roles: ["KostOwner"] },
       isAuthenticated: false,
     });
@@ -221,7 +215,6 @@ describe("_hr route guard", () => {
   it("redirects unauthenticated visitors to login even with an HR role", () => {
     useAuth.setState({
       token: null,
-      refreshToken: null,
       user: { id: "user-1", roles: ["HumanResources"] },
       isAuthenticated: false,
     });
@@ -306,7 +299,6 @@ describe("dashboard route guard", () => {
   it("denies an authenticated visitor without a user object", () => {
     useAuth.setState({
       token: "test-access-token",
-      refreshToken: "test-refresh-token",
       user: null,
       isAuthenticated: true,
     });

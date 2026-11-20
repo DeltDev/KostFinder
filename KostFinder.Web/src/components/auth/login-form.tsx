@@ -57,7 +57,7 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
     ...postApiAuthLoginMutation(),
     onSuccess: (data) => {
       if (data?.accessToken && data?.user) {
-        auth.login(data.accessToken, data.refreshToken ?? "", data.user);
+        auth.login(data.accessToken, data.user);
         toast.add({
           title: intl.formatMessage(authMessages.successTitle),
           description: intl.formatMessage(authValueMessages.welcomeBack, {
