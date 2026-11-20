@@ -1,0 +1,3682 @@
+{
+  "kosts": [
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Mas Adi",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Yofi (Molding).",
+      "type": "Mixed",
+      "address": "Jl. Soekarno-Hatta Sidoharjo Gg. IV",
+      "latitude": -7.34545,
+      "longitude": 110.503602,
+      "gmapsUrl": "https://www.google.com/maps/place/ADI+UTOMO+%26+PARTNERS/data=!4m7!3m6!1s0x2e7a7931f91b5f0b:0x86c7b8a6ad7e1d79!8m2!3d-7.3454496!4d110.5036023!16s%2Fg%2F11v56nh4bn!19sChIJC18b-TF5ei4ReR1-raa4x4Y?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Mas Adi",
+      "contactNumber": "6288214840016",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/mas-adi-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Mas Adi",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/mas-adi-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Mas Adi",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/mas-adi-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 3,
+          "priceMonthly": 480000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 4,
+          "priceMonthly": 1340000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Ika Gilar Hapsari",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Facebook.",
+      "type": "Mixed",
+      "address": "Sekitar kantor FOR : Jl. Soekarno Hatta No. 121, Salatiga",
+      "latitude": -7.356091,
+      "longitude": 110.510696,
+      "gmapsUrl": "https://www.google.com/maps/place/Wisma+Gadjah+Mada+01/@-7.3560826,110.2795917,11z/data=!4m7!3m6!1s0x2e7a79b6e4753675:0x65dfd12e1deeec3c!8m2!3d-7.3560912!4d110.5106961!15sChB3aXNtYSBnYWphaCBtYWRhkgEHbG9kZ2luZ-ABAA!16s%2Fg%2F11h5fmxd9v?entry=tts&g_ep=EgoyMDI2MDkxNS4wIPu8ASoASAFQAw%3D%3D&skid=4e8cac67-d489-42dd-aa6a-b994e6f843da",
+      "contactName": "Ika Gilar Hapsari",
+      "contactNumber": "6281575577578",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/ika-gilar-hapsari-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Ika Gilar Hapsari",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/ika-gilar-hapsari-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Ika Gilar Hapsari",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/ika-gilar-hapsari-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 1,
+          "priceMonthly": 660000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Pak Mangku",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Escha (ME).",
+      "type": "Mixed",
+      "address": "Cebongan (dekat Akademi Wacana Manunggal)",
+      "latitude": -7.364971,
+      "longitude": 110.515593,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Biru/@-7.3649711,110.4774844,14z/data=!4m7!3m6!1s0x2e7a794bd15f8ad1:0xb371385ea0ffba0c!8m2!3d-7.3649711!4d110.5155932!15sCglrb3N0IGJpcnVaCyIJa29zdCBiaXJ1kgEOYm9hcmRpbmdfaG91c2WaAURDaTlEUVVsUlFVTnZaRU5vZEhsalJqbHZUMjA1ZGxZeldUQmpXRm95WW14R2MxTnJNRFZpYlVaNlVUQkdObHB0WXhBQuABAPoBBAgAEC4!16s%2Fg%2F11h2hjnd10?entry=tts&g_ep=EgoyMDI2MDkxNC4wIPu8ASoASAFQAw%3D%3D&skid=f02241ea-b5f1-44a1-8002-89b4ef1c1e0e",
+      "contactName": "Pak Mangku",
+      "contactNumber": "6285799343229",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Dispenser Air Bersama"
+      ],
+      "images": [
+        {
+          "path": "Curated/pak-mangku-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Pak Mangku",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/pak-mangku-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Pak Mangku",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/pak-mangku-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/pak-mangku-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 1,
+          "priceMonthly": 930000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Kos Bu Yati",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Alif.",
+      "type": "Mixed",
+      "address": "Sukosari Rt. 03/02 Kel. Cebongan Kec. Argomulyo Salatiga",
+      "latitude": -7.325324,
+      "longitude": 110.5068,
+      "gmapsUrl": "https://www.google.com/maps/place/kos-bu-yati/@-7.32532377440621,110.50680001555948,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3253238!4d110.5068000!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Kos Bu Yati",
+      "contactNumber": "6282137550852",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Mesin Cuci",
+        "Keamanan 24 Jam",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-bu-yati-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Bu Yati",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-bu-yati-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Bu Yati",
+          "displayOrder": 1
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 4,
+          "priceMonthly": 830000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 2,
+          "priceMonthly": 1310000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Kost Joglo Srimanganti",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Jl. Purwosari, Noborejo, Argomulyo, Salatiga 50736",
+      "latitude": -7.371805,
+      "longitude": 110.511103,
+      "gmapsUrl": "https://www.google.com/maps/place/Rumah+Kost+Joglo+Srimanganti/@-7.3718048,110.5085284,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a79767399b91d:0xa8e3956e1d2d4162!8m2!3d-7.3718048!4d110.5111033!16s%2Fg%2F11jnd46gyd?entry=tts&g_ep=EgoyMDI2MDkxNC4wIPu8ASoASAFQAw%3D%3D&skid=d609fd94-5a3f-4564-9b58-686e2986209e",
+      "contactName": "Bu Titik",
+      "contactNumber": "6285848953228",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Dapur Bersama",
+        "Kulkas Bersama",
+        "Mesin Cuci",
+        "Bebas Jam Malam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-joglo-srimanganti-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Joglo Srimanganti",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-joglo-srimanganti-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Joglo Srimanganti",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-joglo-srimanganti-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-joglo-srimanganti-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kost-joglo-srimanganti-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kost-joglo-srimanganti-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        },
+        {
+          "path": "Curated/kost-joglo-srimanganti-salatiga/area-foto-6.png",
+          "caption": "Fasad Bangunan Luar",
+          "displayOrder": 6
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 3,
+          "priceMonthly": 400000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Kos Pak Hery Purnomo",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Pondok Telaga Mukti 2 RT03 RW09, Tingkir Tengah, Salatiga",
+      "latitude": -7.358184,
+      "longitude": 110.518662,
+      "gmapsUrl": "https://www.google.com/maps/place/kos+pak+heri/@-7.358114,110.5164411,18z/data=!4m7!3m6!1s0x2e7a79d0e237b6f1:0xb3216f3ad84929a9!8m2!3d-7.3581844!4d110.5186619!15sChRLb3MgUGFrIEhlcnkgUHVybm9tb5IBE2NvbmRvbWluaXVtX2NvbXBsZXjgAQA!16s%2Fg%2F11scr7cwqs?entry=tts&g_ep=EgoyMDI2MDkxMy4wIPu8ASoASAFQAw%3D%3D&skid=70d73f6c-61d5-4040-a9fb-3ba35a268e23",
+      "contactName": "Bu Hery",
+      "contactNumber": "6282138234434",
+      "status": "Public",
+      "facilityNames": [
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "Penjaga Kost",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-pak-hery-purnomo-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Pak Hery Purnomo",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-pak-hery-purnomo-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Pak Hery Purnomo",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-pak-hery-purnomo-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-pak-hery-purnomo-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-pak-hery-purnomo-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-pak-hery-purnomo-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        },
+        {
+          "path": "Curated/kos-pak-hery-purnomo-salatiga/area-foto-6.jpg",
+          "caption": "Fasad Bangunan Luar",
+          "displayOrder": 6
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 2,
+          "priceMonthly": 650000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Kos Pak Gandi",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: SE.",
+      "type": "Mixed",
+      "address": "Jalan Soekarno Hatta, Gang Sidoharjo 1 No.35, Cebongan,",
+      "latitude": -7.360423,
+      "longitude": 110.513505,
+      "gmapsUrl": "https://www.google.com/maps/place/Jl.+Soekarno+Hatta/data=!4m7!3m6!1s0x2e7a79fbc37ee14f:0xb1c71872ebe95156!8m2!3d-7.3604229!4d110.5135054!16s%2Fg%2F11f2vb5pv9!19sIi4qLAoUChIJT-F-w_t5ei4RVlHp63IYx7ESFAoSCWGtUd7neXouEWAvbZYrtr-U?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Pak Gandi",
+      "contactNumber": "6285712359525",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "CCTV"
+      ],
+      "images": [],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 0,
+          "priceMonthly": 1030000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 2,
+          "priceMonthly": 1620000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Kos Budi Safari",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Pentik - PE.",
+      "type": "Mixed",
+      "address": "Kampung Sukoharjo, RT2 RW6 Cebongan, Argomulyo, Salatiga",
+      "latitude": -7.368524,
+      "longitude": 110.513273,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Budi+Safari/@-7.3685243,110.5106978,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a79007fc0d69f:0x224bcd853e87b69!8m2!3d-7.3685243!4d110.5132727!16s%2Fg%2F11wtl5p9r1?entry=tts&g_ep=EgoyMDI2MDkxNC4wIPu8ASoASAFQAw%3D%3D&skid=9487a420-a663-4529-8219-1c4b9eeb7906",
+      "contactName": "Bu Siti",
+      "contactNumber": "6285951409772",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-budi-safari-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Budi Safari",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-budi-safari-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Budi Safari",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-budi-safari-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-budi-safari-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-budi-safari-salatiga/area-foto-4.png",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-budi-safari-salatiga/area-foto-5.png",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        },
+        {
+          "path": "Curated/kos-budi-safari-salatiga/area-foto-6.jpg",
+          "caption": "Fasad Bangunan Luar",
+          "displayOrder": 6
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 1,
+          "priceMonthly": 960000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Kos Griya Ayem",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Putra - Recruiter.",
+      "type": "Mixed",
+      "address": "Gendongan, Tingkir, Salatiga City, Jawa Tengah",
+      "latitude": -7.339709,
+      "longitude": 110.509788,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Griya+Ayem+Salatiga/@-7.3397085,110.5082431,18z/data=!4m7!3m6!1s0x2e7a79e59733eebb:0x75a6ea9df0f96a4!8m2!3d-7.3397085!4d110.5097875!15sCg5Lb3MgR3JpeWEgQXllbZIBEWJlZF9hbmRfYnJlYWtmYXN04AEA!16s%2Fg%2F11k7mgb_7_?entry=tts&g_ep=EgoyMDI2MDkxNC4wIPu8ASoASAFQAw%3D%3D&skid=ca520279-f171-478c-96e2-9636f0dd7ebf",
+      "contactName": "Bu Umi",
+      "contactNumber": "6281315386190",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-griya-ayem-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Griya Ayem",
+          "displayOrder": 0
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 3,
+          "priceMonthly": 410000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "kostowner@kostfinder.com",
+      "name": "Ibu Lilik",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Ahong (Marketing).",
+      "type": "Male",
+      "address": "Jl. Sinoman Tempel 11 Salatiga, Jawa tengah",
+      "latitude": -7.321845,
+      "longitude": 110.513787,
+      "gmapsUrl": "https://www.google.com/maps/place/Toko+Bu+Lilik/data=!4m7!3m6!1s0x2e7a798459aaab19:0x927f77af2717eebb!8m2!3d-7.3218446!4d110.5137872!16s%2Fg%2F11gmggtfv7!19sChIJGauqWYR5ei4Ru-4XJ693f5I?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Ibu Lilik",
+      "contactNumber": "6287700487577",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Dispenser Air Bersama"
+      ],
+      "images": [
+        {
+          "path": "Curated/ibu-lilik-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Ibu Lilik",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/ibu-lilik-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Ibu Lilik",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/ibu-lilik-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/ibu-lilik-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/ibu-lilik-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/ibu-lilik-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        },
+        {
+          "path": "Curated/ibu-lilik-salatiga/area-foto-6.jpg",
+          "caption": "Fasad Bangunan Luar",
+          "displayOrder": 6
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 4,
+          "priceMonthly": 660000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 0,
+          "priceMonthly": 1350000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner1@kostfinder.com",
+      "name": "Pak Kahar",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Daniel (EE).",
+      "type": "Male",
+      "address": "Sekitar kantor FOR: Jl. Soekarno Hatta No. 121, Salatiga",
+      "latitude": -7.354577,
+      "longitude": 110.512366,
+      "gmapsUrl": "https://www.google.com/maps/place/Formulatrix+New+Building+%28PT.+Promanufacture+Indonesia%29/data=!4m7!3m6!1s0x2e7a79bfeeaaaf1f:0x4047456cc4a88fce!8m2!3d-7.3545766!4d110.5123664!16s%2Fg%2F11fpz2pdtx!19sChIJH6-q7r95ei4Rzo-oxGxFR0A?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Pak Kahar",
+      "contactNumber": "6281575127656",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Mesin Cuci",
+        "Keamanan 24 Jam",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/pak-kahar-salatiga/tampak-depan.png",
+          "caption": "Tampak Depan Pak Kahar",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/pak-kahar-salatiga/area-foto-1.png",
+          "caption": "Area Gedung & Parkir Pak Kahar",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/pak-kahar-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/pak-kahar-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/pak-kahar-salatiga/area-foto-4.png",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 0,
+          "priceMonthly": 900000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner1@kostfinder.com",
+      "name": "Kost Sukoharjo",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Kiptya.",
+      "type": "Male",
+      "address": "Sekitar kantor FOR: Jl. Soekarno Hatta No. 121, Salatiga",
+      "latitude": -7.348754,
+      "longitude": 110.505257,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Putra+Fitoti/data=!4m7!3m6!1s0x2e7a790003acc9b1:0xcc9cdcf5bec9f86c!8m2!3d-7.3487539!4d110.5052565!16s%2Fg%2F11lmbzskrh!19sChIJscmsAwB5ei4RbPjJvvXcnMw?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kost Sukoharjo",
+      "contactNumber": "6285729388878",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Dapur Bersama",
+        "Kulkas Bersama",
+        "Mesin Cuci",
+        "Bebas Jam Malam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-sukoharjo-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Sukoharjo",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Sukoharjo",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-5.png",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        },
+        {
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-6.png",
+          "caption": "Fasad Bangunan Luar",
+          "displayOrder": 6
+        },
+        {
+          "path": "Curated/kost-sukoharjo-salatiga/area-foto-7.jpg",
+          "caption": "Sudut Lingkungan Kost",
+          "displayOrder": 7
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 6,
+          "priceMonthly": 960000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner2@kostfinder.com",
+      "name": "Kos Karyawan Istaqna",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Internet.",
+      "type": "Male",
+      "address": "Jl. Jagalan no. 97",
+      "latitude": -7.348669,
+      "longitude": 110.51498,
+      "gmapsUrl": "https://www.google.com/maps/place/kost+muhaimin/data=!4m7!3m6!1s0x2e7a790056eee923:0xbbdb3a80985c4bbe!8m2!3d-7.3486691!4d110.5149796!16s%2Fg%2F11p2stpf59!19sChIJI-nuVgB5ei4RvktcmIA627s?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kos Karyawan Istaqna",
+      "contactNumber": "6285641114039",
+      "status": "Public",
+      "facilityNames": [
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "Penjaga Kost",
+        "Akses 24 Jam"
+      ],
+      "images": [],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 0,
+          "priceMonthly": 480000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 4,
+          "priceMonthly": 1570000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner2@kostfinder.com",
+      "name": "Kos Adista",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Jl. Adi Sucipto, Kalicacing, Salatiga",
+      "latitude": -7.32857,
+      "longitude": 110.501049,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Adista/@-7.3317922,110.486789,14.01z/data=!4m6!3m5!1s0x2e7a79bb8d22cee3:0xf37e6448d11240c9!8m2!3d-7.3285699!4d110.5010495!16s%2Fg%2F11jg8d0hp_?entry=tts&g_ep=EgoyMDI2MDkyMy4wIPu8ASoASAFQAw%3D%3D&skid=037a5ab4-aaba-4864-9047-b78782819caf",
+      "contactName": "Kos Adista",
+      "contactNumber": "6281575149008",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "CCTV"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-adista-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Adista",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-adista-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Adista",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-adista-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-adista-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 1,
+          "priceMonthly": 780000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner3@kostfinder.com",
+      "name": "Dhe Lik Kos",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Jl. Purwosari Raya 15, RT 4 RW IV Kel. Bugel Kec. Sidorejo, Salatiga",
+      "latitude": -7.310164,
+      "longitude": 110.508654,
+      "gmapsUrl": "https://www.google.com/maps/place/Dhelik+Kos/@-7.3101637,110.5060787,17z/data=!4m6!3m5!1s0x2e7a79ffd82a71a3:0x3c37d4a1441718a5!8m2!3d-7.3101637!4d110.5086536!16s%2Fg%2F11smtvdqwf?entry=tts&g_ep=EgoyMDI2MDkxNC4wIPu8ASoASAFQAw%3D%3D&skid=9f10d3d4-fc10-4334-9a91-4fac6b2ba17e",
+      "contactName": "Dhe Lik Kos",
+      "contactNumber": "6281286535975",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/dhe-lik-kos-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Dhe Lik Kos",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/dhe-lik-kos-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Dhe Lik Kos",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/dhe-lik-kos-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/dhe-lik-kos-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/dhe-lik-kos-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/dhe-lik-kos-salatiga/area-foto-5.png",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 3,
+          "priceMonthly": 830000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner3@kostfinder.com",
+      "name": "Kos Karyawan Tanara",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Jl. Sukarno Hatta No.97, Cebongan, Kec. Argomulyo, Kota Salatiga, Jawa Tengah",
+      "latitude": -7.363726,
+      "longitude": 110.514342,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Putra+Tanara/@-7.3637248,110.5136979,19z/data=!3m1!4b1!4m6!3m5!1s0x2e7a79e41898d02b:0x39280c68343926c3!8m2!3d-7.3637261!4d110.5143416!16s%2Fg%2F11dzsvy4x4?entry=tts&g_ep=EgoyMDI2MDkxMy4wIPu8ASoASAFQAw%3D%3D&skid=eaa18f7f-d4ae-4719-9d4d-adeb5ea60c8f",
+      "contactName": "Kos Karyawan Tanara",
+      "contactNumber": "6285641114039",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-karyawan-tanara-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Karyawan Tanara",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-karyawan-tanara-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Karyawan Tanara",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-karyawan-tanara-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-karyawan-tanara-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-karyawan-tanara-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-karyawan-tanara-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 4,
+          "priceMonthly": 830000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 1,
+          "priceMonthly": 1510000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner4@kostfinder.com",
+      "name": "Wisma Gadjah Mada",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Jalan Makam No.07, RT.2/RW.3, Cebongan, Kec. Argomulyo, Kota Salatiga, Jawa Tengah",
+      "latitude": -7.321838,
+      "longitude": 110.509703,
+      "gmapsUrl": "https://www.google.com/maps/place/wisma-gadjah-mada/@-7.3218382306650165,110.5097027787285,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3218382!4d110.5097028!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Wisma Gadjah Mada",
+      "contactNumber": "6281575577578",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Dispenser Air Bersama"
+      ],
+      "images": [
+        {
+          "path": "Curated/wisma-gadjah-mada-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Wisma Gadjah Mada",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/wisma-gadjah-mada-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Wisma Gadjah Mada",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/wisma-gadjah-mada-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/wisma-gadjah-mada-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 1,
+          "priceMonthly": 470000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner4@kostfinder.com",
+      "name": "Tiga Kost",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Kalibening, Kec. Tingkir, Kota Salatiga, Jawa Tengah",
+      "latitude": -7.351775,
+      "longitude": 110.518447,
+      "gmapsUrl": "https://www.google.com/maps/place/Tiga+Kost/@-7.3517699,110.515872,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a79d920566863:0xb21b5274abf32d9d!8m2!3d-7.3517752!4d110.5184469!16s%2Fg%2F11cr_jtxlb?entry=tts&g_ep=EgoyMDI2MDkxMy4wIPu8ASoASAFQAw%3D%3D&skid=4c8f242b-e511-4e1f-9e1a-f853c2ffe263",
+      "contactName": "Tiga Kost",
+      "contactNumber": "6285736439992",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Mesin Cuci",
+        "Keamanan 24 Jam",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/tiga-kost-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Tiga Kost",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/tiga-kost-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Tiga Kost",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/tiga-kost-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/tiga-kost-salatiga/area-foto-3.png",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/tiga-kost-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/tiga-kost-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        },
+        {
+          "path": "Curated/tiga-kost-salatiga/area-foto-6.jpg",
+          "caption": "Fasad Bangunan Luar",
+          "displayOrder": 6
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 2,
+          "priceMonthly": 760000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner5@kostfinder.com",
+      "name": "Kost Arofah",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Jl. Arjuna No.10, Noborejo, Kec. Argomulyo, Kota Salatiga, Jawa Tengah 50736",
+      "latitude": -7.370598,
+      "longitude": 110.50966,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Arofah/@-7.3705927,110.5070851,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a794604061183:0x362b0e3f918d9691!8m2!3d-7.370598!4d110.50966!16s%2Fg%2F11lr1z8341?entry=tts&g_ep=EgoyMDI2MDkxMy4wIPu8ASoASAFQAw%3D%3D&skid=f4e2d9c1-7dd7-4aac-bc78-67c38c4ea91d",
+      "contactName": "Kost Arofah",
+      "contactNumber": "6285777478290",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Dapur Bersama",
+        "Kulkas Bersama",
+        "Mesin Cuci",
+        "Bebas Jam Malam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-arofah-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Arofah",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-arofah-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Arofah",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-arofah-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-arofah-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 4,
+          "priceMonthly": 900000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 0,
+          "priceMonthly": 1290000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": "owner5@kostfinder.com",
+      "name": "Kost Wisma Samodra",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Gg. Damai No.16, Sidorejo Lor, Kec. Sidorejo, Kota Salatiga, Jawa Tengah 50714",
+      "latitude": -7.318423,
+      "longitude": 110.494542,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Wisma+Samodra/@-7.3184175,110.4919673,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a793b5f59b6f7:0x9bad438f633f48fb!8m2!3d-7.3184228!4d110.4945422!16s%2Fg%2F11nxn_fvc2?entry=tts&g_ep=EgoyMDI2MDkxMy4wIPu8ASoASAFQAw%3D%3D&skid=e83fe47c-4387-40ca-912d-61bcde7d7044",
+      "contactName": "Kost Wisma Samodra",
+      "contactNumber": "6281282194733",
+      "status": "Public",
+      "facilityNames": [
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "Penjaga Kost",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-wisma-samodra-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Wisma Samodra",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-wisma-samodra-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Wisma Samodra",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-wisma-samodra-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 1,
+          "priceMonthly": 950000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Veteran 122",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Jl. Veteran No. 122, Salatiga",
+      "latitude": -7.349395,
+      "longitude": 110.505038,
+      "gmapsUrl": "https://www.google.com/maps/place/Patra+Guesthouse+Syariah+Salatiga+RedPartner/data=!4m10!3m9!1s0x2e7a79a9bd3d93c9:0xa2ce231fdc265375!5m2!4m1!1i2!8m2!3d-7.3493953!4d110.5050383!16s%2Fg%2F11rbryt9_4!19sChIJyZM9val5ei4RdVMm3B8jzqI?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Pak Slamet",
+      "contactNumber": "6282115974182",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "CCTV"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-veteran-122-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Veteran 122",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-veteran-122-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Veteran 122",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-veteran-122-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-veteran-122-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 3,
+          "priceMonthly": 520000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Kekey",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: SE.",
+      "type": "Male",
+      "address": "Jl. Tinggul Rejo, Gendongan, Kec. Tingkir, Kota Salatiga, Jawa Tengah 50743",
+      "latitude": -7.339264,
+      "longitude": 110.50639,
+      "gmapsUrl": "https://www.google.com/maps/place/KOST+KEKEY/@-7.3392493,110.5065417,17z/data=!4m6!3m5!1s0x2e7a794b3a4a55a7:0xdec32b0901aa2b5a!8m2!3d-7.3392645!4d110.5063898!16s%2Fg%2F11gns8pt0b?entry=tts&g_ep=EgoyMDI2MDkxMy4wIPu8ASoASAFQAw%3D%3D&skid=d52bcfbb-a7de-4613-9b90-2864e69ee636",
+      "contactName": "Bu Udyana",
+      "contactNumber": "6281325589152",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-kekey-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Kekey",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-kekey-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Kekey",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-kekey-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-kekey-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 2,
+          "priceMonthly": 680000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 5,
+          "priceMonthly": 1480000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Anugerah",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Ledok, Argomulyo, Salatiga City, Central Java 50732",
+      "latitude": -7.352088,
+      "longitude": 110.50569,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Anugrah/@-7.3520013,110.5057053,17z/data=!4m6!3m5!1s0x2e7a79c4425097af:0x136223a460a4b1bc!8m2!3d-7.3520881!4d110.5056904!16s%2Fg%2F11c59x8sqd?entry=tts&g_ep=EgoyMDI2MDkxMy4wIPu8ASoASAFQAw%3D%3D&skid=82658bef-148e-4ddc-825f-8a6a2fd8c516",
+      "contactName": "Pak Ujang",
+      "contactNumber": "6281278658011",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-anugerah-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Anugerah",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-anugerah-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Anugerah",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-anugerah-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-anugerah-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kost-anugerah-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kost-anugerah-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 0,
+          "priceMonthly": 840000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Bu Mery",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: SE.",
+      "type": "Male",
+      "address": "Jl. Karangkepoh 17-23, Tegalrejo, Argomulyo, Salatiga",
+      "latitude": -7.339352,
+      "longitude": 110.499473,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Glory+1/data=!4m7!3m6!1s0x2e7a7962acf250b5:0xaffb635284aeb380!8m2!3d-7.3393516!4d110.4994729!16s%2Fg%2F11vlqxh862!19sChIJtVDyrGJ5ei4RgLOuhFJj-68?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Pak Hiras",
+      "contactNumber": "6281390157668",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Dispenser Air Bersama"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-bu-mery-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Bu Mery",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-bu-mery-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Bu Mery",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-bu-mery-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-bu-mery-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-bu-mery-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-bu-mery-salatiga/area-foto-5.png",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 1,
+          "priceMonthly": 850000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Bu Kranis",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: SQA.",
+      "type": "Male",
+      "address": "Belakang FOR: Jl. Soekarno Hatta No. 121, Salatiga",
+      "latitude": -7.367044,
+      "longitude": 110.515311,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Bu+Joko/data=!4m7!3m6!1s0x2e7a790cb5a3e127:0xbc651439e9b1137e!8m2!3d-7.367044!4d110.5153115!16s%2Fg%2F11h55bnwqz!19sChIJJ-GjtQx5ei4RfhOx6TkUZbw?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Bu Kranis",
+      "contactNumber": "6282137023007",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Mesin Cuci",
+        "Keamanan 24 Jam",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-bu-kranis-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Bu Kranis",
+          "displayOrder": 0
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 1,
+          "priceMonthly": 350000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 1,
+          "priceMonthly": 1290000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Al Hidayah",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: SE.",
+      "type": "Male",
+      "address": "Belakang FOR: Jl. Soekarno Hatta No. 121, Salatiga",
+      "latitude": -7.365195,
+      "longitude": 110.517914,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Al-hidayah+Tingkir/@-7.3658275,110.5101012,16.36z/data=!4m7!3m6!1s0x2e7a79fd4e18b3cf:0xdf110b29f6970e31!8m2!3d-7.3651947!4d110.5179141!15sChdLb3MgQWwgSGlkYXlhaCBzYWxhdGlnYVoZIhdrb3MgYWwgaGlkYXlhaCBzYWxhdGlnYZIBEnByaXZhdGVfZ3Vlc3Rfcm9vbZoBRENpOURRVWxSUVVOdlpFTm9kSGxqUmpsdlQyMXdjazlXY0RCUk1HOHlWbXhXVFZWNlJqWk9iWGh2V201c2VXUkZSUkFC4AEA-gEECAAQKA!16s%2Fg%2F11vfbjwm0n?entry=tts&g_ep=EgoyMDI2MDkyMy4wIPu8ASoASAFQAw%3D%3D&skid=959d3510-5413-4fe1-916b-d22cc7bdcc03",
+      "contactName": "mba Arbaul",
+      "contactNumber": "6281310799351",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Dapur Bersama",
+        "Kulkas Bersama",
+        "Mesin Cuci",
+        "Bebas Jam Malam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-al-hidayah-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Al Hidayah",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-al-hidayah-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Al Hidayah",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-al-hidayah-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-al-hidayah-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-al-hidayah-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-al-hidayah-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 1,
+          "priceMonthly": 700000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Budekost",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Jl. Dipomenggolo, Pulutan, Kec. Sidorejo, Kota Salatiga, Jawa Tengah 50716",
+      "latitude": -7.316636,
+      "longitude": 110.484573,
+      "gmapsUrl": "https://www.google.com/maps/place/budekost/@-7.3166304,110.4819977,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a79f4931d939d:0xa4cb6116f8906997!8m2!3d-7.3166357!4d110.4845726!16s%2Fg%2F11h4mm355s?entry=tts&g_ep=EgoyMDI2MDkyMy4wIPu8ASoASAFQAw%3D%3D&skid=006c48ce-9d18-430d-8004-a58f71db8e1d",
+      "contactName": "Bu Rini",
+      "contactNumber": "6285645486601",
+      "status": "Public",
+      "facilityNames": [
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "Penjaga Kost",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/budekost-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Budekost",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/budekost-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Budekost",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/budekost-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/budekost-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 0,
+          "priceMonthly": 900000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Tanara",
+      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "Sekitar kantor FOR: Jl. Soekarno Hatta No. 121, Salatiga",
+      "latitude": -7.363726,
+      "longitude": 110.514342,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Putra+Tanara/@-7.3637208,110.5117667,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a79e41898d02b:0x39280c68343926c3!8m2!3d-7.3637261!4d110.5143416!16s%2Fg%2F11dzsvy4x4?entry=tts&g_ep=EgoyMDI2MDkyMy4wIPu8ASoASAFQAw%3D%3D&skid=732d9b95-138f-4089-9023-4663dc298bb9",
+      "contactName": "Bu Eti",
+      "contactNumber": "6285641114039",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "CCTV"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-tanara-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Tanara",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-tanara-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Tanara",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-tanara-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-tanara-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-tanara-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-tanara-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 3,
+          "priceMonthly": 810000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 2,
+          "priceMonthly": 1200000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Putri Ibu Ani",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Internet.",
+      "type": "Female",
+      "address": "Jalan Jagalan RT 1/ RW 6 Cebongan, Argomulyo",
+      "latitude": -7.337893,
+      "longitude": 110.500071,
+      "gmapsUrl": "https://www.google.com/maps/place/kost-putri-ibu-ani/@-7.337893206427858,110.50007068379188,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3378932!4d110.5000707!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Kost Putri Ibu Ani",
+      "contactNumber": "6282324968959",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-putri-ibu-ani-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putri Ibu Ani",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-putri-ibu-ani-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Putri Ibu Ani",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-putri-ibu-ani-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-putri-ibu-ani-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kost-putri-ibu-ani-salatiga/area-foto-4.png",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kost-putri-ibu-ani-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 4,
+          "priceMonthly": 400000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Putri Az-Zahra",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Internet.",
+      "type": "Female",
+      "address": "Jl. Jagalan RT 01/RW 05 (belakang FI)",
+      "latitude": -7.366402,
+      "longitude": 110.515297,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Putri+Az-Zahra/data=!4m7!3m6!1s0x2e7a79364ca30931:0xeeddde5a33513ba6!8m2!3d-7.366402!4d110.5152965!16s%2Fg%2F11h0808b90!19sChIJMQmjTDZ5ei4RpjtRM1re3e4?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kos Putri Az-Zahra",
+      "contactNumber": "6285727128368",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-putri-az-zahra-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Putri Az-Zahra",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-putri-az-zahra-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Putri Az-Zahra",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-putri-az-zahra-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-putri-az-zahra-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-putri-az-zahra-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-putri-az-zahra-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 1,
+          "priceMonthly": 710000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Pak Tunggul",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Maureen.",
+      "type": "Female",
+      "address": "Klaseman Loji Gang Kenari no 16 RT 3 RW 2",
+      "latitude": -7.330837,
+      "longitude": 110.493482,
+      "gmapsUrl": "https://www.google.com/maps/place/Klaseman/data=!4m7!3m6!1s0x2e7a7900673bcb73:0x28f1fc32bc51fcc4!8m2!3d-7.3308369!4d110.4934816!16s%2Fg%2F11y9y6ld4h!19sChIJc8s7ZwB5ei4RxPxRvDL88Sg?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Pak Tunggul",
+      "contactNumber": "6282135181060",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Dispenser Air Bersama"
+      ],
+      "images": [
+        {
+          "path": "Curated/pak-tunggul-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Pak Tunggul",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/pak-tunggul-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Pak Tunggul",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/pak-tunggul-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 3,
+          "priceMonthly": 960000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 3,
+          "priceMonthly": 1450000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Omahku Kost",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Perumahan Argamas Timur no. 27a gang 3, belakang Bidan Sri Koestinah",
+      "latitude": -7.329643,
+      "longitude": 110.503819,
+      "gmapsUrl": "https://www.google.com/maps/place/omahku-kost/@-7.329642854587913,110.50381878648152,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3296429!4d110.5038188!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Mas Galih",
+      "contactNumber": "6282223960480",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Mesin Cuci",
+        "Keamanan 24 Jam",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/omahku-kost-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Omahku Kost",
+          "displayOrder": 0
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 3,
+          "priceMonthly": 800000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Pak Sulis",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Karangkepoh 2 / 4. RT 2 RW 2 Tegalrejo Salatiga",
+      "latitude": -7.320678,
+      "longitude": 110.50192,
+      "gmapsUrl": "https://www.google.com/maps/place/kos-pak-sulis/@-7.320678391230739,110.50191966741689,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3206784!4d110.5019197!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Pak Sulis",
+      "contactNumber": "6281325770695",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Dapur Bersama",
+        "Kulkas Bersama",
+        "Mesin Cuci",
+        "Bebas Jam Malam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-pak-sulis-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Pak Sulis",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-pak-sulis-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Pak Sulis",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-pak-sulis-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-pak-sulis-salatiga/area-foto-3.png",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-pak-sulis-salatiga/area-foto-4.png",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-pak-sulis-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 3,
+          "priceMonthly": 450000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Chaya",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Jl. Joko Tingkir, Tingkir Tengah, Kec. Tingkir, Kota Salatiga, Jawa Tengah 50475",
+      "latitude": -7.334113,
+      "longitude": 110.515378,
+      "gmapsUrl": "https://www.google.com/maps/place/kos-chaya/@-7.334112612239913,110.51537759288418,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3341126!4d110.5153776!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Mas Galuh",
+      "contactNumber": "6287875101062",
+      "status": "Public",
+      "facilityNames": [
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "Penjaga Kost",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-chaya-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Chaya",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-chaya-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Chaya",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-chaya-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-chaya-salatiga/area-foto-3.png",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-chaya-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-chaya-salatiga/area-foto-5.png",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 5,
+          "priceMonthly": 730000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 1,
+          "priceMonthly": 1500000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Amarily Kost",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Husnul - UMKM Grup.",
+      "type": "Female",
+      "address": "Jl. Senjoyo IV, Krajan Dua, Bener, Kec. Argomulyo",
+      "latitude": -7.367162,
+      "longitude": 110.515654,
+      "gmapsUrl": "https://www.google.com/maps/place/Amarily+kost+./@-7.3671622,110.5156545,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790040ac78bd:0xcee4760d8dfd5697!8m2!3d-7.3671622!4d110.5156545!16s%2Fg%2F11vz1jxpg6?sa=X&ved=1t:2428&ictx=111&entry=tts&g_ep=EgoyMDI0MTIxMS4wIPu8ASoASAFQAw%3D%3D",
+      "contactName": "Amarily Kost",
+      "contactNumber": "6282122125778",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "CCTV"
+      ],
+      "images": [
+        {
+          "path": "Curated/amarily-kost-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Amarily Kost",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/amarily-kost-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Amarily Kost",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/amarily-kost-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 3,
+          "priceMonthly": 1040000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "SADA Indekos",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Jl. Surowijoyo No.19-A, Mangunsari, Kec. Sidomukti, Kota Salatiga, Jawa Tengah 50721",
+      "latitude": -7.326845,
+      "longitude": 110.503391,
+      "gmapsUrl": "https://www.google.com/maps/place/sada-indekos/@-7.326845378760308,110.5033913077562,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3268454!4d110.5033913!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Pak Imanuel Sadhu",
+      "contactNumber": "6289632136919",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/sada-indekos-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan SADA Indekos",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/sada-indekos-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir SADA Indekos",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/sada-indekos-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/sada-indekos-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/sada-indekos-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/sada-indekos-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        },
+        {
+          "path": "Curated/sada-indekos-salatiga/area-foto-6.png",
+          "caption": "Fasad Bangunan Luar",
+          "displayOrder": 6
+        },
+        {
+          "path": "Curated/sada-indekos-salatiga/area-foto-7.jpg",
+          "caption": "Sudut Lingkungan Kost",
+          "displayOrder": 7
+        },
+        {
+          "path": "Curated/sada-indekos-salatiga/area-foto-8.png",
+          "caption": "Area Terbuka Properti",
+          "displayOrder": 8
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 2,
+          "priceMonthly": 830000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Putri Sion 4",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Jl. Gambirsari I RT 001/003, Randuacir, Argomulyo",
+      "latitude": -7.337729,
+      "longitude": 110.516021,
+      "gmapsUrl": "https://www.google.com/maps/place/kost-putri-sion-4/@-7.337728620522281,110.51602067297927,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3377286!4d110.5160207!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Kost Putri Sion 4",
+      "contactNumber": "6289647853526",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-putri-sion-4-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putri Sion 4",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-putri-sion-4-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Putri Sion 4",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-putri-sion-4-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-putri-sion-4-salatiga/area-foto-3.png",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kost-putri-sion-4-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 2,
+          "priceMonthly": 370000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 1,
+          "priceMonthly": 1360000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Putri Sion 5",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Argomulyo, Tetep",
+      "latitude": -7.365705,
+      "longitude": 110.500171,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Putri+Sion+5/data=!4m7!3m6!1s0x2e7a797f21966dbb:0xa08167350d32154c!8m2!3d-7.3657049!4d110.5001708!16s%2Fg%2F11v3_sybvz!19sChIJu22WIX95ei4RTBUyDTVngaA?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kost Putri Sion 5",
+      "contactNumber": "6289647853526",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Dispenser Air Bersama"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-putri-sion-5-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putri Sion 5",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-putri-sion-5-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Putri Sion 5",
+          "displayOrder": 1
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 1,
+          "priceMonthly": 650000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Putri Sion",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Jl. Lingkar Selatan Salatiga, No.KM RT.3/RW.3, Dusun Tetep, Randuacir, Argomulyo",
+      "latitude": -7.365705,
+      "longitude": 110.500171,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Putri+Sion+5/data=!4m7!3m6!1s0x2e7a797f21966dbb:0xa08167350d32154c!8m2!3d-7.3657049!4d110.5001708!16s%2Fg%2F11v3_sybvz!19sChIJu22WIX95ei4RTBUyDTVngaA?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kost Putri Sion",
+      "contactNumber": "6289647853526",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Mesin Cuci",
+        "Keamanan 24 Jam",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-putri-sion-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putri Sion",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-putri-sion-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Putri Sion",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-putri-sion-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 2,
+          "priceMonthly": 840000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Putri Rudiyani",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Jl. Kemiri Candi, Salatiga, Kec. Sidorejo, Kota Salatiga, Jawa Tengah 50711",
+      "latitude": -7.313438,
+      "longitude": 110.498365,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Putri+Maria+Magdalena+Kemiri+%28Belakang+kampus+UKSW%29/data=!4m7!3m6!1s0x2e7a7814af183007:0x76dab1399d1bcc2f!8m2!3d-7.3134381!4d110.4983653!16s%2Fg%2F11dyzmp542!19sChIJBzAYrxR4ei4RL8wbnTmx2nY?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Bu Fuad",
+      "contactNumber": "6281228701090",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Dapur Bersama",
+        "Kulkas Bersama",
+        "Mesin Cuci",
+        "Bebas Jam Malam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-putri-rudiyani-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Putri Rudiyani",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Putri Rudiyani",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-3.png",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-4.png",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-putri-rudiyani-salatiga/area-foto-5.png",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 3,
+          "priceMonthly": 960000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 0,
+          "priceMonthly": 1240000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Putri Rudiyani 2",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Salatiga, Kec. Sidorejo, Kota Salatiga, Jawa Tengah 50711",
+      "latitude": -7.321688,
+      "longitude": 110.513934,
+      "gmapsUrl": "https://www.google.com/maps/place/kost-putri-rudiyani-2/@-7.321687977068537,110.51393351107163,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.3216880!4d110.5139335!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Kost Putri Rudiyani 2",
+      "contactNumber": "6285725856668",
+      "status": "Public",
+      "facilityNames": [
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "Penjaga Kost",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-putri-rudiyani-2-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Putri Rudiyani 2",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-putri-rudiyani-2-kost/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Putri Rudiyani 2",
+          "displayOrder": 1
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 4,
+          "priceMonthly": 500000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Putri Pramuka",
+      "description": "Kost Putri nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Jl. Pramuka No. 23 Salatiga",
+      "latitude": -7.330583,
+      "longitude": 110.503688,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Putri+Salatiga+di+Pusat+Kota/data=!4m7!3m6!1s0x2e7a7830d5523eff:0x9be98ae0ca4affe7!8m2!3d-7.3305826!4d110.5036877!16s%2Fg%2F11f2lbr9jp!19sChIJ_z5S1TB4ei4R5_9KyuCK6Zs?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Bu Eli",
+      "contactNumber": "6285701565416",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "CCTV"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-putri-pramuka-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Putri Pramuka",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-putri-pramuka-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Putri Pramuka",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-putri-pramuka-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-putri-pramuka-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-putri-pramuka-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-putri-pramuka-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 5,
+          "priceMonthly": 790000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Gandu",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Internet.",
+      "type": "Mixed",
+      "address": "Jl. Cebongan Raya (dekat Nissan)",
+      "latitude": -7.356792,
+      "longitude": 110.50767,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Gandu/@-7.3567864,110.5050949,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a79d715e2bd7f:0xcde1e0f190d02a64!8m2!3d-7.3567917!4d110.5076698!16s%2Fg%2F11gjwfgx7j?entry=tts&g_ep=EgoyMDI2MDkyMy4wIPu8ASoASAFQAw%3D%3D&skid=c4ebce81-dbfc-4a9c-b6fa-2c4009086ea5",
+      "contactName": "Kost Gandu",
+      "contactNumber": "6281326460133",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-gandu-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Gandu",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-gandu-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Gandu",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-gandu-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-gandu-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kost-gandu-salatiga/area-foto-4.png",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kost-gandu-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 1,
+          "priceMonthly": 830000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 2,
+          "priceMonthly": 1630000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Argomulyo Kost",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Internet.",
+      "type": "Mixed",
+      "address": "Perumahan Argomulyo Blok C17-C18, Argomulyo",
+      "latitude": -7.352042,
+      "longitude": 110.506585,
+      "gmapsUrl": "https://www.google.com/maps/place/PERUMAHAN+ARGOMULYO/data=!4m7!3m6!1s0x2e7a796e2c608ce1:0xea5d008b44b7524f!8m2!3d-7.3520418!4d110.5065852!16s%2Fg%2F11k0rmfc57!19sChIJ4YxgLG55ei4RT1K3RIsAXeo?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Argomulyo Kost",
+      "contactNumber": "628122853145",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/argomulyo-kost-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Argomulyo Kost",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/argomulyo-kost-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Argomulyo Kost",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/argomulyo-kost-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/argomulyo-kost-salatiga/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/argomulyo-kost-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 3,
+          "priceMonthly": 1050000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Fortuna",
+      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Elsie Naresvari (Magang SE).",
+      "type": "Mixed",
+      "address": "Jl. Raya Salatiga, Jawa Tengah",
+      "latitude": -7.368809,
+      "longitude": 110.511672,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+fortuna/@-7.3582329,110.4641645,13z/data=!4m6!3m5!1s0x2e7a7902399adc9f:0x68ccf738db6b7750!8m2!3d-7.3688094!4d110.5116718!16s%2Fg%2F11pd121xk1?sa=X&ved=1t:2428&ictx=111&entry=tts&g_ep=EgoyMDI0MTExOS4yIPu8ASoASAFQAw%3D%3D",
+      "contactName": "Bu Tety",
+      "contactNumber": "6285729388878",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Dispenser Air Bersama"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-fortuna-salatiga/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Fortuna",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-fortuna-salatiga/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Fortuna",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-fortuna-salatiga/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-fortuna-salatiga/area-foto-3.png",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-fortuna-salatiga/area-foto-4.jpg",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-fortuna-salatiga/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 2,
+          "priceMonthly": 490000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Bu Widodo",
+      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Gg. III No.1, Tambakaji, Kec. Ngaliyan, Kota Semarang, Jawa Tengah 50185",
+      "latitude": -6.990588,
+      "longitude": 110.358666,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Pak+Widodo/data=!4m7!3m6!1s0x2e708bc1fd76050f:0x7b1ee7093965b77e!8m2!3d-6.9905884!4d110.3586664!16s%2Fg%2F11g0gpt3ms!19sChIJDwV2_cGLcC4RfrdlOQnnHns?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kos Bu Widodo",
+      "contactNumber": "6281234567890",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Mesin Cuci",
+        "Keamanan 24 Jam",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-bu-widodo-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Bu Widodo",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-bu-widodo-semarang/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Bu Widodo",
+          "displayOrder": 1
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 5,
+          "priceMonthly": 820000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 0,
+          "priceMonthly": 1580000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kharisma House",
+      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Gg. Ponpes An Nur, Jl. Karanganyar 1, Kel. Karanganyar, Kec. Tugu",
+      "latitude": -7.000503,
+      "longitude": 110.427544,
+      "gmapsUrl": "https://www.google.com/maps/place/kharisma-house/@-7.0005031638024064,110.42754414401134,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-7.0005032!4d110.4275441!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Kharisma House",
+      "contactNumber": "6282329010922",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Dapur Bersama",
+        "Kulkas Bersama",
+        "Mesin Cuci",
+        "Bebas Jam Malam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kharisma-house-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Kharisma House",
+          "displayOrder": 0
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 1,
+          "priceMonthly": 1100000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Bono",
+      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Jl. Duwet Timur RT: 05/RW: 10 Ngaliyan, Ngaliyan, Kec. Ngaliyan",
+      "latitude": -6.999747,
+      "longitude": 110.415044,
+      "gmapsUrl": "https://www.google.com/maps/place/kos-bono/@-6.99974728217004,110.41504388551145,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-6.9997473!4d110.4150439!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Kos Bono",
+      "contactNumber": "6281226598833",
+      "status": "Public",
+      "facilityNames": [
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "Penjaga Kost",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-bono-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Bono",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-bono-semarang/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Bono",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-bono-semarang/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kos-bono-semarang/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        },
+        {
+          "path": "Curated/kos-bono-semarang/area-foto-4.png",
+          "caption": "Area Bangunan Properti",
+          "displayOrder": 4
+        },
+        {
+          "path": "Curated/kos-bono-semarang/area-foto-5.jpg",
+          "caption": "Tampak Samping & Koridor",
+          "displayOrder": 5
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 1,
+          "priceMonthly": 1050000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Bu Anik",
+      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Jl. Tugu Lapangan F/43 (RT 06/RW 01) Tambakaji, Ngaliyan, Semarang. Dekat kampus UIN Walisongo.",
+      "latitude": -6.992893,
+      "longitude": 110.425238,
+      "gmapsUrl": "https://www.google.com/maps/place/kost-bu-anik/@-6.992892944107546,110.42523788719537,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-6.9928929!4d110.4252379!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Kost Bu Anik",
+      "contactNumber": "6281328951051",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "CCTV"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-bu-anik-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Bu Anik",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-bu-anik-semarang/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Bu Anik",
+          "displayOrder": 1
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 4,
+          "priceMonthly": 660000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 2,
+          "priceMonthly": 1870000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Pundensari",
+      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Jl. Pundensari RT 001 RW 002",
+      "latitude": -6.983809,
+      "longitude": 110.409989,
+      "gmapsUrl": "https://www.google.com/maps/place/Kota+Semarang/data=!4m7!3m6!1s0x2e708b4d3f0d024d:0x1e0432b9da5cb9f2!8m2!3d-6.9838093!4d110.4099893!16zL20vMDQ5Nm1o!19sChIJTQINP02LcC4R8rlc2rkyBB4?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kos Pundensari",
+      "contactNumber": "6289513104609",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-pundensari-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Pundensari",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-pundensari-semarang/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Pundensari",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-pundensari-semarang/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 1,
+          "priceMonthly": 880000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Taman Karonsih",
+      "description": "Kost Putri nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Jalan taman karonsih 4 no 1184 rt 7 rw 4 ngaliyan semarang",
+      "latitude": -6.998423,
+      "longitude": 110.353599,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Putri+77+Karonsih/data=!4m7!3m6!1s0x2e708bb3088982ad:0x31fd5db50d108682!8m2!3d-6.9984232!4d110.3535994!16s%2Fg%2F11z9bwk1rn!19sChIJrYKJCLOLcC4RgoYQDbVd_TE?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kos Taman Karonsih",
+      "contactNumber": "6289514169101",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-taman-karonsih-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Taman Karonsih",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kos-taman-karonsih-semarang/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kos Taman Karonsih",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kos-taman-karonsih-semarang/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 3,
+          "priceMonthly": 1020000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kos Wismasari",
+      "description": "Kost Putri nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Female",
+      "address": "Wismasari Raya no. 6, RT. 01, RW. 08 ngaliyan Semarang",
+      "latitude": -6.998376,
+      "longitude": 110.349107,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Wismasari+No.09/data=!4m7!3m6!1s0x2e708bada158c5af:0xaaa62d40fb8dd3bd!8m2!3d-6.9983764!4d110.3491068!16s%2Fg%2F11tf829f6y!19sChIJr8VYoa2LcC4RvdON-0Atpqo?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kos Wismasari",
+      "contactNumber": "628122510310",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Dispenser Air Bersama"
+      ],
+      "images": [
+        {
+          "path": "Curated/kos-wismasari-kost/tampak-depan.jpg",
+          "caption": "Tampak Depan Kos Wismasari",
+          "displayOrder": 0
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 1,
+          "priceMonthly": 1230000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 2,
+          "priceMonthly": 2140000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Water Heater"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Wisma Lotter Tugu Semarang Barat",
+      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Perum tugurejo A.9 no.20, kec.tugu, semarang barat",
+      "latitude": -6.990631,
+      "longitude": 110.411029,
+      "gmapsUrl": "https://www.google.com/maps/place/kost-wisma-lotter-tugu-semarang-barat/@-6.990630520986895,110.41102906276689,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-6.9906305!4d110.4110291!16s%2Fg%2F11placeholder?entry=ttu",
+      "contactName": "Kost Wisma Lotter Tugu Semarang Barat",
+      "contactNumber": "6281326472999",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Parkir Mobil",
+        "CCTV",
+        "Dapur Bersama",
+        "Mesin Cuci",
+        "Keamanan 24 Jam",
+        "Akses 24 Jam"
+      ],
+      "images": [],
+      "rooms": [
+        {
+          "name": "Kamar Standard Ekonomis",
+          "availableRooms": 2,
+          "priceMonthly": 540000,
+          "length": 2.5,
+          "width": 3,
+          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Pundensari Tugu",
+      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Jalan Pundensari RT 01 RW 01, Karanganyar, Tugu, Semarang",
+      "latitude": -6.975699,
+      "longitude": 110.338075,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Putri+dan+Pasutri+Restu+Ibu/data=!4m7!3m6!1s0x2e70f5087bdb4fcb:0x5259897137fe7b15!8m2!3d-6.9756993!4d110.3380752!16s%2Fg%2F11lh41kp2z!19sChIJy0_bewj1cC4RFXv-N3GJWVI?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kost Pundensari Tugu",
+      "contactNumber": "6285727777036",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "CCTV",
+        "Dapur Bersama",
+        "Kulkas Bersama",
+        "Mesin Cuci",
+        "Bebas Jam Malam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-pundensari-tugu-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Pundensari Tugu",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-pundensari-tugu-semarang/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Pundensari Tugu",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-pundensari-tugu-semarang/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-pundensari-tugu-semarang/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard",
+          "availableRooms": 1,
+          "priceMonthly": 820000,
+          "length": 3,
+          "width": 3,
+          "description": "Kamar standard nyaman dengan fasilitas kasur, lemari, kipas angin, dan pencahayaan alami.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Kipas Angin"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Bapak Hartono Tipe B Tugu Semarang",
+      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Mixed",
+      "address": "Jl Manalagi Timur RT 02 RW 03 Tugurejo, Tugu, Kota Semarang",
+      "latitude": -6.983262,
+      "longitude": 110.356541,
+      "gmapsUrl": "https://www.google.com/maps/place/Kost+Pak+Joko/data=!4m7!3m6!1s0x2e708bc6e1026823:0x5c2aa91032dc9943!8m2!3d-6.9832624!4d110.3565411!16s%2Fg%2F11k52f5m02!19sChIJI2gC4caLcC4RQ5ncMhCpKlw?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kost Bapak Hartono Tipe B Tugu Semarang",
+      "contactNumber": "6281216157092",
+      "status": "Public",
+      "facilityNames": [
+        "Parkir Motor",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "Penjaga Kost",
+        "Akses 24 Jam"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-bapak-hartono-tipe-b-tugu-semarang-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Bapak Hartono Tipe B Tugu Semarang",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-bapak-hartono-tipe-b-tugu-semarang-semarang/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Bapak Hartono Tipe B Tugu Semarang",
+          "displayOrder": 1
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Superior",
+          "availableRooms": 0,
+          "priceMonthly": 1090000,
+          "length": 3,
+          "width": 3.5,
+          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kipas Angin"
+          ],
+          "images": []
+        },
+        {
+          "name": "Kamar Deluxe AC",
+          "availableRooms": 3,
+          "priceMonthly": 2000000,
+          "length": 4,
+          "width": 3.5,
+          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "AC",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    },
+    {
+      "ownerEmail": null,
+      "name": "Kost Anita Tipe B Ngaliyan",
+      "description": "Kost Putra nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
+      "type": "Male",
+      "address": "griya Indo permai blok D. No 39 Rt/RW 4/xv",
+      "latitude": -6.983038,
+      "longitude": 110.329549,
+      "gmapsUrl": "https://www.google.com/maps/place/Kos+Anita+Yoeja/data=!4m7!3m6!1s0x2e70610052f9b8bd:0x1de4e3641d1c5c5d!8m2!3d-6.983038!4d110.3295494!16s%2Fg%2F11z7qvqnvw!19sChIJvbj5UgBhcC4RXVwcHWTj5B0?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
+      "contactName": "Kost Anita Tipe B Ngaliyan",
+      "contactNumber": "6288238729694",
+      "status": "Public",
+      "facilityNames": [
+        "Wi-Fi",
+        "Parkir Motor",
+        "Ruang Tamu",
+        "Dapur Bersama",
+        "Ruang Jemur",
+        "CCTV"
+      ],
+      "images": [
+        {
+          "path": "Curated/kost-anita-tipe-b-ngaliyan-semarang/tampak-depan.jpg",
+          "caption": "Tampak Depan Kost Anita Tipe B Ngaliyan",
+          "displayOrder": 0
+        },
+        {
+          "path": "Curated/kost-anita-tipe-b-ngaliyan-semarang/area-foto-1.jpg",
+          "caption": "Area Gedung & Parkir Kost Anita Tipe B Ngaliyan",
+          "displayOrder": 1
+        },
+        {
+          "path": "Curated/kost-anita-tipe-b-ngaliyan-semarang/area-foto-2.jpg",
+          "caption": "Akses & Lingkungan Sekitar",
+          "displayOrder": 2
+        },
+        {
+          "path": "Curated/kost-anita-tipe-b-ngaliyan-semarang/area-foto-3.jpg",
+          "caption": "Fasilitas Bersama & Gerbang",
+          "displayOrder": 3
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Kamar Standard (Kamar Mandi Dalam)",
+          "availableRooms": 4,
+          "priceMonthly": 1210000,
+          "length": 3,
+          "width": 4,
+          "description": "Kamar nyaman dilengkapi kamar mandi dalam, meja kerja, dan lemari pakaian.",
+          "facilityNames": [
+            "Kasur",
+            "Lemari",
+            "Meja Kerja",
+            "Kamar Mandi Dalam"
+          ],
+          "images": []
+        }
+      ]
+    }
+  ]
+}

@@ -32,6 +32,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -121,6 +122,7 @@ builder.Services.AddScoped<FacilityDataSeeder>();
 builder.Services.AddScoped<OfficeDataSeeder>();
 builder.Services.AddScoped<KostDataSeeder>();
 builder.Services.AddScoped<ReviewDataSeeder>();
+builder.Services.AddScoped<JsonDataSeeder>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IKostRepository, KostRepository>();
 builder.Services.AddScoped<IRoomRepository, RoomRepository>();
@@ -232,27 +234,50 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddHangfireServices(builder.Configuration);
+
+if (builder.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+    builder.Services.AddHangfireServices(builder.Configuration);
 
 var app = builder.Build();
 
-// 6. Seed initial Identity Roles and Admin User
+// 6. Prepare the database, then seed initial data unless Seeding:Enabled is false. Facility and
+//    office master data is shared; the remaining seeders come from exactly one source, selected
+//    by Seeding:UseJson (never both).
 using (var scope = app.Services.CreateScope())
 {
-    var identitySeeder = scope.ServiceProvider.GetRequiredService<IdentityDataSeeder>();
-    await identitySeeder.SeedAsync();
+    var services = scope.ServiceProvider;
 
-    var facilitySeeder = scope.ServiceProvider.GetRequiredService<FacilityDataSeeder>();
-    await facilitySeeder.SeedAsync();
+    var database = services.GetRequiredService<AppDbContext>();
+    if (database.Database.IsRelational())
+        await database.Database.MigrateAsync();
+    else
+        await database.Database.EnsureCreatedAsync();
 
-    var officeSeeder = scope.ServiceProvider.GetRequiredService<OfficeDataSeeder>();
-    await officeSeeder.SeedAsync();
+    if (builder.Configuration.GetValue<bool>("Seeding:Enabled", true))
+    {
+        var useJson = builder.Configuration.GetValue<bool>("Seeding:UseJson");
+        services.GetRequiredService<ILogger<Program>>()
+            .LogInformation("Seeding source: {Source}", useJson ? "Json" : "Code");
 
-    var kostSeeder = scope.ServiceProvider.GetRequiredService<KostDataSeeder>();
-    await kostSeeder.SeedAsync();
+        await services.GetRequiredService<FacilityDataSeeder>().SeedAsync();
+        await services.GetRequiredService<OfficeDataSeeder>().SeedAsync();
 
-    var reviewSeeder = scope.ServiceProvider.GetRequiredService<ReviewDataSeeder>();
-    await reviewSeeder.SeedAsync();
+        if (useJson)
+        {
+            var jsonRoot = SeedRootResolver.Resolve(
+                builder.Configuration.GetValue<string>("Seeding:JsonRoot")
+                ?? "KostFinder.Infrastructure/Persistence/Seeders",
+                builder.Environment.ContentRootPath);
+
+            await services.GetRequiredService<JsonDataSeeder>().SeedAsync(jsonRoot);
+        }
+        else
+        {
+            await services.GetRequiredService<IdentityDataSeeder>().SeedAsync();
+            await services.GetRequiredService<KostDataSeeder>().SeedAsync();
+            await services.GetRequiredService<ReviewDataSeeder>().SeedAsync();
+        }
+    }
 }
 
 // 7. Configure HTTP pipeline
@@ -294,7 +319,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.UseHangfireWithRecurringJobs();
+if (app.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+    app.UseHangfireWithRecurringJobs();
 
 app.Run();
 

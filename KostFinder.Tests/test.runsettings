@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <EnvironmentVariables>
+      <!-- Boot WebApplicationFactory without the expensive startup seed catalog or Hangfire.
+           These are read by WebApplication.CreateBuilder as Seeding:Enabled / Hangfire:Enabled. -->
+      <Seeding__Enabled>false</Seeding__Enabled>
+      <Hangfire__Enabled>false</Hangfire__Enabled>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>
