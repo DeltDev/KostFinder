@@ -26,7 +26,8 @@ public class ReviewsController(
     ///     - `kostId` narrows the list to one property; omit it to return every property.
     ///     - `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews
     ///       rated at most that many stars, which is how the "low rating" filter is expressed.
-    ///     - `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first.
+    ///     - `pageNumber` is one-based and defaults to 1, and must be at least 1.
+    ///     - `pageSize` defaults to 100 and cannot exceed 1000. Reviews are ordered newest first.
     ///
     ///     Callers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources
     ///     see every review. The response carries the page, its number and size, the total number of matches and
@@ -65,7 +66,7 @@ public class ReviewsController(
     ///             }
     ///           ],
     ///           "pageNumber": 1,
-    ///           "pageSize": 5,
+    ///           "pageSize": 100,
     ///           "totalCount": 1,
     ///           "totalPages": 1,
     ///           "hasPreviousPage": false,
@@ -75,12 +76,14 @@ public class ReviewsController(
     /// <param name="query">Search text, rating and kost filters and the page number.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <response code="200">One page of reviews with its pagination metadata.</response>
+    /// <response code="400">The query parameters are invalid.</response>
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="403">The caller's role may not read reviews.</response>
     /// <response code="500">The reviews could not be read.</response>
     [HttpGet]
     [Authorize(Roles = $"{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [ProducesResponseType(typeof(PagedResult<ReviewDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]

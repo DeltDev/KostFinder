@@ -123,8 +123,8 @@ describe("manageKostsSearchSchema", () => {
   });
 
   it("drops the default page size but keeps custom sizes", () => {
-    expect(manageKostsSearchSchema.parse({ pageSize: 6 }).pageSize).toBeUndefined();
-    expect(manageKostsSearchSchema.parse({ pageSize: 12 }).pageSize).toBe(12);
+    expect(manageKostsSearchSchema.parse({ pageSize: 10 }).pageSize).toBeUndefined();
+    expect(manageKostsSearchSchema.parse({ pageSize: 25 }).pageSize).toBe(25);
   });
 
   it("treats the table view as the default layout", () => {

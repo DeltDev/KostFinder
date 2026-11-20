@@ -73,7 +73,7 @@ public class KostFilterQueryDtoValidatorTests
 
     [TestCase(0)]
     [TestCase(-5)]
-    [TestCase(51)]
+    [TestCase(1001)]
     public void Validate_PageSizeOutOfRange_ValidationFails(int pageSize)
     {
         // Arrange

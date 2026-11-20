@@ -1,4 +1,5 @@
-﻿import {
+﻿import { TablePagination } from "@/components/pagination";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -29,14 +30,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Table,
   TableBody,
@@ -125,6 +118,23 @@ export function HrVerificationTable({
     onToggleRecommend(kostToConfirm.id);
     setKostToConfirm(null);
   };
+
+  const range = (
+    <FormattedMessage
+      {...hrValueMessages.tablePaginationRange}
+      values={{
+        start:
+          filteredListings.length === 0
+            ? 0
+            : (currentPage - 1) * itemsPerPage + 1,
+        end: Math.min(currentPage * itemsPerPage, filteredListings.length),
+        total: filteredListings.length,
+        strong: (chunks) => (
+          <span className="font-medium text-foreground">{chunks}</span>
+        ),
+      }}
+    />
+  );
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
@@ -386,78 +396,16 @@ export function HrVerificationTable({
       </Card>
 
       {/* Pagination */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
-        <div>
-          <FormattedMessage
-            {...hrValueMessages.tablePaginationRange}
-            values={{
-              start:
-                filteredListings.length === 0
-                  ? 0
-                  : (currentPage - 1) * itemsPerPage + 1,
-              end: Math.min(
-                currentPage * itemsPerPage,
-                filteredListings.length
-              ),
-              total: filteredListings.length,
-              strong: (chunks) => (
-                <span className="font-medium text-foreground">{chunks}</span>
-              ),
-            }}
-          />
-        </div>
-
-        {totalPages > 1 && (
-          <Pagination className="mx-0 w-auto justify-end">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  text={intl.formatMessage(hrMessages.tablePaginationPrevious)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (currentPage > 1) setCurrentPage((p) => p - 1);
-                  }}
-                  className={
-                    currentPage === 1
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer"
-                  }
-                />
-              </PaginationItem>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    isActive={currentPage === page}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setCurrentPage(page);
-                    }}
-                    className="cursor-pointer"
-                  >
-                    {page}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
-
-              <PaginationItem>
-                <PaginationNext
-                  text={intl.formatMessage(hrMessages.tablePaginationNext)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (currentPage < totalPages) setCurrentPage((p) => p + 1);
-                  }}
-                  className={
-                    currentPage === totalPages
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer"
-                  }
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        )}
-      </div>
+      <TablePagination
+        pageNumber={currentPage}
+        pageSize={itemsPerPage}
+        totalCount={filteredListings.length}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        range={range}
+        previousText={intl.formatMessage(hrMessages.tablePaginationPrevious)}
+        nextText={intl.formatMessage(hrMessages.tablePaginationNext)}
+      />
 
       {/* Confirmation Alert Dialog */}
       <AlertDialog

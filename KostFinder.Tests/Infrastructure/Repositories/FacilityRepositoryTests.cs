@@ -41,7 +41,7 @@ public class FacilityRepositoryTests
     }
 
     [Test]
-    public async Task GetPagedAsync_NoQueryProvided_ReturnsFirstFiveFacilitiesOrderedByName()
+    public async Task GetPagedAsync_NoQueryProvided_ReturnsAllFacilitiesOrderedByName()
     {
         // Arrange
         _context.Facilities.AddRange(
@@ -58,15 +58,15 @@ public class FacilityRepositoryTests
         var page = await _repository.GetPagedAsync(new FacilityQueryDto());
 
         // Assert
-        page.Items.Should().HaveCount(5);
+        page.Items.Should().HaveCount(7);
         page.Items.Select(f => f.Name).Should().ContainInOrder(
-            "AC", "CCTV", "Dapur", "Jam Malam", "Kasur");
+            "AC", "CCTV", "Dapur", "Jam Malam", "Kasur", "Parkir", "Wi-Fi");
         page.PageNumber.Should().Be(1);
-        page.PageSize.Should().Be(5);
+        page.PageSize.Should().Be(100);
         page.TotalCount.Should().Be(7);
-        page.TotalPages.Should().Be(2);
+        page.TotalPages.Should().Be(1);
         page.HasPreviousPage.Should().BeFalse();
-        page.HasNextPage.Should().BeTrue();
+        page.HasNextPage.Should().BeFalse();
     }
 
     [Test]
@@ -84,7 +84,7 @@ public class FacilityRepositoryTests
         await _context.SaveChangesAsync();
 
         // Act
-        var page = await _repository.GetPagedAsync(new FacilityQueryDto { PageNumber = 2 });
+        var page = await _repository.GetPagedAsync(new FacilityQueryDto { PageNumber = 2, PageSize = 5 });
 
         // Assert
         page.Items.Should().HaveCount(2);
@@ -294,6 +294,33 @@ public class FacilityRepositoryTests
         page.Items.Should().BeEmpty();
         page.TotalCount.Should().Be(0);
         page.TotalPages.Should().Be(0);
+    }
+
+    [Test]
+    public async Task CountAsync_FacilitiesExist_ReturnsTotalFacilityCount()
+    {
+        // Arrange
+        _context.Facilities.AddRange(
+            CreateFacility("AC", FacilityCategory.Room, "air-vent"),
+            CreateFacility("Wi-Fi", FacilityCategory.Shared, "wifi"),
+            CreateFacility("CCTV", FacilityCategory.Environment, "cctv"));
+        await _context.SaveChangesAsync();
+
+        // Act
+        var count = await _repository.CountAsync();
+
+        // Assert
+        count.Should().Be(3);
+    }
+
+    [Test]
+    public async Task CountAsync_NoFacilities_ReturnsZero()
+    {
+        // Act
+        var count = await _repository.CountAsync();
+
+        // Assert
+        count.Should().Be(0);
     }
 
     [Test]

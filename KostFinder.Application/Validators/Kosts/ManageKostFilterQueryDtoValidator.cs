@@ -22,7 +22,7 @@ public class ManageKostFilterQueryDtoValidator : AbstractValidator<ManageKostFil
             .GreaterThanOrEqualTo(1).WithMessage("Page number must be at least 1.");
 
         RuleFor(x => x.PageSize)
-            .InclusiveBetween(1, 50).WithMessage("Page size must be between 1 and 50.");
+            .InclusiveBetween(1, 1000).WithMessage("Page size must be between 1 and 1000.");
 
         RuleFor(x => x.SearchTerm)
             .MaximumLength(255).WithMessage("Search term must not exceed 255 characters.")

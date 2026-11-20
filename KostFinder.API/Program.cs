@@ -40,6 +40,7 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Application Layer Registrations (Manual Registration)
 builder.Services.AddAutoMapper(
     typeof(AuthMappingProfile),
+    typeof(FacilityMappingProfile),
     typeof(KostMappingProfile),
     typeof(RoomMappingProfile),
     typeof(UserMappingProfile),
@@ -79,14 +80,20 @@ builder.Services.AddScoped<
 >();
 builder.Services.AddScoped<IValidator<CreateFacilityDto>, CreateFacilityDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateFacilityDto>, UpdateFacilityDtoValidator>();
+builder.Services.AddScoped<IValidator<FacilityQueryDto>, FacilityQueryDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateOfficeRequestDto>, CreateOfficeRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateOfficeRequestDto>, UpdateOfficeRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateReviewRequestDto>, CreateReviewRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateReviewRequestDto>, UpdateReviewRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<ReviewQueryDto>, ReviewQueryDtoValidator>();
 builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IOfficeService, OfficeService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IFacilityService, FacilityService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+builder.Services.AddScoped<IHrDashboardService, HrDashboardService>();
+builder.Services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
 
 // 2. Infrastructure Layer Registrations
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));

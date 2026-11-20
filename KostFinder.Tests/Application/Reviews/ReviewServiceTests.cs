@@ -66,7 +66,28 @@ public class ReviewServiceTests
             _fileStorageServiceMock.Object,
             new CreateReviewRequestDtoValidator(),
             new UpdateReviewRequestDtoValidator(),
+            new ReviewQueryDtoValidator(),
             _currentUserServiceMock.Object);
+    }
+
+    [Test]
+    public async Task GetReviewsAsync_InvalidQuery_ReturnsValidationFailure()
+    {
+        // Arrange
+        var query = new ReviewQueryDto { Rating = 6 };
+
+        // Act
+        var result = await _service.GetReviewsAsync(query);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _reviewRepositoryMock.Verify(
+            repository => repository.GetPagedAsync(
+                It.IsAny<ReviewQueryDto>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]
@@ -1051,6 +1072,42 @@ public class ReviewServiceTests
             Times.Never);
     }
 
+    [Test]
+    public async Task UpdateReviewAsync_MoreThanFivePhotos_ReturnsValidationFailure()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        var request = CreateValidUpdateRequest() with
+        {
+            Images = Enumerable
+                .Range(0, CreateReviewRequestDtoValidator.MaxImages + 1)
+                .Select(index => new CreateReviewImageDto
+                {
+                    ImagePath = CreateReviewImageDtoValidator.TempReviewImagesPrefix
+                        + index.ToString("x32")
+                        + ".webp",
+                    ThumbnailPath = CreateReviewImageDtoValidator.TempReviewImagesPrefix
+                        + index.ToString("x32")
+                        + "_thumb.webp",
+                    Caption = $"Foto {index}"
+                })
+                .ToList()
+        };
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Be("Validation failed.");
+        result.Errors.Should().Contain("A review may carry at most 5 photos.");
+
+        _reviewRepositoryMock.Verify(
+            repository => repository.GetForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     private static string PromoteTestPath(string path) =>
         path.StartsWith(CreateReviewImageDtoValidator.TempReviewImagesPrefix, StringComparison.Ordinal)
             ? CreateReviewImageDtoValidator.PermanentReviewImagesPrefix
@@ -1338,7 +1395,7 @@ public class ReviewServiceTests
                 }
             ],
             PageNumber = 2,
-            PageSize = ReviewQueryDto.PageSize,
+            PageSize = 100,
             TotalCount = 6
         };
     }
@@ -1358,7 +1415,7 @@ public class ReviewServiceTests
                 }
             ],
             PageNumber = 1,
-            PageSize = ReviewQueryDto.PageSize,
+            PageSize = 100,
             TotalCount = 1
         };
     }

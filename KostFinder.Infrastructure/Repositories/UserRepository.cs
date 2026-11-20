@@ -144,6 +144,16 @@ public class UserRepository(AppDbContext context) : IUserRepository
         return new UserSummaryDto(totalUsers, userCount, ownerCount, hrCount, adminCount);
     }
 
+    public Task<int> CountCreatedSinceAsync(
+        DateTime since,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return context.Users
+            .AsNoTracking()
+            .CountAsync(user => user.CreatedAt >= since, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<User>> GetAllByRoleAsync(
         UserRole role,
         string? search = null,

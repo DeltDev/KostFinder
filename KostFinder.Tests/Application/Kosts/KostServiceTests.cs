@@ -2873,12 +2873,16 @@ public class KostServiceTests
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
         _kostRepositoryMock.Verify(
-            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            r =>
+                r.GetManagedPagedAsync(
+                    It.IsAny<ManageKostFilterQueryDto>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
 
-    [TestCase(nameof(UserRole.KostOwner))]
     [TestCase(nameof(UserRole.User))]
     public async Task GetManagedAsync_NonPrivilegedRole_ReturnsForbiddenFailure(string role)
     {
@@ -2892,7 +2896,12 @@ public class KostServiceTests
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
         _kostRepositoryMock.Verify(
-            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            r =>
+                r.GetManagedPagedAsync(
+                    It.IsAny<ManageKostFilterQueryDto>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
@@ -2911,7 +2920,12 @@ public class KostServiceTests
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.Validation);
         _kostRepositoryMock.Verify(
-            r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()),
+            r =>
+                r.GetManagedPagedAsync(
+                    It.IsAny<ManageKostFilterQueryDto>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
@@ -2955,9 +2969,22 @@ public class KostServiceTests
         };
 
         ManageKostFilterQueryDto? capturedFilter = null;
+        Guid? capturedOwnerId = null;
         _kostRepositoryMock
-            .Setup(r => r.GetManagedPagedAsync(It.IsAny<ManageKostFilterQueryDto>(), It.IsAny<CancellationToken>()))
-            .Callback<ManageKostFilterQueryDto, CancellationToken>((f, _) => capturedFilter = f)
+            .Setup(r =>
+                r.GetManagedPagedAsync(
+                    It.IsAny<ManageKostFilterQueryDto>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<ManageKostFilterQueryDto, Guid?, CancellationToken>(
+                (f, o, _) =>
+                {
+                    capturedFilter = f;
+                    capturedOwnerId = o;
+                }
+            )
             .ReturnsAsync(expected);
 
         // Act
@@ -2969,6 +2996,42 @@ public class KostServiceTests
         capturedFilter.Should().NotBeNull();
         capturedFilter!.SearchTerm.Should().Be("Mawar");
         capturedFilter.SortBy.Should().Be("name_asc");
+        capturedOwnerId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GetManagedAsync_KostOwnerCaller_ScopesRepositoryQueryToOwnUserId()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        var expected = new PagedResult<ManagedKostItemDto>
+        {
+            PageNumber = 1,
+            PageSize = 10,
+            TotalCount = 0,
+        };
+
+        Guid? capturedOwnerId = null;
+        _kostRepositoryMock
+            .Setup(r =>
+                r.GetManagedPagedAsync(
+                    It.IsAny<ManageKostFilterQueryDto>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<ManageKostFilterQueryDto, Guid?, CancellationToken>(
+                (_, o, _) => capturedOwnerId = o
+            )
+            .ReturnsAsync(expected);
+
+        // Act
+        var result = await _service.GetManagedAsync(new ManageKostFilterQueryDto());
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capturedOwnerId.Should().Be(ownerId);
     }
 
     [Test]

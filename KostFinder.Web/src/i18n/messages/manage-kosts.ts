@@ -223,6 +223,10 @@ export const manageKostMessages = defineMessages({
     id: "manageKosts.list.gridView",
     defaultMessage: "Tampilan Grid Kartu",
   },
+  rowsPerPage: {
+    id: "manageKosts.list.pagination.rowsPerPage",
+    defaultMessage: "Baris per halaman:",
+  },
   paginationShowing: {
     id: "manageKosts.list.pagination.showing",
     defaultMessage: "Menampilkan",

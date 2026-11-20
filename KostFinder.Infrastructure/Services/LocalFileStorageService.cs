@@ -29,6 +29,13 @@ public sealed class LocalFileStorageService : IFileStorageService
     /// </summary>
     private readonly record struct EncodedSizes(long SizeBytes, long ThumbnailSizeBytes);
 
+    private enum ImageFormat
+    {
+        Jpeg,
+        Png,
+        Webp
+    }
+
     /// <summary>
     /// One gate per stored photo. Publishing a replacement renames the image and its thumbnail inside the
     /// gate, and serving a photo takes the same gate, so a reader never observes a half-swapped pair.

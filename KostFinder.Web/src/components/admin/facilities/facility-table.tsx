@@ -1,3 +1,4 @@
+import { TablePagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,14 +19,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Table,
   TableBody,
@@ -73,6 +66,7 @@ export interface FacilityTableProps {
   onSearchChange: (value: string) => void;
   onCategoryChange: (value: FacilityCategoryFilter) => void;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   onClickCreateFacility: () => void;
   onClickEditFacility: (facility: AdminFacility) => void;
   onClickDeleteFacility: (facility: AdminFacility) => void;
@@ -90,17 +84,13 @@ export function FacilityTable({
   onSearchChange,
   onCategoryChange,
   onPageChange,
+  onPageSizeChange,
   onClickCreateFacility,
   onClickEditFacility,
   onClickDeleteFacility,
   className,
 }: FacilityTableProps) {
   const intl = useIntl();
-  // Pagination is decided by the backend: it reports the page size and the total match count.
-  const totalPages = Math.max(
-    1,
-    pageSize > 0 ? Math.ceil(totalCount / pageSize) : 1
-  );
 
   const firstRowOnPage = totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1;
   const lastRowOnPage = Math.min(pageNumber * pageSize, totalCount);
@@ -172,6 +162,19 @@ export function FacilityTable({
         return <Sparkles className="size-3.5" />;
     }
   };
+
+  const range = (
+    <>
+      {intl.formatMessage(adminMessages.facilitiesPaginationShowing)}{" "}
+      <span className="font-medium text-foreground">{firstRowOnPage}</span>
+      {" - "}
+      <span className="font-medium text-foreground">{lastRowOnPage}</span>
+      {" "}
+      {intl.formatMessage(adminMessages.facilitiesPaginationOf)}{" "}
+      <span className="font-medium text-foreground">{totalCount}</span>{" "}
+      {intl.formatMessage(adminMessages.facilitiesPaginationUnit)}
+    </>
+  );
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>
@@ -395,69 +398,17 @@ export function FacilityTable({
       </Card>
 
       {/* Pagination (Below Card) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground px-1">
-        <div>
-          {intl.formatMessage(adminMessages.facilitiesPaginationShowing)}{" "}
-          <span className="font-medium text-foreground">{firstRowOnPage}</span>
-          {" - "}
-          <span className="font-medium text-foreground">{lastRowOnPage}</span>
-          {" "}
-          {intl.formatMessage(adminMessages.facilitiesPaginationOf)}{" "}
-          <span className="font-medium text-foreground">{totalCount}</span>{" "}
-          {intl.formatMessage(adminMessages.facilitiesPaginationUnit)}
-        </div>
-
-        {totalPages > 1 && (
-          <Pagination className="mx-0 w-auto justify-end">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (pageNumber > 1) onPageChange(pageNumber - 1);
-                  }}
-                  className={
-                    pageNumber === 1
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer"
-                  }
-                />
-              </PaginationItem>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <PaginationItem key={page}>
-                    <PaginationLink
-                      isActive={pageNumber === page}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onPageChange(page);
-                      }}
-                      className="cursor-pointer"
-                    >
-                      {page}
-                    </PaginationLink>
-                  </PaginationItem>
-                )
-              )}
-
-              <PaginationItem>
-                <PaginationNext
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (pageNumber < totalPages) onPageChange(pageNumber + 1);
-                  }}
-                  className={
-                    pageNumber === totalPages
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer"
-                  }
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
+      <TablePagination
+        pageNumber={pageNumber}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        rowsPerPageLabel={intl.formatMessage(
+          adminMessages.facilitiesRowsPerPage,
         )}
-      </div>
+        range={range}
+      />
     </div>
   );
 }

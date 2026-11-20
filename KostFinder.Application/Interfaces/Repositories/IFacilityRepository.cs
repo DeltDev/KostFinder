@@ -22,6 +22,7 @@ public interface IFacilityRepository
         CancellationToken cancellationToken = default
     );
     Task<Facility?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<int> CountAsync(CancellationToken cancellationToken = default);
     Task<bool> FacilityNameExistsAsync(string name, CancellationToken cancellationToken = default);
     Task AddAsync(Facility facility, CancellationToken cancellationToken = default);
     Task UpdateAsync(Facility facility, CancellationToken cancellationToken = default);

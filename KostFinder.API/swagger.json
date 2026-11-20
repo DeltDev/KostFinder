@@ -397,6 +397,279 @@
         }
       }
     },
+    "/api/Dashboard/admin": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get every metric shown on the Administrator dashboard in a single response (Administrator only).",
+        "description": "The payload groups the metrics by domain so each dashboard widget can read its own section:\r\n            \r\n- `users`: total accounts, accounts created in the current UTC month and the count per role.\r\n- `kosts`: total properties, public, private and unassigned counts.\r\n- `offices`: total, active and inactive offices, plus the number of distinct cities.\r\n- `facilities`: total facility master data entries.\r\n- `reviews`: reviews rated at most 2 stars in the last 30 days.\r\n- `recentUsers`: the four most recently registered accounts with their role.\r\n            \r\nSample request:\r\n            \r\n    GET /api/Dashboard/admin\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"users\": { \"totalUsers\": 128, \"newUsersThisMonth\": 7, \"userCount\": 96,\r\n                 \"kostOwnerCount\": 22, \"humanResourcesCount\": 6, \"adminCount\": 4 },\r\n      \"kosts\": { \"totalKosts\": 48, \"publicCount\": 39, \"privateCount\": 9, \"unassignedCount\": 5 },\r\n      \"offices\": { \"totalOffices\": 3, \"activeOffices\": 2, \"inactiveOffices\": 1, \"totalCities\": 3 },\r\n      \"facilities\": { \"totalFacilities\": 24 },\r\n      \"reviews\": { \"lowRatingLast30Days\": 6 },\r\n      \"recentUsers\": [\r\n        { \"id\": \"0c4d2f6e-...\", \"fullName\": \"Nadia Kusuma\",\r\n          \"email\": \"nadia@example.com\", \"role\": \"User\",\r\n          \"createdAt\": \"2026-11-18T09:30:00Z\" }\r\n      ]\r\n    }",
+        "responses": {
+          "200": {
+            "description": "Administrator dashboard metrics retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failed to retrieve the Administrator dashboard metrics.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Administrator can view the Administrator dashboard.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Dashboard/hr": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get every metric shown on the Human Resources dashboard in a single response (Human Resources only).",
+        "description": "The payload groups the metrics by widget so each dashboard section can read its own part:\r\n            \r\n- `summary`: kost and room totals, kosts still without an owner, kosts flagged as HR recommended\r\n  and reviews rated at most 2 stars in the last 30 days.\r\n- `recommendations`: up to three HR recommended kosts, preferring public and available properties\r\n  nearest to an active office, with their area, distance, price and average review rating.\r\n- `lowRatingReviews`: up to three newest reviews rated at most 2 stars in the last 30 days.\r\n            \r\nSample request:\r\n            \r\n    GET /api/Dashboard/hr\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"summary\": {\r\n        \"totalKosts\": 48, \"publicCount\": 39, \"privateCount\": 9, \"unassignedCount\": 5,\r\n        \"totalRooms\": 214, \"availableRooms\": 126,\r\n        \"lowRatingLast30Days\": 6, \"recommendedCount\": 2\r\n      },\r\n      \"recommendations\": [\r\n        { \"id\": \"0c4d2f6e-...\", \"name\": \"Kost Griya Salatiga\", \"area\": \"Salatiga\",\r\n          \"distanceKm\": 1.2, \"availableRooms\": 6, \"monthlyPrice\": 1450000, \"rating\": 4.8 }\r\n      ],\r\n      \"lowRatingReviews\": [\r\n        { \"id\": \"5a1b7c2d-...\", \"reviewerName\": \"Sari Wulandari\", \"kostName\": \"Kost Banyu Biru\",\r\n          \"rating\": 2, \"comment\": \"Wi-Fi sering terputus di lantai dua.\",\r\n          \"createdAt\": \"2026-11-18T09:30:00Z\" }\r\n      ]\r\n    }",
+        "responses": {
+          "200": {
+            "description": "Human Resources dashboard metrics retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDashboardResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDashboardResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDashboardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failed to retrieve the Human Resources dashboard metrics.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Human Resources can view the HR dashboard.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Dashboard/owner": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get every metric shown on the Kost Owner dashboard in a single response (Kost Owner only).",
+        "description": "The payload only contains data scoped to the authenticated owner:\r\n            \r\n- `summary`: owned kost and room totals, plus the average rating and review count across\r\n  every owned property.\r\n- `kosts`: up to four newest owned properties with their publication status, room\r\n  availability and monthly price.\r\n- `recentReviews`: up to four newest reviews on the owned properties with the reviewer\r\n  name and kost name.\r\n            \r\nSample request:\r\n            \r\n    GET /api/Dashboard/owner\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"summary\": {\r\n        \"totalKosts\": 4, \"publicCount\": 3, \"privateCount\": 1,\r\n        \"totalRooms\": 28, \"availableRooms\": 14, \"occupiedRooms\": 14,\r\n        \"averageRating\": 4.6, \"reviewCount\": 18\r\n      },\r\n      \"kosts\": [\r\n        { \"id\": \"0c4d2f6e-...\", \"name\": \"Kost Griya Salatiga\",\r\n          \"address\": \"Jl. Diponegoro No. 42, Salatiga\", \"status\": \"Public\",\r\n          \"availableRooms\": 6, \"totalRooms\": 10, \"monthlyPrice\": 1450000 }\r\n      ],\r\n      \"recentReviews\": [\r\n        { \"id\": \"5a1b7c2d-...\", \"reviewerName\": \"Ratna Puspita\",\r\n          \"kostName\": \"Kost Griya Salatiga\", \"rating\": 5,\r\n          \"comment\": \"Kamar bersih dan pemilik responsif.\",\r\n          \"createdAt\": \"2026-11-18T09:30:00Z\" }\r\n      ]\r\n    }",
+        "responses": {
+          "200": {
+            "description": "Kost Owner dashboard metrics retrieved successfully.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerDashboardResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerDashboardResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerDashboardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failed to retrieve the Kost Owner dashboard metrics.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication token missing or invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Only Kost Owner can view the owner dashboard.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/facilities/all": {
       "get": {
         "tags": [
@@ -493,8 +766,17 @@
           "Facility"
         ],
         "summary": "Get a page of the public facility master data, filtered by search text and category.",
-        "description": "Search and category filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the facility name, case-insensitively and trimmed; an empty or omitted value\r\n  returns every facility.\r\n- `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send \"All categories\"\r\n  from the UI) to return every category.\r\n- `pageNumber` is one-based and defaults to 1; a value below 1 is treated as page 1. Every page holds\r\n  5 facilities, ordered by name.\r\n            \r\nThe response carries the page, its number and size, the total number of matches and the derived\r\n`totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without\r\nrecounting. The endpoint is anonymous because catalog filters are shown before the user signs in.\r\n            \r\nSample request:\r\n            \r\n    GET /api/facilities?searchTerm=ac&category=Room&pageNumber=2\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        { \"id\": 17, \"name\": \"AC\", \"iconName\": \"air-vent\", \"facilityCategory\": \"Room\" }\r\n      ],\r\n      \"pageNumber\": 2,\r\n      \"pageSize\": 5,\r\n      \"totalCount\": 6,\r\n      \"totalPages\": 2,\r\n      \"hasPreviousPage\": true,\r\n      \"hasNextPage\": false\r\n    }",
+        "description": "Search and category filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the facility name, case-insensitively and trimmed; an empty or omitted value\r\n  returns every facility.\r\n- `category` accepts `Room`, `Shared`, `Environment` or `Policy`; omit it (or send \"All categories\"\r\n  from the UI) to return every category.\r\n- `pageNumber` is one-based and defaults to 1, and must be at least 1.\r\n- `pageSize` defaults to 100 and cannot exceed 1000. Facilities are ordered by name.\r\n            \r\nThe response carries the page, its number and size, the total number of matches and the derived\r\n`totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination without\r\nrecounting. The endpoint is anonymous because catalog filters are shown before the user signs in.\r\n            \r\nSample request:\r\n            \r\n    GET /api/facilities?searchTerm=ac&category=Room&pageNumber=2\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        { \"id\": 17, \"name\": \"AC\", \"iconName\": \"air-vent\", \"facilityCategory\": \"Room\" }\r\n      ],\r\n      \"pageNumber\": 2,\r\n      \"pageSize\": 100,\r\n      \"totalCount\": 6,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": true,\r\n      \"hasNextPage\": false\r\n    }",
         "parameters": [
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Number of facilities returned per page. Defaults to 100, maximum 1000.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
           {
             "name": "SearchTerm",
             "in": "query",
@@ -514,7 +796,7 @@
           {
             "name": "PageNumber",
             "in": "query",
-            "description": "One-based page number. Values below 1 are treated as the first page.",
+            "description": "One-based page number. Must be at least 1.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -1831,7 +2113,7 @@
         "tags": [
           "Kosts"
         ],
-        "summary": "Get a paginated, filtered, and sorted list of all kost properties for management\r\n(Admin and HumanResources only), including Private and Public listings.",
+        "summary": "Get a paginated, filtered, and sorted list of kost properties for management.\r\nAdmin and HumanResources see every listing; a KostOwner only sees their own kosts.",
         "parameters": [
           {
             "name": "SearchTerm",
@@ -3977,11 +4259,21 @@
           "Reviews"
         ],
         "summary": "Get a page of reviews for the moderation screen, filtered by search text, rating and kost.",
-        "description": "Search and filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the reviewer's name and email, the kost name and the comment,\r\n  case-insensitively and trimmed; an empty or omitted value returns every review.\r\n- `kostId` narrows the list to one property; omit it to return every property.\r\n- `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews\r\n  rated at most that many stars, which is how the \"low rating\" filter is expressed.\r\n- `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first.\r\n            \r\nCallers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources\r\nsee every review. The response carries the page, its number and size, the total number of matches and\r\nthe derived `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination\r\nwithout recounting.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews?searchTerm=melati&maxRating=2&pageNumber=1\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        {\r\n          \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n          \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n          \"kostName\": \"Kost Melati Salatiga\",\r\n          \"kostOwnerId\": null,\r\n          \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n          \"userName\": \"Normal User Demo\",\r\n          \"userEmail\": \"user@kostfinder.com\",\r\n          \"rating\": 5,\r\n          \"cleanlinessRating\": 5,\r\n          \"safetyRating\": 4,\r\n          \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n          \"images\": [\r\n            {\r\n              \"id\": \"0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10\",\r\n              \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n              \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n              \"caption\": \"Kamar tidur setelah dirapikan\"\r\n            }\r\n          ],\r\n          \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n        }\r\n      ],\r\n      \"pageNumber\": 1,\r\n      \"pageSize\": 5,\r\n      \"totalCount\": 1,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": false,\r\n      \"hasNextPage\": false\r\n    }",
+        "description": "Search and filtering run on the server, so the client only renders the page it receives.\r\n            \r\n- `searchTerm` matches the reviewer's name and email, the kost name and the comment,\r\n  case-insensitively and trimmed; an empty or omitted value returns every review.\r\n- `kostId` narrows the list to one property; omit it to return every property.\r\n- `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews\r\n  rated at most that many stars, which is how the \"low rating\" filter is expressed.\r\n- `pageNumber` is one-based and defaults to 1, and must be at least 1.\r\n- `pageSize` defaults to 100 and cannot exceed 1000. Reviews are ordered newest first.\r\n            \r\nCallers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources\r\nsee every review. The response carries the page, its number and size, the total number of matches and\r\nthe derived `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination\r\nwithout recounting.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews?searchTerm=melati&maxRating=2&pageNumber=1\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        {\r\n          \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n          \"kostId\": \"c5d1235e-3f7a-426e-a6ec-1be4d8b75db1\",\r\n          \"kostName\": \"Kost Melati Salatiga\",\r\n          \"kostOwnerId\": null,\r\n          \"userId\": \"87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e\",\r\n          \"userName\": \"Normal User Demo\",\r\n          \"userEmail\": \"user@kostfinder.com\",\r\n          \"rating\": 5,\r\n          \"cleanlinessRating\": 5,\r\n          \"safetyRating\": 4,\r\n          \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n          \"images\": [\r\n            {\r\n              \"id\": \"0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10\",\r\n              \"imagePath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp\",\r\n              \"thumbnailPath\": \"/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp\",\r\n              \"caption\": \"Kamar tidur setelah dirapikan\"\r\n            }\r\n          ],\r\n          \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n        }\r\n      ],\r\n      \"pageNumber\": 1,\r\n      \"pageSize\": 100,\r\n      \"totalCount\": 1,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": false,\r\n      \"hasNextPage\": false\r\n    }",
         "parameters": [
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Number of reviews returned per page. Defaults to 100, maximum 1000.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
           {
             "name": "SearchTerm",
             "in": "query",
+            "description": "Free-text search over the reviewer's name and email, the kost name and the comment, case-insensitive\r\nand trimmed. Null, empty or whitespace returns every review.",
             "schema": {
               "type": "string"
             }
@@ -3989,6 +4281,7 @@
           {
             "name": "KostId",
             "in": "query",
+            "description": "Only return the reviews of this kost. Null returns every kost.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -3997,6 +4290,7 @@
           {
             "name": "Rating",
             "in": "query",
+            "description": "Only return the reviews with exactly this star rating (1-5). Null returns every rating.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -4005,6 +4299,7 @@
           {
             "name": "MaxRating",
             "in": "query",
+            "description": "Only return the reviews rated at most this many stars, used by the \"low rating\" filter. Null applies\r\nno ceiling.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -4013,6 +4308,7 @@
           {
             "name": "PageNumber",
             "in": "query",
+            "description": "One-based page number. Must be at least 1.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -4036,6 +4332,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReviewDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query parameters are invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4283,6 +4599,7 @@
           {
             "name": "SearchTerm",
             "in": "query",
+            "description": "Free-text search over the reviewer's name, the kost name and the comment, case-insensitive and trimmed.\r\nNull, empty or whitespace returns every review of the kost.",
             "schema": {
               "type": "string"
             }
@@ -4290,6 +4607,7 @@
           {
             "name": "PageNumber",
             "in": "query",
+            "description": "One-based page number. Values below 1 are treated as the first page.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -6258,6 +6576,160 @@
   },
   "components": {
     "schemas": {
+      "AdminDashboardFacilitiesDto": {
+        "type": "object",
+        "properties": {
+          "totalFacilities": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Facility totals on the Administrator dashboard."
+      },
+      "AdminDashboardKostsDto": {
+        "type": "object",
+        "properties": {
+          "totalKosts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publicCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "privateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unassignedCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Kost totals on the Administrator dashboard."
+      },
+      "AdminDashboardOfficesDto": {
+        "type": "object",
+        "properties": {
+          "totalOffices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeOffices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inactiveOffices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCities": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Office totals on the Administrator dashboard."
+      },
+      "AdminDashboardRecentUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A recently registered account shown in the Administrator dashboard's user list."
+      },
+      "AdminDashboardResponseDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "$ref": "#/components/schemas/AdminDashboardUsersDto"
+          },
+          "kosts": {
+            "$ref": "#/components/schemas/AdminDashboardKostsDto"
+          },
+          "offices": {
+            "$ref": "#/components/schemas/AdminDashboardOfficesDto"
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/AdminDashboardFacilitiesDto"
+          },
+          "reviews": {
+            "$ref": "#/components/schemas/AdminDashboardReviewsDto"
+          },
+          "recentUsers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardRecentUserDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Every metric shown on the Administrator dashboard, grouped by the domain it belongs to."
+      },
+      "AdminDashboardReviewsDto": {
+        "type": "object",
+        "properties": {
+          "lowRatingLast30Days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Review metrics on the Administrator dashboard."
+      },
+      "AdminDashboardUsersDto": {
+        "type": "object",
+        "properties": {
+          "totalUsers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newUsersThisMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "userCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kostOwnerCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "humanResourcesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "adminCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "User totals on the Administrator dashboard, including the accounts created in the current UTC month."
+      },
       "AssignKostOwnerRequestDto": {
         "type": "object",
         "properties": {
@@ -6779,6 +7251,135 @@
           }
         },
         "additionalProperties": false
+      },
+      "HrDashboardLowRatingReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "kostName": {
+            "type": "string",
+            "nullable": true
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A low-rated review that Human Resources should follow up on."
+      },
+      "HrDashboardRecommendationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "area": {
+            "type": "string",
+            "nullable": true
+          },
+          "distanceKm": {
+            "type": "number",
+            "format": "double"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "rating": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A kost recommended by Human Resources, shown with the details needed for onboarding."
+      },
+      "HrDashboardResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/HrDashboardSummaryDto"
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrDashboardRecommendationDto"
+            },
+            "nullable": true
+          },
+          "lowRatingReviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrDashboardLowRatingReviewDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Every metric shown on the Human Resources dashboard in a single payload."
+      },
+      "HrDashboardSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalKosts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publicCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "privateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unassignedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lowRatingLast30Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recommendedCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Kost and review totals on the Human Resources dashboard."
       },
       "KostDetailResponseDto": {
         "type": "object",
@@ -7391,6 +7992,134 @@
           }
         },
         "additionalProperties": false
+      },
+      "OwnerDashboardKostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/PublicationStatus"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A kost owned by the authenticated Kost Owner, shown in the dashboard preview list."
+      },
+      "OwnerDashboardResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/OwnerDashboardSummaryDto"
+          },
+          "kosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnerDashboardKostDto"
+            },
+            "nullable": true
+          },
+          "recentReviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnerDashboardReviewDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Every metric shown on the Kost Owner dashboard in a single payload."
+      },
+      "OwnerDashboardReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "kostName": {
+            "type": "string",
+            "nullable": true
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A review on one of the authenticated Kost Owner's properties."
+      },
+      "OwnerDashboardSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalKosts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publicCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "privateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "occupiedRooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "double"
+          },
+          "reviewCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Kost, room and review totals scoped to the authenticated Kost Owner."
       },
       "ProblemDetails": {
         "type": "object",

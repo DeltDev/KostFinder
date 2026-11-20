@@ -54,6 +54,7 @@
   "manageKosts.list.reset": "Reset",
   "manageKosts.list.tableView": "Table View",
   "manageKosts.list.gridView": "Card Grid View",
+  "manageKosts.list.pagination.rowsPerPage": "Rows per page:",
   "manageKosts.list.pagination.showing": "Showing",
   "manageKosts.list.pagination.of": "of",
   "manageKosts.list.pagination.properties": "kost properties",

@@ -572,6 +572,78 @@ public class UserRepositoryTests
     }
 
     [Test]
+    public async Task CountCreatedSinceAsync_UsersCreatedBeforeAndAfterThreshold_ReturnsOnlyActiveUsersInsideWindow()
+    {
+        // Arrange
+        var since = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
+        _context.Users.AddRange(
+            new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = "before@test.com",
+                Email = "before@test.com",
+                FullName = "Before Window",
+                CreatedAt = since.AddMinutes(-1)
+            },
+            new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = "boundary@test.com",
+                Email = "boundary@test.com",
+                FullName = "On Threshold",
+                CreatedAt = since
+            },
+            new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = "after@test.com",
+                Email = "after@test.com",
+                FullName = "After Threshold",
+                CreatedAt = since.AddDays(1)
+            },
+            new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = "deleted@test.com",
+                Email = "deleted@test.com",
+                FullName = "Deleted After Threshold",
+                IsDeleted = true,
+                DeletedAt = DateTime.UtcNow,
+                CreatedAt = since.AddDays(1)
+            }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var count = await _repository.CountCreatedSinceAsync(since);
+
+        // Assert
+        count.Should().Be(2);
+    }
+
+    [Test]
+    public async Task CountCreatedSinceAsync_NoUsersCreatedSinceThreshold_ReturnsZero()
+    {
+        // Arrange
+        var since = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
+        _context.Users.Add(new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "older@test.com",
+            Email = "older@test.com",
+            FullName = "Older User",
+            CreatedAt = since.AddDays(-1)
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var count = await _repository.CountCreatedSinceAsync(since);
+
+        // Assert
+        count.Should().Be(0);
+    }
+
+    [Test]
     public async Task ExistsByEmailAsync_SoftDeletedUserExists_ReturnsFalseWhenExcludeDeletedAndTrueWhenIncludeDeleted()
     {
         // Arrange

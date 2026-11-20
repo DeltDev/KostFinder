@@ -75,7 +75,7 @@ export const manageKostsSearchSchema = z.object({
     .int()
     .positive()
     .optional()
-    .transform((val) => (val && val !== 6 ? val : undefined))
+    .transform((val) => (val && val !== 10 ? val : undefined))
     .catch(undefined),
   view: z
     .enum(["table", "grid"] as const)

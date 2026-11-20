@@ -1,6 +1,7 @@
 ﻿using KostFinder.Application.Common.Exceptions;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.Common.Models;
+using KostFinder.Application.DTOs.Dashboard;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Domain.Enums;
@@ -252,10 +253,16 @@ public class KostRepository(AppDbContext context) : IKostRepository
 
     public async Task<PagedResult<ManagedKostItemDto>> GetManagedPagedAsync(
         ManageKostFilterQueryDto filter,
+        Guid? ownerId = null,
         CancellationToken cancellationToken = default
     )
     {
         var filteredQuery = ApplyManagedFilters(context.KostProperties.AsNoTracking(), filter);
+        if (ownerId.HasValue)
+        {
+            filteredQuery = filteredQuery.Where(k => k.OwnerId == ownerId.Value);
+        }
+
         var totalCount = await filteredQuery.CountAsync(cancellationToken);
         var orderedQuery = ApplyManagedSorting(filteredQuery, filter);
 
@@ -383,6 +390,90 @@ public class KostRepository(AppDbContext context) : IKostRepository
             TotalRooms: totalRooms,
             AvailableRooms: availableRooms
         );
+    }
+
+    public Task<int> CountRecommendedAsync(CancellationToken cancellationToken = default)
+    {
+        return context
+            .KostProperties.AsNoTracking()
+            .CountAsync(k => k.IsRecommended, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<HrDashboardRecommendationDto>> GetHrRecommendedAsync(
+        int limit,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var items = await context
+            .KostProperties.AsNoTracking()
+            .Where(k => k.IsRecommended)
+            .OrderByDescending(k => k.Status == PublicationStatus.Public)
+            .ThenByDescending(k => k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0)
+            .ThenBy(k =>
+                k.KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                    .Select(d => (int?)d.DistanceMeters)
+                    .Min() ?? int.MaxValue
+            )
+            .ThenBy(k => k.Name)
+            .ThenBy(k => k.Id)
+            .Take(limit)
+            .Select(k => new
+            {
+                k.Id,
+                k.Name,
+                k.Address,
+                k.BasePriceMonthly,
+                AvailableRooms = k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                Rating = k.Reviews.Select(r => (double?)r.Rating).Average() ?? 0d,
+                NearestCity = k
+                    .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                    .OrderBy(d => d.DistanceMeters)
+                    .Select(d => d.Office!.City)
+                    .FirstOrDefault(),
+                NearestDistanceMeters = k
+                    .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
+                    .OrderBy(d => d.DistanceMeters)
+                    .Select(d => (int?)d.DistanceMeters)
+                    .FirstOrDefault(),
+            })
+            .ToListAsync(cancellationToken);
+
+        return items
+            .Select(k => new HrDashboardRecommendationDto(
+                Id: k.Id,
+                Name: k.Name,
+                Area: string.IsNullOrWhiteSpace(k.NearestCity) ? k.Address : k.NearestCity!,
+                DistanceKm: Math.Round((k.NearestDistanceMeters ?? 0) / 1000m, 1),
+                AvailableRooms: k.AvailableRooms,
+                MonthlyPrice: k.BasePriceMonthly,
+                Rating: Math.Round((decimal)k.Rating, 1)
+            ))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<OwnerDashboardKostDto>> GetOwnerDashboardKostsAsync(
+        Guid ownerId,
+        int limit,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context
+            .KostProperties.AsNoTracking()
+            .Where(k => k.OwnerId == ownerId)
+            .OrderByDescending(k => k.CreatedAt)
+            .ThenBy(k => k.Name)
+            .ThenBy(k => k.Id)
+            .Take(limit)
+            .Select(k => new OwnerDashboardKostDto(
+                k.Id,
+                k.Name,
+                k.Address,
+                k.Status,
+                k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0,
+                k.Rooms.Count,
+                k.BasePriceMonthly
+            ))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<bool> UpdateAsync(

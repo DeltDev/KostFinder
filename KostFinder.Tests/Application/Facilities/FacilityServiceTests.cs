@@ -1,21 +1,27 @@
 using AutoMapper;
 using FluentAssertions;
+using FluentValidation;
+using FluentValidation.Results;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Mappings;
+using KostFinder.Application.Services;
+using KostFinder.Application.Validators.Facilities;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
-using KostFinder.Infrastructure.Services;
 using Moq;
 
-namespace KostFinder.Tests.Infrastructure.Services;
+namespace KostFinder.Tests.Application.Facilities;
 
 [TestFixture]
 public class FacilityServiceTests
 {
     private Mock<IFacilityRepository> _facilityRepositoryMock = null!;
+    private Mock<IValidator<FacilityQueryDto>> _queryValidatorMock = null!;
+    private IValidator<CreateFacilityDto> _createValidator = null!;
+    private IValidator<UpdateFacilityDto> _updateValidator = null!;
     private IMapper _mapper = null!;
     private FacilityService _service = null!;
 
@@ -23,12 +29,51 @@ public class FacilityServiceTests
     public void SetUp()
     {
         _facilityRepositoryMock = new Mock<IFacilityRepository>();
+        _queryValidatorMock = new Mock<IValidator<FacilityQueryDto>>();
+        _queryValidatorMock
+            .Setup(validator => validator.ValidateAsync(
+                It.IsAny<FacilityQueryDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        _createValidator = new CreateFacilityDtoValidator();
+        _updateValidator = new UpdateFacilityDtoValidator();
 
         var mapperConfiguration = new MapperConfiguration(configuration =>
             configuration.AddProfile<FacilityMappingProfile>());
         _mapper = mapperConfiguration.CreateMapper();
 
-        _service = new FacilityService(_facilityRepositoryMock.Object, _mapper);
+        _service = new FacilityService(
+            _facilityRepositoryMock.Object,
+            _mapper,
+            _queryValidatorMock.Object,
+            _createValidator,
+            _updateValidator);
+    }
+
+    [Test]
+    public async Task GetFacilitiesAsync_InvalidQuery_ReturnsValidationFailure()
+    {
+        // Arrange
+        var validationResult = new ValidationResult(
+            [new ValidationFailure(nameof(FacilityQueryDto.PageSize), "Page size must be between 1 and 1000.")]);
+        _queryValidatorMock
+            .Setup(validator => validator.ValidateAsync(
+                It.IsAny<FacilityQueryDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(validationResult);
+
+        // Act
+        var result = await _service.GetFacilitiesAsync(new FacilityQueryDto { PageSize = 1001 });
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _facilityRepositoryMock.Verify(
+            repository => repository.GetPagedAsync(
+                It.IsAny<FacilityQueryDto>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]
@@ -41,7 +86,8 @@ public class FacilityServiceTests
                 CreateFacility(3, "Wi-Fi", FacilityCategory.Shared, "wifi")
             ],
             totalCount: 12,
-            pageNumber: 2);
+            pageNumber: 2,
+            pageSize: 5);
 
         // Act
         var result = await _service.GetFacilitiesAsync(new FacilityQueryDto { PageNumber = 2 });
@@ -430,6 +476,37 @@ public class FacilityServiceTests
             Times.Once);
     }
 
+    [Test]
+    public async Task CreateFacilityAsync_InvalidDto_ReturnsValidationFailureWithoutPersisting()
+    {
+        // Act
+        var result = await _service.CreateFacilityAsync(
+            CreateFacilityRequest("", "washing-machine", FacilityCategory.Shared));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _facilityRepositoryMock.Verify(
+            repository => repository.AddAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateFacilityAsync_InvalidDto_ReturnsValidationFailureWithoutUpdating()
+    {
+        // Act
+        var result = await _service.UpdateFacilityAsync(
+            21,
+            CreateUpdateRequest("", "washing-machine", FacilityCategory.Shared));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _facilityRepositoryMock.Verify(
+            repository => repository.UpdateAsync(It.IsAny<Facility>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     private static UpdateFacilityDto CreateUpdateRequest(
         string name,
         string iconName,
@@ -523,7 +600,7 @@ public class FacilityServiceTests
         Facility[] facilities,
         int? totalCount = null,
         int pageNumber = 1,
-        int pageSize = FacilityQueryDto.PageSize)
+        int pageSize = 100)
     {
         _facilityRepositoryMock
             .Setup(repository => repository.GetPagedAsync(

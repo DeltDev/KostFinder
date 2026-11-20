@@ -34,6 +34,7 @@
   "admin.facilities.category.sharedBadge": "Shared Facilities",
   "admin.facilities.category.environmentBadge": "Surrounding Security",
   "admin.facilities.category.policyBadge": "Rules & Access",
+  "admin.facilities.pagination.rowsPerPage": "Rows per page:",
   "admin.facilities.pagination.showing": "Showing",
   "admin.facilities.pagination.of": "of",
   "admin.facilities.pagination.unit": "facilities",
