@@ -234,18 +234,18 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddHangfireServices(builder.Configuration);
+
+if (builder.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+    builder.Services.AddHangfireServices(builder.Configuration);
 
 var app = builder.Build();
 
-// 6. Seed initial data. Facility and office master data is shared; the remaining seeders come
-//    from exactly one source, selected by Seeding:UseJson (never both).
+// 6. Prepare the database, then seed initial data unless Seeding:Enabled is false. Facility and
+//    office master data is shared; the remaining seeders come from exactly one source, selected
+//    by Seeding:UseJson (never both).
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    var useJson = builder.Configuration.GetValue<bool>("Seeding:UseJson");
-    services.GetRequiredService<ILogger<Program>>()
-        .LogInformation("Seeding source: {Source}", useJson ? "Json" : "Code");
 
     var database = services.GetRequiredService<AppDbContext>();
     if (database.Database.IsRelational())
@@ -253,23 +253,30 @@ using (var scope = app.Services.CreateScope())
     else
         await database.Database.EnsureCreatedAsync();
 
-    await services.GetRequiredService<FacilityDataSeeder>().SeedAsync();
-    await services.GetRequiredService<OfficeDataSeeder>().SeedAsync();
-
-    if (useJson)
+    if (builder.Configuration.GetValue<bool>("Seeding:Enabled", true))
     {
-        var jsonRoot = SeedRootResolver.Resolve(
-            builder.Configuration.GetValue<string>("Seeding:JsonRoot")
-            ?? "KostFinder.Infrastructure/Persistence/Seeders",
-            builder.Environment.ContentRootPath);
+        var useJson = builder.Configuration.GetValue<bool>("Seeding:UseJson");
+        services.GetRequiredService<ILogger<Program>>()
+            .LogInformation("Seeding source: {Source}", useJson ? "Json" : "Code");
 
-        await services.GetRequiredService<JsonDataSeeder>().SeedAsync(jsonRoot);
-    }
-    else
-    {
-        await services.GetRequiredService<IdentityDataSeeder>().SeedAsync();
-        await services.GetRequiredService<KostDataSeeder>().SeedAsync();
-        await services.GetRequiredService<ReviewDataSeeder>().SeedAsync();
+        await services.GetRequiredService<FacilityDataSeeder>().SeedAsync();
+        await services.GetRequiredService<OfficeDataSeeder>().SeedAsync();
+
+        if (useJson)
+        {
+            var jsonRoot = SeedRootResolver.Resolve(
+                builder.Configuration.GetValue<string>("Seeding:JsonRoot")
+                ?? "KostFinder.Infrastructure/Persistence/Seeders",
+                builder.Environment.ContentRootPath);
+
+            await services.GetRequiredService<JsonDataSeeder>().SeedAsync(jsonRoot);
+        }
+        else
+        {
+            await services.GetRequiredService<IdentityDataSeeder>().SeedAsync();
+            await services.GetRequiredService<KostDataSeeder>().SeedAsync();
+            await services.GetRequiredService<ReviewDataSeeder>().SeedAsync();
+        }
     }
 }
 
@@ -312,7 +319,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.UseHangfireWithRecurringJobs();
+if (app.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+    app.UseHangfireWithRecurringJobs();
 
 app.Run();
 
