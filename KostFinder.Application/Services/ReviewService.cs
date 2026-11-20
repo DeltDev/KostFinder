@@ -297,7 +297,7 @@ public class ReviewService(
             // The rows never reached the database, so the promoted files are orphans and a retry would fail on
             // uploads that are no longer in temp staging. Moving them back leaves storage and the database as
             // they were before the edit.
-            await RestorePromotedImagesAsync(promotionResult.Data!, cancellationToken);
+            await RestorePromotedImagesAsync(promotionResult.Data!);
             throw;
         }
 
@@ -446,8 +446,7 @@ public class ReviewService(
     ///     save failure is what the caller needs to see.
     /// </summary>
     private async Task RestorePromotedImagesAsync(
-        IReadOnlyList<CreateReviewImageDto> promotedImages,
-        CancellationToken cancellationToken)
+        IReadOnlyList<CreateReviewImageDto> promotedImages)
     {
         if (promotedImages.Count == 0)
         {
@@ -473,7 +472,7 @@ public class ReviewService(
     private static void ReconcileImages(
         Review review,
         IReadOnlyList<CreateReviewImageDto> images,
-        ICollection<string> removedImageFiles)
+        List<string> removedImageFiles)
     {
         var requested = images.ToDictionary(
             image => image.ImagePath.Trim(),
@@ -529,10 +528,11 @@ public class ReviewService(
         IEnumerable<ReviewImage> storedImages,
         CancellationToken cancellationToken)
     {
-        var storedImagePaths = storedImages
+        var stored = storedImages.ToList();
+        var storedImagePaths = stored
             .Select(image => image.ImagePath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var storedThumbnailPaths = storedImages
+        var storedThumbnailPaths = stored
             .Select(image => image.ThumbnailPath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 

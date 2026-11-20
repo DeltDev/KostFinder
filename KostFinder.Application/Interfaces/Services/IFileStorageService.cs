@@ -48,23 +48,6 @@ public interface IFileStorageService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Replaces an image that is already stored, keeping its file names: the upload is validated and
-    /// converted exactly like <see cref="SaveFileAsync"/>, then the stored image and its thumbnail are
-    /// overwritten with the new bytes.
-    /// </summary>
-    /// <param name="request">Content and metadata of the replacement image.</param>
-    /// <param name="fileName">Stored image name to replace, e.g. `{guid}.webp`; its `_thumb.webp` is replaced too.</param>
-    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
-    /// <returns>
-    /// A successful result holding the replaced file under its existing name, or a failure result when the
-    /// category or name is invalid, the image is not stored, or the upload is not a supported image.
-    /// </returns>
-    Task<ServiceResult<StoredFileDto>> ReplaceFileAsync(
-        FileUploadRequest request,
-        string fileName,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Moves any temporary image and thumbnail paths under <c>/images/temp/{category}/</c> into
     /// <c>/images/{category}/</c> and returns normalized permanent relative paths.
     /// </summary>

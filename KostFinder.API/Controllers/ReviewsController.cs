@@ -154,33 +154,28 @@ public class ReviewsController(
     /// <remarks>
     ///     The body has the same shape as one item of the moderation listing, so the moderation screen can open a
     ///     single review without refetching the page it came from.
-    ///
     ///     Admin and HumanResources read every review. A caller holding only the User role reads the reviews they
     ///     wrote, and one holding only the KostOwner role reads the reviews of the kosts they own; any other review
     ///     answers 404, exactly like a review that does not exist, so the endpoint never discloses which reviews
     ///     exist elsewhere.
-    ///
     ///     Sample request:
-    ///
-    ///         GET /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
-    ///
+    ///     GET /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
     ///     Sample response (200 OK):
-    ///
-    ///         {
-    ///           "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
-    ///           "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
-    ///           "kostName": "Kost Melati Salatiga",
-    ///           "kostOwnerId": null,
-    ///           "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
-    ///           "userName": "Normal User Demo",
-    ///           "userEmail": "user@kostfinder.com",
-    ///           "rating": 5,
-    ///           "cleanlinessRating": 5,
-    ///           "safetyRating": 4,
-    ///           "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
-    ///           "images": [],
-    ///           "createdAt": "2026-11-13T02:59:31Z"
-    ///         }
+    ///     {
+    ///     "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+    ///     "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+    ///     "kostName": "Kost Melati Salatiga",
+    ///     "kostOwnerId": null,
+    ///     "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+    ///     "userName": "Normal User Demo",
+    ///     "userEmail": "user@kostfinder.com",
+    ///     "rating": 5,
+    ///     "cleanlinessRating": 5,
+    ///     "safetyRating": 4,
+    ///     "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///     "images": [],
+    ///     "createdAt": "2026-11-13T02:59:31Z"
+    ///     }
     /// </remarks>
     /// <param name="id">Identifier of the review to read.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
@@ -190,7 +185,8 @@ public class ReviewsController(
     /// <response code="404">No review visible to the caller exists with the supplied id.</response>
     /// <response code="500">The review could not be read.</response>
     [HttpGet("{id:guid}")]
-    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(Roles =
+        $"{nameof(UserRole.User)},{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [ProducesResponseType(typeof(ReviewDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
@@ -200,14 +196,11 @@ public class ReviewsController(
     {
         // Staff read every review; anyone else reads only the review they wrote or one on a kost they own.
         var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
-            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
-        var callerId = isStaff ? (Guid?)null : currentUserService.UserId;
+                      || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+        var callerId = isStaff ? null : currentUserService.UserId;
 
         var result = await reviewService.GetReviewAsync(id, callerId, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -221,12 +214,10 @@ public class ReviewsController(
     ///     served by `GET /images/temp/{category}/{fileName}`, so deleting review rows never touches the filesystem:
     ///     removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
     ///     concern and is not performed here.
-    ///
     ///     Allowed roles: User, HumanResources and Admin. A caller holding only the User role deletes the reviews they
     ///     wrote and receives 403 for anyone else's review; Admin and HumanResources delete any review. Kost owners can
     ///     read their properties' reviews but cannot remove them. A review that no longer exists answers 404, so
     ///     deleting the same review twice is not silently accepted.
-    ///
     ///     Sample request:
     ///     DELETE /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
     ///     Sample response (204 No Content):
@@ -255,15 +246,13 @@ public class ReviewsController(
         // Staff delete any review; a reviewer is scoped to the review they wrote. A non-staff token without a
         // user identifier cannot be scoped, so it is rejected instead of falling through to the unrestricted path.
         var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
-            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+                      || currentUserService.IsInRole(nameof(UserRole.HumanResources));
 
         Guid? callerId = null;
         if (!isStaff)
         {
             if (currentUserService.UserId is not { } userId)
-            {
                 return Unauthorized(new ErrorResponse("Authentication is required to delete a review."));
-            }
 
             callerId = userId;
         }
@@ -285,7 +274,6 @@ public class ReviewsController(
     ///     the review row, its photo rows and their captions together. The photos are moved out of
     ///     `/images/temp/reviews/` into `/images/reviews/` as the review is stored, out of the folder the temporary
     ///     cleanup prunes.
-    ///
     ///     Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
     ///     reviews are written by the people who stay in the kost, not by the party that owns it.
     ///     A caller may write more than one review for the same kost. To make a retry or a double submit safe,
@@ -376,30 +364,25 @@ public class ReviewsController(
     ///     Only the author of the review may edit it; staff can read and delete reviews but not rewrite
     ///     someone else's words. A review that does not exist, or whose kost was deleted, answers 404.
     ///     `images` is the complete list of photos the review should end up with, not a patch:
-    ///
     ///     - a photo that is already on the review and still listed keeps its row and its id, with the caption
-    ///       and thumbnail path from the request. Its stored files are trusted as they are: a photo whose file was
-    ///       pruned or moved is still kept, so an edit never requires the photo to be uploaded again;
+    ///     and thumbnail path from the request. Its stored files are trusted as they are: a photo whose file was
+    ///     pruned or moved is still kept, so an edit never requires the photo to be uploaded again;
     ///     - a listed photo the review does not have yet is added, which is how a photo is attached;
     ///     - a stored photo that is left out of the list is removed from the review, and only that photo's row
-    ///       and files are removed;
-    ///
+    ///     and files are removed;
     ///     Stored files follow their rows: removing a photo deletes its `.webp` and `_thumb.webp` once the review is
     ///     saved, unless another review still points at them. To add a photo, upload it first through
     ///     `POST /api/images/reviews` and list the returned paths here. To replace a photo, upload the new picture
     ///     the same way and list it in place of the old one: the old row and its files are removed and the new photo
     ///     is stored under its own generated name.
-    ///
     ///     A newly attached photo must be a fresh upload under `/images/temp/reviews/`; a permanent path is only
     ///     accepted for a photo the review already stores, so an edit cannot attach a file that belongs to another
     ///     review. A newly attached photo is moved from `/images/temp/reviews/` to `/images/reviews/` as the edit is saved,
     ///     so the temporary-storage cleanup can never delete a file a review points at. A photo that is already on
     ///     the review is not moved again; its stored paths are kept as they are.
-    ///
     ///     Request rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are
     ///     optional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,
     ///     and every newly attached photo must already be in storage. The kost cannot be changed by an edit.
-    ///
     ///     Sample request:
     ///     PUT /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
     ///     {

@@ -1,14 +1,14 @@
 ﻿using FluentAssertions;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
-using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.DTOs.Files;
+using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Application.Services;
 using KostFinder.Application.Validators.Reviews;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
-using KostFinder.Application.Services;
 using Moq;
 
 namespace KostFinder.Tests.Application.Reviews;
@@ -16,20 +16,6 @@ namespace KostFinder.Tests.Application.Reviews;
 [TestFixture]
 public class ReviewServiceTests
 {
-    private Mock<IReviewRepository> _reviewRepositoryMock = null!;
-    private ReviewService _service = null!;
-    private Mock<ICurrentUserService> _currentUserServiceMock = null!;
-    private Mock<IFileStorageService> _fileStorageServiceMock = null!;
-    private static readonly Guid AuthorId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
-    private const string ValidHexId = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
-    private const string ValidImagePath = "/images/temp/reviews/" + ValidHexId + ".webp";
-    private const string ValidThumbnailPath = "/images/temp/reviews/" + ValidHexId + "_thumb.webp";
-    private const string SecondHexId = "1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d";
-    private const string SecondImagePath = "/images/temp/reviews/" + SecondHexId + ".webp";
-    private const string SecondThumbnailPath = "/images/temp/reviews/" + SecondHexId + "_thumb.webp";
-    private const string PermanentImagePath = "/images/reviews/" + ValidHexId + ".webp";
-    private const string PermanentThumbnailPath = "/images/reviews/" + ValidHexId + "_thumb.webp";
-
     [SetUp]
     public void SetUp()
     {
@@ -69,6 +55,20 @@ public class ReviewServiceTests
             new ReviewQueryDtoValidator(),
             _currentUserServiceMock.Object);
     }
+
+    private Mock<IReviewRepository> _reviewRepositoryMock = null!;
+    private ReviewService _service = null!;
+    private Mock<ICurrentUserService> _currentUserServiceMock = null!;
+    private Mock<IFileStorageService> _fileStorageServiceMock = null!;
+    private static readonly Guid AuthorId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+    private const string ValidHexId = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
+    private const string ValidImagePath = "/images/temp/reviews/" + ValidHexId + ".webp";
+    private const string ValidThumbnailPath = "/images/temp/reviews/" + ValidHexId + "_thumb.webp";
+    private const string SecondHexId = "1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d";
+    private const string SecondImagePath = "/images/temp/reviews/" + SecondHexId + ".webp";
+    private const string SecondThumbnailPath = "/images/temp/reviews/" + SecondHexId + "_thumb.webp";
+    private const string PermanentImagePath = "/images/reviews/" + ValidHexId + ".webp";
+    private const string PermanentThumbnailPath = "/images/reviews/" + ValidHexId + "_thumb.webp";
 
     [Test]
     public async Task GetReviewsAsync_InvalidQuery_ReturnsValidationFailure()
@@ -433,7 +433,7 @@ public class ReviewServiceTests
             .ReturnsAsync(stored);
 
         // Act
-        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "retry-key");
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), "retry-key");
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -465,7 +465,7 @@ public class ReviewServiceTests
             .ReturnsAsync(false);
 
         // Act
-        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "race-key");
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), "race-key");
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -481,7 +481,7 @@ public class ReviewServiceTests
         // Act
         var result = await _service.CreateReviewAsync(
             request,
-            idempotencyKey: new string('k', 65));
+            new string('k', 65));
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -506,7 +506,7 @@ public class ReviewServiceTests
             .ReturnsAsync((Guid id, CancellationToken _) => new ReviewDto { Id = id, KostId = kostId });
 
         // Act
-        await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "  submit-42  ");
+        await _service.CreateReviewAsync(CreateValidRequest(kostId), "  submit-42  ");
 
         // Assert
         persisted.Should().NotBeNull();
@@ -982,8 +982,8 @@ public class ReviewServiceTests
 
         // The second photo is a permanent file, e.g. one another review already stores. Only a fresh temp
         // upload may be attached, so the edit must not adopt that file by reference.
-        var permanentImagePath = "/images/reviews/" + SecondHexId + ".webp";
-        var permanentThumbnailPath = "/images/reviews/" + SecondHexId + "_thumb.webp";
+        const string permanentImagePath = "/images/reviews/" + SecondHexId + ".webp";
+        const string permanentThumbnailPath = "/images/reviews/" + SecondHexId + "_thumb.webp";
         var request = CreateValidUpdateRequest() with
         {
             Images =
@@ -1124,8 +1124,10 @@ public class ReviewServiceTests
         {
             Images =
             [
-                new CreateReviewImageDto { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Satu" },
-                new CreateReviewImageDto { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Dua" }
+                new CreateReviewImageDto
+                    { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Satu" },
+                new CreateReviewImageDto
+                    { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Dua" }
             ]
         };
 
@@ -1153,11 +1155,11 @@ public class ReviewServiceTests
                 .Select(index => new CreateReviewImageDto
                 {
                     ImagePath = CreateReviewImageDtoValidator.TempReviewImagesPrefix
-                        + index.ToString("x32")
-                        + ".webp",
+                                + index.ToString("x32")
+                                + ".webp",
                     ThumbnailPath = CreateReviewImageDtoValidator.TempReviewImagesPrefix
-                        + index.ToString("x32")
-                        + "_thumb.webp",
+                                    + index.ToString("x32")
+                                    + "_thumb.webp",
                     Caption = $"Foto {index}"
                 })
                 .ToList()
@@ -1177,11 +1179,13 @@ public class ReviewServiceTests
             Times.Never);
     }
 
-    private static string PromoteTestPath(string path) =>
-        path.StartsWith(CreateReviewImageDtoValidator.TempReviewImagesPrefix, StringComparison.Ordinal)
+    private static string PromoteTestPath(string path)
+    {
+        return path.StartsWith(CreateReviewImageDtoValidator.TempReviewImagesPrefix, StringComparison.Ordinal)
             ? CreateReviewImageDtoValidator.PermanentReviewImagesPrefix
-                + path[CreateReviewImageDtoValidator.TempReviewImagesPrefix.Length..]
+              + path[CreateReviewImageDtoValidator.TempReviewImagesPrefix.Length..]
             : path;
+    }
 
     private static Review CreateStoredReview()
     {
