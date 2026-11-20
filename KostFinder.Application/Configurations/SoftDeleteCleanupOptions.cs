@@ -4,7 +4,7 @@ public class SoftDeleteCleanupOptions
 {
     public const string SectionName = "SoftDeleteCleanup";
 
-    public FeatureCleanupOptions Kost { get; set; } = new()
+    public FeatureCleanupOptions Kost { get; init; } = new()
     {
         RetentionDays = 30,
         CronExpression = "0 0 * * *",
@@ -12,7 +12,7 @@ public class SoftDeleteCleanupOptions
         DeletePhysicalFiles = true
     };
 
-    public FeatureCleanupOptions Room { get; set; } = new()
+    public FeatureCleanupOptions Room { get; init; } = new()
     {
         RetentionDays = 30,
         CronExpression = "0 0 * * *",
@@ -20,7 +20,7 @@ public class SoftDeleteCleanupOptions
         DeletePhysicalFiles = true
     };
 
-    public FeatureCleanupOptions Office { get; set; } = new()
+    public FeatureCleanupOptions Office { get; init; } = new()
     {
         RetentionDays = 30,
         CronExpression = "0 0 * * *",
@@ -28,7 +28,7 @@ public class SoftDeleteCleanupOptions
         DeletePhysicalFiles = false
     };
 
-    public FeatureCleanupOptions User { get; set; } = new()
+    public FeatureCleanupOptions User { get; init; } = new()
     {
         RetentionDays = 90,
         CronExpression = "0 0 * * *",
@@ -39,8 +39,8 @@ public class SoftDeleteCleanupOptions
 
 public class FeatureCleanupOptions
 {
-    public int RetentionDays { get; set; } = 30;
-    public string CronExpression { get; set; } = "0 0 * * *";
-    public int BatchSize { get; set; } = 50;
-    public bool DeletePhysicalFiles { get; set; } = true;
+    public int RetentionDays { get; init; } = 30;
+    public string CronExpression { get; init; } = "0 0 * * *";
+    public int BatchSize { get; init; } = 50;
+    public bool DeletePhysicalFiles { get; init; } = true;
 }
