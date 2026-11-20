@@ -483,15 +483,6 @@ public class ReviewService(
         {
             if (requested.TryGetValue(existing.ImagePath, out var image))
             {
-                // A different thumbnail leaves the old file behind unless it is deleted with the row.
-                if (!string.Equals(
-                        existing.ThumbnailPath,
-                        image.ThumbnailPath.Trim(),
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    removedImageFiles.Add(existing.ThumbnailPath);
-                }
-
                 existing.ThumbnailPath = image.ThumbnailPath.Trim();
                 existing.Caption = image.Caption.Trim();
                 requested.Remove(existing.ImagePath);
