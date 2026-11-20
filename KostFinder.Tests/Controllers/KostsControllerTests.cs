@@ -107,6 +107,107 @@ public class KostsControllerTests
     }
 
     [Test]
+    public async Task GetFeatured_ServiceSuccess_ReturnsOkWithFeaturedKostsResponseDto()
+    {
+        // Arrange
+        var response = new FeaturedKostsResponseDto
+        {
+            Offices =
+            [
+                new FeaturedOfficeGroupDto
+                {
+                    OfficeId = Guid.NewGuid(),
+                    OfficeName = "PT. Formulatrix Indonesia Salatiga",
+                    City = "Salatiga",
+                    Kosts =
+                    [
+                        new FeaturedKostDto
+                        {
+                            Id = Guid.NewGuid(),
+                            Name = "Kost Mawar",
+                            Address = "Jl. Soekarno Hatta No.121",
+                            DistanceToOfficeMeters = 450,
+                            BasePriceMonthly = 1_500_000m,
+                            AvailableRooms = 2,
+                            Facilities = ["Wi-Fi"],
+                            ContactNumber = "6281234567890"
+                        }
+                    ]
+                }
+            ]
+        };
+
+        _kostServiceMock
+            .Setup(s => s.GetFeaturedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FeaturedKostsResponseDto>.Success(response));
+
+        // Act
+        var result = await _controller.GetFeatured(CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(response);
+    }
+
+    [Test]
+    public async Task GetFeatured_ServiceFailure_ReturnsMappedErrorResult()
+    {
+        // Arrange
+        _kostServiceMock
+            .Setup(s => s.GetFeaturedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FeaturedKostsResponseDto>.Failure(
+                "Failed to load featured kosts.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.GetFeatured(CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Failed to load featured kosts.");
+    }
+
+    [Test]
+    public async Task GetFeatured_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
+        _kostServiceMock
+            .Setup(s => s.GetFeaturedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FeaturedKostsResponseDto>.Success(
+                new FeaturedKostsResponseDto()));
+
+        // Act
+        await _controller.GetFeatured(token);
+
+        // Assert
+        _kostServiceMock.Verify(
+            s => s.GetFeaturedAsync(token),
+            Times.Once);
+    }
+
+    [Test]
+    public void GetFeatured_ActionIsDecorated_AllowsAnonymousAccessOnFeaturedRoute()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetFeatured));
+
+        // Act
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var allowAnonymousAttribute = method?.GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("featured");
+        allowAnonymousAttribute.Should().NotBeEmpty();
+    }
+
+    [Test]
     public async Task GetById_ExistingKost_ReturnsOkWithKostDetailResponseDto()
     {
         // Arrange

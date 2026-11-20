@@ -103,17 +103,20 @@ public static class HangfireExtensions
         );
     }
 
-    private static TimeZoneInfo ResolveTimeZone()
+    private static TimeZoneInfo ResolveTimeZone() =>
+        ResolveTimeZone(TimeZoneInfo.FindSystemTimeZoneById);
+
+    internal static TimeZoneInfo ResolveTimeZone(Func<string, TimeZoneInfo> findTimeZone)
     {
         try
         {
-            return TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+            return findTimeZone("SE Asia Standard Time");
         }
         catch (TimeZoneNotFoundException)
         {
             try
             {
-                return TimeZoneInfo.FindSystemTimeZoneById("Asia/Jakarta");
+                return findTimeZone("Asia/Jakarta");
             }
             catch (TimeZoneNotFoundException)
             {

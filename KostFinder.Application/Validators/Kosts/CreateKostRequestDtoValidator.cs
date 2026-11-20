@@ -49,7 +49,6 @@ public class CreateKostRequestDtoValidator : AbstractValidator<CreateKostRequest
             .MaximumLength(500)
             .WithMessage("Google Maps URL must not exceed 500 characters.")
             .Must(BeValidHttpUrl)
-            .When(x => !string.IsNullOrWhiteSpace(x.GmapsUrl))
             .WithMessage("Google Maps URL must be a valid HTTP or HTTPS URL.");
 
         RuleFor(x => x.ContactName)
