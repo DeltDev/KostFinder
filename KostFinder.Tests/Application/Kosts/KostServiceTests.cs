@@ -1765,6 +1765,184 @@ public class KostServiceTests
     }
 
     [Test]
+    public async Task UpdateStatusAsync_RepositoryThrowsConcurrencyConflict_ReturnsConflict()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private));
+        _kostRepositoryMock
+            .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateStatusAsync(
+                kostId,
+                It.IsAny<PublicationStatus>(),
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyConflictException("The kost property has been modified by another user."));
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_RepositoryThrowsConcurrencyInvalidOperation_ReturnsConflict()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private));
+        _kostRepositoryMock
+            .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateStatusAsync(
+                kostId,
+                It.IsAny<PublicationStatus>(),
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("A concurrency conflict occurred."));
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Contain("modified by another user");
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_RepositoryThrowsUnauthorizedAccess_ReturnsForbidden()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private));
+        _kostRepositoryMock
+            .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateStatusAsync(
+                kostId,
+                It.IsAny<PublicationStatus>(),
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UnauthorizedAccessException("You are not allowed to change this status."));
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Forbidden);
+        result.Message.Should().Be("You are not allowed to change this status.");
+    }
+
+    [Test]
+    public async Task UpdateStatusAsync_HydratedKostMissingAfterUpdate_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Private));
+        _kostRepositoryMock
+            .Setup(r => r.HasRoomsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateStatusAsync(
+                kostId,
+                It.IsAny<PublicationStatus>(),
+                ownerId,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((KostProperty?)null);
+
+        var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Public };
+
+        // Act
+        var result = await _service.UpdateStatusAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task GetFeaturedAsync_GroupsFromRepository_ReturnsSuccessWithSameGroups()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        IReadOnlyList<FeaturedOfficeGroupDto> groups =
+        [
+            new()
+            {
+                OfficeId = officeId,
+                OfficeName = "PT. Formulatrix Indonesia Salatiga",
+                City = "Salatiga",
+                Kosts = []
+            }
+        ];
+        _kostRepositoryMock
+            .Setup(r => r.GetFeaturedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(groups);
+
+        // Act
+        var result = await _service.GetFeaturedAsync(CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Offices.Should().BeEquivalentTo(groups);
+    }
+
+    [Test]
+    public async Task GetFeaturedAsync_NoGroups_ReturnsEmptyResponse()
+    {
+        // Arrange
+        _kostRepositoryMock
+            .Setup(r => r.GetFeaturedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // Act
+        var result = await _service.GetFeaturedAsync(CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Offices.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task AssignOwnerAsync_AdminAssignsExistingKostOwner_ReturnsAssignmentSummary()
     {
         // Arrange
