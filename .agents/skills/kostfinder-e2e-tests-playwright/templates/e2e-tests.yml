@@ -1,0 +1,36 @@
+name: E2E Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build E2E project
+        run: dotnet build KostFinder.E2ETests/KostFinder.E2ETests.csproj
+
+      - name: Install Chromium
+        run: |
+          pwsh KostFinder.E2ETests/bin/Debug/net8.0/playwright.ps1 install --with-deps chromium
+
+      # Start/deploy frontend, API and isolated test database here.
+      # Add readiness checks before running tests.
+
+      - name: Run E2E tests
+        run: |
+          dotnet test KostFinder.E2ETests/KostFinder.E2ETests.csproj \
+            --settings KostFinder.E2ETests/KostFinder.E2ETests.runsettings \
+            -- Playwright.LaunchOptions.Headless=true Playwright.LaunchOptions.SlowMo=0
+        env:
+          DOTNET_ENVIRONMENT: Testing
+          TestSettings__BaseUrl: ${{ vars.E2E_BASE_URL }}
+          TestSettings__ApiBaseUrl: ${{ vars.E2E_API_BASE_URL }}
