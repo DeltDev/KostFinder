@@ -57,6 +57,10 @@ builder.Services.AddScoped<
     UpdateKostStatusRequestDtoValidator
 >();
 builder.Services.AddScoped<
+    IValidator<UpdateKostRecommendationRequestDto>,
+    UpdateKostRecommendationRequestDtoValidator
+>();
+builder.Services.AddScoped<
     IValidator<AssignKostOwnerRequestDto>,
     AssignKostOwnerRequestDtoValidator
 >();

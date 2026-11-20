@@ -26,6 +26,7 @@ public class KostServiceTests
     private IValidator<CreateKostRequestDto> _validator = null!;
     private IValidator<UpdateKostRequestDto> _updateValidator = null!;
     private IValidator<UpdateKostStatusRequestDto> _updateStatusValidator = null!;
+    private IValidator<UpdateKostRecommendationRequestDto> _updateRecommendationValidator = null!;
     private IValidator<AssignKostOwnerRequestDto> _assignOwnerValidator = null!;
     private IValidator<KostFilterQueryDto> _filterValidator = null!;
     private IValidator<ManageKostFilterQueryDto> _manageFilterValidator = null!;
@@ -44,6 +45,7 @@ public class KostServiceTests
         _validator = new CreateKostRequestDtoValidator();
         _updateValidator = new UpdateKostRequestDtoValidator();
         _updateStatusValidator = new UpdateKostStatusRequestDtoValidator();
+        _updateRecommendationValidator = new UpdateKostRecommendationRequestDtoValidator();
         _assignOwnerValidator = new AssignKostOwnerRequestDtoValidator();
         _filterValidator = new KostFilterQueryDtoValidator();
         _manageFilterValidator = new ManageKostFilterQueryDtoValidator();
@@ -81,6 +83,7 @@ public class KostServiceTests
             _validator,
             _updateValidator,
             _updateStatusValidator,
+            _updateRecommendationValidator,
             _assignOwnerValidator,
             _filterValidator,
             _manageFilterValidator,

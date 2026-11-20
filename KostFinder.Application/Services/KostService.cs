@@ -17,6 +17,7 @@ public class KostService(
     IValidator<CreateKostRequestDto> createValidator,
     IValidator<UpdateKostRequestDto> updateValidator,
     IValidator<UpdateKostStatusRequestDto> updateStatusValidator,
+    IValidator<UpdateKostRecommendationRequestDto> updateRecommendationValidator,
     IValidator<AssignKostOwnerRequestDto> assignOwnerValidator,
     IValidator<KostFilterQueryDto> filterValidator,
     IValidator<ManageKostFilterQueryDto> manageFilterValidator,
@@ -703,11 +704,15 @@ public class KostService(
                 ServiceErrorType.Validation
             );
 
-        if (request.IsRecommended is null)
+        var validationResult = await updateRecommendationValidator.ValidateAsync(
+            request,
+            cancellationToken
+        );
+        if (!validationResult.IsValid)
             return ServiceResult<KostRecommendationResponseDto>.Failure(
                 "Validation failed.",
                 ServiceErrorType.Validation,
-                ["IsRecommended is required."]
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
@@ -723,7 +728,7 @@ public class KostService(
             );
 
         var currentUserId = currentUserService.UserId.Value;
-        var isRecommended = request.IsRecommended.Value;
+        var isRecommended = request.IsRecommended!.Value;
         var now = DateTime.UtcNow;
 
         bool updated;
