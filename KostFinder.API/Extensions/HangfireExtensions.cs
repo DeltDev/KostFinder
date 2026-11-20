@@ -54,7 +54,7 @@ public static class HangfireExtensions
             "/hangfire",
             new DashboardOptions
             {
-                Authorization = [new HangfireDashboardAuthorizationFilter(app.Environment)],
+                Authorization = [new HangfireDashboardAuthorizationFilter(app.Environment)]
             }
         );
 

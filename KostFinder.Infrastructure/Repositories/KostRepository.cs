@@ -168,7 +168,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                         .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
                         .OrderBy(d => d.DistanceMeters)
                         .Select(d => (int?)d.DistanceMeters)
-                        .FirstOrDefault(),
+                        .FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
 
@@ -177,7 +177,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
             Items = items,
             PageNumber = pageNumber,
             PageSize = pageSize,
-            TotalCount = totalCount,
+            TotalCount = totalCount
         };
     }
 
@@ -211,7 +211,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                     .Select(i =>
                         !string.IsNullOrEmpty(i.ThumbnailPath) ? i.ThumbnailPath : i.ImagePath
                     )
-                    .FirstOrDefault() ?? string.Empty,
+                    .FirstOrDefault() ?? string.Empty
             }
         ).ToListAsync(cancellationToken);
 
@@ -244,9 +244,9 @@ public class KostRepository(AppDbContext context) : IKostRepository
                             .Where(f => f.KostId == c.Id)
                             .Select(f => f.Name)
                             .ToList(),
-                        ContactNumber = c.ContactNumber,
+                        ContactNumber = c.ContactNumber
                     })
-                    .ToList(),
+                    .ToList()
             })
             .ToList();
     }
@@ -351,7 +351,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
             Items = items,
             PageNumber = pageNumber,
             PageSize = pageSize,
-            TotalCount = totalCount,
+            TotalCount = totalCount
         };
     }
 
@@ -434,7 +434,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                     .KostOfficeDistances.Where(d => d.Office != null && d.Office.IsActive)
                     .OrderBy(d => d.DistanceMeters)
                     .Select(d => (int?)d.DistanceMeters)
-                    .FirstOrDefault(),
+                    .FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
 
@@ -552,7 +552,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
             .Select(facilityId => new KostFacility
             {
                 KostId = existing.Id,
-                FacilityId = facilityId,
+                FacilityId = facilityId
             })
             .ToList();
         if (facilitiesToAdd.Count > 0)
@@ -982,7 +982,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                             .Min() ?? int.MaxValue
                     )
                     .ThenBy(k => k.Name)
-                    .ThenBy(k => k.Id),
+                    .ThenBy(k => k.Id)
         };
     }
 
@@ -1052,7 +1052,7 @@ public class KostRepository(AppDbContext context) : IKostRepository
                 .OrderByDescending(k => k.Rooms.Sum(r => (int?)r.AvailableRooms) ?? 0)
                 .ThenBy(k => k.Name)
                 .ThenBy(k => k.Id),
-            _ => query.OrderByDescending(k => k.CreatedAt).ThenBy(k => k.Name).ThenBy(k => k.Id),
+            _ => query.OrderByDescending(k => k.CreatedAt).ThenBy(k => k.Name).ThenBy(k => k.Id)
         };
     }
 }

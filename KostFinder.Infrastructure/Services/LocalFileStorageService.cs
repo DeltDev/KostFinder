@@ -58,7 +58,7 @@ public sealed class LocalFileStorageService : IFileStorageService
     {
         ["kosts"] = "kosts",
         ["rooms"] = "rooms",
-        ["reviews"] = "reviews",
+        ["reviews"] = "reviews"
     };
 
     private static readonly Dictionary<string, ImageFormat> FormatsByContentType = new(
@@ -68,7 +68,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         ["image/jpeg"] = ImageFormat.Jpeg,
         ["image/jpg"] = ImageFormat.Jpeg,
         ["image/png"] = ImageFormat.Png,
-        ["image/webp"] = ImageFormat.Webp,
+        ["image/webp"] = ImageFormat.Webp
     };
 
     private static readonly Dictionary<string, ImageFormat> FormatsByExtension = new(
@@ -78,7 +78,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         [".jpg"] = ImageFormat.Jpeg,
         [".jpeg"] = ImageFormat.Jpeg,
         [".png"] = ImageFormat.Png,
-        [".webp"] = ImageFormat.Webp,
+        [".webp"] = ImageFormat.Webp
     };
 
     private static readonly Dictionary<SKEncodedImageFormat, ImageFormat> FormatsByEncodedFormat =
@@ -86,7 +86,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             [SKEncodedImageFormat.Jpeg] = ImageFormat.Jpeg,
             [SKEncodedImageFormat.Png] = ImageFormat.Png,
-            [SKEncodedImageFormat.Webp] = ImageFormat.Webp,
+            [SKEncodedImageFormat.Webp] = ImageFormat.Webp
         };
 
     private readonly FileStorageOptions _options;

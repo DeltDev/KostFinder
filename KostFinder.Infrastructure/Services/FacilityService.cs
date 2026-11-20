@@ -40,7 +40,7 @@ public class FacilityService(
                 Items = mapper.Map<IReadOnlyList<FacilityDto>>(page.Items),
                 PageNumber = page.PageNumber,
                 PageSize = page.PageSize,
-                TotalCount = page.TotalCount,
+                TotalCount = page.TotalCount
             }
         );
     }

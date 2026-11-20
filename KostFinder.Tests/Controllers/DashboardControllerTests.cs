@@ -89,7 +89,7 @@ public class DashboardControllerTests
                     Email: "nadia.kusuma@example.com",
                     Role: UserRole.User,
                     CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
-                ),
+                )
             ]
         );
 
@@ -190,7 +190,7 @@ public class DashboardControllerTests
                     AvailableRooms: 6,
                     MonthlyPrice: 1450000m,
                     Rating: 4.8m
-                ),
+                )
             ],
             LowRatingReviews:
             [
@@ -201,7 +201,7 @@ public class DashboardControllerTests
                     Rating: 2,
                     Comment: "Wi-Fi sering terputus.",
                     CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
-                ),
+                )
             ]
         );
 
@@ -298,7 +298,7 @@ public class DashboardControllerTests
                     AvailableRooms: 6,
                     TotalRooms: 10,
                     MonthlyPrice: 1450000m
-                ),
+                )
             ],
             RecentReviews:
             [
@@ -309,7 +309,7 @@ public class DashboardControllerTests
                     Rating: 5,
                     Comment: "Kamar bersih dan pemilik responsif.",
                     CreatedAt: new DateTime(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc)
-                ),
+                )
             ]
         );
 

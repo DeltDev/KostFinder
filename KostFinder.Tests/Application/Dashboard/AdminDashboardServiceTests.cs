@@ -84,7 +84,7 @@ public class AdminDashboardServiceTests
                             FullName = "Nadia Kusuma",
                             Email = "nadia.kusuma@example.com",
                             Role = UserRole.User,
-                            CreatedAt = createdAt,
+                            CreatedAt = createdAt
                         },
                         new User
                         {
@@ -92,12 +92,12 @@ public class AdminDashboardServiceTests
                             FullName = "Bagas Prasetyo",
                             Email = "bagas.prasetyo@example.com",
                             Role = UserRole.KostOwner,
-                            CreatedAt = createdAt.AddDays(-1),
-                        },
+                            CreatedAt = createdAt.AddDays(-1)
+                        }
                     ],
                     PageNumber = 1,
                     PageSize = 4,
-                    TotalCount = 2,
+                    TotalCount = 2
                 }
             );
         _kostRepositoryMock
@@ -142,7 +142,7 @@ public class AdminDashboardServiceTests
                 UserCount = 96,
                 KostOwnerCount = 22,
                 HumanResourcesCount = 6,
-                AdminCount = 4,
+                AdminCount = 4
             }
         );
         result.Data.Kosts.Should().BeEquivalentTo(
@@ -151,7 +151,7 @@ public class AdminDashboardServiceTests
                 TotalKosts = 48,
                 PublicCount = 39,
                 PrivateCount = 9,
-                UnassignedCount = 5,
+                UnassignedCount = 5
             }
         );
         result.Data.Offices.Should().BeEquivalentTo(
@@ -160,7 +160,7 @@ public class AdminDashboardServiceTests
                 TotalOffices = 3,
                 ActiveOffices = 2,
                 InactiveOffices = 1,
-                TotalCities = 3,
+                TotalCities = 3
             }
         );
         result.Data.Facilities.TotalFacilities.Should().Be(24);
@@ -173,7 +173,7 @@ public class AdminDashboardServiceTests
                 FullName = "Nadia Kusuma",
                 Email = "nadia.kusuma@example.com",
                 Role = UserRole.User,
-                CreatedAt = createdAt,
+                CreatedAt = createdAt
             }
         );
         result.Data.RecentUsers[1].Should().BeEquivalentTo(
@@ -183,7 +183,7 @@ public class AdminDashboardServiceTests
                 FullName = "Bagas Prasetyo",
                 Email = "bagas.prasetyo@example.com",
                 Role = UserRole.KostOwner,
-                CreatedAt = createdAt.AddDays(-1),
+                CreatedAt = createdAt.AddDays(-1)
             }
         );
     }
@@ -215,7 +215,7 @@ public class AdminDashboardServiceTests
                 {
                     PageNumber = 1,
                     PageSize = 4,
-                    TotalCount = 0,
+                    TotalCount = 0
                 }
             );
         _kostRepositoryMock
@@ -256,7 +256,7 @@ public class AdminDashboardServiceTests
                 UserCount = 0,
                 KostOwnerCount = 0,
                 HumanResourcesCount = 0,
-                AdminCount = 0,
+                AdminCount = 0
             }
         );
         result.Data.Kosts.TotalKosts.Should().Be(0);

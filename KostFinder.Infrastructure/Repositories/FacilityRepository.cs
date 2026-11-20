@@ -48,7 +48,7 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
             Items = items,
             PageNumber = pageNumber,
             PageSize = query.PageSize,
-            TotalCount = totalCount,
+            TotalCount = totalCount
         };
     }
 

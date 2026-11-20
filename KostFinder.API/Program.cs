@@ -183,7 +183,7 @@ builder.Services.AddSwaggerGen(options =>
             Title = "KostFinder API",
             Version = "v1",
             Description =
-                "API for KostFinder with Role-based Microsoft Identity Authentication (Admin, HumanResources, KostOwner).",
+                "API for KostFinder with Role-based Microsoft Identity Authentication (Admin, HumanResources, KostOwner)."
         }
     );
 
@@ -196,7 +196,7 @@ builder.Services.AddSwaggerGen(options =>
             Scheme = "Bearer",
             BearerFormat = "JWT",
             In = ParameterLocation.Header,
-            Description = "Enter JWT Bearer token.",
+            Description = "Enter JWT Bearer token."
         }
     );
 
@@ -209,11 +209,11 @@ builder.Services.AddSwaggerGen(options =>
                     Reference = new OpenApiReference
                     {
                         Type = ReferenceType.SecurityScheme,
-                        Id = "Bearer",
-                    },
+                        Id = "Bearer"
+                    }
                 },
                 Array.Empty<string>()
-            },
+            }
         }
     );
 
@@ -281,7 +281,7 @@ app.UseStaticFiles(
     new StaticFileOptions
     {
         FileProvider = new PhysicalFileProvider(imagesPath),
-        RequestPath = "/" + storageRequestPath.Trim('/'),
+        RequestPath = "/" + storageRequestPath.Trim('/')
     }
 );
 

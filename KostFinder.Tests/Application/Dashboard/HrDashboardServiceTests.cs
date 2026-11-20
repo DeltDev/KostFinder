@@ -60,7 +60,7 @@ public class HrDashboardServiceTests
                     AvailableRooms: 6,
                     MonthlyPrice: 1450000m,
                     Rating: 4.8m
-                ),
+                )
             ]
             );
         _reviewRepositoryMock
@@ -96,8 +96,8 @@ public class HrDashboardServiceTests
                     KostName = "Kost Banyu Biru",
                     Rating = 2,
                     Comment = "Wi-Fi sering terputus.",
-                    CreatedAt = reviewCreatedAt,
-                },
+                    CreatedAt = reviewCreatedAt
+                }
             ]
             );
 
@@ -118,7 +118,7 @@ public class HrDashboardServiceTests
                 TotalRooms = 214,
                 AvailableRooms = 126,
                 LowRatingLast30Days = 6,
-                RecommendedCount = 2,
+                RecommendedCount = 2
             }
         );
         result.Data.Recommendations.Should().ContainSingle();
@@ -131,7 +131,7 @@ public class HrDashboardServiceTests
                 DistanceKm = 1.2m,
                 AvailableRooms = 6,
                 MonthlyPrice = 1450000m,
-                Rating = 4.8m,
+                Rating = 4.8m
             }
         );
         result.Data.LowRatingReviews.Should().ContainSingle();
@@ -143,7 +143,7 @@ public class HrDashboardServiceTests
                 KostName = "Kost Banyu Biru",
                 Rating = 2,
                 Comment = "Wi-Fi sering terputus.",
-                CreatedAt = reviewCreatedAt,
+                CreatedAt = reviewCreatedAt
             }
         );
 

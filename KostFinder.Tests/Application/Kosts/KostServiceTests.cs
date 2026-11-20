@@ -3009,7 +3009,7 @@ public class KostServiceTests
         {
             PageNumber = 1,
             PageSize = 10,
-            TotalCount = 0,
+            TotalCount = 0
         };
 
         Guid? capturedOwnerId = null;

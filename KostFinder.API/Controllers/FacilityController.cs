@@ -172,7 +172,7 @@ public class FacilityController(
         {
             var problemDetails = new ValidationProblemDetails(validation.ToModelState())
             {
-                Status = StatusCodes.Status400BadRequest,
+                Status = StatusCodes.Status400BadRequest
             };
 
             return BadRequest(problemDetails);
@@ -184,7 +184,7 @@ public class FacilityController(
             return result.ErrorType switch
             {
                 ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse()),
+                _ => BadRequest(result.ToErrorResponse())
             };
         }
 
@@ -245,7 +245,7 @@ public class FacilityController(
         {
             var problemDetails = new ValidationProblemDetails(validation.ToModelState())
             {
-                Status = StatusCodes.Status400BadRequest,
+                Status = StatusCodes.Status400BadRequest
             };
 
             return BadRequest(problemDetails);
@@ -258,7 +258,7 @@ public class FacilityController(
             {
                 ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
                 ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse()),
+                _ => BadRequest(result.ToErrorResponse())
             };
         }
 
@@ -327,7 +327,7 @@ public class FacilityController(
             ),
             ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
             ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-            _ => BadRequest(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
         };
     }
 }

@@ -108,7 +108,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
                     CreatedAt = u.CreatedAt,
                     UpdatedAt = u.UpdatedAt,
                     IsDeleted = u.IsDeleted,
-                    DeletedAt = u.DeletedAt,
+                    DeletedAt = u.DeletedAt
                 };
             })
             .ToList();
@@ -118,7 +118,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
             Items = items,
             PageNumber = pageNumber,
             PageSize = pageSize,
-            TotalCount = totalCount,
+            TotalCount = totalCount
         };
     }
 
@@ -189,7 +189,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
                 CreatedAt = u.CreatedAt,
                 UpdatedAt = u.UpdatedAt,
                 IsDeleted = u.IsDeleted,
-                DeletedAt = u.DeletedAt,
+                DeletedAt = u.DeletedAt
             })
             .ToListAsync(cancellationToken);
     }

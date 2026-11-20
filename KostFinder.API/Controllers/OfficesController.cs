@@ -222,7 +222,7 @@ public class OfficesController(IOfficeService officeService) : ControllerBase
             ),
             ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
             ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-            _ => BadRequest(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
         };
     }
 }

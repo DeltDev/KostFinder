@@ -679,7 +679,7 @@ public class UserRepositoryTests
         {
             Id = Guid.NewGuid(),
             Name = nameof(UserRole.KostOwner),
-            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant(),
+            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant()
         };
         var owner = new ApplicationUser
         {
@@ -687,7 +687,7 @@ public class UserRepositoryTests
             UserName = "owner-role@test.com",
             Email = "owner-role@test.com",
             FullName = "Owner Role",
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
         };
 
         _context.Roles.Add(ownerRole);
@@ -710,7 +710,7 @@ public class UserRepositoryTests
         {
             Id = Guid.NewGuid(),
             Name = nameof(UserRole.HumanResources),
-            NormalizedName = nameof(UserRole.HumanResources).ToUpperInvariant(),
+            NormalizedName = nameof(UserRole.HumanResources).ToUpperInvariant()
         };
         var hr = new ApplicationUser
         {
@@ -718,7 +718,7 @@ public class UserRepositoryTests
             UserName = "hr-role@test.com",
             Email = "hr-role@test.com",
             FullName = "HR Role",
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
         };
 
         _context.Roles.Add(hrRole);
@@ -741,7 +741,7 @@ public class UserRepositoryTests
         {
             Id = Guid.NewGuid(),
             Name = nameof(UserRole.KostOwner),
-            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant(),
+            NormalizedName = nameof(UserRole.KostOwner).ToUpperInvariant()
         };
         var deletedOwner = new ApplicationUser
         {
@@ -751,7 +751,7 @@ public class UserRepositoryTests
             FullName = "Deleted Owner",
             IsDeleted = true,
             DeletedAt = DateTime.UtcNow,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
         };
 
         _context.Roles.Add(ownerRole);
@@ -787,7 +787,7 @@ public class UserRepositoryTests
             UserName = "active-owner@test.com",
             Email = "active-owner@test.com",
             FullName = "Active Owner",
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
         };
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
@@ -811,7 +811,7 @@ public class UserRepositoryTests
             FullName = "Deleted Owner",
             IsDeleted = true,
             DeletedAt = DateTime.UtcNow,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
         };
         _context.Users.Add(deletedUser);
         await _context.SaveChangesAsync();

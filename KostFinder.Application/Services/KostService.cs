@@ -134,7 +134,7 @@ public class KostService(
                     OfficeName = office?.Name ?? string.Empty,
                     City = office?.City ?? string.Empty,
                     DistanceMeters = d.DistanceMeters,
-                    UpdatedAt = d.UpdatedAt,
+                    UpdatedAt = d.UpdatedAt
                 };
             })
             .ToList();
@@ -142,7 +142,7 @@ public class KostService(
         var response = mapper.Map<KostDetailResponseDto>(kost) with
         {
             Facilities = mappedFacilities,
-            OfficeDistances = mappedDistances,
+            OfficeDistances = mappedDistances
         };
 
         return ServiceResult<KostDetailResponseDto>.Success(
@@ -757,7 +757,7 @@ public class KostService(
                 Id = id,
                 IsRecommended = isRecommended,
                 UpdatedByUserId = currentUserId,
-                UpdatedAt = now,
+                UpdatedAt = now
             },
             "Kost recommendation updated successfully."
         );
@@ -827,7 +827,7 @@ public class KostService(
             SortBy = sortBy,
             SortDirection = sortDirection,
             PageNumber = query.PageNumber,
-            PageSize = query.PageSize,
+            PageSize = query.PageSize
         };
 
         var result = await kostRepository.GetPagedAsync(normalizedQuery, cancellationToken);
@@ -880,7 +880,7 @@ public class KostService(
                 : query.SearchTerm.Trim(),
             SortBy = string.IsNullOrWhiteSpace(query.SortBy)
                 ? "newest"
-                : query.SortBy.Trim().ToLowerInvariant(),
+                : query.SortBy.Trim().ToLowerInvariant()
         };
 
         var result = await kostRepository.GetManagedPagedAsync(
@@ -1027,7 +1027,7 @@ public class KostService(
                     ImagePath = promoted.ImagePath,
                     ThumbnailPath = promoted.ThumbnailPath,
                     Caption = dto.Caption,
-                    DisplayOrder = dto.DisplayOrder,
+                    DisplayOrder = dto.DisplayOrder
                 },
             cancellationToken
         );

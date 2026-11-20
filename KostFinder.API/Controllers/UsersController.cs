@@ -35,10 +35,9 @@ public class UsersController(
     )
     {
         var result = await userService.GetAllUsersAsync(query, cancellationToken);
-        if (!result.IsSuccess)
-            return BadRequest(result.ToErrorResponse());
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? BadRequest(result.ToErrorResponse())
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -78,10 +77,9 @@ public class UsersController(
     )
     {
         var result = await userService.GetKostOwnersAsync(search, cancellationToken);
-        if (!result.IsSuccess)
-            return BadRequest(result.ToErrorResponse());
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? BadRequest(result.ToErrorResponse())
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -101,10 +99,9 @@ public class UsersController(
     public async Task<IActionResult> GetSummary(CancellationToken cancellationToken)
     {
         var result = await userService.GetUserSummaryAsync(cancellationToken);
-        if (!result.IsSuccess)
-            return BadRequest(result.ToErrorResponse());
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? BadRequest(result.ToErrorResponse())
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -228,7 +225,7 @@ public class UsersController(
         return NoContent();
     }
 
-    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    private ObjectResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {

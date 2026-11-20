@@ -360,7 +360,7 @@ public class KostsController(IKostService kostService) : ControllerBase
                 StatusCodes.Status409Conflict,
                 result.ToErrorResponse()
             ),
-            _ => BadRequest(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
         };
     }
 }
