@@ -2,6 +2,7 @@ using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Utilities;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework.Interfaces;
+using NUnit.Framework.Internal;
 
 namespace KostFinder.E2ETests.Setup;
 
@@ -42,7 +43,10 @@ public abstract class BaseTest : PageTest
     [TearDown]
     public async Task CaptureFailureArtifactsAsync()
     {
-        if (TestContext.CurrentContext.Result.Outcome.Status != TestStatus.Failed)
+        // CurrentResult is the live result during teardown; TestContext.Result
+        // is not finalized yet and reported failures for passing tests.
+        var result = TestExecutionContext.CurrentContext.CurrentResult;
+        if (result.ResultState.Status != TestStatus.Failed || result.FailCount == 0)
         {
             return;
         }
