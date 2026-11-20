@@ -59,7 +59,7 @@ public static class HangfireExtensions
         var tempCleanupCron =
             app.Configuration.GetValue<string>(
                 $"{FileStorageOptions.SectionName}:TempCleanupCronExpression"
-            ) ?? FileStorageOptions.DefaultTempCleanupCronExpression;
+            ) ?? FileStorageOptions.Defaults.TempCleanupCronExpression;
 
         var cleanupTimeZone = ResolveTimeZone();
 

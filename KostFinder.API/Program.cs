@@ -270,10 +270,10 @@ app.UseCors();
 
 var storageRootPath =
     app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RootPath")
-    ?? FileStorageOptions.DefaultRootPath;
+    ?? FileStorageOptions.Defaults.RootPath;
 var storageRequestPath =
     app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RequestPath")
-    ?? FileStorageOptions.DefaultRequestPath;
+    ?? FileStorageOptions.Defaults.RequestPath;
 
 var imagesPath = Path.IsPathRooted(storageRootPath)
     ? storageRootPath

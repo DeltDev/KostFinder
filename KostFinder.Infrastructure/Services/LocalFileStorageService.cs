@@ -106,7 +106,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         _options = options.Value;
 
         var configuredRootPath = string.IsNullOrWhiteSpace(_options.RootPath)
-            ? FileStorageOptions.DefaultRootPath
+            ? FileStorageOptions.Defaults.RootPath
             : _options.RootPath;
 
         _rootPath = Path.IsPathRooted(configuredRootPath)
@@ -121,7 +121,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         );
 
         var configuredRequestPath = string.IsNullOrWhiteSpace(_options.RequestPath)
-            ? FileStorageOptions.DefaultRequestPath
+            ? FileStorageOptions.Defaults.RequestPath
             : _options.RequestPath;
 
         _requestPath = "/" + configuredRequestPath.Trim('/');
@@ -159,30 +159,30 @@ public sealed class LocalFileStorageService : IFileStorageService
         var maxFileSizeBytes =
             _options.MaxFileSizeBytes > 0
                 ? _options.MaxFileSizeBytes
-                : FileStorageOptions.DefaultMaxFileSizeBytes;
+                : FileStorageOptions.Defaults.MaxFileSizeBytes;
 
         var webpQuality = _options.WebpQuality is >= 1 and <= 100
             ? _options.WebpQuality
-            : FileStorageOptions.DefaultWebpQuality;
+            : FileStorageOptions.Defaults.WebpQuality;
 
         var maxImageDimension =
             _options.MaxImageDimension > 0
                 ? _options.MaxImageDimension
-                : FileStorageOptions.DefaultMaxImageDimension;
+                : FileStorageOptions.Defaults.MaxImageDimension;
 
         var maxSourceDimension =
             _options.MaxSourceDimension > 0
                 ? _options.MaxSourceDimension
-                : FileStorageOptions.DefaultMaxSourceDimension;
+                : FileStorageOptions.Defaults.MaxSourceDimension;
 
         var thumbnailQuality = _options.ThumbnailWebpQuality is >= 1 and <= 100
             ? _options.ThumbnailWebpQuality
-            : FileStorageOptions.DefaultThumbnailWebpQuality;
+            : FileStorageOptions.Defaults.ThumbnailWebpQuality;
 
         var thumbnailMaxDimension =
             _options.ThumbnailMaxDimension > 0
                 ? _options.ThumbnailMaxDimension
-                : FileStorageOptions.DefaultThumbnailMaxDimension;
+                : FileStorageOptions.Defaults.ThumbnailMaxDimension;
 
         switch (request.Content.CanSeek)
         {
@@ -999,7 +999,7 @@ public sealed class LocalFileStorageService : IFileStorageService
             ?? TimeSpan.FromHours(
                 _options.TempFileRetentionHours > 0
                     ? _options.TempFileRetentionHours
-                    : FileStorageOptions.DefaultTempFileRetentionHours
+                    : FileStorageOptions.Defaults.TempFileRetentionHours
             );
 
         var cutoffUtc = DateTime.UtcNow - retention;

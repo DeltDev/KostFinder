@@ -32,7 +32,7 @@ public sealed class CleanupTemporaryStorageJob(
         var retention = TimeSpan.FromHours(
             _options.TempFileRetentionHours > 0
                 ? _options.TempFileRetentionHours
-                : FileStorageOptions.DefaultTempFileRetentionHours
+                : FileStorageOptions.Defaults.TempFileRetentionHours
         );
 
         var result = await _fileStorageService.CleanupExpiredTempFilesAsync(

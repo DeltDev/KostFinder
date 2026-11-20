@@ -89,7 +89,7 @@ public class CleanupTemporaryStorageJobTests
             .Setup(s =>
                 s.CleanupExpiredTempFilesAsync(
                     It.Is<TimeSpan?>(t =>
-                        t == TimeSpan.FromHours(FileStorageOptions.DefaultTempFileRetentionHours)
+                        t == TimeSpan.FromHours(FileStorageOptions.Defaults.TempFileRetentionHours)
                     ),
                     It.IsAny<CancellationToken>()
                 )
@@ -109,7 +109,7 @@ public class CleanupTemporaryStorageJobTests
         _fileStorageServiceMock.Verify(
             s =>
                 s.CleanupExpiredTempFilesAsync(
-                    TimeSpan.FromHours(FileStorageOptions.DefaultTempFileRetentionHours),
+                    TimeSpan.FromHours(FileStorageOptions.Defaults.TempFileRetentionHours),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
