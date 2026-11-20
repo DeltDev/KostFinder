@@ -40,6 +40,80 @@ public abstract class BaseTest : PageTest
         return api;
     }
 
+    protected async Task<TestLease> CreateLeaseAsync(string role, string displayName)
+    {
+        var adminApi = await CreateAdminApiAsync();
+        var email = TestDataFactory.UniqueEmail($"lease.{role.ToLowerInvariant()}");
+        const string password = "E2ELeasePass123!";
+        var userId = await adminApi.CreateUserAsync(email, password, displayName, role);
+
+        var user = new TestUser("Lease", email, password, role, displayName, userId);
+        var auth = await adminApi.LoginAsync(user);
+        var api = new ApiClient(Settings.ApiBaseUrl);
+        api.Authenticate(auth.AccessToken);
+
+        await AuthSeed.SeedAsync(
+            Context,
+            user with { Id = auth.UserId, FullName = auth.FullName },
+            auth.AccessToken,
+            auth.RefreshToken);
+
+        return new TestLease(api, adminApi, user, userId, role);
+    }
+
+    protected async Task<Guid> CreatePrivateKostAsync(TestLease lease, string name)
+    {
+        var image = await lease.Api.UploadImageAsync("kosts", TestDataFactory.TestImagePath);
+        var id = await lease.Api.CreateKostAsync(new KostPayload(
+            name,
+            "E2E kost description",
+            "Mixed",
+            "Jl. E2E No. 1, Salatiga",
+            -7.35,
+            110.51,
+            string.Empty,
+            "E2E Contact",
+            "08123456789",
+            Array.Empty<int>(),
+            new[] { new KostImagePayload(image.Url, image.ThumbnailUrl, "Foto Utama", 0) }));
+
+        lease.TrackKost(id);
+        return id;
+    }
+
+    protected async Task<Guid> CreateRoomAsync(
+        TestLease lease,
+        Guid kostId,
+        string name,
+        decimal price,
+        int availableRooms = 1)
+    {
+        var image = await lease.Api.UploadImageAsync("rooms", TestDataFactory.TestImagePath);
+        return await lease.Api.CreateRoomAsync(new RoomPayload(
+            kostId,
+            name,
+            availableRooms,
+            price,
+            3.5m,
+            3.0m,
+            "E2E room description",
+            Array.Empty<int>(),
+            new[] { new KostImagePayload(image.Url, image.ThumbnailUrl, "Foto Kamar", 0) }));
+    }
+
+    protected async Task<Guid> CreatePublishedKostWithRoomAsync(
+        TestLease lease,
+        string kostName,
+        string roomName,
+        decimal price,
+        int availableRooms = 1)
+    {
+        var kostId = await CreatePrivateKostAsync(lease, kostName);
+        await CreateRoomAsync(lease, kostId, roomName, price, availableRooms);
+        await lease.Api.SetKostStatusAsync(kostId, "Public");
+        return kostId;
+    }
+
     [TearDown]
     public async Task CaptureFailureArtifactsAsync()
     {

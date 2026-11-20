@@ -1,0 +1,77 @@
+using KostFinder.E2ETests.Models;
+
+namespace KostFinder.E2ETests.Utilities;
+
+/// <summary>
+/// Owns a throwaway test user and any kosts created by it.
+/// Cleanup is resilient to tests that already deleted a record.
+/// </summary>
+public sealed class TestLease : IAsyncDisposable
+{
+    private readonly ApiClient _adminApi;
+    private readonly List<Guid> _kostIds = new();
+
+    public TestLease(
+        ApiClient api,
+        ApiClient adminApi,
+        TestUser user,
+        Guid userId,
+        string role)
+    {
+        Api = api;
+        _adminApi = adminApi;
+        User = user;
+        UserId = userId;
+        Role = role;
+    }
+
+    public ApiClient Api { get; }
+    public TestUser User { get; }
+    public Guid UserId { get; }
+    public string Role { get; }
+
+    public void TrackKost(Guid kostId) => _kostIds.Add(kostId);
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            foreach (var kostId in _kostIds.Distinct())
+            {
+                await TryIgnoreAsync(() => Api.DeleteKostAsync(kostId));
+                await TryIgnoreAsync(() => _adminApi.DeleteKostAsync(kostId));
+            }
+
+            await TryIgnoreAsync(() => _adminApi.DeleteUserAsync(UserId));
+        }
+        finally
+        {
+            Api.Dispose();
+            _adminApi.Dispose();
+        }
+    }
+
+    private static async Task TryIgnoreAsync(Func<Task<bool>> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch
+        {
+            // cleanup must not mask the test result
+        }
+    }
+
+    private static async Task TryIgnoreAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch
+        {
+            // cleanup must not mask the test result
+        }
+    }
+}

@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData\Images\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

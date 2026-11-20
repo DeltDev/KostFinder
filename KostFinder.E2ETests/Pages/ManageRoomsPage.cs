@@ -1,0 +1,50 @@
+using Microsoft.Playwright;
+
+namespace KostFinder.E2ETests.Pages;
+
+public sealed class ManageRoomsPage(IPage page, string baseUrl)
+{
+    private readonly IPage _page = page;
+    private readonly string _baseUrl = baseUrl;
+
+    public ILocator AddRoomButton =>
+        _page.GetByRole(AriaRole.Button, new() { Name = "Tambah Tipe Kamar", Exact = true });
+
+    public Task OpenAsync(Guid kostId) =>
+        _page.GotoAsync(_baseUrl.TrimEnd('/') + "/manage/kosts/" + kostId + "/rooms");
+
+    public ILocator RoomRowByName(string name) =>
+        _page.GetByRole(AriaRole.Row).Filter(new() { HasText = name });
+
+    public async Task ChangeAvailabilityAsync(string roomName, int count)
+    {
+        await OpenActionsAsync(roomName);
+        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Ubah Ketersediaan" }).ClickAsync();
+
+        var dialog = _page.GetByRole(AriaRole.Dialog);
+        // The number input sits inside an InputGroup, so FormControl's generated id
+        // lands on the wrapper, not the input. Locate by role instead of label.
+        await dialog.GetByRole(AriaRole.Spinbutton).FillAsync(count.ToString());
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan Perubahan" }).ClickAsync();
+    }
+
+    public async Task DeleteRoomAsync(string roomName)
+    {
+        await OpenActionsAsync(roomName);
+        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Hapus Tipe Kamar" }).ClickAsync();
+
+        var dialog = _page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Ya, Hapus Kamar" }).ClickAsync();
+    }
+
+    public async Task OpenEditAsync(string roomName)
+    {
+        await OpenActionsAsync(roomName);
+        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Ubah Tipe Kamar" }).ClickAsync();
+    }
+
+    private async Task OpenActionsAsync(string roomName)
+    {
+        await RoomRowByName(roomName).GetByRole(AriaRole.Button, new() { Name = "Menu Aksi" }).ClickAsync();
+    }
+}
