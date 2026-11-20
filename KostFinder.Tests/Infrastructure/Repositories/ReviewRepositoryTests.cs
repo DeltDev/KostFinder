@@ -315,7 +315,6 @@ public class ReviewRepositoryTests
 
         var loaded = await _repository.GetForUpdateAsync(review.Id);
         loaded!.Comment = "Kamar bersih dan tenang.";
-        loaded.UpdatedAt = DateTime.UtcNow;
         loaded.Images.Remove(loaded.Images.Single(image => image.Id == removed.Id));
         loaded.Images.Single(image => image.Id == kept.Id).Caption = "Caption baru";
 
@@ -326,7 +325,7 @@ public class ReviewRepositoryTests
         _context.ChangeTracker.Clear();
         var stored = await _context.Reviews.Include(item => item.Images).SingleAsync(item => item.Id == review.Id);
         stored.Comment.Should().Be("Kamar bersih dan tenang.");
-        stored.UpdatedAt.Should().NotBeNull();
+        stored.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
         stored.Images.Should().ContainSingle()
             .Which.Caption.Should().Be("Caption baru");
     }
@@ -546,6 +545,7 @@ public class ReviewRepositoryTests
         storedReview.Should().NotBeNull();
         storedReview!.Rating.Should().Be(5);
         storedReview.Comment.Should().Be("Kamar bersih dan tenang.");
+        storedReview.UpdatedAt.Should().BeNull();
         storedImages.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
     }
 

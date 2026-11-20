@@ -662,7 +662,7 @@ export const postApiOfficesByIdRestore = <ThrowOnError extends boolean = false>(
  */
 export const getApiReviews = <ThrowOnError extends boolean = false>(options?: Options<GetApiReviewsData, ThrowOnError>): RequestResult<GetApiReviewsResponses, GetApiReviewsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiReviewsResponses, GetApiReviewsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews',
+    url: '/api/Reviews',
     ...options
 });
 
@@ -672,7 +672,9 @@ export const getApiReviews = <ThrowOnError extends boolean = false>(options?: Op
  * Review photos are uploaded first through `POST /api/images/reviews`, which only validates and stores the
  * files and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent
  * here instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates
- * the review row, its photo rows and their captions together.
+ * the review row, its photo rows and their captions together. The photos are moved out of
+ * `/images/temp/reviews/` into `/images/reviews/` as the review is stored, out of the folder the temporary
+ * cleanup prunes.
  *
  * Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
  * reviews are written by the people who stay in the kost, not by the party that owns it.
@@ -738,7 +740,7 @@ export const getApiReviews = <ThrowOnError extends boolean = false>(options?: Op
  */
 export const postApiReviews = <ThrowOnError extends boolean = false>(options?: Options<PostApiReviewsData, ThrowOnError>): RequestResult<PostApiReviewsResponses, PostApiReviewsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiReviewsResponses, PostApiReviewsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews',
+    url: '/api/Reviews',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -786,7 +788,7 @@ export const postApiReviews = <ThrowOnError extends boolean = false>(options?: O
  */
 export const getApiReviewsKostByKostId = <ThrowOnError extends boolean = false>(options: Options<GetApiReviewsKostByKostIdData, ThrowOnError>): RequestResult<GetApiReviewsKostByKostIdResponses, GetApiReviewsKostByKostIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiReviewsKostByKostIdResponses, GetApiReviewsKostByKostIdErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews/kost/{kostId}',
+    url: '/api/Reviews/kost/{kostId}',
     ...options
 });
 
@@ -802,9 +804,10 @@ export const getApiReviewsKostByKostId = <ThrowOnError extends boolean = false>(
  * removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
  * concern and is not performed here.
  *
- * Only Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but
- * cannot remove them. A review that no longer exists answers 404, so deleting the same review twice is
- * not silently accepted.
+ * Allowed roles: User, HumanResources and Admin. A caller holding only the User role deletes the reviews they
+ * wrote and receives 403 for anyone else's review; Admin and HumanResources delete any review. Kost owners can
+ * read their properties' reviews but cannot remove them. A review that no longer exists answers 404, so
+ * deleting the same review twice is not silently accepted.
  *
  * Sample request:
  *
@@ -816,7 +819,7 @@ export const getApiReviewsKostByKostId = <ThrowOnError extends boolean = false>(
  */
 export const deleteApiReviewsById = <ThrowOnError extends boolean = false>(options: Options<DeleteApiReviewsByIdData, ThrowOnError>): RequestResult<DeleteApiReviewsByIdResponses, DeleteApiReviewsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiReviewsByIdResponses, DeleteApiReviewsByIdErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews/{id}',
+    url: '/api/Reviews/{id}',
     ...options
 });
 
@@ -826,9 +829,10 @@ export const deleteApiReviewsById = <ThrowOnError extends boolean = false>(optio
  * The body has the same shape as one item of the moderation listing, so the moderation screen can open a
  * single review without refetching the page it came from.
  *
- * Callers holding only the KostOwner role read the reviews of the kosts they own; a review of someone
- * else's kost answers 404, exactly like a review that does not exist, so the endpoint never discloses
- * which reviews exist on other properties. Admin and HumanResources read every review.
+ * Admin and HumanResources read every review. A caller holding only the User role reads the reviews they
+ * wrote, and one holding only the KostOwner role reads the reviews of the kosts they own; any other review
+ * answers 404, exactly like a review that does not exist, so the endpoint never discloses which reviews
+ * exist elsewhere.
  *
  * Sample request:
  *
@@ -854,7 +858,7 @@ export const deleteApiReviewsById = <ThrowOnError extends boolean = false>(optio
  */
 export const getApiReviewsById = <ThrowOnError extends boolean = false>(options: Options<GetApiReviewsByIdData, ThrowOnError>): RequestResult<GetApiReviewsByIdResponses, GetApiReviewsByIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiReviewsByIdResponses, GetApiReviewsByIdErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews/{id}',
+    url: '/api/Reviews/{id}',
     ...options
 });
 
@@ -866,10 +870,12 @@ export const getApiReviewsById = <ThrowOnError extends boolean = false>(options:
  *
  * `images` is the complete list of photos the review should end up with, not a patch:
  *
- * - a photo that is already on the review and still listed keeps its row, with the caption and
- * thumbnail path from the request;
+ * - a photo that is already on the review and still listed keeps its row and its id, with the caption
+ * and thumbnail path from the request. Its stored files are trusted as they are: a photo whose file was
+ * pruned or moved is still kept, so an edit never requires the photo to be uploaded again;
  * - a listed photo the review does not have yet is added, which is how a photo is attached;
- * - a stored photo that is left out of the list is removed from the review and from storage.
+ * - a stored photo that is left out of the list is removed from the review, and only that photo's row
+ * and files are removed;
  *
  * Stored files follow their rows: removing a photo deletes its `.webp` and `_thumb.webp` once the review is
  * saved, unless another review still points at them. To add a photo, upload it first through
@@ -877,9 +883,13 @@ export const getApiReviewsById = <ThrowOnError extends boolean = false>(options:
  * the same way and list it in place of the old one: the old row and its files are removed and the new photo
  * is stored under its own generated name.
  *
+ * A newly attached photo is moved from `/images/temp/reviews/` to `/images/reviews/` as the edit is saved,
+ * so the temporary-storage cleanup can never delete a file a review points at. A photo that is already on
+ * the review is not moved again; its stored paths are kept as they are.
+ *
  * Request rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are
  * optional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,
- * and every photo path must already exist in storage. The kost cannot be changed by an edit.
+ * and every newly attached photo must already be in storage. The kost cannot be changed by an edit.
  *
  * Sample request:
  *
@@ -903,7 +913,7 @@ export const getApiReviewsById = <ThrowOnError extends boolean = false>(options:
  */
 export const putApiReviewsById = <ThrowOnError extends boolean = false>(options: Options<PutApiReviewsByIdData, ThrowOnError>): RequestResult<PutApiReviewsByIdResponses, PutApiReviewsByIdErrors, ThrowOnError> => (options.client ?? client).put<PutApiReviewsByIdResponses, PutApiReviewsByIdErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews/{id}',
+    url: '/api/Reviews/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

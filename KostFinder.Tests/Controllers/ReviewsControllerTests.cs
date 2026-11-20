@@ -507,7 +507,14 @@ public class ReviewsControllerTests
     public async Task UpdateReviewAsync_ServiceSucceeds_ReturnsOkWithReview()
     {
         // Arrange
-        var review = new ReviewDto { Id = Guid.NewGuid(), Rating = 4, Comment = "Kamar bersih." };
+        var updatedAt = new DateTime(2026, 11, 20, 8, 30, 0, DateTimeKind.Utc);
+        var review = new ReviewDto
+        {
+            Id = Guid.NewGuid(),
+            Rating = 4,
+            Comment = "Kamar bersih.",
+            UpdatedAt = updatedAt
+        };
         _reviewServiceMock
             .Setup(service => service.UpdateReviewAsync(
                 review.Id,
@@ -525,6 +532,8 @@ public class ReviewsControllerTests
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
         okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
         okResult.Value.Should().BeSameAs(review);
+        okResult.Value.Should().BeOfType<ReviewDto>()
+            .Which.UpdatedAt.Should().Be(updatedAt);
     }
 
     [Test]

@@ -639,6 +639,30 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task UpdateReviewAsync_ReviewEditedBefore_BumpsUpdatedAtToNow()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        var previousUpdatedAt = DateTime.UtcNow.AddDays(-2);
+        review.UpdatedAt = previousUpdatedAt;
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReviewDto { Id = review.Id, Rating = 5, UpdatedAt = DateTime.UtcNow });
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        review.UpdatedAt.Should().NotBe(previousUpdatedAt);
+        review.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+        result.Data!.UpdatedAt.Should().NotBeNull();
+    }
+
+    [Test]
     public async Task UpdateReviewAsync_PhotoLeftOut_RemovesStoredPhoto()
     {
         // Arrange

@@ -374,6 +374,7 @@ export type PublicReviewDto = {
     comment?: string | null;
     images?: Array<ReviewImageDto> | null;
     createdAt?: string;
+    updatedAt?: string | null;
 };
 
 export type PublicReviewDtoPagedResult = {
@@ -415,6 +416,7 @@ export type ReviewDto = {
     comment?: string | null;
     images?: Array<ReviewImageDto> | null;
     createdAt?: string;
+    updatedAt?: string | null;
 };
 
 export type ReviewDtoPagedResult = {
@@ -566,10 +568,10 @@ export type UpdateProfileRequestDto = {
 };
 
 /**
- * The new content of a review: the ratings, the comment and the full list of photos the review should
- * keep, each with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath, so a
- * photo that is re-uploaded over its existing file keeps its row; a listed photo the review does not have
- * yet is added, and a stored photo that is left out of the list is removed.
+ * The new content of a review: the ratings and the comment, plus the full list of photos the review should
+ * keep with its caption. Photos are matched by KostFinder.Application.DTOs.Reviews.CreateReviewImageDto.ImagePath: a photo the
+ * review already has keeps its row, a listed photo it does not have yet is added, and a stored photo that is
+ * left out of the list is removed together with its stored files.
  */
 export type UpdateReviewRequestDto = {
     rating?: number;
@@ -1990,7 +1992,7 @@ export type GetApiReviewsData = {
         MaxRating?: number;
         PageNumber?: number;
     };
-    url: '/api/reviews';
+    url: '/api/Reviews';
 };
 
 export type GetApiReviewsErrors = {
@@ -2032,7 +2034,7 @@ export type PostApiReviewsData = {
     };
     path?: never;
     query?: never;
-    url: '/api/reviews';
+    url: '/api/Reviews';
 };
 
 export type PostApiReviewsErrors = {
@@ -2081,7 +2083,7 @@ export type GetApiReviewsKostByKostIdData = {
         SearchTerm?: string;
         PageNumber?: number;
     };
-    url: '/api/reviews/kost/{kostId}';
+    url: '/api/Reviews/kost/{kostId}';
 };
 
 export type GetApiReviewsKostByKostIdErrors = {
@@ -2115,7 +2117,7 @@ export type DeleteApiReviewsByIdData = {
         id: string;
     };
     query?: never;
-    url: '/api/reviews/{id}';
+    url: '/api/Reviews/{id}';
 };
 
 export type DeleteApiReviewsByIdErrors = {
@@ -2128,7 +2130,7 @@ export type DeleteApiReviewsByIdErrors = {
      */
     401: ErrorResponse;
     /**
-     * The caller's role may not delete reviews.
+     * The caller's role may not delete reviews, or the caller did not write this one.
      */
     403: ErrorResponse;
     /**
@@ -2161,7 +2163,7 @@ export type GetApiReviewsByIdData = {
         id: string;
     };
     query?: never;
-    url: '/api/reviews/{id}';
+    url: '/api/Reviews/{id}';
 };
 
 export type GetApiReviewsByIdErrors = {
@@ -2206,7 +2208,7 @@ export type PutApiReviewsByIdData = {
         id: string;
     };
     query?: never;
-    url: '/api/reviews/{id}';
+    url: '/api/Reviews/{id}';
 };
 
 export type PutApiReviewsByIdErrors = {

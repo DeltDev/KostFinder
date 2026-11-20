@@ -116,8 +116,7 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
 
         try
         {
-            review.UpdatedAt = DateTime.UtcNow;
-await context.SaveChangesAsync(cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
             return true;
         }
         catch (DbUpdateException exception) when (IsIdempotencyKeyConflict(exception))
@@ -208,14 +207,13 @@ await context.SaveChangesAsync(cancellationToken);
         }
 
         review.UpdatedAt = DateTime.UtcNow;
-await context.SaveChangesAsync(cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteAsync(Review review, CancellationToken cancellationToken = default)
     {
         context.Reviews.Remove(review);
-        review.UpdatedAt = DateTime.UtcNow;
-await context.SaveChangesAsync(cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     private IQueryable<ReviewDto> ProjectToDto(IQueryable<Review> reviews)
