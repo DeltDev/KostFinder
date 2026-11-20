@@ -1,6 +1,5 @@
 using FluentValidation;
 using KostFinder.Application.DTOs.Users;
-using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.Validators.Users;
 
@@ -26,4 +25,3 @@ public class CreateUserRequestDtoValidator : AbstractValidator<CreateUserRequest
             .IsInEnum().WithMessage("A valid user role must be selected.");
     }
 }
-

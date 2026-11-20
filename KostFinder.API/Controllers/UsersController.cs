@@ -47,19 +47,14 @@ public class UsersController(
     ///     Returns every user with the KostOwner role, ordered by full name. Soft-deleted users are excluded.
     ///     Available to Administrator and HumanResources so both roles can populate the owner picker when
     ///     assigning a kost owner.
-    ///
     ///     - `search` matches the full name or email, case-insensitively and trimmed. Omit it to return
-    ///       every KostOwner.
-    ///
+    ///     every KostOwner.
     ///     Sample request:
-    ///
-    ///         GET /api/Users/kost-owners?search=budi
-    ///
+    ///     GET /api/Users/kost-owners?search=budi
     ///     Sample response (200 OK):
-    ///
-    ///         [
-    ///           { "id": "0c4d2f6e-...", "fullName": "Budi", "email": "budi@example.com" }
-    ///         ]
+    ///     [
+    ///     { "id": "0c4d2f6e-...", "fullName": "Budi", "email": "budi@example.com" }
+    ///     ]
     /// </remarks>
     /// <param name="search">Optional text matched against full name or email.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
@@ -161,10 +156,7 @@ public class UsersController(
         CancellationToken cancellationToken)
     {
         var result = await userService.UpdateUserAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -191,10 +183,7 @@ public class UsersController(
         CancellationToken cancellationToken)
     {
         var result = await userService.UpdateUserRoleAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>

@@ -16,7 +16,7 @@ public static class HangfireExtensions
     /// <summary>
     /// Registers Hangfire services and dedicated SQLite storage with worker configuration.
     /// </summary>
-    public static IServiceCollection AddHangfireServices(
+    public static void AddHangfireServices(
         this IServiceCollection services,
         IConfiguration configuration
     )
@@ -41,14 +41,12 @@ public static class HangfireExtensions
         );
 
         services.AddHangfireServer(options => { options.WorkerCount = 2; });
-
-        return services;
     }
 
     /// <summary>
     /// Configures the Hangfire Dashboard and schedules recurring background jobs.
     /// </summary>
-    public static IApplicationBuilder UseHangfireWithRecurringJobs(this WebApplication app)
+    public static void UseHangfireWithRecurringJobs(this WebApplication app)
     {
         app.UseHangfireDashboard(
             "/hangfire",
@@ -103,8 +101,6 @@ public static class HangfireExtensions
             cronExpression: softDeleteOptions.User.CronExpression,
             options: new RecurringJobOptions { TimeZone = cleanupTimeZone }
         );
-
-        return app;
     }
 
     private static TimeZoneInfo ResolveTimeZone()

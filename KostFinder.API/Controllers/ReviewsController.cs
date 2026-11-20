@@ -20,58 +20,52 @@ public class ReviewsController(
     /// </summary>
     /// <remarks>
     ///     Search and filtering run on the server, so the client only renders the page it receives.
-    ///
     ///     - `searchTerm` matches the reviewer's name and email, the kost name and the comment,
-    ///       case-insensitively and trimmed; an empty or omitted value returns every review.
+    ///     case-insensitively and trimmed; an empty or omitted value returns every review.
     ///     - `kostId` narrows the list to one property; omit it to return every property.
     ///     - `rating` returns the reviews with exactly that star rating, while `maxRating` returns the reviews
-    ///       rated at most that many stars, which is how the "low rating" filter is expressed.
+    ///     rated at most that many stars, which is how the "low rating" filter is expressed.
     ///     - `pageNumber` is one-based and defaults to 1, and must be at least 1.
     ///     - `pageSize` defaults to 100 and cannot exceed 1000. Reviews are ordered newest first.
-    ///
     ///     Callers holding only the KostOwner role are scoped to the kosts they own; Admin and HumanResources
     ///     see every review. The response carries the page, its number and size, the total number of matches and
     ///     the derived `totalPages`, `hasPreviousPage` and `hasNextPage` flags so the client can render pagination
     ///     without recounting.
-    ///
     ///     Sample request:
-    ///
-    ///         GET /api/reviews?searchTerm=melati&amp;maxRating=2&amp;pageNumber=1
-    ///
+    ///     GET /api/reviews?searchTerm=melati&amp;maxRating=2&amp;pageNumber=1
     ///     Sample response (200 OK):
-    ///
-    ///         {
-    ///           "items": [
-    ///             {
-    ///               "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
-    ///               "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
-    ///               "kostName": "Kost Melati Salatiga",
-    ///               "kostOwnerId": null,
-    ///               "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
-    ///               "userName": "Normal User Demo",
-    ///               "userEmail": "user@kostfinder.com",
-    ///               "rating": 5,
-    ///               "cleanlinessRating": 5,
-    ///               "safetyRating": 4,
-    ///               "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
-    ///               "images": [
-    ///                 {
-    ///                   "id": "0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10",
-    ///                   "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
-    ///                   "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
-    ///                   "caption": "Kamar tidur setelah dirapikan"
-    ///                 }
-    ///               ],
-    ///               "createdAt": "2026-11-13T02:59:31Z"
-    ///             }
-    ///           ],
-    ///           "pageNumber": 1,
-    ///           "pageSize": 100,
-    ///           "totalCount": 1,
-    ///           "totalPages": 1,
-    ///           "hasPreviousPage": false,
-    ///           "hasNextPage": false
-    ///         }
+    ///     {
+    ///     "items": [
+    ///     {
+    ///     "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+    ///     "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+    ///     "kostName": "Kost Melati Salatiga",
+    ///     "kostOwnerId": null,
+    ///     "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+    ///     "userName": "Normal User Demo",
+    ///     "userEmail": "user@kostfinder.com",
+    ///     "rating": 5,
+    ///     "cleanlinessRating": 5,
+    ///     "safetyRating": 4,
+    ///     "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///     "images": [
+    ///     {
+    ///     "id": "0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10",
+    ///     "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///     "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///     "caption": "Kamar tidur setelah dirapikan"
+    ///     }
+    ///     ],
+    ///     "createdAt": "2026-11-13T02:59:31Z"
+    ///     }
+    ///     ],
+    ///     "pageNumber": 1,
+    ///     "pageSize": 100,
+    ///     "totalCount": 1,
+    ///     "totalPages": 1,
+    ///     "hasPreviousPage": false,
+    ///     "hasNextPage": false
+    ///     }
     /// </remarks>
     /// <param name="query">Search text, rating and kost filters and the page number.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
@@ -93,14 +87,11 @@ public class ReviewsController(
     {
         // Staff read every review; a kost owner only reads the reviews of the properties they own.
         var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
-            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
-        var ownerId = isStaff ? (Guid?)null : currentUserService.UserId;
+                      || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+        var ownerId = isStaff ? null : currentUserService.UserId;
 
         var result = await reviewService.GetReviewsAsync(query, ownerId, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -110,37 +101,32 @@ public class ReviewsController(
     ///     The endpoint is anonymous because the kost page is readable before sign-in, so it returns
     ///     `PublicReviewDto`: the reviewer's display name, the ratings, the comment and the photos, but never the
     ///     reviewer's account id or email.
-    ///
     ///     `searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.
     ///     `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first, and the response
     ///     carries the same pagination metadata as the moderation listing.
-    ///
     ///     Sample request:
-    ///
-    ///         GET /api/reviews/kost/c5d1235e-3f7a-426e-a6ec-1be4d8b75db1?pageNumber=1
-    ///
+    ///     GET /api/reviews/kost/c5d1235e-3f7a-426e-a6ec-1be4d8b75db1?pageNumber=1
     ///     Sample response (200 OK):
-    ///
-    ///         {
-    ///           "items": [
-    ///             {
-    ///               "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
-    ///               "userName": "Normal User Demo",
-    ///               "rating": 5,
-    ///               "cleanlinessRating": 5,
-    ///               "safetyRating": 4,
-    ///               "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
-    ///               "images": [],
-    ///               "createdAt": "2026-11-13T02:59:31Z"
-    ///             }
-    ///           ],
-    ///           "pageNumber": 1,
-    ///           "pageSize": 5,
-    ///           "totalCount": 1,
-    ///           "totalPages": 1,
-    ///           "hasPreviousPage": false,
-    ///           "hasNextPage": false
-    ///         }
+    ///     {
+    ///     "items": [
+    ///     {
+    ///     "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+    ///     "userName": "Normal User Demo",
+    ///     "rating": 5,
+    ///     "cleanlinessRating": 5,
+    ///     "safetyRating": 4,
+    ///     "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///     "images": [],
+    ///     "createdAt": "2026-11-13T02:59:31Z"
+    ///     }
+    ///     ],
+    ///     "pageNumber": 1,
+    ///     "pageSize": 5,
+    ///     "totalCount": 1,
+    ///     "totalPages": 1,
+    ///     "hasPreviousPage": false,
+    ///     "hasNextPage": false
+    ///     }
     /// </remarks>
     /// <param name="kostId">Identifier of the kost whose reviews are requested.</param>
     /// <param name="query">Search text and page number.</param>
@@ -159,10 +145,7 @@ public class ReviewsController(
         CancellationToken cancellationToken)
     {
         var result = await reviewService.GetKostReviewsAsync(kostId, query, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -172,23 +155,17 @@ public class ReviewsController(
     ///     Deletion removes the review row and, through the database `ON DELETE CASCADE` on `ReviewImages.ReviewId`,
     ///     every photo record that belongs to it. Nothing else in the database refers to those rows, so a deleted
     ///     review leaves neither a review nor an image row behind.
-    ///
     ///     The stored image files are intentionally kept. Review photos live in `Storage/Images/temp/reviews` and are
     ///     served by `GET /images/temp/{category}/{fileName}`, so deleting review rows never touches the filesystem:
     ///     removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
     ///     concern and is not performed here.
-    ///
     ///     Only Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but
     ///     cannot remove them. A review that no longer exists answers 404, so deleting the same review twice is
     ///     not silently accepted.
-    ///
     ///     Sample request:
-    ///
-    ///         DELETE /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
-    ///
+    ///     DELETE /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
     ///     Sample response (204 No Content):
-    ///
-    ///         (empty body)
+    ///     (empty body)
     /// </remarks>
     /// <param name="id">Identifier of the review to delete.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
@@ -211,10 +188,7 @@ public class ReviewsController(
         CancellationToken cancellationToken)
     {
         var result = await reviewService.DeleteReviewAsync(id, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return NoContent();
+        return !result.IsSuccess ? MapErrorResult(result) : NoContent();
     }
 
     /// <summary>
@@ -225,74 +199,68 @@ public class ReviewsController(
     ///     files and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent
     ///     here instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates
     ///     the review row, its photo rows and their captions together.
-    ///
     ///     Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
     ///     reviews are written by the people who stay in the kost, not by the party that owns it.
-    ///
     ///     A caller may write more than one review for the same kost. To make a retry or a double submit safe,
     ///     send an `Idempotency-Key` header: the first request with a key creates the review, and every repeat with
     ///     the same key from the same caller answers with the stored review instead of inserting a second row.
     ///     Without the header each request creates a new review.
-    ///
     ///     Request rules: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are optional 1-5, `comment` is
     ///     required up to 1000 characters, and a review may carry at most 5 photos. Every photo path must be a
     ///     `.webp` file under `/images/temp/reviews/` with its `_thumb.webp` thumbnail, and every caption is
     ///     required up to 255 characters.
-    ///
     ///     A photo path is not trusted on its shape alone: both files must already exist in storage, so a path
     ///     that was never uploaded answers 400 instead of leaving a review with a broken photo. The kost must also
     ///     be visible to the caller — a `Private` property is reviewable only by Admin, HumanResources and its own
     ///     owner, and answers 404 to everyone else, exactly like a kost that does not exist.
-    ///
     ///     Sample request:
-    ///
-    ///         POST /api/reviews
-    ///
-    ///         {
-    ///           "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
-    ///           "rating": 5,
-    ///           "cleanlinessRating": 5,
-    ///           "safetyRating": 4,
-    ///           "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
-    ///           "images": [
-    ///             {
-    ///               "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
-    ///               "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
-    ///               "caption": "Kamar tidur setelah dirapikan"
-    ///             }
-    ///           ]
-    ///         }
-    ///
+    ///     POST /api/reviews
+    ///     {
+    ///     "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+    ///     "rating": 5,
+    ///     "cleanlinessRating": 5,
+    ///     "safetyRating": 4,
+    ///     "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///     "images": [
+    ///     {
+    ///     "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///     "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///     "caption": "Kamar tidur setelah dirapikan"
+    ///     }
+    ///     ]
+    ///     }
     ///     Sample response (201 Created), with the same shape as the moderation listing:
-    ///
-    ///         {
-    ///           "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
-    ///           "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
-    ///           "kostName": "Kost Melati Salatiga",
-    ///           "kostOwnerId": null,
-    ///           "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
-    ///           "userName": "Normal User Demo",
-    ///           "userEmail": "user@kostfinder.com",
-    ///           "rating": 5,
-    ///           "cleanlinessRating": 5,
-    ///           "safetyRating": 4,
-    ///           "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
-    ///           "images": [
-    ///             {
-    ///               "id": "0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10",
-    ///               "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
-    ///               "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
-    ///               "caption": "Kamar tidur setelah dirapikan"
-    ///             }
-    ///           ],
-    ///           "createdAt": "2026-11-17T03:12:44Z"
-    ///         }
+    ///     {
+    ///     "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+    ///     "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+    ///     "kostName": "Kost Melati Salatiga",
+    ///     "kostOwnerId": null,
+    ///     "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+    ///     "userName": "Normal User Demo",
+    ///     "userEmail": "user@kostfinder.com",
+    ///     "rating": 5,
+    ///     "cleanlinessRating": 5,
+    ///     "safetyRating": 4,
+    ///     "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///     "images": [
+    ///     {
+    ///     "id": "0e1b7b1e-2b8f-4d43-9a37-1f9c2c9d7d10",
+    ///     "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///     "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///     "caption": "Kamar tidur setelah dirapikan"
+    ///     }
+    ///     ],
+    ///     "createdAt": "2026-11-17T03:12:44Z"
+    ///     }
     /// </remarks>
     /// <param name="request">The kost, the ratings, the comment and the captioned photos of the review.</param>
     /// <param name="idempotencyKey">Optional client-generated key, up to 64 characters, that makes retries idempotent.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <response code="201">The review and its photos were stored; the Location header points at the kost's reviews.</response>
-    /// <response code="400">The request failed validation, for example a missing caption, an out-of-range rating or a photo that is not in storage.</response>
+    /// <response code="400">
+    ///     The request failed validation, for example a missing caption, an out-of-range rating or a photo
+    ///     that is not in storage.
+    /// </response>
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="403">The caller's role may not write reviews.</response>
     /// <response code="404">The kost does not exist or is not visible to the caller.</response>
@@ -311,10 +279,7 @@ public class ReviewsController(
         [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey = null)
     {
         var result = await reviewService.CreateReviewAsync(request, cancellationToken, idempotencyKey);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Created($"/api/reviews/kost/{request.KostId}", result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Created($"/api/reviews/kost/{request.KostId}", result.Data);
     }
 
     /// <summary>
@@ -323,47 +288,42 @@ public class ReviewsController(
     /// <remarks>
     ///     Only the author of the review may edit it; staff can read and delete reviews but not rewrite
     ///     someone else's words. A review that does not exist, or whose kost was deleted, answers 404.
-    ///
     ///     `images` is the complete list of photos the review should end up with, not a patch:
-    ///
     ///     - a photo that is already on the review and still listed keeps its row, with the caption and
-    ///       thumbnail path from the request;
+    ///     thumbnail path from the request;
     ///     - a listed photo the review does not have yet is added, which is how a photo is attached;
     ///     - a stored photo that is left out of the list is removed from the review.
-    ///
     ///     To change the picture behind an existing photo without changing its URL, upload the new file over it
     ///     first with `PUT /api/images/reviews/{fileName}`, then send the same `imagePath` and `thumbnailPath`
     ///     here with the new caption. The stored file keeps its name, so nothing else about the review changes.
-    ///
     ///     Request rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are
     ///     optional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,
     ///     and every photo path must already exist in storage. The kost cannot be changed by an edit.
-    ///
     ///     Sample request:
-    ///
-    ///         PUT /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
-    ///
-    ///         {
-    ///           "rating": 4,
-    ///           "cleanlinessRating": 4,
-    ///           "safetyRating": 4,
-    ///           "comment": "Kamar bersih, hanya air panasnya agak lama.",
-    ///           "images": [
-    ///             {
-    ///               "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
-    ///               "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
-    ///               "caption": "Kamar tidur setelah dirapikan ulang"
-    ///             }
-    ///           ]
-    ///         }
-    ///
+    ///     PUT /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
+    ///     {
+    ///     "rating": 4,
+    ///     "cleanlinessRating": 4,
+    ///     "safetyRating": 4,
+    ///     "comment": "Kamar bersih, hanya air panasnya agak lama.",
+    ///     "images": [
+    ///     {
+    ///     "imagePath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp",
+    ///     "thumbnailPath": "/images/temp/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718_thumb.webp",
+    ///     "caption": "Kamar tidur setelah dirapikan ulang"
+    ///     }
+    ///     ]
+    ///     }
     ///     Sample response (200 OK): the updated review, in the same shape as the moderation listing.
     /// </remarks>
     /// <param name="id">Identifier of the review to edit.</param>
     /// <param name="request">The new ratings, comment and complete photo list of the review.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <response code="200">The review was updated; the body holds the stored review.</response>
-    /// <response code="400">The request failed validation, for example an out-of-range rating, a duplicate photo or a photo that is not in storage.</response>
+    /// <response code="400">
+    ///     The request failed validation, for example an out-of-range rating, a duplicate photo or a photo
+    ///     that is not in storage.
+    /// </response>
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="403">The caller's role may not write reviews, or the caller did not write this one.</response>
     /// <response code="404">No review exists with the supplied id.</response>
@@ -382,13 +342,10 @@ public class ReviewsController(
         CancellationToken cancellationToken)
     {
         var result = await reviewService.UpdateReviewAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
-    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    private ObjectResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {

@@ -27,10 +27,7 @@ public class OfficesController(IOfficeService officeService) : ControllerBase
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         var result = await officeService.GetActiveOfficesAsync(cancellationToken);
-        if (!result.IsSuccess)
-            return BadRequest(result.ToErrorResponse());
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? BadRequest(result.ToErrorResponse()) : Ok(result.Data);
     }
 
     /// <summary>
@@ -56,10 +53,7 @@ public class OfficesController(IOfficeService officeService) : ControllerBase
     )
     {
         var result = await officeService.GetAllOfficesAsync(query, cancellationToken);
-        if (!result.IsSuccess)
-            return BadRequest(result.ToErrorResponse());
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? BadRequest(result.ToErrorResponse()) : Ok(result.Data);
     }
 
     /// <summary>
@@ -81,10 +75,7 @@ public class OfficesController(IOfficeService officeService) : ControllerBase
     public async Task<IActionResult> GetSummary(CancellationToken cancellationToken)
     {
         var result = await officeService.GetOfficeSummaryAsync(cancellationToken);
-        if (!result.IsSuccess)
-            return BadRequest(result.ToErrorResponse());
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? BadRequest(result.ToErrorResponse()) : Ok(result.Data);
     }
 
     /// <summary>
@@ -112,10 +103,7 @@ public class OfficesController(IOfficeService officeService) : ControllerBase
     )
     {
         var result = await officeService.CreateOfficeAsync(request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Created($"/api/offices/{result.Data!.Id}", result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Created($"/api/offices/{result.Data!.Id}", result.Data);
     }
 
     /// <summary>
@@ -147,10 +135,7 @@ public class OfficesController(IOfficeService officeService) : ControllerBase
     )
     {
         var result = await officeService.UpdateOfficeAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -175,10 +160,7 @@ public class OfficesController(IOfficeService officeService) : ControllerBase
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var result = await officeService.DeleteOfficeAsync(id, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return NoContent();
+        return !result.IsSuccess ? MapErrorResult(result) : NoContent();
     }
 
     /// <summary>
@@ -205,13 +187,10 @@ public class OfficesController(IOfficeService officeService) : ControllerBase
     public async Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken)
     {
         var result = await officeService.RestoreOfficeAsync(id, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
-    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    private ObjectResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {

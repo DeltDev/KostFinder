@@ -17,7 +17,7 @@ public sealed class RequestBodyLimitAttribute(long maxBytes) : Attribute, IAsync
     /// <summary>
     ///     Largest accepted Content-Length value, in bytes.
     /// </summary>
-    public long MaxBytes { get; } = maxBytes;
+    private long MaxBytes { get; } = maxBytes;
 
     /// <inheritdoc />
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)

@@ -296,4 +296,5 @@ app.UseHangfireWithRecurringJobs();
 
 app.Run();
 
-public partial class Program { }
+// ReSharper disable once ClassNeverInstantiated.Global
+public partial class Program;
