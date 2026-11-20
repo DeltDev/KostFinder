@@ -140,7 +140,8 @@ public class ReviewDataSeeder
                 CleanlinessRating = sample.CleanlinessRating,
                 SafetyRating = sample.SafetyRating,
                 Comment = sample.Comment,
-                CreatedAt = DateTime.UtcNow.AddDays(-sample.DaysAgo)
+                CreatedAt = DateTime.UtcNow.AddDays(-sample.DaysAgo),
+                UpdatedAt = null
             };
 
             foreach (var image in sample.Images)

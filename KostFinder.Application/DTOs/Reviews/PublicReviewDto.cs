@@ -14,4 +14,5 @@ public record PublicReviewDto
     public string Comment { get; init; } = string.Empty;
     public IReadOnlyList<ReviewImageDto> Images { get; init; } = [];
     public DateTime CreatedAt { get; init; }
+    public DateTime? UpdatedAt { get; init; }
 }
