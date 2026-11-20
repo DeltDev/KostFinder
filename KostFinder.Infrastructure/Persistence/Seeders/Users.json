@@ -1,0 +1,118 @@
+{
+  "users": [
+    {
+      "email": "admin@kostfinder.com",
+      "password": "Admin@123456",
+      "fullName": "System Administrator",
+      "role": "Admin"
+    },
+    {
+      "email": "hr@kostfinder.com",
+      "password": "Hr@123456",
+      "fullName": "HR Manager",
+      "role": "HumanResources"
+    },
+    {
+      "email": "kostowner@kostfinder.com",
+      "password": "KostOwner@123456",
+      "fullName": "Kost Owner Demo",
+      "role": "KostOwner"
+    },
+    {
+      "email": "user@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Normal User Demo",
+      "role": "User"
+    },
+    {
+      "email": "owner1@kostfinder.com",
+      "password": "Owner@123456",
+      "fullName": "Bapak Bambang Sutrisno",
+      "role": "KostOwner"
+    },
+    {
+      "email": "owner2@kostfinder.com",
+      "password": "Owner@123456",
+      "fullName": "Ibu Sri Wahyuni",
+      "role": "KostOwner"
+    },
+    {
+      "email": "owner3@kostfinder.com",
+      "password": "Owner@123456",
+      "fullName": "Bapak Hendra Gunawan",
+      "role": "KostOwner"
+    },
+    {
+      "email": "owner4@kostfinder.com",
+      "password": "Owner@123456",
+      "fullName": "Ibu Ratna Dewi",
+      "role": "KostOwner"
+    },
+    {
+      "email": "owner5@kostfinder.com",
+      "password": "Owner@123456",
+      "fullName": "Bapak Agus Prasetyo",
+      "role": "KostOwner"
+    },
+    {
+      "email": "reviewer1@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Dimas Anggara",
+      "role": "User"
+    },
+    {
+      "email": "reviewer2@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Siti Rahmawati",
+      "role": "User"
+    },
+    {
+      "email": "reviewer3@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Rizky Pratama",
+      "role": "User"
+    },
+    {
+      "email": "reviewer4@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Putri Ayu",
+      "role": "User"
+    },
+    {
+      "email": "reviewer5@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Fajar Hidayat",
+      "role": "User"
+    },
+    {
+      "email": "reviewer6@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Nadia Safitri",
+      "role": "User"
+    },
+    {
+      "email": "reviewer7@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Budi Santoso",
+      "role": "User"
+    },
+    {
+      "email": "reviewer8@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Anisa Lestari",
+      "role": "User"
+    },
+    {
+      "email": "reviewer9@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Reza Kurniawan",
+      "role": "User"
+    },
+    {
+      "email": "reviewer10@kostfinder.com",
+      "password": "User@123456",
+      "fullName": "Mega Utami",
+      "role": "User"
+    }
+  ]
+}
