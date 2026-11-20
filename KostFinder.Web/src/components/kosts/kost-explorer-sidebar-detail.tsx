@@ -83,6 +83,9 @@ export function KostExplorerSidebarDetail({
   const activeTab = controlledActiveTab ?? internalTab;
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [galleryLightboxIndex, setGalleryLightboxIndex] = useState<number | null>(
+    null,
+  );
   const [reviewLightbox, setReviewLightbox] = useState<{
     review: PublicReviewDto;
     index: number;
@@ -241,6 +244,16 @@ export function KostExplorerSidebarDetail({
     return [];
   }, [images, kost.primaryThumbnailUrl, kost.name]);
 
+  // Kept index-aligned with displayImages so a clicked slide opens the same photo in the lightbox.
+  const galleryImages = useMemo(
+    () =>
+      displayImages.map((img) => ({
+        src: getImageUrl(img.imagePath || img.thumbnailPath),
+        caption: img.caption?.trim() || undefined,
+      })),
+    [displayImages],
+  );
+
   // The signed-in author's review, resolved from the public listing (see resolveMyReview).
   const myReview = useMemo<PublicReviewDto | null>(
     () =>
@@ -361,13 +374,24 @@ export function KostExplorerSidebarDetail({
               {displayImages.length > 0 ? (
                 displayImages.map((img, idx) => (
                   <CarouselItem key={img.id || idx}>
-                    <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border bg-muted">
+                    <button
+                      type="button"
+                      onClick={() => setGalleryLightboxIndex(idx)}
+                      aria-label={intl.formatMessage(
+                        kostDetailValueMessages.galleryViewPhoto,
+                        { index: idx + 1, total: displayImages.length },
+                      )}
+                      className="group relative block aspect-[16/10] w-full cursor-zoom-in overflow-hidden rounded-xl border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    >
                       <img
-                        src={getImageUrl(img.imagePath)}
+                        src={getImageUrl(img.imagePath || img.thumbnailPath)}
                         alt={img.caption || `${kost.name} - ${idx + 1}`}
-                        className="size-full object-cover"
+                        className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
-                    </div>
+                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <Maximize2 className="size-6" />
+                      </span>
+                    </button>
                   </CarouselItem>
                 ))
               ) : (
@@ -1062,6 +1086,19 @@ export function KostExplorerSidebarDetail({
           </TabsContent>
         </Tabs>
       </SidebarContent>
+
+      {galleryLightboxIndex !== null && (
+        <KostDetailGalleryLightbox
+          images={galleryImages}
+          index={galleryLightboxIndex}
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setGalleryLightboxIndex(null);
+          }}
+          onIndexChange={setGalleryLightboxIndex}
+          title={kost.name}
+        />
+      )}
 
       {reviewLightbox && (
         <KostDetailGalleryLightbox
