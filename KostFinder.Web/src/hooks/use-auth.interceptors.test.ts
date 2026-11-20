@@ -41,7 +41,6 @@ beforeEach(() => {
   client.setConfig({ baseUrl: API_BASE_URL });
   useAuth.setState({
     token: null,
-    refreshToken: null,
     user: null,
     isAuthenticated: false,
     isLoading: false,
@@ -75,7 +74,6 @@ describe("401 response interceptor", () => {
   it("refreshes the token and retries the original request", async () => {
     useAuth.setState({
       token: "old-access",
-      refreshToken: "old-refresh",
       user,
       isAuthenticated: true,
     });
@@ -85,7 +83,6 @@ describe("401 response interceptor", () => {
       if (request.url.includes("/api/Auth/refresh")) {
         return jsonResponse({
           accessToken: "new-access",
-          refreshToken: "new-refresh",
         });
       }
       facilityCalls += 1;
@@ -100,7 +97,6 @@ describe("401 response interceptor", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(useAuth.getState()).toMatchObject({
       token: "new-access",
-      refreshToken: "new-refresh",
       isAuthenticated: true,
     });
 
@@ -113,7 +109,6 @@ describe("401 response interceptor", () => {
   it("does not retry a 401 from an auth endpoint", async () => {
     useAuth.setState({
       token: "old-access",
-      refreshToken: "old-refresh",
       user,
       isAuthenticated: true,
     });
@@ -121,39 +116,13 @@ describe("401 response interceptor", () => {
       jsonResponse({ message: "invalid refresh token" }, 401),
     );
 
-    const result = await postApiAuthRefresh({
-      body: { refreshToken: "old-refresh" },
-    });
+    const result = await postApiAuthRefresh();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.error).toMatchObject({ message: "invalid refresh token" });
     expect(useAuth.getState()).toMatchObject({
       token: "old-access",
-      refreshToken: "old-refresh",
       isAuthenticated: true,
-    });
-  });
-
-  it("logs out without refreshing when no refresh token is stored", async () => {
-    useAuth.setState({
-      token: "old-access",
-      refreshToken: null,
-      user,
-      isAuthenticated: true,
-    });
-    const fetchMock = stubFetch(() =>
-      jsonResponse({ message: "expired" }, 401),
-    );
-
-    const result = await getApiFacilitiesAll();
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(result.response?.status).toBe(401);
-    expect(useAuth.getState()).toMatchObject({
-      token: null,
-      refreshToken: null,
-      user: null,
-      isAuthenticated: false,
     });
   });
 
@@ -172,7 +141,6 @@ describe("401 response interceptor", () => {
   it("logs out and surfaces the original 401 when refreshing fails", async () => {
     useAuth.setState({
       token: "old-access",
-      refreshToken: "old-refresh",
       user,
       isAuthenticated: true,
     });
@@ -204,7 +172,6 @@ describe("401 response interceptor", () => {
   it("retries a POST without losing its JSON body", async () => {
     useAuth.setState({
       token: "old-access",
-      refreshToken: "old-refresh",
       user,
       isAuthenticated: true,
     });
@@ -216,7 +183,6 @@ describe("401 response interceptor", () => {
       if (request.url.includes("/api/Auth/refresh")) {
         return jsonResponse({
           accessToken: "new-access",
-          refreshToken: "new-refresh",
         });
       }
 

@@ -66,11 +66,7 @@ public class AuthServiceTests
             Email = "admin@kostfinder.com",
             FullName = "Admin User"
         };
-        var request = new LoginRequestDto
-        {
-            Email = "admin@kostfinder.com",
-            Password = "Password123!"
-        };
+        var request = new LoginRequestDto("admin@kostfinder.com", "Password123!");
 
         _userManagerMock.Setup(m => m.FindByEmailAsync(request.Email))
             .ReturnsAsync(user);
@@ -105,11 +101,7 @@ public class AuthServiceTests
     public async Task LoginAsync_UserNotFound_ReturnsFailure()
     {
         // Arrange
-        var request = new LoginRequestDto
-        {
-            Email = "unknown@kostfinder.com",
-            Password = "Password123!"
-        };
+        var request = new LoginRequestDto("unknown@kostfinder.com", "Password123!");
 
         _userManagerMock.Setup(m => m.FindByEmailAsync(request.Email))
             .ReturnsAsync((ApplicationUser?)null);
@@ -133,11 +125,7 @@ public class AuthServiceTests
             Email = "admin@kostfinder.com",
             FullName = "Admin User"
         };
-        var request = new LoginRequestDto
-        {
-            Email = "admin@kostfinder.com",
-            Password = "WrongPassword"
-        };
+        var request = new LoginRequestDto("admin@kostfinder.com", "WrongPassword");
 
         _userManagerMock.Setup(m => m.FindByEmailAsync(request.Email))
             .ReturnsAsync(user);
@@ -186,10 +174,7 @@ public class AuthServiceTests
         _jwtTokenServiceMock.Setup(m => m.GenerateToken(userId, user.Email, user.FullName, It.IsAny<IEnumerable<string>>()))
             .Returns("new-access-token");
 
-        var request = new RefreshTokenRequestDto
-        {
-            RefreshToken = "old-refresh-token"
-        };
+        var request = "old-refresh-token";
 
         // Act
         var result = await _authService.RefreshTokenAsync(request);
@@ -211,10 +196,7 @@ public class AuthServiceTests
     public async Task RefreshTokenAsync_EmptyToken_ReturnsFailure()
     {
         // Arrange
-        var request = new RefreshTokenRequestDto { RefreshToken = "" };
-
-        // Act
-        var result = await _authService.RefreshTokenAsync(request);
+        var result = await _authService.RefreshTokenAsync("");
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -226,12 +208,7 @@ public class AuthServiceTests
     public async Task RefreshTokenAsync_TokenDoesNotExist_ReturnsFailure()
     {
         // Arrange
-        var request = new RefreshTokenRequestDto { RefreshToken = "nonexistent-token" };
-        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("nonexistent-token", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((RefreshToken?)null);
-
-        // Act
-        var result = await _authService.RefreshTokenAsync(request);
+        var result = await _authService.RefreshTokenAsync("nonexistent-token");
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -253,7 +230,7 @@ public class AuthServiceTests
         _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("expired-token", It.IsAny<CancellationToken>()))
             .ReturnsAsync(expiredToken);
 
-        var request = new RefreshTokenRequestDto { RefreshToken = "expired-token" };
+        var request = "expired-token";
 
         // Act
         var result = await _authService.RefreshTokenAsync(request);
@@ -280,7 +257,7 @@ public class AuthServiceTests
         _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("revoked-token", It.IsAny<CancellationToken>()))
             .ReturnsAsync(revokedToken);
 
-        var request = new RefreshTokenRequestDto { RefreshToken = "revoked-token" };
+        var request = "revoked-token";
 
         // Act
         var result = await _authService.RefreshTokenAsync(request);
@@ -306,7 +283,7 @@ public class AuthServiceTests
         _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("token-to-revoke", It.IsAny<CancellationToken>()))
             .ReturnsAsync(token);
 
-        var request = new RevokeTokenRequestDto { RefreshToken = "token-to-revoke" };
+        var request = "token-to-revoke";
 
         // Act
         var result = await _authService.RevokeTokenAsync(request);
@@ -325,12 +302,7 @@ public class AuthServiceTests
     public async Task RevokeTokenAsync_TokenDoesNotExist_ReturnsFailure()
     {
         // Arrange
-        var request = new RevokeTokenRequestDto { RefreshToken = "nonexistent-token" };
-        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("nonexistent-token", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((RefreshToken?)null);
-
-        // Act
-        var result = await _authService.RevokeTokenAsync(request);
+        var result = await _authService.RevokeTokenAsync("nonexistent-token");
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -354,7 +326,7 @@ public class AuthServiceTests
         _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("already-revoked-token", It.IsAny<CancellationToken>()))
             .ReturnsAsync(token);
 
-        var request = new RevokeTokenRequestDto { RefreshToken = "already-revoked-token" };
+        var request = "already-revoked-token";
 
         // Act
         var result = await _authService.RevokeTokenAsync(request);
@@ -377,11 +349,7 @@ public class AuthServiceTests
             IsDeleted = true,
             DeletedAt = DateTime.UtcNow
         };
-        var request = new LoginRequestDto
-        {
-            Email = "deleted@kostfinder.com",
-            Password = "Password123!"
-        };
+        var request = new LoginRequestDto("deleted@kostfinder.com", "Password123!");
 
         _userManagerMock.Setup(m => m.FindByEmailAsync(request.Email))
             .ReturnsAsync(deletedUser);
@@ -423,7 +391,7 @@ public class AuthServiceTests
             .ReturnsAsync(deletedUser);
 
         // Act
-        var result = await _authService.RefreshTokenAsync(new RefreshTokenRequestDto { RefreshToken = "valid-refresh-token" });
+        var result = await _authService.RefreshTokenAsync("valid-refresh-token");
 
         // Assert
         result.IsSuccess.Should().BeFalse();

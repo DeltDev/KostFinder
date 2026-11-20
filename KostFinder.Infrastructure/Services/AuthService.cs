@@ -22,18 +22,18 @@ public class AuthService(
 {
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
 
-    public async Task<ServiceResult<LoginResponseDto>> LoginAsync(
+    public async Task<ServiceResult<LoginResultDto>> LoginAsync(
         LoginRequestDto request,
         CancellationToken cancellationToken = default
     )
     {
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user == null || user.IsDeleted)
-            return ServiceResult<LoginResponseDto>.Failure("Invalid email or password.", ServiceErrorType.Unauthorized);
+            return ServiceResult<LoginResultDto>.Failure("Invalid email or password.", ServiceErrorType.Unauthorized);
 
         var isPasswordValid = await userManager.CheckPasswordAsync(user, request.Password);
         if (!isPasswordValid)
-            return ServiceResult<LoginResponseDto>.Failure("Invalid email or password.", ServiceErrorType.Unauthorized);
+            return ServiceResult<LoginResultDto>.Failure("Invalid email or password.", ServiceErrorType.Unauthorized);
 
         var roles = await userManager.GetRolesAsync(user);
         var accessToken = jwtTokenService.GenerateToken(
@@ -44,63 +44,65 @@ public class AuthService(
         );
 
         var refreshTokenString = jwtTokenService.GenerateRefreshToken();
+        var refreshTokenExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenExpiryInDays);
         var refreshToken = new RefreshToken
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
             Token = refreshTokenString,
-            ExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenExpiryInDays),
+            ExpiresAt = refreshTokenExpiresAt,
             CreatedAt = DateTime.UtcNow
         };
 
         await refreshTokenRepository.AddAsync(refreshToken, cancellationToken);
 
-        var response = new LoginResponseDto
-        {
-            AccessToken = accessToken,
-            RefreshToken = refreshTokenString,
-            ExpiresIn = (int)TimeSpan.FromMinutes(_jwtOptions.ExpiryInMinutes).TotalSeconds,
-            User = new AuthUserDto
-            {
-                Id = user.Id,
-                Email = user.Email ?? string.Empty,
-                FullName = user.FullName,
-                Roles = roles
-            }
-        };
+        var expiresIn = (int)TimeSpan.FromMinutes(_jwtOptions.ExpiryInMinutes).TotalSeconds;
+        var response = new LoginResultDto(
+            accessToken,
+            refreshTokenString,
+            refreshTokenExpiresAt,
+            expiresIn,
+            new AuthUserDto(
+                user.Id,
+                user.Email ?? string.Empty,
+                user.FullName,
+                roles
+            )
+        );
 
-        return ServiceResult<LoginResponseDto>.Success(
+        return ServiceResult<LoginResultDto>.Success(
             response,
             "Login successful."
         );
     }
 
-    public async Task<ServiceResult<RefreshTokenResponseDto>> RefreshTokenAsync(
-        RefreshTokenRequestDto request,
+    public async Task<ServiceResult<RefreshTokenResultDto>> RefreshTokenAsync(
+        string refreshToken,
         CancellationToken cancellationToken = default
     )
     {
-        if (string.IsNullOrWhiteSpace(request.RefreshToken))
-            return ServiceResult<RefreshTokenResponseDto>.Failure("Refresh token is required.",
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return ServiceResult<RefreshTokenResultDto>.Failure("Refresh token is required.",
                 ServiceErrorType.Validation);
 
         var existingToken = await refreshTokenRepository.GetByTokenAsync(
-            request.RefreshToken,
+            refreshToken,
             cancellationToken
         );
 
         if (existingToken is not { IsActive: true })
-            return ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.",
+            return ServiceResult<RefreshTokenResultDto>.Failure("Invalid or expired refresh token.",
                 ServiceErrorType.Unauthorized);
 
         var user = await userManager.FindByIdAsync(existingToken.UserId.ToString());
         if (user == null || user.IsDeleted)
-            return ServiceResult<RefreshTokenResponseDto>.Failure("User not found.", ServiceErrorType.NotFound);
+            return ServiceResult<RefreshTokenResultDto>.Failure("User not found.", ServiceErrorType.NotFound);
 
         var newRefreshTokenString = jwtTokenService.GenerateRefreshToken();
+        var newRefreshTokenExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenExpiryInDays);
 
         existingToken.Token = newRefreshTokenString;
-        existingToken.ExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenExpiryInDays);
+        existingToken.ExpiresAt = newRefreshTokenExpiresAt;
         existingToken.CreatedAt = DateTime.UtcNow;
         await refreshTokenRepository.UpdateAsync(existingToken, cancellationToken);
 
@@ -112,29 +114,29 @@ public class AuthService(
             roles
         );
 
-        var response = new RefreshTokenResponseDto
-        {
-            AccessToken = accessToken,
-            RefreshToken = newRefreshTokenString,
-            ExpiresIn = (int)TimeSpan.FromMinutes(_jwtOptions.ExpiryInMinutes).TotalSeconds
-        };
+        var response = new RefreshTokenResultDto(
+            accessToken,
+            newRefreshTokenString,
+            newRefreshTokenExpiresAt,
+            (int)TimeSpan.FromMinutes(_jwtOptions.ExpiryInMinutes).TotalSeconds
+        );
 
-        return ServiceResult<RefreshTokenResponseDto>.Success(
+        return ServiceResult<RefreshTokenResultDto>.Success(
             response,
             "Token refreshed successfully."
         );
     }
 
     public async Task<ServiceResult<bool>> RevokeTokenAsync(
-        RevokeTokenRequestDto request,
+        string refreshToken,
         CancellationToken cancellationToken = default
     )
     {
-        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        if (string.IsNullOrWhiteSpace(refreshToken))
             return ServiceResult<bool>.Failure("Refresh token is required.", ServiceErrorType.Validation);
 
         var existingToken = await refreshTokenRepository.GetByTokenAsync(
-            request.RefreshToken,
+            refreshToken,
             cancellationToken
         );
 
@@ -187,13 +189,12 @@ public class AuthService(
 
         var roles = await userManager.GetRolesAsync(user);
 
-        var authUser = new AuthUserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? string.Empty,
-            FullName = user.FullName,
-            Roles = roles
-        };
+        var authUser = new AuthUserDto(
+            user.Id,
+            user.Email ?? string.Empty,
+            user.FullName,
+            roles
+        );
 
         return ServiceResult<AuthUserDto>.Success(
             authUser,

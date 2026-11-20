@@ -3,11 +3,13 @@ using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace KostFinder.Tests.Controllers;
@@ -15,11 +17,26 @@ namespace KostFinder.Tests.Controllers;
 [TestFixture]
 public class AuthControllerTests
 {
+    private const string RefreshTokenCookieName = "test_refresh_token";
+
     [SetUp]
     public void SetUp()
     {
         _authServiceMock = new Mock<IAuthService>();
-        _controller = new AuthController(_authServiceMock.Object);
+        _controller = new AuthController(
+            _authServiceMock.Object,
+            Options.Create(new AuthCookieOptions
+            {
+                Name = RefreshTokenCookieName,
+                Path = "/api/Auth",
+                SameSite = "Lax",
+                Secure = false
+            })
+        );
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
     }
 
     private Mock<IAuthService> _authServiceMock = null!;
@@ -29,25 +46,20 @@ public class AuthControllerTests
     public async Task Login_ValidAdminCredentials_ReturnsOkWithLoginResponseDto()
     {
         // Arrange
-        var request = new LoginRequestDto
-        {
-            Email = "admin@kostfinder.com",
-            Password = "Admin@123456"
-        };
-        var loginData = new LoginResponseDto
-        {
-            AccessToken = "jwt-mock-token",
-            RefreshToken = "refresh-mock-token",
-            ExpiresIn = 3600,
-            User = new AuthUserDto
-            {
-                Id = Guid.NewGuid(),
-                Email = request.Email,
-                FullName = "System Admin",
-                Roles = new List<string> { nameof(UserRole.Admin) }
-            }
-        };
-        var serviceResult = ServiceResult<LoginResponseDto>.Success(loginData, "Login successful.");
+        var request = new LoginRequestDto("admin@kostfinder.com", "Admin@123456");
+        var loginData = new LoginResultDto(
+            "jwt-mock-token",
+            "refresh-mock-token",
+            DateTime.UtcNow.AddDays(7),
+            3600,
+            new AuthUserDto(
+                Guid.NewGuid(),
+                request.Email,
+                "System Admin",
+                new List<string> { nameof(UserRole.Admin) }
+            )
+        );
+        var serviceResult = ServiceResult<LoginResultDto>.Success(loginData, "Login successful.");
 
         _authServiceMock.Setup(s => s.LoginAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
@@ -58,19 +70,23 @@ public class AuthControllerTests
         // Assert
         result.Should().BeOfType<OkObjectResult>();
         var okResult = result as OkObjectResult;
-        okResult!.Value.Should().BeEquivalentTo(loginData);
+        okResult!.Value.Should().BeEquivalentTo(new LoginResponseDto(
+            loginData.AccessToken,
+            loginData.ExpiresIn,
+            loginData.User
+        ));
+
+        var setCookie = _controller.Response.Headers.SetCookie.ToString();
+        setCookie.Should().Contain($"{RefreshTokenCookieName}=refresh-mock-token");
+        setCookie.Should().Contain("httponly");
     }
 
     [Test]
     public async Task Login_InvalidCredentials_ReturnsUnauthorized()
     {
         // Arrange
-        var request = new LoginRequestDto
-        {
-            Email = "admin@kostfinder.com",
-            Password = "WrongPassword"
-        };
-        var failureResult = ServiceResult<LoginResponseDto>.Failure("Invalid email or password.", ServiceErrorType.Unauthorized);
+        var request = new LoginRequestDto("admin@kostfinder.com", "WrongPassword");
+        var failureResult = ServiceResult<LoginResultDto>.Failure("Invalid email or password.", ServiceErrorType.Unauthorized);
 
         _authServiceMock.Setup(s => s.LoginAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(failureResult);
@@ -87,48 +103,54 @@ public class AuthControllerTests
     }
 
     [Test]
-    public async Task RefreshToken_ValidToken_ReturnsOkWithRefreshTokenResponseDto()
+    public async Task RefreshToken_ValidCookie_ReturnsOkWithRefreshTokenResponseDto()
     {
         // Arrange
-        var request = new RefreshTokenRequestDto
-        {
-            RefreshToken = "valid-refresh-token"
-        };
-        var refreshData = new RefreshTokenResponseDto
-        {
-            AccessToken = "new-access-token",
-            RefreshToken = "new-refresh-token",
-            ExpiresIn = 3600
-        };
-        var serviceResult = ServiceResult<RefreshTokenResponseDto>.Success(refreshData, "Token refreshed successfully.");
+        _controller.Request.Headers.Cookie = $"{RefreshTokenCookieName}=valid-refresh-token";
 
-        _authServiceMock.Setup(s => s.RefreshTokenAsync(request, It.IsAny<CancellationToken>()))
+        var refreshData = new RefreshTokenResultDto(
+            "new-access-token",
+            "new-refresh-token",
+            DateTime.UtcNow.AddDays(7),
+            3600
+        );
+        var serviceResult = ServiceResult<RefreshTokenResultDto>.Success(refreshData, "Token refreshed successfully.");
+
+        _authServiceMock.Setup(s => s.RefreshTokenAsync("valid-refresh-token", It.IsAny<CancellationToken>()))
             .ReturnsAsync(serviceResult);
 
         // Act
-        var result = await _controller.RefreshToken(request, CancellationToken.None);
+        var result = await _controller.RefreshToken(CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<OkObjectResult>();
         var okResult = result as OkObjectResult;
-        okResult!.Value.Should().BeEquivalentTo(refreshData);
+        okResult!.Value.Should().BeEquivalentTo(new RefreshTokenResponseDto(
+            refreshData.AccessToken,
+            refreshData.ExpiresIn
+        ));
+
+        var setCookie = _controller.Response.Headers.SetCookie.ToString();
+        setCookie.Should().Contain($"{RefreshTokenCookieName}=new-refresh-token");
+        setCookie.Should().Contain("httponly");
     }
 
     [Test]
-    public async Task RefreshToken_InvalidToken_ReturnsBadRequest()
+    public async Task RefreshToken_InvalidCookie_ReturnsBadRequestAndClearsCookie()
     {
         // Arrange
-        var request = new RefreshTokenRequestDto
-        {
-            RefreshToken = "invalid-refresh-token"
-        };
-        var failureResult = ServiceResult<RefreshTokenResponseDto>.Failure("Invalid or expired refresh token.", ServiceErrorType.Validation);
+        _controller.Request.Headers.Cookie = $"{RefreshTokenCookieName}=invalid-refresh-token";
 
-        _authServiceMock.Setup(s => s.RefreshTokenAsync(request, It.IsAny<CancellationToken>()))
+        var failureResult = ServiceResult<RefreshTokenResultDto>.Failure(
+            "Invalid or expired refresh token.",
+            ServiceErrorType.Validation
+        );
+
+        _authServiceMock.Setup(s => s.RefreshTokenAsync("invalid-refresh-token", It.IsAny<CancellationToken>()))
             .ReturnsAsync(failureResult);
 
         // Act
-        var result = await _controller.RefreshToken(request, CancellationToken.None);
+        var result = await _controller.RefreshToken(CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<BadRequestObjectResult>();
@@ -136,43 +158,66 @@ public class AuthControllerTests
         badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
         var error = badRequestResult.Value as ErrorResponse;
         error!.Message.Should().Be("Invalid or expired refresh token.");
+
+        var setCookie = _controller.Response.Headers.SetCookie.ToString();
+        setCookie.Should().Contain($"{RefreshTokenCookieName}=;");
     }
 
     [Test]
-    public async Task RevokeToken_ValidToken_ReturnsOk()
+    public async Task RefreshToken_MissingCookie_ReturnsBadRequest()
     {
         // Arrange
-        var request = new RevokeTokenRequestDto
-        {
-            RefreshToken = "valid-refresh-token"
-        };
-        var serviceResult = ServiceResult<bool>.Success(true, "Token revoked successfully.");
+        var failureResult = ServiceResult<RefreshTokenResultDto>.Failure(
+            "Refresh token is required.",
+            ServiceErrorType.Validation
+        );
 
-        _authServiceMock.Setup(s => s.RevokeTokenAsync(request, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(serviceResult);
-
-        // Act
-        var result = await _controller.RevokeToken(request, CancellationToken.None);
-
-        // Assert
-        result.Should().BeOfType<OkObjectResult>();
-    }
-
-    [Test]
-    public async Task RevokeToken_InvalidToken_ReturnsBadRequest()
-    {
-        // Arrange
-        var request = new RevokeTokenRequestDto
-        {
-            RefreshToken = "nonexistent-token"
-        };
-        var failureResult = ServiceResult<bool>.Failure("Refresh token not found.", ServiceErrorType.Validation);
-
-        _authServiceMock.Setup(s => s.RevokeTokenAsync(request, It.IsAny<CancellationToken>()))
+        _authServiceMock.Setup(s => s.RefreshTokenAsync(string.Empty, It.IsAny<CancellationToken>()))
             .ReturnsAsync(failureResult);
 
         // Act
-        var result = await _controller.RevokeToken(request, CancellationToken.None);
+        var result = await _controller.RefreshToken(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        _authServiceMock.Verify(
+            s => s.RefreshTokenAsync(string.Empty, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task RevokeToken_ValidCookie_ReturnsOkAndClearsCookie()
+    {
+        // Arrange
+        _controller.Request.Headers.Cookie = $"{RefreshTokenCookieName}=valid-refresh-token";
+        var serviceResult = ServiceResult<bool>.Success(true, "Token revoked successfully.");
+
+        _authServiceMock.Setup(s => s.RevokeTokenAsync("valid-refresh-token", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serviceResult);
+
+        // Act
+        var result = await _controller.RevokeToken(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<OkObjectResult>();
+
+        var setCookie = _controller.Response.Headers.SetCookie.ToString();
+        setCookie.Should().Contain($"{RefreshTokenCookieName}=;");
+    }
+
+    [Test]
+    public async Task RevokeToken_InvalidCookie_ReturnsBadRequestAndClearsCookie()
+    {
+        // Arrange
+        _controller.Request.Headers.Cookie = $"{RefreshTokenCookieName}=nonexistent-token";
+        var failureResult = ServiceResult<bool>.Failure("Refresh token not found.", ServiceErrorType.Validation);
+
+        _authServiceMock.Setup(s => s.RevokeTokenAsync("nonexistent-token", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(failureResult);
+
+        // Act
+        var result = await _controller.RevokeToken(CancellationToken.None);
 
         // Assert
         result.Should().BeOfType<BadRequestObjectResult>();
@@ -180,6 +225,9 @@ public class AuthControllerTests
         badRequestResult!.Value.Should().BeOfType<ErrorResponse>();
         var error = badRequestResult.Value as ErrorResponse;
         error!.Message.Should().Be("Refresh token not found.");
+
+        var setCookie = _controller.Response.Headers.SetCookie.ToString();
+        setCookie.Should().Contain($"{RefreshTokenCookieName}=;");
     }
 
     [Test]
@@ -188,13 +236,12 @@ public class AuthControllerTests
         // Arrange
         var userId = Guid.NewGuid();
         var request = new UpdateProfileRequestDto("Budi Santoso");
-        var authUser = new AuthUserDto
-        {
-            Id = userId,
-            Email = "budi@example.com",
-            FullName = "Budi Santoso",
-            Roles = new List<string> { nameof(UserRole.User) }
-        };
+        var authUser = new AuthUserDto(
+            userId,
+            "budi@example.com",
+            "Budi Santoso",
+            new List<string> { nameof(UserRole.User) }
+        );
         var serviceResult = ServiceResult<AuthUserDto>.Success(authUser, "Profile updated successfully.");
 
         SetAuthenticatedUser(userId);
@@ -296,12 +343,12 @@ public class AuthControllerTests
         var userId = Guid.NewGuid();
         using var cts = new CancellationTokenSource();
         var request = new UpdateProfileRequestDto("Budi Santoso");
-        var authUser = new AuthUserDto
-        {
-            Id = userId,
-            Email = "budi@example.com",
-            FullName = "Budi Santoso"
-        };
+        var authUser = new AuthUserDto(
+            userId,
+            "budi@example.com",
+            "Budi Santoso",
+            new List<string>()
+        );
 
         SetAuthenticatedUser(userId);
         _authServiceMock.Setup(s => s.UpdateProfileAsync(userId, request, cts.Token))
