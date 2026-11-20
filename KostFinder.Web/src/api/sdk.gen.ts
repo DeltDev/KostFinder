@@ -883,7 +883,9 @@ export const getApiReviewsById = <ThrowOnError extends boolean = false>(options:
  * the same way and list it in place of the old one: the old row and its files are removed and the new photo
  * is stored under its own generated name.
  *
- * A newly attached photo is moved from `/images/temp/reviews/` to `/images/reviews/` as the edit is saved,
+ * A newly attached photo must be a fresh upload under `/images/temp/reviews/`; a permanent path is only
+ * accepted for a photo the review already stores, so an edit cannot attach a file that belongs to another
+ * review. A newly attached photo is moved from `/images/temp/reviews/` to `/images/reviews/` as the edit is saved,
  * so the temporary-storage cleanup can never delete a file a review points at. A photo that is already on
  * the review is not moved again; its stored paths are kept as they are.
  *

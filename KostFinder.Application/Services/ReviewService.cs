@@ -232,17 +232,31 @@ public class ReviewService(
                 ServiceErrorType.Forbidden);
         }
 
-        var missingImage = await FindMissingImageAsync(request.Images, review.Images, cancellationToken);
+        // Only photos the review does not have yet are fresh uploads to move out of temp staging; a photo it
+        // already stores keeps the permanent paths it was saved with.
+        var (keptImages, addedImages) = SplitImagesByStoredPath(review, request.Images);
+
+        // A photo the review does not have yet has to be a fresh upload: accepting a permanent path would let
+        // the caller attach a file another review already stores, and nothing proves they uploaded it.
+        var foreignImage = FindNonTempImage(addedImages);
+        if (foreignImage is not null)
+        {
+            return ServiceResult<ReviewDto>.Failure(
+                $"The photo '{foreignImage}' is not a new upload. A photo added to a review must be uploaded "
+                + $"to '{CreateReviewImageDtoValidator.TempReviewImagesPrefix}' first.",
+                ServiceErrorType.Validation);
+        }
+
+        var missingImage = await FindMissingImageAsync(
+            [.. keptImages, .. addedImages],
+            review.Images,
+            cancellationToken);
         if (missingImage is not null)
         {
             return ServiceResult<ReviewDto>.Failure(
                 $"The image '{missingImage}' has not been uploaded or no longer exists.",
                 ServiceErrorType.Validation);
         }
-
-        // Only photos the review does not have yet are fresh uploads to move out of temp staging; a photo it
-        // already stores keeps the permanent paths it was saved with.
-        var (keptImages, addedImages) = SplitImagesByStoredPath(review, request.Images);
 
         var promotionResult = await PromoteImagesAsync(addedImages, cancellationToken);
         if (!promotionResult.IsSuccess)
@@ -265,7 +279,18 @@ public class ReviewService(
             [.. keptImages, .. promotionResult.Data!],
             removedImageFiles);
 
-        await reviewRepository.UpdateAsync(review, cancellationToken);
+        try
+        {
+            await reviewRepository.UpdateAsync(review, cancellationToken);
+        }
+        catch
+        {
+            // The rows never reached the database, so the promoted files are orphans and a retry would fail on
+            // uploads that are no longer in temp staging. Moving them back leaves storage and the database as
+            // they were before the edit.
+            await RestorePromotedImagesAsync(promotionResult.Data!, cancellationToken);
+            throw;
+        }
 
         // The rows are gone, so drop the files no stored photo points at any more. Deleting the files is best
         // effort and runs after the save: a photo the caller also attached to another review keeps its files,
@@ -359,8 +384,8 @@ public class ReviewService(
 
     /// <summary>
     ///     Moves freshly uploaded photos out of `/images/temp/reviews/` into permanent storage, so the temp cleanup
-    ///     cannot delete a file a review already points at. Photos already under the permanent prefix are left as
-    ///     they are.
+    ///     cannot delete a file a review already points at. Only new photos are promoted; a photo the review
+    ///     already stores never reaches this method.
     /// </summary>
     private Task<ServiceResult<IReadOnlyList<CreateReviewImageDto>>> PromoteImagesAsync(
         IReadOnlyList<CreateReviewImageDto> images,
@@ -377,6 +402,59 @@ public class ReviewService(
                 Caption = image.Caption
             },
             cancellationToken);
+
+    /// <summary>
+    ///     Returns the first path of a photo the review does not have yet that is not a fresh upload under
+    ///     temporary review staging, so a permanent file cannot be attached by reference.
+    /// </summary>
+    private static string? FindNonTempImage(IReadOnlyList<CreateReviewImageDto> images)
+    {
+        foreach (var image in images)
+        {
+            if (ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+                    image.ImagePath,
+                    CreateReviewImageDtoValidator.TempReviewImagesPrefix,
+                    requireThumbnail: false) is null)
+            {
+                return image.ImagePath;
+            }
+
+            if (ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+                    image.ThumbnailPath,
+                    CreateReviewImageDtoValidator.TempReviewImagesPrefix,
+                    requireThumbnail: true) is null)
+            {
+                return image.ThumbnailPath;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Moves the files of photos promoted for this edit back into temporary staging after the save failed,
+    ///     so the retry finds the same uploads and no permanent file is orphaned. Restoring is best effort: the
+    ///     save failure is what the caller needs to see.
+    /// </summary>
+    private async Task RestorePromotedImagesAsync(
+        IReadOnlyList<CreateReviewImageDto> promotedImages,
+        CancellationToken cancellationToken)
+    {
+        if (promotedImages.Count == 0)
+        {
+            return;
+        }
+
+        var promotedFiles = promotedImages
+            .SelectMany(image => new[] { image.ImagePath, image.ThumbnailPath })
+            .ToList();
+
+        // The token is deliberately not passed on: a cancelled save still has to undo its promotion.
+        await fileStorageService.RestoreTempImagesAsync(
+            ReviewImageStorageCategory,
+            promotedFiles,
+            CancellationToken.None);
+    }
 
     /// <summary>
     ///     Aligns the stored photos with the requested ones: captions are updated in place, photos the request

@@ -882,6 +882,116 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task UpdateReviewAsync_NewPhotoAlreadyPermanent_ReturnsValidationFailureWithoutPromoting()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+
+        // The second photo is a permanent file, e.g. one another review already stores. Only a fresh temp
+        // upload may be attached, so the edit must not adopt that file by reference.
+        var permanentImagePath = "/images/reviews/" + SecondHexId + ".webp";
+        var permanentThumbnailPath = "/images/reviews/" + SecondHexId + "_thumb.webp";
+        var request = CreateValidUpdateRequest() with
+        {
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = ValidImagePath,
+                    ThumbnailPath = ValidThumbnailPath,
+                    Caption = "Caption lama"
+                },
+                new CreateReviewImageDto
+                {
+                    ImagePath = permanentImagePath,
+                    ThumbnailPath = permanentThumbnailPath,
+                    Caption = "Foto milik review lain"
+                }
+            ]
+        };
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain(permanentImagePath);
+
+        review.Images.Should().ContainSingle();
+        _fileStorageServiceMock.Verify(
+            storage => storage.PromoteTempImagesAsync(
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+        _reviewRepositoryMock.Verify(
+            repository => repository.UpdateAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_SaveFailsAfterPromotion_RestoresPromotedFilesAndRethrows()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The database is unavailable."));
+
+        IReadOnlyCollection<string>? restoredPaths = null;
+        _fileStorageServiceMock
+            .Setup(storage => storage.RestoreTempImagesAsync(
+                "reviews",
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, IEnumerable<string>, CancellationToken>(
+                (_, paths, _) => restoredPaths = paths.ToList())
+            .ReturnsAsync(ServiceResult<int>.Success(2));
+
+        var request = CreateValidUpdateRequest() with
+        {
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = ValidImagePath,
+                    ThumbnailPath = ValidThumbnailPath,
+                    Caption = "Caption lama"
+                },
+                new CreateReviewImageDto
+                {
+                    ImagePath = SecondImagePath,
+                    ThumbnailPath = SecondThumbnailPath,
+                    Caption = "Foto baru"
+                }
+            ]
+        };
+
+        // Act
+        var act = () => _service.UpdateReviewAsync(review.Id, request);
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidOperationException>();
+
+        // The promoted photo goes back to temp staging, so retrying the same request finds its upload again.
+        restoredPaths.Should().BeEquivalentTo(
+            PromoteTestPath(SecondImagePath),
+            PromoteTestPath(SecondThumbnailPath));
+        _fileStorageServiceMock.Verify(
+            storage => storage.DeleteStoredFilesAsync(
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task UpdateReviewAsync_StoredPhotoFileMissing_KeepsTheStoredPhoto()
     {
         // Arrange
