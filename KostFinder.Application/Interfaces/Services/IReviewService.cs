@@ -36,4 +36,9 @@ public interface IReviewService
         Guid id,
         Guid? callerId = null,
         CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<PagedResult<ReviewDto>>> GetReviewsOwnedBySelfAsync(
+        Guid selfId,
+        ReviewQueryDto query,
+        CancellationToken cancellationToken = default);
 }
