@@ -11,6 +11,10 @@ public interface IReviewRepository
         ReviewQueryDto query,
         Guid? ownerId = null,
         CancellationToken cancellationToken = default);
+    Task<PagedResult<ReviewDto>> GetPagedSelfAsync(
+        Guid selfId,
+        ReviewQueryDto query,
+        CancellationToken cancellationToken = default);
 
     Task<int> CountLowRatedSinceAsync(
         int maxRating,

@@ -228,6 +228,60 @@ public class ReviewsController(
     }
 
     /// <summary>
+    ///     Get a page of the reviews the signed-in user wrote.
+    /// </summary>
+    /// <remarks>
+    ///     The reviewer is always the caller: the account id is read from the token, never from the request, so this
+    ///     endpoint cannot be asked for somebody else's reviews. Admin and HumanResources see their own reviews here
+    ///     too; every review is available to them through `GET /api/reviews` instead.
+    ///
+    ///     - `searchTerm` matches the reviewer's name and email, the kost name and the comment,
+    ///       case-insensitively and trimmed; an empty or omitted value returns every review.
+    ///     - `kostId`, `rating` and `maxRating` narrow the list by kost, exact stars and a star ceiling, and always
+    ///       run on top of the caller's own reviews.
+    ///     - `pageNumber` is one-based and defaults to 1, and `pageSize` defaults to 100 and cannot exceed 1000.
+    ///       Reviews are ordered newest first.
+    ///
+    ///     The body carries the same `ReviewDto` items and paging envelope as the moderation listing, so the client
+    ///     reuses the same renderer.
+    ///
+    ///     Sample request:
+    ///
+    ///         GET /api/reviews/me?pageNumber=2&amp;pageSize=10
+    /// </remarks>
+    /// <param name="query">Search text, rating and kost filters and the page number.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="200">One page of the caller's reviews with its pagination metadata.</response>
+    /// <response code="400">The query parameters are invalid.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller's role may not read reviews.</response>
+    /// <response code="500">The reviews could not be read.</response>
+    [HttpGet("me")]
+    [Authorize(Roles =
+        $"{nameof(UserRole.User)},{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(PagedResult<ReviewDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetMyReviewsAsync(
+        [FromQuery] ReviewQueryDto query,
+        CancellationToken cancellationToken)
+    {
+        // The listing is scoped to the caller, so the reviewer id comes from the token and is never taken from the
+        // request.
+        var userId = currentUserService.UserId;
+        if (userId is null)
+            return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
+
+        var result = await reviewService.GetReviewsOwnedBySelfAsync(userId.Value, query, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Delete a review permanently.
     /// </summary>
     /// <remarks>

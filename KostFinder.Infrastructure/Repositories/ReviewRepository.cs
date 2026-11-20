@@ -10,14 +10,34 @@ namespace KostFinder.Infrastructure.Repositories;
 
 public class ReviewRepository(AppDbContext context) : IReviewRepository
 {
-    public async Task<PagedResult<ReviewDto>> GetPagedAsync(
+    public Task<PagedResult<ReviewDto>> GetPagedAsync(
         ReviewQueryDto query,
         Guid? ownerId = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var reviews = ApplyFilters(context.Reviews.AsNoTracking(), query, ownerId);
+        return PageAsync(ApplyFilters(context.Reviews.AsNoTracking(), query, ownerId), query, cancellationToken);
+    }
+
+    public Task<PagedResult<ReviewDto>> GetPagedSelfAsync(
+        Guid selfId,
+        ReviewQueryDto query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        // The author comes from the token, so it is added as a hard scope that the request filters can only narrow.
+        var reviews = context.Reviews.AsNoTracking().Where(review => review.UserId == selfId);
+
+        return PageAsync(ApplyFilters(reviews, query, ownerId: null), query, cancellationToken);
+    }
+
+    private async Task<PagedResult<ReviewDto>> PageAsync(
+        IQueryable<Review> reviews,
+        ReviewQueryDto query,
+        CancellationToken cancellationToken)
+    {
         var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
         var totalCount = await reviews.CountAsync(cancellationToken);
 

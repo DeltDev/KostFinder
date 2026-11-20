@@ -2545,6 +2545,70 @@ export type PutApiReviewsByIdResponses = {
 
 export type PutApiReviewsByIdResponse = PutApiReviewsByIdResponses[keyof PutApiReviewsByIdResponses];
 
+export type GetApiReviewsMeData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Number of reviews returned per page. Defaults to 100, maximum 1000.
+         */
+        PageSize?: number;
+        /**
+         * Free-text search over the reviewer's name and email, the kost name and the comment, case-insensitive
+         * and trimmed. Null, empty or whitespace returns every review.
+         */
+        SearchTerm?: string;
+        /**
+         * Only return the reviews of this kost. Null returns every kost.
+         */
+        KostId?: string;
+        /**
+         * Only return the reviews with exactly this star rating (1-5). Null returns every rating.
+         */
+        Rating?: number;
+        /**
+         * Only return the reviews rated at most this many stars, used by the "low rating" filter. Null applies
+         * no ceiling.
+         */
+        MaxRating?: number;
+        /**
+         * One-based page number. Must be at least 1.
+         */
+        PageNumber?: number;
+    };
+    url: '/api/Reviews/me';
+};
+
+export type GetApiReviewsMeErrors = {
+    /**
+     * The query parameters are invalid.
+     */
+    400: ErrorResponse;
+    /**
+     * The caller is not authenticated.
+     */
+    401: ErrorResponse;
+    /**
+     * The caller's role may not read reviews.
+     */
+    403: ErrorResponse;
+    /**
+     * The reviews could not be read.
+     */
+    500: ErrorResponse;
+};
+
+export type GetApiReviewsMeError = GetApiReviewsMeErrors[keyof GetApiReviewsMeErrors];
+
+export type GetApiReviewsMeResponses = {
+    /**
+     * One page of the caller's reviews with its pagination metadata.
+     */
+    200: ReviewDtoPagedResult;
+};
+
+export type GetApiReviewsMeResponse = GetApiReviewsMeResponses[keyof GetApiReviewsMeResponses];
+
 export type DeleteApiRoomsByIdData = {
     body?: never;
     path: {

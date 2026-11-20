@@ -112,6 +112,47 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task GetReviewsOwnedBySelfAsync_InvalidQuery_ReturnsValidationFailure()
+    {
+        // Arrange
+        var query = new ReviewQueryDto { PageSize = 0 };
+
+        // Act
+        var result = await _service.GetReviewsOwnedBySelfAsync(AuthorId, query);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _reviewRepositoryMock.Verify(
+            repository => repository.GetPagedSelfAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<ReviewQueryDto>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task GetReviewsOwnedBySelfAsync_QueryProvided_ReturnsRepositoryPage()
+    {
+        // Arrange
+        var query = new ReviewQueryDto { PageNumber = 2 };
+        var page = CreatePage();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetPagedSelfAsync(
+                AuthorId,
+                query,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(page);
+
+        // Act
+        var result = await _service.GetReviewsOwnedBySelfAsync(AuthorId, query);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().BeSameAs(page);
+    }
+
+    [Test]
     public async Task GetKostReviewsAsync_KostExists_ReturnsRepositoryPage()
     {
         // Arrange
