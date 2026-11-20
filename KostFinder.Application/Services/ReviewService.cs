@@ -309,17 +309,12 @@ public class ReviewService(
                 image.ThumbnailPath,
                 CreateReviewImageDtoValidator.TempReviewImagesPrefix);
 
-            if (imageName is null || thumbnailName is null)
+            if (!await fileStorageService.ImageExistsAsync(ReviewImageStorageCategory, imageName!, cancellationToken))
             {
                 return image.ImagePath;
             }
 
-            if (!await fileStorageService.ImageExistsAsync(ReviewImageStorageCategory, imageName, cancellationToken))
-            {
-                return image.ImagePath;
-            }
-
-            if (!await fileStorageService.ImageExistsAsync(ReviewImageStorageCategory, thumbnailName, cancellationToken))
+            if (!await fileStorageService.ImageExistsAsync(ReviewImageStorageCategory, thumbnailName!, cancellationToken))
             {
                 return image.ThumbnailPath;
             }

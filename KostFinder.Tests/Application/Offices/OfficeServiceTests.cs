@@ -492,6 +492,48 @@ public class OfficeServiceTests
     }
 
     [Test]
+    public async Task UpdateOfficeAsync_RepositoryUpdateFails_ReturnsNotFoundFailure()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        var existingOffice = new Office
+        {
+            Id = officeId,
+            Name = "Office",
+            Address = "Address",
+            City = "City",
+            Latitude = -7.36m,
+            Longitude = 110.51m,
+            IsActive = true
+        };
+        var request = new UpdateOfficeRequestDto(
+            "Office",
+            "Address",
+            "City",
+            -7.36m,
+            110.51m,
+            true);
+
+        _officeRepositoryMock
+            .Setup(r => r.GetByIdAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingOffice);
+        _officeRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.IsAny<Office>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.UpdateOfficeAsync(officeId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Office '{officeId}' was not found.");
+    }
+
+    [Test]
     public async Task UpdateOfficeAsync_DuplicateNameOnAnotherOffice_ReturnsConflictFailure()
     {
         // Arrange
@@ -897,6 +939,39 @@ public class OfficeServiceTests
                 It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Test]
+    public async Task RestoreOfficeAsync_RepositoryRestoreFails_ReturnsNotFoundFailure()
+    {
+        // Arrange
+        var officeId = Guid.NewGuid();
+        _officeRepositoryMock
+            .Setup(r => r.GetByIdIncludingDeletedAsync(officeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Office
+            {
+                Id = officeId,
+                Name = "Formulatrix Salatiga",
+                DeletedAt = DateTime.UtcNow.AddDays(-1)
+            });
+        _officeRepositoryMock
+            .Setup(r => r.ExistsByNameAsync("Formulatrix Salatiga", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _officeRepositoryMock
+            .Setup(r => r.RestoreAsync(
+                officeId,
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.RestoreOfficeAsync(officeId);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Office '{officeId}' was not found.");
     }
 
     [Test]

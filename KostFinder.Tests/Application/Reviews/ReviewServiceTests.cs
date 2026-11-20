@@ -260,6 +260,32 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task CreateReviewAsync_CreatedReviewMissingAfterInsert_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReviewDto?)null);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be("The review was created but could not be read back.");
+    }
+
+    [Test]
     public async Task CreateReviewAsync_InvalidRating_ReturnsValidationFailure()
     {
         // Arrange
@@ -583,7 +609,50 @@ public class ReviewServiceTests
             Times.Once);
     }
 
-    [Test]
+    [Test]
+    public async Task UpdateReviewAsync_UnauthenticatedCaller_ReturnsUnauthorized()
+    {
+        // Arrange
+        _currentUserServiceMock.SetupGet(service => service.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.SetupGet(service => service.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _service.UpdateReviewAsync(Guid.NewGuid(), CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+        result.Message.Should().Be("Authentication is required to edit a review.");
+        _reviewRepositoryMock.Verify(
+            repository => repository.GetForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_UpdatedReviewMissingAfterUpdate_ReturnsNotFound()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReviewDto?)null);
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be("The review was updated but could not be read back.");
+    }
+
+    [Test]
     public async Task UpdateReviewAsync_PhotoLeftOut_RemovesStoredPhoto()
     {
         // Arrange
