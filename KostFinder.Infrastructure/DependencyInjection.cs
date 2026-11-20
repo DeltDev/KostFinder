@@ -1,4 +1,5 @@
-﻿using KostFinder.Application.Configurations;
+﻿using System.Diagnostics.CodeAnalysis;
+using KostFinder.Application.Configurations;
 using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -12,6 +13,7 @@ namespace KostFinder.Infrastructure;
 
 public static class DependencyInjection
 {
+    [SuppressMessage("ReSharper", "UnusedMethodReturnValue.Global")]
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration

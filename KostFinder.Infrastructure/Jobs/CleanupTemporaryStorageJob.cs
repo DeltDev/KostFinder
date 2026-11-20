@@ -19,7 +19,7 @@ public sealed class CleanupTemporaryStorageJob(
         fileStorageService ?? throw new ArgumentNullException(nameof(fileStorageService));
 
     private readonly FileStorageOptions _options =
-        options?.Value ?? throw new ArgumentNullException(nameof(options));
+        (options ?? throw new ArgumentNullException(nameof(options))).Value;
 
     private readonly ILogger<CleanupTemporaryStorageJob> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
