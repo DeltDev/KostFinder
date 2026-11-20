@@ -1,5 +1,8 @@
-﻿namespace KostFinder.Domain.Models;
+﻿using System.Diagnostics.CodeAnalysis;
 
+namespace KostFinder.Domain.Models;
+
+[SuppressMessage("ReSharper", "PropertyCanBeMadeInitOnly.Global")]
 public class ReviewImage
 {
     public Guid Id { get; set; }

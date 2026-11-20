@@ -1,7 +1,9 @@
-﻿using KostFinder.Domain.Enums;
+﻿using System.Diagnostics.CodeAnalysis;
+using KostFinder.Domain.Enums;
 
 namespace KostFinder.Domain.Models;
 
+[SuppressMessage("ReSharper", "PropertyCanBeMadeInitOnly.Global")]
 public class KostProperty
 {
     public Guid Id { get; set; }

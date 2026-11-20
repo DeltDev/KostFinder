@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using KostFinder.Domain.Enums;
 
 namespace KostFinder.Domain.Models;
 
+[SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
 public class User
 {
     public Guid Id { get; init; }
