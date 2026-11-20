@@ -23,6 +23,10 @@ import { SidebarContent, SidebarHeader } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  kostDetailMessages,
+  kostDetailValueMessages,
+} from "@/i18n/messages/kost-detail";
+import {
   publicKostMessages,
   publicKostValueMessages,
 } from "@/i18n/messages/public-kosts";
@@ -33,6 +37,7 @@ import { getImageUrl } from "@/lib/image";
 import { KostReviewDialog } from "./kost-review-dialog";
 import { DeleteKostReviewDialog } from "./delete-kost-review-dialog";
 import { KostUserReviewCard } from "./kost-user-review-card";
+import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
 import { getReviewPermissions, resolveMyReview } from "./review-identity";
 import { useKostReviews } from "./use-kost-reviews";
 import { cn } from "cn";
@@ -78,8 +83,24 @@ export function KostExplorerSidebarDetail({
   const activeTab = controlledActiveTab ?? internalTab;
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [reviewLightbox, setReviewLightbox] = useState<{
+    review: PublicReviewDto;
+    index: number;
+  } | null>(null);
 
   const intl = useIntl();
+
+  // One mapping drives both the thumbnails and the lightbox so their indices stay in sync.
+  const getReviewImages = (review: PublicReviewDto) =>
+    (review.images ?? [])
+      .map((img) => ({
+        src: getImageUrl(img.imagePath || img.thumbnailPath),
+        thumbnail: getImageUrl(img.thumbnailPath || img.imagePath),
+        caption:
+          img.caption ||
+          intl.formatMessage(kostDetailMessages.reviewPhotoCaption),
+      }))
+      .filter((image) => Boolean(image.src));
 
   const formatPrice = (price: number) => {
     return intl.formatNumber(price, {
@@ -936,60 +957,74 @@ export function KostExplorerSidebarDetail({
                   </div>
                 )
               ) : (
-                otherReviews.map((rev) => (
-                  <Card key={rev.id} size="sm">
-                    <CardContent className="flex flex-col gap-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <div className="size-7 rounded-full bg-muted text-foreground font-semibold text-xs flex items-center justify-center">
-                            {(rev.userName || "U").charAt(0).toUpperCase()}
-                          </div>
-                          <div className="font-semibold text-xs text-foreground">
-                            {rev.userName ||
-                              intl.formatMessage(
-                                publicKostMessages.detailResidentFallback,
-                              )}
-                          </div>
-                        </div>
+                otherReviews.map((rev) => {
+                  const images = getReviewImages(rev);
 
-                        <div className="flex items-center gap-0.5 text-amber-500">
-                          <Star className="size-3 fill-amber-500 text-amber-500" />
-                          <span className="text-xs font-bold text-foreground">
-                            {rev.rating ?? 5}
-                          </span>
-                        </div>
-                      </div>
-
-                      {rev.comment && (
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          "{rev.comment}"
-                        </p>
-                      )}
-
-                      {rev.images && rev.images.length > 0 && (
-                        <div className="flex gap-1.5 pt-1 overflow-x-auto no-scrollbar">
-                          {rev.images.map((img, idx) => (
-                            <img
-                              key={img.id || idx}
-                              src={getImageUrl(img.thumbnailPath || img.imagePath)}
-                              alt={
-                                img.caption ||
+                  return (
+                    <Card key={rev.id} size="sm">
+                      <CardContent className="flex flex-col gap-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <div className="size-7 rounded-full bg-muted text-foreground font-semibold text-xs flex items-center justify-center">
+                              {(rev.userName || "U").charAt(0).toUpperCase()}
+                            </div>
+                            <div className="font-semibold text-xs text-foreground">
+                              {rev.userName ||
                                 intl.formatMessage(
-                                  publicKostMessages.detailReviewPhotoAlt,
-                                )
-                              }
-                              className="size-14 rounded-md object-cover border"
-                            />
-                          ))}
-                        </div>
-                      )}
+                                  publicKostMessages.detailResidentFallback,
+                                )}
+                            </div>
+                          </div>
 
-                      <div className="text-xs text-muted-foreground pt-0.5">
-                        {formatReviewDate(rev.createdAt)}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
+                          <div className="flex items-center gap-0.5 text-amber-500">
+                            <Star className="size-3 fill-amber-500 text-amber-500" />
+                            <span className="text-xs font-bold text-foreground">
+                              {rev.rating ?? 5}
+                            </span>
+                          </div>
+                        </div>
+
+                        {rev.comment && (
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            "{rev.comment}"
+                          </p>
+                        )}
+
+                        {images.length > 0 && (
+                          <div className="flex gap-1.5 pt-1 overflow-x-auto no-scrollbar">
+                            {images.map((image, idx) => (
+                              <button
+                                key={`${image.src}-${idx}`}
+                                type="button"
+                                onClick={() =>
+                                  setReviewLightbox({ review: rev, index: idx })
+                                }
+                                aria-label={intl.formatMessage(
+                                  kostDetailValueMessages.enlargeReviewPhoto,
+                                  { index: idx + 1 },
+                                )}
+                                className="group relative size-14 shrink-0 cursor-zoom-in overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <img
+                                  src={image.thumbnail}
+                                  alt={image.caption}
+                                  className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                                  <Maximize2 className="size-3.5" />
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="text-xs text-muted-foreground pt-0.5">
+                          {formatReviewDate(rev.createdAt)}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
               )}
             </div>
 
@@ -1027,6 +1062,30 @@ export function KostExplorerSidebarDetail({
           </TabsContent>
         </Tabs>
       </SidebarContent>
+
+      {reviewLightbox && (
+        <KostDetailGalleryLightbox
+          images={getReviewImages(reviewLightbox.review)}
+          index={reviewLightbox.index}
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setReviewLightbox(null);
+          }}
+          onIndexChange={(index) =>
+            setReviewLightbox((current) =>
+              current ? { ...current, index } : null,
+            )
+          }
+          title={intl.formatMessage(
+            kostDetailValueMessages.reviewPhotoGalleryTitle,
+            {
+              name:
+                reviewLightbox.review.userName ||
+                intl.formatMessage(kostDetailMessages.reviewResidentFallback),
+            },
+          )}
+        />
+      )}
     </div>
   );
 }
