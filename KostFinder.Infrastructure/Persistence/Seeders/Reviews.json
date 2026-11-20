@@ -1,0 +1,1528 @@
+{
+  "reviews": [
+    {
+      "kostName": "Mas Adi",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempatnya sangat nyaman, bersih dan tenang. Fasilitas lengkap sesuai deskripsi, dekat ke minimarket dan warung makan.",
+      "images": []
+    },
+    {
+      "kostName": "Ika Gilar Hapsari",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kamar cukup luas dan sirkulasi udara bagus. Pemilik ramah dan responsif saat ada kendala air atau listrik.",
+      "images": []
+    },
+    {
+      "kostName": "Pak Mangku",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, akses mudah ke jalan raya dan kampus. Parkiran motor luas dan aman ada gerbang tertutup.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Bu Yati",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kebersihan kamar mandi dan area bersama sangat terjaga. Suasana kondusif buat istirahat setelah kerja seharian.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Joglo Srimanganti",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar bersih, kasur empuk dan lemari pakaian memadai. Wi-Fi lumayan kencang buat kebutuhan kerja remote.",
+      "images": [
+        {
+          "path": "Reviews/Curated/kost-joglo-srimanganti/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kost Joglo Srimanganti"
+        },
+        {
+          "path": "Reviews/Curated/kost-joglo-srimanganti/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kost Joglo Srimanganti"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos Pak Hery Purnomo",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost Ternyaman Se Salatiga Guys",
+      "images": [
+        {
+          "path": "Reviews/Curated/kos-pak-hery-purnomo/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kos Pak Hery Purnomo"
+        },
+        {
+          "path": "Reviews/Curated/kos-pak-hery-purnomo/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kos Pak Hery Purnomo"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos Pak Gandi",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Harga sewa sebanding dengan fasilitas yang didapat. Suasana tidak bising, tetangga kost juga tertib dan sopan.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Budi Safari",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kost terawat dengan baik, sirkulasi kamar mandi dalam lancar. Pemilik kost sangat ramah dan suka membantu.",
+      "images": [
+        {
+          "path": "Reviews/Curated/kos-budi-safari/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kos Budi Safari"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos Griya Ayem",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Fasilitas dasar lengkap, kamar bersih dan bebas bau. Dekat kemana-mana, cari makan malam sangat gampang.",
+      "images": []
+    },
+    {
+      "kostName": "Ibu Lilik",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Bangunan tergolong baru, pencahayaan alami kamar bagus di siang hari. Parkiran motor rapi dan aman.",
+      "images": [
+        {
+          "path": "Reviews/Curated/ibu-lilik/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Ibu Lilik"
+        }
+      ]
+    },
+    {
+      "kostName": "Pak Kahar",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kamar mandi bersih dan air hangat berfungsi normal. Cuma sinyal provider tertentu agak turun di bagian pojok.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Sukoharjo",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Sangat recommended untuk mahasiswa atau karyawan. Lingkungan adem, sejuk dan bebas jam malam yang fleksibel tapi tertib.",
+      "images": [
+        {
+          "path": "Reviews/Curated/kost-sukoharjo/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kost Sukoharjo"
+        },
+        {
+          "path": "Reviews/Curated/kost-sukoharjo/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kost Sukoharjo"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos Karyawan Istaqna",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar bersih dan rapi saat pertama check-in. Area jemuran luas dan dapur bersama cukup bersih.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Adista",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Akses jalan ke kost cukup lega, lingkungan ramah dan tidak bising kendaraan. Keamanan malam terjamin aman.",
+      "images": []
+    },
+    {
+      "kostName": "Dhe Lik Kos",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Overall bagus, fasilitas sesuai harga. Ruang kamar cukup nyaman buat istirahat dan meja belajar memadai.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Karyawan Tanara",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar bersih dan ventilasi baik. Pemilik tinggal tidak jauh jadi penanganan komplain cepat tanggap.",
+      "images": [
+        {
+          "path": "Reviews/Curated/kos-karyawan-tanara/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kos Karyawan Tanara"
+        },
+        {
+          "path": "Reviews/Curated/kos-karyawan-tanara/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kos Karyawan Tanara"
+        }
+      ]
+    },
+    {
+      "kostName": "Wisma Gadjah Mada",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kost yang nyaman dan tenang. Disediakan dispenser air minum bersama, sangat membantu menghemat pengeluaran bulanan.",
+      "images": []
+    },
+    {
+      "kostName": "Tiga Kost",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Parkir motor aman dan tertata rapi. Lokasi dekat perkantoran dan fasilitas umum, sangat praktis.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Arofah",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Suasana kos hening dan nyaman untuk fokus belajar. Kamar mandi bersih dan tidak licin.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Wisma Samodra",
+      "authorEmail": "user@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Fasilitas AC dan air panas berjalan optimal. Lingkungan perumahan tenang dan terpantau CCTV 24 jam.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Veteran 122",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar rapi, kebersihan lorong rutin disapu. Akses masuk mudah dan tidak banjir saat hujan lebat.",
+      "images": [
+        {
+          "path": "Reviews/Curated/kos-veteran-122/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kos Veteran 122"
+        },
+        {
+          "path": "Reviews/Curated/kos-veteran-122/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kos Veteran 122"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos Kekey",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat kost bersih dan nyaman. Ibu kost ramah sekali dan sangat perhatian ke anak-anak kost.",
+      "images": [
+        {
+          "path": "Reviews/Curated/kos-kekey/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kos Kekey"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Anugerah",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar luas, fasilitas standar lengkap. Lingkungan perumahan asri dan aman untuk parkir motor.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Bu Mery",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Sangat puas tinggal di sini, lingkungan kondusif dan fasilitas bersama seperti kulkas dan dapur bersih.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Pak Hery Purnomo",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kos pak heri squad menyala terus🔥🔥",
+      "images": []
+    },
+    {
+      "kostName": "ME Kost 1 Salatiga",
+      "authorEmail": "reviewer2@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Pelayanan pengelola sangat baik. Fasilitas Wi-Fi stabil buat meeting online harian.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/me-kost-1-salatiga/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar ME Kost 1 Salatiga"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Putri Kalicacing",
+      "authorEmail": "reviewer2@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kost bersih, tertib, dan aman. Lokasi dekat warteg dan laundry kiloan, sangat memudahkan anak kost.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-putri-kalicacing/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kost Putri Kalicacing"
+        },
+        {
+          "path": "Reviews/Discovered/kost-putri-kalicacing/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kost Putri Kalicacing"
+        }
+      ]
+    },
+    {
+      "kostName": "White Kost Salatiga",
+      "authorEmail": "reviewer2@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kamar mandinya bersih, sirkulasi udara bagus jadi tidak pengap. Sangat nyaman untuk istirahat.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Putra LANGIT (Khusus UIN Salatiga)",
+      "authorEmail": "reviewer2@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Pengalaman tinggal menyenangkan, keamanan terjaga dengan gerbang yang selalu digembok saat malam.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Pak Hery Purnomo",
+      "authorEmail": "reviewer2@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "",
+      "images": []
+    },
+    {
+      "kostName": "Green Kost Ambarawa",
+      "authorEmail": "reviewer3@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Lingkungan aman dan tenang, penghuni lain tidak berisik. Fasilitas lengkap dan harga bersahabat.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Pak Hery Purnomo",
+      "authorEmail": "reviewer3@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "",
+      "images": []
+    },
+    {
+      "kostName": "Immanuel Kost",
+      "authorEmail": "reviewer3@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Kamar terawat, perabotan seperti lemari dan kasur dalam kondisi prima. Suasana aman dan nyaman.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/immanuel-kost/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Immanuel Kost"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos Putri GRIYA SOFIA",
+      "authorEmail": "reviewer3@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Air bersih lancar, parkiran motor luas. Dekat dengan jalan protokol namun tetap tenang di dalam.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kos-putri-griya-sofia/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kos Putri GRIYA SOFIA"
+        }
+      ]
+    },
+    {
+      "kostName": "Patra Guesthouse Syariah Salatiga RedPartner",
+      "authorEmail": "reviewer3@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Cocok untuk pekerja yang butuh ketenangan setelah jam kantor. Bersih, aman, dan tertib.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/patra-guesthouse-syariah-salatiga-redpartner/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Patra Guesthouse Syariah Salatiga RedPartner"
+        },
+        {
+          "path": "Reviews/Discovered/patra-guesthouse-syariah-salatiga-redpartner/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Patra Guesthouse Syariah Salatiga RedPartner"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Putra",
+      "authorEmail": "reviewer4@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Fasilitas dasar memadai, kebersihan lingkungan kost baik. Penjaga kost sigap membantu jika ada keluhan.",
+      "images": []
+    },
+    {
+      "kostName": "Kost ekslusif 24 bawen",
+      "authorEmail": "reviewer4@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kamar luas dan bersih, kasur empuk. Suasana kost terasa seperti di rumah sendiri.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Gawe Rukun",
+      "authorEmail": "reviewer4@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Keamanan bagus karena akses masuk memakai kunci khusus gerbang. Air jernih dan lancar sepanjang hari.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Pak Hery Purnomo",
+      "authorEmail": "reviewer4@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "",
+      "images": []
+    },
+    {
+      "kostName": "Kost Bu Mull",
+      "authorEmail": "reviewer4@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Harga terjangkau untuk fasilitas yang disediakan. Kamar mandi bersih dan terawat dengan rutin.",
+      "images": []
+    },
+    {
+      "kostName": "Star Kost Ambarawa",
+      "authorEmail": "reviewer5@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Puas dengan fasilitas dan pelayanan pengelola kos. AC dingin dan Wi-Fi cepat.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/star-kost-ambarawa/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Star Kost Ambarawa"
+        },
+        {
+          "path": "Reviews/Discovered/star-kost-ambarawa/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Star Kost Ambarawa"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Talesya Salatiga",
+      "authorEmail": "reviewer5@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kost sangat bersih dan wangi di area lorong. Lingkungan tenang tidak bising suara knalpot.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-talesya-salatiga/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kost Talesya Salatiga"
+        },
+        {
+          "path": "Reviews/Discovered/kost-talesya-salatiga/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kost Talesya Salatiga"
+        }
+      ]
+    },
+    {
+      "kostName": "Rumah Kos SS Bawen Harian, Mingguan, Bulanan",
+      "authorEmail": "reviewer5@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Sirkulasi udara kamar sangat bagus, jendela besar menghadap taman kecil. Suasana asri dan sejuk.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Putra Kauman 1A",
+      "authorEmail": "reviewer5@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Parkir mobil dan motor lega, keamanan terjaga 24 jam dengan CCTV. Lokasi sangat mudah dijangkau ojek online.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-putra-kauman-1a/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kost Putra Kauman 1A"
+        },
+        {
+          "path": "Reviews/Discovered/kost-putra-kauman-1a/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kost Putra Kauman 1A"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Kemiri Merpati Salatiga",
+      "authorEmail": "reviewer5@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar bersih dan terawat, pemilik ramah. Ada dapur bersama dengan kompor gas yang selalu diisi.",
+      "images": []
+    },
+    {
+      "kostName": "KOST KEKEY",
+      "authorEmail": "reviewer6@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Sangat nyaman untuk tempat tinggal jangka panjang. Kamar mandi dalam bersih dan saluran air lancar.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-kekey/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar KOST KEKEY"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Putri SETYA",
+      "authorEmail": "reviewer6@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Lingkungan kos kondusif dan tidak bising. Dekat dengan kampus dan banyak pilihan kuliner murah.",
+      "images": []
+    },
+    {
+      "kostName": "KOS IJO",
+      "authorEmail": "reviewer6@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Semua fasilitas berfungsi dengan baik. Area parkir tertutup pagar tinggi jadi merasa aman saat malam.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Jaya Subandi",
+      "authorEmail": "reviewer6@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar mandi bersih, air mengalir deras. Disediakan tempat sampah di depan masing-masing kamar.",
+      "images": []
+    },
+    {
+      "kostName": "MHome Kost Eksklusif Salatiga",
+      "authorEmail": "reviewer6@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Pengelola kos sangat komunikatif dan bertanggung jawab. Suasana kos damai dan nyaman.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/mhome-kost-eksklusif-salatiga/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar MHome Kost Eksklusif Salatiga"
+        },
+        {
+          "path": "Reviews/Discovered/mhome-kost-eksklusif-salatiga/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti MHome Kost Eksklusif Salatiga"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost bu cicik",
+      "authorEmail": "reviewer7@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar bersih, lemari cukup besar buat simpan baju kerja. Lingkungan aman dan tenteram.",
+      "images": []
+    },
+    {
+      "kostName": "Berkah kost ambarawa",
+      "authorEmail": "reviewer7@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kost recommended di area ini. Kebersihan terjamin dan pemilik sangat fleksibel serta ramah.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/berkah-kost-ambarawa/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Berkah kost ambarawa"
+        },
+        {
+          "path": "Reviews/Discovered/berkah-kost-ambarawa/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Berkah kost ambarawa"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Amanah DS Salatiga (Bp. Sugiyono)",
+      "authorEmail": "reviewer7@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Akses jalan lebar, tidak masuk gang sempit. Keamanan lingkungan baik, ada pos ronda di dekat kost.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Putih 22 (kos putra)",
+      "authorEmail": "reviewer7@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Sangat puas dengan kebersihan kamar saat masuk. Kasur springbed nyaman dan sprei bersih.",
+      "images": []
+    },
+    {
+      "kostName": "KOST WILDANI",
+      "authorEmail": "reviewer7@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar cukup lega dan ada ventilasi udara yang baik. Cocok buat yang butuh istirahat tenang.",
+      "images": []
+    },
+    {
+      "kostName": "Saniyya kost",
+      "authorEmail": "reviewer8@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Air bersih tidak bau, kamar mandi terawat. Wi-Fi menjangkau sampai kamar di lantai atas.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Alfaafa",
+      "authorEmail": "reviewer8@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Fasilitas komplit, lokasi mudah ditemukan. Sangat aman buat mahasiswa perantau.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kos-alfaafa/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kos Alfaafa"
+        }
+      ]
+    },
+    {
+      "kostName": "Chaya Kost - Kos Putri Salatiga",
+      "authorEmail": "reviewer8@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kamar bersih, lantai keramik terawat. Ada kulkas bersama di ruang makan yang bisa dipakai.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Putra Fitoti",
+      "authorEmail": "reviewer8@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Kost tenang dan tidak banyak drama antar penghuni. Keamanan gerbang dijaga dengan tertib.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-putra-fitoti/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kost Putra Fitoti"
+        },
+        {
+          "path": "Reviews/Discovered/kost-putra-fitoti/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kost Putra Fitoti"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Putra Cungkup 466",
+      "authorEmail": "reviewer8@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Tempat tinggal yang nyaman dan bersih. Pemilik respon cepat lewat WhatsApp jika ada bohlam putus.",
+      "images": []
+    },
+    {
+      "kostName": "Griya kost bawen",
+      "authorEmail": "reviewer9@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Kamar mandi bersih dan airnya jernih. Dekat dengan fasilitas umum seperti apotek dan ATM.",
+      "images": []
+    },
+    {
+      "kostName": "Argo Kost",
+      "authorEmail": "reviewer9@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Parkiran aman di dalam pagar, pencahayaan lorong terang saat malam. Bersih dan terawat.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/argo-kost/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Argo Kost"
+        },
+        {
+          "path": "Reviews/Discovered/argo-kost/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Argo Kost"
+        }
+      ]
+    },
+    {
+      "kostName": "KOST BABARINA",
+      "authorEmail": "reviewer9@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kamar nyaman, bebas nyamuk karena jendela ada kasa. Suasana sangat mendukung untuk belajar.",
+      "images": []
+    },
+    {
+      "kostName": "Me Kost 2 Salatiga (Kost Putri)",
+      "authorEmail": "reviewer9@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Sangat direkomendasikan bagi karyawan baru. Lingkungan bersih dan tetangga saling menghormati.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/me-kost-2-salatiga-kost-putri/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Me Kost 2 Salatiga (Kost Putri)"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Putri Perempuan Rasala",
+      "authorEmail": "reviewer9@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 4,
+      "comment": "Kebersihan area umum sangat diprioritaskan oleh pengelola. Kost terasa asri dengan pot tanaman di teras.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-putri-perempuan-rasala/review-1.jpg",
+          "caption": "Dokumentasi fasilitas dan suasana kamar Kost Putri Perempuan Rasala"
+        },
+        {
+          "path": "Reviews/Discovered/kost-putri-perempuan-rasala/review-2.jpg",
+          "caption": "Kondisi kebersihan dan area properti Kost Putri Perempuan Rasala"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Pak Cipto Ambarawa",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Harga ramah di kantong mahasiswa. Fasilitas dasar berfungsi normal tanpa kendala.",
+      "images": []
+    },
+    {
+      "kostName": "Balada kost ambarawa",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi dalam bersih, ventilasi bagus jadi tidak lembab. Keamanan kost sangat terjamin.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Mama Jum",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 4,
+      "cleanlinessRating": 4,
+      "safetyRating": 4,
+      "comment": "Bagus, kamar bersih dan rapi. Lokasi dekat jalan utama memudahkan mobilitas ke kantor.",
+      "images": []
+    },
+    {
+      "kostName": "Kost putri dhania blotongan Salatiga",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pengalaman sewa kos yang menyenangkan, lingkungan tenang dan pemilik ramah serta amanah.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Putra & Putri Pak Koko",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 4,
+      "safetyRating": 5,
+      "comment": "Kamar bersih, kasur empuk, air mandi lancar jaya. Nilai plus di parkiran yang luas dan berkanopi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Pak Cipto Ambarawa",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Griya Ayem Salatiga",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Krasan Kos",
+      "authorEmail": "reviewer11@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Putra Ibu Soegito",
+      "authorEmail": "reviewer12@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lingkungan kost kondusif, ada CCTV dan gerbang dikunci malam hari sehingga terasa aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Griya Permata",
+      "authorEmail": "reviewer13@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-griya-permata/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Griya Permata"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Ngaliyan Asri Semarang",
+      "authorEmail": "reviewer14@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Anak UIN",
+      "authorEmail": "reviewer15@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kos-anak-uin/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kos Anak UIN"
+        }
+      ]
+    },
+    {
+      "kostName": "SASHA KOST NGALIYAN",
+      "authorEmail": "reviewer16@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Payung Teduh",
+      "authorEmail": "reviewer17@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-payung-teduh/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Payung Teduh"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos Putra Greentee Kaliwungu Kendal - Kawasan Industri (KIK)",
+      "authorEmail": "reviewer18@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pemilik kost sangat ramah dan tanggap. Fasilitas air dan listrik lancar, Wi-Fi juga stabil.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kos-putra-greentee-kaliwungu-kendal-kawasan-industri-kik/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kos Putra Greentee Kaliwungu Kendal - Kawasan Industri (KIK)"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos MALDIVES Tembalang",
+      "authorEmail": "reviewer19@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Pratama kost",
+      "authorEmail": "reviewer20@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/pratama-kost/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Pratama kost"
+        }
+      ]
+    },
+    {
+      "kostName": "KOST NGALIYANISTY",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Sigma Tubagus Ismail",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pemilik kost sangat ramah dan tanggap. Fasilitas air dan listrik lancar, Wi-Fi juga stabil.",
+      "images": []
+    },
+    {
+      "kostName": "Nusa Indah",
+      "authorEmail": "reviewer11@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lingkungan kost kondusif, ada CCTV dan gerbang dikunci malam hari sehingga terasa aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Dipatiukur 138",
+      "authorEmail": "reviewer12@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Kuning Dago",
+      "authorEmail": "reviewer13@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Modern",
+      "authorEmail": "reviewer14@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lingkungan kost kondusif, ada CCTV dan gerbang dikunci malam hari sehingga terasa aman.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-modern/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Modern"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost 42 Sarijadi",
+      "authorEmail": "reviewer15@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Pondok Teratai dekat UNPAR",
+      "authorEmail": "reviewer16@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": []
+    },
+    {
+      "kostName": "Dela Kost",
+      "authorEmail": "reviewer17@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": []
+    },
+    {
+      "kostName": "Rumah Kost ALMJ Buahbatu Bandung",
+      "authorEmail": "reviewer18@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Bumi Kiara Telkom University",
+      "authorEmail": "reviewer19@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pemilik kost sangat ramah dan tanggap. Fasilitas air dan listrik lancar, Wi-Fi juga stabil.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-bumi-kiara-telkom-university/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Bumi Kiara Telkom University"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Putri Zahra UIN Bandung",
+      "authorEmail": "reviewer20@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-putri-zahra-uin-bandung/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Putri Zahra UIN Bandung"
+        }
+      ]
+    },
+    {
+      "kostName": "Rumah Kost Griya Artha Cimahi",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Bougenville Jatinangor Unpad Itb",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": []
+    },
+    {
+      "kostName": "GOLD KOST",
+      "authorEmail": "reviewer11@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Tubagus Ismail Timur 8",
+      "authorEmail": "reviewer12@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Putri Pondok Rachika Dipatiukur",
+      "authorEmail": "reviewer13@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Ibu Aan",
+      "authorEmail": "reviewer14@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lingkungan kost kondusif, ada CCTV dan gerbang dikunci malam hari sehingga terasa aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Putri Kartini",
+      "authorEmail": "reviewer15@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pemilik kost sangat ramah dan tanggap. Fasilitas air dan listrik lancar, Wi-Fi juga stabil.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-putri-kartini/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Putri Kartini"
+        }
+      ]
+    },
+    {
+      "kostName": "BOBOPULES | KOST PAVILIUN & EATS",
+      "authorEmail": "reviewer16@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost KHUSUS PASUTRI & SARAE DRAWING CLASS",
+      "authorEmail": "reviewer17@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lingkungan kost kondusif, ada CCTV dan gerbang dikunci malam hari sehingga terasa aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost dekat Kampus ITB UNPAD IPDN IKOPIN",
+      "authorEmail": "reviewer18@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Pondok Ungu Sarijadi",
+      "authorEmail": "reviewer19@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-pondok-ungu-sarijadi/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Pondok Ungu Sarijadi"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost King Unpar",
+      "authorEmail": "reviewer20@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-king-unpar/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost King Unpar"
+        }
+      ]
+    },
+    {
+      "kostName": "Mandiri Kost 2 UIN Bandung",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Unjani Cimahi - Pondok Naila Dua",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Wisma citra wisata (Universitas Telkom)",
+      "authorEmail": "reviewer11@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pemilik kost sangat ramah dan tanggap. Fasilitas air dan listrik lancar, Wi-Fi juga stabil.",
+      "images": []
+    },
+    {
+      "kostName": "Kosan 58 Lembang Bandung Barat",
+      "authorEmail": "reviewer12@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Dago 362",
+      "authorEmail": "reviewer13@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-dago-362/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Dago 362"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Bu Euis Sarijadi Khusus Putri",
+      "authorEmail": "reviewer14@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Kosan Tubagus Ismail VIII Dalam",
+      "authorEmail": "reviewer15@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lingkungan kost kondusif, ada CCTV dan gerbang dikunci malam hari sehingga terasa aman.",
+      "images": []
+    },
+    {
+      "kostName": "KOST WANAH UPI",
+      "authorEmail": "reviewer16@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kos Ibu & Citra",
+      "authorEmail": "reviewer17@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": []
+    },
+    {
+      "kostName": "MARIA KOST BULBUL",
+      "authorEmail": "reviewer18@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pemilik kost sangat ramah dan tanggap. Fasilitas air dan listrik lancar, Wi-Fi juga stabil.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/maria-kost-bulbul/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar MARIA KOST BULBUL"
+        }
+      ]
+    },
+    {
+      "kostName": "KOST MAHASISWA UNPAR",
+      "authorEmail": "reviewer19@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-mahasiswa-unpar/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar KOST MAHASISWA UNPAR"
+        }
+      ]
+    },
+    {
+      "kostName": "Kost Antapani Wetan",
+      "authorEmail": "reviewer20@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": []
+    },
+    {
+      "kostName": "3M House UIN UMB Bandung",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Unpad Jatinangor",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": [
+        {
+          "path": "Reviews/Discovered/kost-unpad-jatinangor/review-1.jpg",
+          "caption": "Kondisi kebersihan dan fasilitas kamar Kost Unpad Jatinangor"
+        }
+      ]
+    },
+    {
+      "kostName": "Kos Lembang",
+      "authorEmail": "reviewer11@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kosan Tubagus Ismail 15 no.14",
+      "authorEmail": "reviewer12@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pemilik kost sangat ramah dan tanggap. Fasilitas air dan listrik lancar, Wi-Fi juga stabil.",
+      "images": []
+    },
+    {
+      "kostName": "Bella Kost Sarijadi Bandung",
+      "authorEmail": "reviewer13@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lingkungan kost kondusif, ada CCTV dan gerbang dikunci malam hari sehingga terasa aman.",
+      "images": []
+    },
+    {
+      "kostName": "Sakura Kost Unpar",
+      "authorEmail": "reviewer14@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": []
+    },
+    {
+      "kostName": "Rumah Kita Kost",
+      "authorEmail": "reviewer15@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Cove Casa Hasa - Kost Buahbatu",
+      "authorEmail": "reviewer16@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Griya De Rost 2",
+      "authorEmail": "reviewer17@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Pemilik kost sangat ramah dan tanggap. Fasilitas air dan listrik lancar, Wi-Fi juga stabil.",
+      "images": []
+    },
+    {
+      "kostName": "Kost La Casa Telkom test",
+      "authorEmail": "reviewer18@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": []
+    },
+    {
+      "kostName": "Risa Kost",
+      "authorEmail": "reviewer19@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Jatinangor",
+      "authorEmail": "reviewer20@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Harian & Bulanan Khusus Putri Dago Bandung",
+      "authorEmail": "reviewer1@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Tubagus Ismail 9 No 2",
+      "authorEmail": "reviewer10@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Unpar",
+      "authorEmail": "reviewer11@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Abu Antapani",
+      "authorEmail": "reviewer12@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Suasana kost nyaman untuk belajar dan istirahat. Akses kendaraan mudah dan banyak tempat makan di sekitar.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Awingahgar Sarijadi",
+      "authorEmail": "reviewer13@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": []
+    },
+    {
+      "kostName": "Rumah'ku Kost Cijawura",
+      "authorEmail": "reviewer14@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kost yang recommended untuk mahasiswa maupun karyawan. Bersih, tenang, dan harga terjangkau.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Putri Wisma Mayangsari UNPAD Jatinangor",
+      "authorEmail": "reviewer15@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lingkungan kost kondusif, ada CCTV dan gerbang dikunci malam hari sehingga terasa aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Pondok Gemilang Telkom University",
+      "authorEmail": "reviewer16@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Tempat bersih, sirkulasi udara kamar bagus, dan air bersih melimpah. Sangat betah tinggal di sini.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Makiya Dormitory English Camp (Kost Djanur)",
+      "authorEmail": "reviewer17@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Dekat dengan minimarket dan pusat kegiatan. Kamarnya bersih, nyaman dan sesuai ekspektasi.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Cimahi",
+      "authorEmail": "reviewer18@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Lokasi sangat strategis, kamar bersih dan terawat dengan baik. Lingkungan tenang dan aman.",
+      "images": []
+    },
+    {
+      "kostName": "Kost Bp ikin",
+      "authorEmail": "reviewer19@kostfinder.com",
+      "rating": 5,
+      "cleanlinessRating": 5,
+      "safetyRating": 5,
+      "comment": "Kamar mandi bersih, ventilasi udara cukup bagus. Parkir motor aman dan tertata rapi.",
+      "images": []
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiReviewsByIdData, DeleteApiReviewsByIdErrors, DeleteApiReviewsByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiDashboardAdminData, GetApiDashboardAdminErrors, GetApiDashboardAdminResponses, GetApiDashboardHrData, GetApiDashboardHrErrors, GetApiDashboardHrResponses, GetApiDashboardOwnerData, GetApiDashboardOwnerErrors, GetApiDashboardOwnerResponses, GetApiFacilitiesAllData, GetApiFacilitiesAllErrors, GetApiFacilitiesAllResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsFeaturedData, GetApiKostsFeaturedErrors, GetApiKostsFeaturedResponses, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesManageData, GetApiOfficesManageErrors, GetApiOfficesManageResponses, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryErrors, GetApiOfficesManageSummaryResponses, GetApiOfficesResponses, GetApiReviewsByIdData, GetApiReviewsByIdErrors, GetApiReviewsByIdResponses, GetApiReviewsData, GetApiReviewsErrors, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdErrors, GetApiReviewsKostByKostIdResponses, GetApiReviewsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersKostOwnersData, GetApiUsersKostOwnersErrors, GetApiUsersKostOwnersResponses, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdOwnerData, PatchApiKostsByIdOwnerErrors, PatchApiKostsByIdOwnerResponses, PatchApiKostsByIdRecommendationData, PatchApiKostsByIdRecommendationErrors, PatchApiKostsByIdRecommendationResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesReviewsData, PostApiImagesReviewsErrors, PostApiImagesReviewsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreErrors, PostApiKostsByIdRestoreResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiReviewsData, PostApiReviewsErrors, PostApiReviewsResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiAuthMeData, PutApiAuthMeErrors, PutApiAuthMePasswordData, PutApiAuthMePasswordErrors, PutApiAuthMePasswordResponses, PutApiAuthMeResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiReviewsByIdData, PutApiReviewsByIdErrors, PutApiReviewsByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiReviewsByIdData, DeleteApiReviewsByIdErrors, DeleteApiReviewsByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiDashboardAdminData, GetApiDashboardAdminErrors, GetApiDashboardAdminResponses, GetApiDashboardHrData, GetApiDashboardHrErrors, GetApiDashboardHrResponses, GetApiDashboardOwnerData, GetApiDashboardOwnerErrors, GetApiDashboardOwnerResponses, GetApiFacilitiesAllData, GetApiFacilitiesAllErrors, GetApiFacilitiesAllResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsFeaturedData, GetApiKostsFeaturedErrors, GetApiKostsFeaturedResponses, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesManageData, GetApiOfficesManageErrors, GetApiOfficesManageResponses, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryErrors, GetApiOfficesManageSummaryResponses, GetApiOfficesResponses, GetApiReviewsByIdData, GetApiReviewsByIdErrors, GetApiReviewsByIdResponses, GetApiReviewsData, GetApiReviewsErrors, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdErrors, GetApiReviewsKostByKostIdResponses, GetApiReviewsMeData, GetApiReviewsMeErrors, GetApiReviewsMeResponses, GetApiReviewsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersKostOwnersData, GetApiUsersKostOwnersErrors, GetApiUsersKostOwnersResponses, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdOwnerData, PatchApiKostsByIdOwnerErrors, PatchApiKostsByIdOwnerResponses, PatchApiKostsByIdRecommendationData, PatchApiKostsByIdRecommendationErrors, PatchApiKostsByIdRecommendationResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesReviewsData, PostApiImagesReviewsErrors, PostApiImagesReviewsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreErrors, PostApiKostsByIdRestoreResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiReviewsData, PostApiReviewsErrors, PostApiReviewsResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiAuthMeData, PutApiAuthMeErrors, PutApiAuthMePasswordData, PutApiAuthMePasswordErrors, PutApiAuthMePasswordResponses, PutApiAuthMeResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiReviewsByIdData, PutApiReviewsByIdErrors, PutApiReviewsByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,7 +19,9 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
+ * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT access token.
+ *
+ * The refresh token is issued as an HttpOnly cookie and is never exposed in the response body.
  */
 export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthLoginData, ThrowOnError>): RequestResult<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -32,29 +34,21 @@ export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options?:
 });
 
 /**
- * Refresh access token using a valid refresh token.
+ * Refresh the access token using the HttpOnly refresh token cookie.
  */
 export const postApiAuthRefresh = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthRefreshData, ThrowOnError>): RequestResult<PostApiAuthRefreshResponses, PostApiAuthRefreshErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthRefreshResponses, PostApiAuthRefreshErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/refresh',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers
-    }
+    ...options
 });
 
 /**
- * Revoke a refresh token.
+ * Revoke the refresh token stored in the HttpOnly cookie and clear the cookie.
  */
 export const postApiAuthRevoke = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthRevokeData, ThrowOnError>): RequestResult<PostApiAuthRevokeResponses, PostApiAuthRevokeErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthRevokeResponses, PostApiAuthRevokeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/revoke',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers
-    }
+    ...options
 });
 
 /**
@@ -1043,6 +1037,33 @@ export const putApiReviewsById = <ThrowOnError extends boolean = false>(options:
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Get a page of the reviews the signed-in user wrote.
+ *
+ * The reviewer is always the caller: the account id is read from the token, never from the request, so this
+ * endpoint cannot be asked for somebody else's reviews. Admin and HumanResources see their own reviews here
+ * too; every review is available to them through `GET /api/reviews` instead.
+ *
+ * - `searchTerm` matches the reviewer's name and email, the kost name and the comment,
+ * case-insensitively and trimmed; an empty or omitted value returns every review.
+ * - `kostId`, `rating` and `maxRating` narrow the list by kost, exact stars and a star ceiling, and always
+ * run on top of the caller's own reviews.
+ * - `pageNumber` is one-based and defaults to 1, and `pageSize` defaults to 100 and cannot exceed 1000.
+ * Reviews are ordered newest first.
+ *
+ * The body carries the same `ReviewDto` items and paging envelope as the moderation listing, so the client
+ * reuses the same renderer.
+ *
+ * Sample request:
+ *
+ * GET /api/reviews/me?pageNumber=2&pageSize=10
+ */
+export const getApiReviewsMe = <ThrowOnError extends boolean = false>(options?: Options<GetApiReviewsMeData, ThrowOnError>): RequestResult<GetApiReviewsMeResponses, GetApiReviewsMeErrors, ThrowOnError> => (options?.client ?? client).get<GetApiReviewsMeResponses, GetApiReviewsMeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Reviews/me',
+    ...options
 });
 
 /**

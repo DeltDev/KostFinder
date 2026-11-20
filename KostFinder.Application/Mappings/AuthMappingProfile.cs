@@ -9,7 +9,9 @@ public class AuthMappingProfile : Profile
     public AuthMappingProfile()
     {
         CreateMap<User, AuthUserDto>()
-            .ForMember(dest => dest.Roles, opt => opt.MapFrom(src => new List<string> { src.Role.ToString() }));
+            .ForCtorParam(
+                nameof(AuthUserDto.Roles),
+                opt => opt.MapFrom(src => new List<string> { src.Role.ToString() }));
     }
 }
 

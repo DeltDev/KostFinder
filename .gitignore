@@ -501,6 +501,10 @@ KostFinder.API/Storage/tmp/
 
 .freebuff
 
-PRD.md
-ERD.md
+
 deployment/
+
+# Seed assets / images
+KostFinder.Infrastructure/Persistence/Seeders/Curated/
+KostFinder.Infrastructure/Persistence/Seeders/Discovered/
+KostFinder.Infrastructure/Persistence/Seeders/Reviews/

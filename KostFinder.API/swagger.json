@@ -11,7 +11,8 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.",
+        "summary": "Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT access token.",
+        "description": "The refresh token is issued as an HttpOnly cookie and is never exposed in the response body.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -80,26 +81,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Refresh access token using a valid refresh token.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenRequestDto"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenRequestDto"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenRequestDto"
-              }
-            }
-          }
-        },
+        "summary": "Refresh the access token using the HttpOnly refresh token cookie.",
         "responses": {
           "200": {
             "description": "OK",
@@ -149,26 +131,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Revoke a refresh token.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevokeTokenRequestDto"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevokeTokenRequestDto"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevokeTokenRequestDto"
-              }
-            }
-          }
-        },
+        "summary": "Revoke the refresh token stored in the HttpOnly cookie and clear the cookie.",
         "responses": {
           "200": {
             "description": "OK"
@@ -5086,6 +5049,172 @@
         }
       }
     },
+    "/api/Reviews/me": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get a page of the reviews the signed-in user wrote.",
+        "description": "The reviewer is always the caller: the account id is read from the token, never from the request, so this\r\nendpoint cannot be asked for somebody else's reviews. Admin and HumanResources see their own reviews here\r\ntoo; every review is available to them through `GET /api/reviews` instead.\r\n            \r\n- `searchTerm` matches the reviewer's name and email, the kost name and the comment,\r\n  case-insensitively and trimmed; an empty or omitted value returns every review.\r\n- `kostId`, `rating` and `maxRating` narrow the list by kost, exact stars and a star ceiling, and always\r\n  run on top of the caller's own reviews.\r\n- `pageNumber` is one-based and defaults to 1, and `pageSize` defaults to 100 and cannot exceed 1000.\r\n  Reviews are ordered newest first.\r\n            \r\nThe body carries the same `ReviewDto` items and paging envelope as the moderation listing, so the client\r\nreuses the same renderer.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews/me?pageNumber=2&pageSize=10",
+        "parameters": [
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Number of reviews returned per page. Defaults to 100, maximum 1000.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "SearchTerm",
+            "in": "query",
+            "description": "Free-text search over the reviewer's name and email, the kost name and the comment, case-insensitive\r\nand trimmed. Null, empty or whitespace returns every review.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "KostId",
+            "in": "query",
+            "description": "Only return the reviews of this kost. Null returns every kost.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Rating",
+            "in": "query",
+            "description": "Only return the reviews with exactly this star rating (1-5). Null returns every rating.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxRating",
+            "in": "query",
+            "description": "Only return the reviews rated at most this many stars, used by the \"low rating\" filter. Null applies\r\nno ceiling.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "PageNumber",
+            "in": "query",
+            "description": "One-based page number. Must be at least 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the caller's reviews with its pagination metadata.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query parameters are invalid.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller's role may not read reviews.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The reviews could not be read.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Rooms/{id}": {
       "get": {
         "tags": [
@@ -7768,10 +7897,6 @@
             "type": "string",
             "nullable": true
           },
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          },
           "expiresIn": {
             "type": "integer",
             "format": "int32"
@@ -8242,24 +8367,10 @@
         ],
         "type": "string"
       },
-      "RefreshTokenRequestDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "RefreshTokenResponseDto": {
         "type": "object",
         "properties": {
           "accessToken": {
-            "type": "string",
-            "nullable": true
-          },
-          "refreshToken": {
             "type": "string",
             "nullable": true
           },
@@ -8400,16 +8511,6 @@
         },
         "additionalProperties": false,
         "description": "A photo attached to a review, including the caption the reviewer gave it."
-      },
-      "RevokeTokenRequestDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
       },
       "RoomDetailResponseDto": {
         "type": "object",

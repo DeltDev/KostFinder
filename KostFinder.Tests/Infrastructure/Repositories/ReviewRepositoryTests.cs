@@ -67,6 +67,26 @@ public class ReviewRepositoryTests
     }
 
     [Test]
+    public async Task GetPagedSelfAsync_ReturnsOnlyTheReviewsOfThatAuthor()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var otherAuthor = await SeedUserAsync("Other User Demo", "other@kostfinder.com");
+        await SeedReviewsAsync(kost.Id, author.Id, 3);
+        await SeedReviewsAsync(kost.Id, otherAuthor.Id, 2);
+
+        // Act
+        var page = await _repository.GetPagedSelfAsync(author.Id, new ReviewQueryDto());
+
+        // Assert
+        page.Items.Should().HaveCount(3);
+        page.TotalCount.Should().Be(3);
+        page.TotalPages.Should().Be(1);
+        page.Items.Should().OnlyContain(review => review.UserId == author.Id);
+    }
+
+    [Test]
     public async Task GetPagedAsync_SecondPage_ReturnsTheRemainingReviews()
     {
         // Arrange

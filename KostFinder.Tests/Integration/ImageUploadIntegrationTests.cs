@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -404,12 +403,11 @@ public class ImageUploadIntegrationTests
 
             builder.UseSetting("FileStorage:RequestPath", "/images");
 
+            // Seeding and Hangfire are disabled for all test runs via test.runsettings
+            // (Seeding__Enabled / Hangfire__Enabled); otherwise host startup is very slow.
+
             builder.ConfigureServices(services =>
             {
-                // Seeding downloads the default kost photos; serve them locally so the tests never depend on the network.
-                services.RemoveAll<HttpClient>();
-                services.AddTransient(_ => new HttpClient(new StubSeedImageHandler()));
-
                 if (!authenticateRequests)
                 {
                     return;
@@ -445,24 +443,6 @@ public class ImageUploadIntegrationTests
                     File.Delete(file);
                 }
             }
-        }
-    }
-
-    /// <summary>
-    ///     Answers the seed-photo downloads with a locally generated JPEG, keeping the seeding run off the network.
-    /// </summary>
-    private sealed class StubSeedImageHandler : HttpMessageHandler
-    {
-        private readonly byte[] _image = CreateJpeg();
-
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken)
-        {
-            var content = new ByteArrayContent(_image);
-            content.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
-
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
         }
     }
 
