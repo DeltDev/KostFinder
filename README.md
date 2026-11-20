@@ -2,6 +2,60 @@
 
 Seeder image link : https://drive.google.com/file/d/1L8vvhZamdHob728dGlhdeBW6K-mwzB4O/view?usp=drive_link
 
+Put all seeder images to `KostFinder.Infrastructure/Persistence/Seeders`
+
+Folder structure after put all the seeder images:
+```
+KostFinder.Infrastructure/
+└── Persistence/
+    └── Seeders/
+        ├── Curated/                          # 54 kost folders, 234 image files
+        │   ├── amarily-kost-salatiga/
+        │   │   ├── tampak-depan.jpg
+        │   │   ├── area-foto-1.jpg
+        │   │   └── kamar-1.jpg
+        │   ├── kos-pak-hery-purnomo-salatiga/
+        │   ├── kost-sukoharjo-salatiga/
+        │   └── …                             # one folder per curated kost (slug)
+        │
+        ├── Discovered/                       # 210 kost folders, 572 image files
+        │   ├── kost-ibu-aan/
+        │   │   ├── tampak-depan.jpg
+        │   │   └── kamar-1.png
+        │   ├── kost-modern/
+        │   │   ├── tampak-depan.jpg
+        │   │   ├── area-foto-1.jpg
+        │   │   └── kamar-1.jpg
+        │   └── …                             # one folder per discovered kost (slug)
+        │
+        ├── Reviews/
+        │   ├── Curated/                      # 8 folders, 13 files
+        │   │   ├── kos-pak-hery-purnomo/
+        │   │   │   ├── review-1.jpg
+        │   │   │   └── review-2.jpg
+        │   │   └── …
+        │   └── Discovered/                   # 31 folders, 41 files
+        │       ├── argo-kost/
+        │       │   ├── review-1.jpg
+        │       │   └── review-2.jpg
+        │       └── …
+        │
+        ├── CuratedKosts.json                 # curated kost seed data
+        ├── DiscoveredKosts.json              # discovered kost seed data
+        ├── Reviews.json                      # review seed data
+        ├── Users.json                        # user seed data
+        │
+        ├── JsonDataSeeder.cs                 # JSON-driven seed orchestrator
+        ├── SeedRootResolver.cs               # resolves JsonRoot (solution-relative)
+        ├── IdentityDataSeeder.cs             # roles + default users (code path)
+        ├── KostDataSeeder.cs                 # code-based kost seeder
+        ├── ReviewDataSeeder.cs               # code-based review seeder
+        ├── FacilityDataSeeder.cs             # facility master data
+        ├── OfficeDataSeeder.cs               # office master data
+        │
+        └── KostFinder_ImageSeeders.zip       # archived seed image bundle
+```
+
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
