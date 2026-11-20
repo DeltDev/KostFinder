@@ -20,11 +20,7 @@ public class LoginRequestDtoValidatorTests
     public void Validate_EmptyEmail_HasValidationError()
     {
         // Arrange
-        var dto = new LoginRequestDto
-        {
-            Email = "",
-            Password = "Password123!"
-        };
+        var dto = new LoginRequestDto("", "Password123!");
 
         // Act
         var result = _validator.Validate(dto);
@@ -38,11 +34,7 @@ public class LoginRequestDtoValidatorTests
     public void Validate_InvalidEmailFormat_HasValidationError()
     {
         // Arrange
-        var dto = new LoginRequestDto
-        {
-            Email = "invalid-email-format",
-            Password = "Password123!"
-        };
+        var dto = new LoginRequestDto("invalid-email-format", "Password123!");
 
         // Act
         var result = _validator.Validate(dto);
@@ -56,11 +48,7 @@ public class LoginRequestDtoValidatorTests
     public void Validate_EmptyPassword_HasValidationError()
     {
         // Arrange
-        var dto = new LoginRequestDto
-        {
-            Email = "admin@kostfinder.com",
-            Password = ""
-        };
+        var dto = new LoginRequestDto("admin@kostfinder.com", "");
 
         // Act
         var result = _validator.Validate(dto);
@@ -74,11 +62,7 @@ public class LoginRequestDtoValidatorTests
     public void Validate_ValidCredentials_ValidationSucceeds()
     {
         // Arrange
-        var dto = new LoginRequestDto
-        {
-            Email = "admin@kostfinder.com",
-            Password = "Admin@123456"
-        };
+        var dto = new LoginRequestDto("admin@kostfinder.com", "Admin@123456");
 
         // Act
         var result = _validator.Validate(dto);

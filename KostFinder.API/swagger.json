@@ -11,7 +11,8 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.",
+        "summary": "Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT access token.",
+        "description": "The refresh token is issued as an HttpOnly cookie and is never exposed in the response body.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -80,26 +81,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Refresh access token using a valid refresh token.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenRequestDto"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenRequestDto"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenRequestDto"
-              }
-            }
-          }
-        },
+        "summary": "Refresh the access token using the HttpOnly refresh token cookie.",
         "responses": {
           "200": {
             "description": "OK",
@@ -149,26 +131,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Revoke a refresh token.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevokeTokenRequestDto"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevokeTokenRequestDto"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevokeTokenRequestDto"
-              }
-            }
-          }
-        },
+        "summary": "Revoke the refresh token stored in the HttpOnly cookie and clear the cookie.",
         "responses": {
           "200": {
             "description": "OK"
@@ -7934,10 +7897,6 @@
             "type": "string",
             "nullable": true
           },
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          },
           "expiresIn": {
             "type": "integer",
             "format": "int32"
@@ -8408,24 +8367,10 @@
         ],
         "type": "string"
       },
-      "RefreshTokenRequestDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "RefreshTokenResponseDto": {
         "type": "object",
         "properties": {
           "accessToken": {
-            "type": "string",
-            "nullable": true
-          },
-          "refreshToken": {
             "type": "string",
             "nullable": true
           },
@@ -8566,16 +8511,6 @@
         },
         "additionalProperties": false,
         "description": "A photo attached to a review, including the caption the reviewer gave it."
-      },
-      "RevokeTokenRequestDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
       },
       "RoomDetailResponseDto": {
         "type": "object",
