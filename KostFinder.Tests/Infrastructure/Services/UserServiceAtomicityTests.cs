@@ -20,8 +20,8 @@ using Moq;
 namespace KostFinder.Tests.Infrastructure.Services;
 
 /// <summary>
-///     Proves that user operations which write through more than one <c>SaveChanges</c> are not atomic:
-///     when a later write fails, the earlier write is already committed and stays committed.
+///     Proves that user operations which write through more than one <c>SaveChanges</c> are atomic: when a
+///     later write fails, the earlier writes are rolled back instead of staying committed.
 /// </summary>
 [TestFixture]
 public class UserServiceAtomicityTests
@@ -160,6 +160,7 @@ public class UserServiceAtomicityTests
             _currentUserServiceMock.Object,
             _userRepositoryMock.Object,
             refreshTokenRepository,
+            new TransactionManager(context),
             _mapper);
     }
 

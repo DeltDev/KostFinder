@@ -5,6 +5,7 @@ using KostFinder.Application.Interfaces.Services;
 using KostFinder.Application.Validators.Auth;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
+using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Repositories;
 using KostFinder.Infrastructure.Services;
 using KostFinder.Tests.Support;
@@ -15,9 +16,8 @@ using Moq;
 namespace KostFinder.Tests.Infrastructure.Services;
 
 /// <summary>
-///     Proves that changing a password and revoking the user's refresh tokens is not atomic: the password
-///     change is committed before the revocation, so a failure in the second step leaves the new password
-///     active while the old sessions survive.
+///     Proves that changing a password and revoking the user's refresh tokens is atomic: when the revocation
+///     fails, the password change is rolled back and the old password stays valid.
 /// </summary>
 [TestFixture]
 public class AuthServiceAtomicityTests
@@ -60,6 +60,7 @@ public class AuthServiceAtomicityTests
             _jwtTokenServiceMock.Object,
             _jwtOptions,
             new RefreshTokenRepository(context),
+            new TransactionManager(context),
             new UpdateProfileRequestDtoValidator(),
             new ChangePasswordRequestDtoValidator());
 

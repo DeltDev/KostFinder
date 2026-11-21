@@ -4,6 +4,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.Common.Transactions;
 using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -39,6 +40,11 @@ public class UserServiceTests
         _currentUserServiceMock = new Mock<ICurrentUserService>();
         _userRepositoryMock = new Mock<IUserRepository>();
         _refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        _transactionMock = new Mock<ITransaction>();
+        _transactionManagerMock = new Mock<ITransactionManager>();
+        _transactionManagerMock
+            .Setup(manager => manager.BeginAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         var mapperConfig = new MapperConfiguration(cfg => cfg.AddProfile<UserMappingProfile>());
         _mapper = mapperConfig.CreateMapper();
@@ -52,6 +58,7 @@ public class UserServiceTests
             _currentUserServiceMock.Object,
             _userRepositoryMock.Object,
             _refreshTokenRepositoryMock.Object,
+            _transactionManagerMock.Object,
             _mapper
         );
     }
@@ -64,6 +71,8 @@ public class UserServiceTests
     private Mock<ICurrentUserService> _currentUserServiceMock = null!;
     private Mock<IUserRepository> _userRepositoryMock = null!;
     private Mock<IRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
+    private Mock<ITransactionManager> _transactionManagerMock = null!;
+    private Mock<ITransaction> _transactionMock = null!;
     private IMapper _mapper = null!;
     private UserService _userService = null!;
 
@@ -200,7 +209,7 @@ public class UserServiceTests
     }
 
     [Test]
-    public async Task CreateUserAsync_AddToRoleFails_RollsBackUserAndReturnsFailure()
+    public async Task CreateUserAsync_AddToRoleFails_RollsBackWithoutCommitAndReturnsFailure()
     {
         // Arrange
         var request = new CreateUserRequestDto
@@ -227,9 +236,6 @@ public class UserServiceTests
         _userManagerMock.Setup(m => m.AddToRoleAsync(It.IsAny<ApplicationUser>(), nameof(UserRole.HumanResources)))
             .ReturnsAsync(IdentityResult.Failed(roleError));
 
-        _userManagerMock.Setup(m => m.DeleteAsync(It.IsAny<ApplicationUser>()))
-            .ReturnsAsync(IdentityResult.Success);
-
         // Act
         var result = await _userService.CreateUserAsync(request);
 
@@ -237,7 +243,13 @@ public class UserServiceTests
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.Validation);
         result.Errors.Should().Contain("Failed to assign role.");
-        _userManagerMock.Verify(m => m.DeleteAsync(It.IsAny<ApplicationUser>()), Times.Once);
+
+        // The rollback is the transaction's job, so the service must not commit and must not try to undo the
+        // user by hand.
+        _transactionMock.Verify(
+            transaction => transaction.CommitAsync(It.IsAny<CancellationToken>()),
+            Times.Never);
+        _userManagerMock.Verify(m => m.DeleteAsync(It.IsAny<ApplicationUser>()), Times.Never);
     }
 
     [Test]

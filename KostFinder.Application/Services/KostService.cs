@@ -117,7 +117,16 @@ public class KostService(
         )
             kost.KostOfficeDistances.Add(distance);
 
-        await kostRepository.AddAsync(kost, cancellationToken);
+        try
+        {
+            await kostRepository.AddAsync(kost, cancellationToken);
+        }
+        catch
+        {
+            // The row never reached the database, so the promoted files belong back in temp staging.
+            await RestoreKostImagesAsync(imagePromotion.Data!);
+            throw;
+        }
 
         var officeById = activeOffices.ToDictionary(o => o.Id);
         var mappedFacilities = mapper.Map<IReadOnlyList<KostFacilityItemDto>>(
@@ -274,6 +283,7 @@ public class KostService(
         PopulateImagesAndFacilities(updatedKost, imagePromotion.Data!, distinctFacilityIds);
 
         bool updated;
+        var persisted = false;
         try
         {
             updated = await kostRepository.UpdateAsync(
@@ -281,6 +291,7 @@ public class KostService(
                 recalculatedDistances,
                 cancellationToken
             );
+            persisted = updated;
         }
         catch (ConcurrencyConflictException ex)
         {
@@ -303,6 +314,14 @@ public class KostService(
                 ex.Message,
                 ServiceErrorType.Forbidden
             );
+        }
+        finally
+        {
+            if (!persisted)
+            {
+                // The update did not reach the database, so the promoted files belong back in temp staging.
+                await RestoreKostImagesAsync(imagePromotion.Data!);
+            }
         }
 
         if (!updated)
@@ -1009,6 +1028,16 @@ public class KostService(
             );
 
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
+    }
+
+    private Task RestoreKostImagesAsync(IReadOnlyList<CreateKostImageDto> images)
+    {
+        return ImagePromotionHelper.RestoreAsync(
+            fileStorageService,
+            KostImageStorageCategory,
+            images,
+            i => new ImagePathPairDto(i.ImagePath, i.ThumbnailPath)
+        );
     }
 
     private Task<ServiceResult<IReadOnlyList<CreateKostImageDto>>> PromoteKostImagesAsync(

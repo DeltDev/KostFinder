@@ -177,8 +177,24 @@ public class ReviewService(
             });
         }
 
-        if (!await reviewRepository.TryAddAsync(review, cancellationToken))
+        bool added;
+        try
         {
+            added = await reviewRepository.TryAddAsync(review, cancellationToken);
+        }
+        catch
+        {
+            // The row never reached the database, so the promoted files belong back in temp staging.
+            await RestorePromotedImagesAsync(promotionResult.Data!, cancellationToken);
+            throw;
+        }
+
+        if (!added)
+        {
+            // The insert lost, so nothing points at the promoted photos: they belong back in temp staging so
+            // the caller can retry with the same uploads.
+            await RestorePromotedImagesAsync(promotionResult.Data!, cancellationToken);
+
             var winner = key is null
                 ? null
                 : await reviewRepository.GetByIdempotencyKeyAsync(userId, key, cancellationToken);

@@ -91,7 +91,16 @@ public class RoomService(
         var now = DateTime.UtcNow;
         var room = BuildRoomEntity(request, imagePromotion.Data!, now, distinctFacilityIds);
 
-        await roomRepository.AddAsync(room, currentUserId, cancellationToken);
+        try
+        {
+            await roomRepository.AddAsync(room, currentUserId, cancellationToken);
+        }
+        catch
+        {
+            // The row never reached the database, so the promoted files belong back in temp staging.
+            await RestoreRoomImagesAsync(imagePromotion.Data!);
+            throw;
+        }
 
         var response = BuildResponseDto(room, facilityValidation.Data!);
         return ServiceResult<RoomDetailResponseDto>.Success(
@@ -257,8 +266,21 @@ public class RoomService(
         updatedRoom.UpdatedAt = DateTime.UtcNow;
         PopulateImagesAndFacilities(updatedRoom, imagePromotion.Data!, distinctFacilityIds);
 
-        var updated = await roomRepository.UpdateAsync(updatedRoom, currentUserId, cancellationToken);
-        if (!updated)
+        var persisted = false;
+        try
+        {
+            persisted = await roomRepository.UpdateAsync(updatedRoom, currentUserId, cancellationToken);
+        }
+        finally
+        {
+            if (!persisted)
+            {
+                // The update did not reach the database, so the promoted files belong back in temp staging.
+                await RestoreRoomImagesAsync(imagePromotion.Data!);
+            }
+        }
+
+        if (!persisted)
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"Room '{id}' was not found.",
@@ -435,6 +457,15 @@ public class RoomService(
         }
 
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
+    }
+
+    private Task RestoreRoomImagesAsync(IReadOnlyList<CreateRoomImageDto> images)
+    {
+        return ImagePromotionHelper.RestoreAsync(
+            fileStorageService,
+            RoomImageStorageCategory,
+            images,
+            i => new ImagePathPairDto(i.ImagePath, i.ThumbnailPath));
     }
 
     private Task<ServiceResult<IReadOnlyList<CreateRoomImageDto>>> PromoteRoomImagesAsync(

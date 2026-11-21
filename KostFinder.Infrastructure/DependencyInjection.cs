@@ -1,8 +1,10 @@
-﻿using KostFinder.Application.Configurations;
+﻿using KostFinder.Application.Common.Transactions;
+using KostFinder.Application.Configurations;
 using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Infrastructure.Jobs;
+using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Repositories;
 using KostFinder.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +30,7 @@ public static class DependencyInjection
         // only serialises anything when every request shares the same instance, so this is a singleton;
         // it has no scoped dependencies.
         services.AddSingleton<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<ITransactionManager, TransactionManager>();
         services.AddScoped<IImageReferenceRepository, ImageReferenceRepository>();
         services.AddScoped<ICleanupTemporaryStorageJob, CleanupTemporaryStorageJob>();
         services.AddScoped<IKostSoftDeleteCleanupJob, KostSoftDeleteCleanupJob>();
