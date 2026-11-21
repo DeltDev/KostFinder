@@ -8,7 +8,7 @@ import {
 import { getImageUrl } from "@/lib/image";
 import { cn } from "cn";
 import type { KostReviewItem } from "./types";
-import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
+import { KostGalleryDialog } from "./kost-gallery-dialog";
 import { useIntl } from "react-intl";
 
 export interface KostReviewCardProps {
@@ -132,7 +132,7 @@ export function KostReviewCard({ review, className }: KostReviewCardProps) {
       </div>
 
       {activeIndex !== null && (
-        <KostDetailGalleryLightbox
+        <KostGalleryDialog
           images={images.map((image) => ({
             src: image.src,
             caption: image.caption,

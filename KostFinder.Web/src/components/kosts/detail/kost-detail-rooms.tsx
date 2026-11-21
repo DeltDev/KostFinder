@@ -13,9 +13,9 @@ import { useIntl } from "react-intl";
 import type { MockRoomItem } from "../mock-kosts";
 import { cn } from "cn";
 import {
-  KostDetailGalleryLightbox,
-  type KostDetailGalleryImage,
-} from "./kost-detail-gallery-lightbox";
+  KostGalleryDialog,
+  type KostGalleryImage,
+} from "../kost-gallery-dialog";
 
 export interface KostDetailRoomsProps {
   rooms?: Array<RoomDetailResponseDto | MockRoomItem> | null;
@@ -35,7 +35,7 @@ export function KostDetailRooms({
   const intl = useIntl();
   const roomList = rooms ?? [];
   const [roomViewer, setRoomViewer] = useState<{
-    images: KostDetailGalleryImage[];
+    images: KostGalleryImage[];
     index: number;
     title: string;
   } | null>(null);
@@ -98,7 +98,7 @@ export function KostDetailRooms({
             .filter(Boolean);
 
           // Full-size photos for the lightbox
-          const roomGalleryImages: KostDetailGalleryImage[] = (
+          const roomGalleryImages: KostGalleryImage[] = (
             "image" in room
               ? [{ src: getImageUrl(room.image as string) }]
               : (room.images ?? []).map((image) => ({
@@ -300,7 +300,7 @@ export function KostDetailRooms({
       </div>
 
       {roomViewer && (
-        <KostDetailGalleryLightbox
+        <KostGalleryDialog
           images={roomViewer.images}
           index={roomViewer.index}
           open

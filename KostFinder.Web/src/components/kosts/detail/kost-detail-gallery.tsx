@@ -9,9 +9,9 @@ import {
 import { useIntl } from "react-intl";
 import { cn } from "cn";
 import {
-  KostDetailGalleryLightbox,
-  type KostDetailGalleryImage,
-} from "./kost-detail-gallery-lightbox";
+  KostGalleryDialog,
+  type KostGalleryImage,
+} from "../kost-gallery-dialog";
 
 const PLACEHOLDER_IMAGE = "/images/placeholder.webp";
 const MAX_MOSAIC_TILES = 5;
@@ -63,7 +63,7 @@ export function KostDetailGallery({
     .filter((image) => Boolean(image.src));
 
   const hasImages = normalizedImages.length > 0;
-  const displayList: KostDetailGalleryImage[] = hasImages
+  const displayList: KostGalleryImage[] = hasImages
     ? normalizedImages
     : [{ src: PLACEHOLDER_IMAGE }];
   const totalImages = displayList.length;
@@ -157,7 +157,7 @@ export function KostDetailGallery({
       </div>
 
       {hasImages && (
-        <KostDetailGalleryLightbox
+        <KostGalleryDialog
           images={displayList}
           index={activeIndex ?? 0}
           open={activeIndex !== null}

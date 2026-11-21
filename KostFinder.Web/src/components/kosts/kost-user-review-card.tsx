@@ -19,7 +19,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useIntl } from "react-intl";
-import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
+import { KostGalleryDialog } from "./kost-gallery-dialog";
 
 export interface KostUserReviewCardProps {
   review: PublicReviewDto;
@@ -59,7 +59,7 @@ export function KostUserReviewCard({
     : "";
 
   const lightbox = activeIndex !== null && (
-    <KostDetailGalleryLightbox
+    <KostGalleryDialog
       images={images.map((img) => ({ src: img.fullUrl, caption: img.caption }))}
       index={activeIndex}
       open
