@@ -5,6 +5,7 @@ import type {
   KostSummaryDto,
   OfficeResponseDto,
   PublicReviewDto,
+  RoomDetailResponseDto,
 } from "@/api/types.gen";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +38,10 @@ import { getImageUrl } from "@/lib/image";
 import { KostReviewDialog } from "./kost-review-dialog";
 import { DeleteKostReviewDialog } from "./delete-kost-review-dialog";
 import { KostUserReviewCard } from "./kost-user-review-card";
-import { KostGalleryDialog } from "./kost-gallery-dialog";
+import {
+  KostGalleryDialog,
+  type KostGalleryImage,
+} from "./kost-gallery-dialog";
 import { getReviewPermissions, resolveMyReview } from "./review-identity";
 import { useKostReviews } from "./use-kost-reviews";
 import { cn } from "cn";
@@ -86,6 +90,11 @@ export function KostExplorerSidebarDetail({
   const [carouselGalleryIndex, setCarouselGalleryIndex] = useState<number | null>(
     null,
   );
+  const [roomGallery, setRoomGallery] = useState<{
+    images: KostGalleryImage[];
+    title: string;
+    index: number;
+  } | null>(null);
   const [reviewGallery, setReviewGallery] = useState<{
     review: PublicReviewDto;
     index: number;
@@ -93,7 +102,17 @@ export function KostExplorerSidebarDetail({
 
   const intl = useIntl();
 
-  // One mapping drives both the thumbnails and the lightbox so their indices stay in sync.
+  const getRoomImages = (room: RoomDetailResponseDto): KostGalleryImage[] =>
+    [...(room.images ?? [])]
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+      .map((img) => ({
+        src: getImageUrl(img.imagePath || img.thumbnailPath),
+        thumbnail: getImageUrl(img.thumbnailPath || img.imagePath),
+        caption: img.caption?.trim() || undefined,
+      }))
+      .filter((image) => Boolean(image.src));
+
+  // One mapping drives both the thumbnails and the gallery so their indices stay in sync.
   const getReviewImages = (review: PublicReviewDto) =>
     (review.images ?? [])
       .map((img) => ({
@@ -705,9 +724,11 @@ export function KostExplorerSidebarDetail({
 
                 {rooms.map((room) => {
                   const isAvailable = (room.availableRooms ?? 0) > 0;
-                  const roomThumb =
-                    room.images?.[0]?.thumbnailPath ||
-                    room.images?.[0]?.imagePath;
+                  const roomImages = getRoomImages(room);
+                  const roomThumb = roomImages[0]?.thumbnail ?? roomImages[0]?.src;
+                  const roomTitle =
+                    room.name ||
+                    intl.formatMessage(kostDetailMessages.roomFallback);
 
                   return (
                     <Card key={room.id} size="sm">
@@ -716,11 +737,35 @@ export function KostExplorerSidebarDetail({
                           {/* Room Thumbnail */}
                           <div className="relative size-20 rounded-lg overflow-hidden shrink-0 border bg-muted">
                             {roomThumb ? (
-                              <img
-                                src={getImageUrl(roomThumb)}
-                                alt={room.name ?? ""}
-                                className="size-full object-cover"
-                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRoomGallery({
+                                    images: roomImages,
+                                    title: roomTitle,
+                                    index: 0,
+                                  })
+                                }
+                                aria-label={intl.formatMessage(
+                                  kostDetailValueMessages.viewRoomPhotos,
+                                  { count: roomImages.length, roomName: roomTitle },
+                                )}
+                                className="group relative block size-full cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                              >
+                                <img
+                                  src={roomThumb}
+                                  alt={roomTitle}
+                                  className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                                  <Maximize2 />
+                                </span>
+                                {roomImages.length > 1 && (
+                                  <span className="pointer-events-none absolute right-1 bottom-1 rounded-full bg-black/60 px-1.5 text-[10px] font-medium text-white">
+                                    {roomImages.length}
+                                  </span>
+                                )}
+                              </button>
                             ) : (
                               <div className="size-full flex items-center justify-center text-muted-foreground">
                                 <Bed className="size-6 opacity-30" />
@@ -1086,6 +1131,23 @@ export function KostExplorerSidebarDetail({
           </TabsContent>
         </Tabs>
       </SidebarContent>
+
+      {roomGallery && (
+        <KostGalleryDialog
+          images={roomGallery.images}
+          index={roomGallery.index}
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setRoomGallery(null);
+          }}
+          onIndexChange={(index) =>
+            setRoomGallery((current) =>
+              current ? { ...current, index } : null,
+            )
+          }
+          title={roomGallery.title}
+        />
+      )}
 
       {carouselGalleryIndex !== null && (
         <KostGalleryDialog

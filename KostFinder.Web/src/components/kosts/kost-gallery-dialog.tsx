@@ -19,6 +19,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
 } from "react";
 import { useIntl } from "react-intl";
@@ -42,6 +43,12 @@ const MIN_SCALE = 1;
 const MAX_SCALE = 3;
 const SCALE_STEP = 0.5;
 const PAN_LIMIT = 180;
+
+/** Stored photos have a `{name}_thumb.webp` sibling; external URLs are used as-is. */
+function toThumbnailUrl(src: string): string {
+  if (/_thumb\.webp(?=$|[?#])/i.test(src)) return src;
+  return src.replace(/\.webp(?=$|[?#])/i, "_thumb.webp");
+}
 
 /**
  * Full-screen photo viewer built from Dialog + Carousel. Embla provides swipe and keyboard
@@ -72,8 +79,8 @@ export function KostGalleryDialog({
   const galleryImages: KostGalleryImage[] = images
     .map((image) =>
       typeof image === "string"
-        ? { src: image, thumbnail: image }
-        : { ...image, thumbnail: image.thumbnail ?? image.src },
+        ? { src: image, thumbnail: toThumbnailUrl(image) }
+        : { ...image, thumbnail: image.thumbnail || toThumbnailUrl(image.src) },
     )
     .filter((image) => Boolean(image.src));
 
@@ -117,29 +124,29 @@ export function KostGalleryDialog({
     if (scale === MIN_SCALE) setOffset({ x: 0, y: 0 });
   }, [scale]);
 
-  // Window-level keys work even before focus lands inside the dialog.
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      // The carousel already handles arrows when focus is inside it.
-      if (event.defaultPrevented) return;
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        api?.scrollPrev();
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        api?.scrollNext();
-      } else if (event.key === "+" || event.key === "=") {
-        event.preventDefault();
-        zoomIn();
-      } else if (event.key === "-" || event.key === "_") {
-        event.preventDefault();
-        zoomOut();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, api, zoomIn, zoomOut]);
+  // Base UI's dialog popup stops arrow keys from bubbling, so handle them in the capture phase.
+  const handleKeyDownCapture = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+
+    // The carousel handles arrows itself when focus is inside it.
+    if (target?.closest('[data-slot="carousel"]')) return;
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      event.stopPropagation();
+      api?.scrollPrev();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      event.stopPropagation();
+      api?.scrollNext();
+    } else if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      zoomIn();
+    } else if (event.key === "-" || event.key === "_") {
+      event.preventDefault();
+      zoomOut();
+    }
+  };
 
   // Native wheel listener so the page never scrolls while zooming the photo.
   useEffect(() => {
@@ -193,6 +200,7 @@ export function KostGalleryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
+        onKeyDownCapture={handleKeyDownCapture}
         className={cn(
           "flex flex-col gap-0 overflow-hidden border-0 bg-background p-0 text-foreground shadow-none",
           "h-dvh w-screen max-w-none rounded-none sm:max-w-none",
@@ -317,7 +325,7 @@ export function KostGalleryDialog({
             {currentImage?.caption}
           </p>
           {hasMultiple && (
-            <div className="flex items-center justify-center gap-2 overflow-x-auto pb-1">
+            <div className="flex items-center justify-center gap-2 overflow-x-auto overflow-y-visible py-2">
               {galleryImages.map((image, imageIndex) => (
                 <button
                   key={`${image.src}-${imageIndex}`}
