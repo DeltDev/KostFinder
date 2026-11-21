@@ -10,6 +10,7 @@ using KostFinder.Infrastructure.Repositories;
 using KostFinder.Infrastructure.Services;
 using KostFinder.Tests.Support;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Moq;
 
@@ -78,6 +79,45 @@ public class AuthServiceAtomicityTests
 
         (await assertionUserManager.CheckPasswordAsync(storedUser!, OldPassword)).Should().BeTrue(
             "changing the password and revoking the existing refresh tokens must be one atomic operation");
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_ValidRequest_ChangesPasswordAndRevokesTokens()
+    {
+        // Arrange
+        var userId = await SeedUserWithActiveRefreshTokenAsync();
+
+        using var context = _database.CreateContext();
+        var service = new AuthService(
+            IdentityTestFactory.CreateUserManager(context),
+            _jwtTokenServiceMock.Object,
+            _jwtOptions,
+            new RefreshTokenRepository(context),
+            new TransactionManager(context),
+            new UpdateProfileRequestDtoValidator(),
+            new ChangePasswordRequestDtoValidator());
+
+        var request = new ChangePasswordRequestDto(OldPassword, NewPassword);
+
+        // Act
+        var result = await service.ChangePasswordAsync(userId, request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+
+        using var assertionContext = _database.CreateContext();
+        var assertionUserManager = IdentityTestFactory.CreateUserManager(assertionContext);
+        var storedUser = await assertionUserManager.FindByIdAsync(userId.ToString());
+
+        (await assertionUserManager.CheckPasswordAsync(storedUser!, NewPassword)).Should().BeTrue(
+            "a successful password change must be committed, not rolled back when the transaction is disposed");
+        (await assertionUserManager.CheckPasswordAsync(storedUser!, OldPassword)).Should().BeFalse();
+
+        var storedToken = await assertionContext.RefreshTokens
+            .SingleAsync(token => token.UserId == userId);
+
+        storedToken.RevokedAt.Should().NotBeNull(
+            "the password change and the token revocation are committed together");
     }
 
     private async Task<Guid> SeedUserWithActiveRefreshTokenAsync()

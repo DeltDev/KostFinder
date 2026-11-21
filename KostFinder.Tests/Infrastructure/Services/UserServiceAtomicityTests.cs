@@ -145,6 +145,111 @@ public class UserServiceAtomicityTests
             "soft-deleting the user and revoking its refresh tokens must be one atomic operation");
     }
 
+    [Test]
+    public async Task CreateUserAsync_ValidRequest_PersistsUserAndRole()
+    {
+        // Arrange
+        await SeedRoleAsync("User");
+
+        using var context = _database.CreateContext();
+        var service = CreateService(context);
+
+        var request = new CreateUserRequestDto
+        {
+            Email = "committed.user@kostfinder.test",
+            Password = "Password123",
+            FullName = "Committed User",
+            Role = UserRole.User
+        };
+
+        // Act
+        var result = await service.CreateUserAsync(request);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+
+        using var assertionContext = _database.CreateContext();
+        var storedUser = await assertionContext.Users
+            .SingleOrDefaultAsync(user => user.Email == request.Email.ToLowerInvariant());
+
+        storedUser.Should().NotBeNull(
+            "a successful create must be committed, not rolled back when the transaction is disposed");
+
+        var assertionUserManager = IdentityTestFactory.CreateUserManager(assertionContext);
+        var storedRoles = await assertionUserManager.GetRolesAsync(storedUser!);
+
+        storedRoles.Should().ContainSingle().Which.Should().Be(
+            "User",
+            "the role assignment is part of the same committed transaction");
+    }
+
+    [Test]
+    public async Task UpdateUserRoleAsync_ValidRequest_ReplacesRoleAndBumpsUpdatedAt()
+    {
+        // Arrange
+        await SeedRoleAsync("User");
+        await SeedRoleAsync("KostOwner");
+        var userId = await SeedUserAsync("committed.role@kostfinder.test", "Password123", ["User"]);
+        _currentUserServiceMock.SetupGet(service => service.UserId).Returns(Guid.NewGuid());
+
+        using var context = _database.CreateContext();
+        var service = CreateService(context);
+
+        // Act
+        var result = await service.UpdateUserRoleAsync(
+            userId,
+            new UpdateUserRoleRequestDto(UserRole.KostOwner));
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+
+        using var assertionContext = _database.CreateContext();
+        var assertionUserManager = IdentityTestFactory.CreateUserManager(assertionContext);
+        var storedUser = await assertionUserManager.FindByIdAsync(userId.ToString());
+        var storedRoles = await assertionUserManager.GetRolesAsync(storedUser!);
+
+        storedRoles.Should().ContainSingle().Which.Should().Be(
+            "KostOwner",
+            "a successful role change must be committed, not rolled back when the transaction is disposed");
+        storedUser!.UpdatedAt.Should().NotBeNull(
+            "the role change and its timestamp are committed together");
+    }
+
+    [Test]
+    public async Task DeleteUserAsync_ValidRequest_SoftDeletesUserAndRevokesTokens()
+    {
+        // Arrange
+        var targetUserId = await SeedUserAsync("committed.delete@kostfinder.test", "Password123", []);
+        await SeedActiveRefreshTokenAsync(targetUserId);
+
+        _currentUserServiceMock.SetupGet(service => service.IsAuthenticated).Returns(true);
+        _currentUserServiceMock.SetupGet(service => service.UserId).Returns(Guid.NewGuid());
+
+        using var context = _database.CreateContext();
+        var service = CreateService(context);
+
+        // Act
+        var result = await service.DeleteUserAsync(targetUserId);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+
+        using var assertionContext = _database.CreateContext();
+        var storedUser = await assertionContext.Users
+            .IgnoreQueryFilters()
+            .SingleAsync(user => user.Id == targetUserId);
+
+        storedUser.IsDeleted.Should().BeTrue(
+            "a successful soft delete must be committed, not rolled back when the transaction is disposed");
+        storedUser.DeletedAt.Should().NotBeNull();
+
+        var storedToken = await assertionContext.RefreshTokens
+            .SingleAsync(token => token.UserId == targetUserId);
+
+        storedToken.RevokedAt.Should().NotBeNull(
+            "the soft delete and the token revocation are committed together");
+    }
+
     private UserService CreateService(AppDbContext context)
     {
         var userManager = IdentityTestFactory.CreateUserManager(context);
