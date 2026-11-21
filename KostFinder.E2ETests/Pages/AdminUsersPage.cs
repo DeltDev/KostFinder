@@ -38,6 +38,15 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan Perubahan" }).ClickAsync();
     }
 
+    public async Task DeleteUserAsync(string email)
+    {
+        await OpenActionsAsync(RowByEmail(email));
+        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Hapus Pengguna" }).ClickAsync();
+
+        var dialog = _page.GetByRole(AriaRole.Alertdialog);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Hapus Pengguna" }).ClickAsync();
+    }
+
     public async Task OpenActionsAsync(ILocator row)
     {
         await row.GetByRole(AriaRole.Button, new() { Name = "Menu Aksi" }).ClickAsync();

@@ -10,9 +10,12 @@ namespace KostFinder.E2ETests.Tests;
 
 public class UserManagementTests : BaseTest
 {
-    [Test]
+    [TestCase("User")]
+    [TestCase("Kost Owner")]
+    [TestCase("HR Onboarding")]
+    [TestCase("Administrator")]
     [Category("Role:Admin")]
-    public async Task UserManagement_AsAdmin_CreatesUserWithRole()
+    public async Task UserManagement_AsAdmin_CreatesUserWithRole(string roleLabel)
     {
         using var api = await CreateAdminApiAsync();
         await SeedAuthAsync(TestUser.FromEnvironment("Admin", "Admin"));
@@ -26,7 +29,7 @@ public class UserManagementTests : BaseTest
         try
         {
             await page.OpenAsync();
-            await page.CreateUserAsync(fullName, email, password, "User");
+            await page.CreateUserAsync(fullName, email, password, roleLabel);
 
             await Expect(Page.GetByText("Pengguna Ditambahkan")).ToBeVisibleAsync();
             await Expect(page.RowByEmail(email)).ToBeVisibleAsync();
@@ -48,6 +51,42 @@ public class UserManagementTests : BaseTest
             if (createdId.HasValue)
             {
                 await api.DeleteUserAsync(createdId.Value);
+            }
+        }
+    }
+
+    [Test]
+    [Category("Role:Admin")]
+    public async Task UserManagement_AsAdmin_DeletesUser_RemovesFromList()
+    {
+        using var api = await CreateAdminApiAsync();
+        await SeedAuthAsync(TestUser.FromEnvironment("Admin", "Admin"));
+
+        var email = TestDataFactory.UniqueEmail("users.delete");
+        var userId = await api.CreateUserAsync(email, "E2EDeletePass123!", "Delete Target", "User");
+        var page = new AdminUsersPage(Page, Settings.BaseUrl);
+
+        try
+        {
+            await page.OpenAsync();
+            await page.SearchBox.FillAsync(email);
+            await Expect(page.RowByEmail(email)).ToBeVisibleAsync();
+
+            await page.DeleteUserAsync(email);
+
+            await Expect(Page.GetByText("Pengguna Dihapus", new() { Exact = true })).ToBeVisibleAsync();
+            await Expect(page.RowByEmail(email)).ToHaveCountAsync(0);
+            Assert.That(await api.FindUserIdAsync(email), Is.Null);
+        }
+        finally
+        {
+            try
+            {
+                await api.DeleteUserAsync(userId);
+            }
+            catch
+            {
+                // UI deletion may have already removed the account.
             }
         }
     }
