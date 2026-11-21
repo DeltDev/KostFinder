@@ -26,6 +26,7 @@ import {
 import { formatPrice } from "@/lib/format";
 import { Link } from "@tanstack/react-router";
 import {
+  Building2,
   Compass,
   DoorOpen,
   Edit2,
@@ -60,11 +61,11 @@ export function ManageKostCard({
   className,
 }: ManageKostCardProps) {
   const intl = useIntl();
-  const imageUrl = getImageUrl(
+  const rawImage =
     kost.primaryThumbnailUrl ||
-      kost.primaryImage ||
-      kost.images?.[0],
-  );
+    kost.primaryImage ||
+    kost.images?.[0];
+  const imageUrl = rawImage ? getImageUrl(rawImage) : null;
   const kostName =
     kost.name || intl.formatMessage(manageKostMessages.cardFallbackName);
   const address = kost.address || "-";
@@ -102,11 +103,17 @@ export function ManageKostCard({
       <div className="flex flex-col flex-1">
         {/* Top Image Preview with Badges */}
         <div className="relative aspect-[16/9] w-full bg-muted overflow-hidden shrink-0">
-          <img
-            src={imageUrl}
-            alt={kostName}
-            className="h-full w-full object-cover"
-          />
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={kostName}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+              <Building2 className="size-8 opacity-40" />
+            </div>
+          )}
           <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
             <div>
               {kost.isOfficialPartner && (
