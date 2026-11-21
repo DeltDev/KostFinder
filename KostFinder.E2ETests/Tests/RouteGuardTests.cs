@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using KostFinder.E2ETests.Models;
+using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using static Microsoft.Playwright.Assertions;
 
@@ -16,7 +16,23 @@ public class RouteGuardTests : BaseTest
     {
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + path);
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login/?$"));
+        // Guards now round-trip the original path via ?redirect=.
+        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login\?redirect="));
+    }
+
+    [Test]
+    public async Task Login_RedirectParam_ReturnsToOriginalRoute()
+    {
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/profile");
+        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login\?redirect=%2Fprofile"));
+
+        var admin = UserForRole("Admin");
+        var login = new LoginPage(Page, Settings.BaseUrl);
+        await login.FillEmailAsync(admin.Email);
+        await login.FillPasswordAsync(admin.Password);
+        await login.SubmitAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex(@"/profile/?$"));
     }
 
     [Test]

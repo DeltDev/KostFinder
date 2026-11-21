@@ -6,7 +6,8 @@ public sealed class PublicHeader(IPage page)
 {
     private readonly IPage _page = page;
 
-    public ILocator LoginButton => _page.GetByRole(AriaRole.Link, new() { Name = "Masuk Akun" });
+    // Rendered as Button with a Link child; its accessible role varies by base-ui version.
+    public ILocator LoginButton => _page.GetByText("Masuk Akun", new() { Exact = true });
 
     public ILocator AccountMenu => _page.GetByLabel("Menu akun");
 

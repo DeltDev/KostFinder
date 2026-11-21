@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
@@ -57,6 +57,35 @@ public class UserManagementTests : BaseTest
 
     [Test]
     [Category("Role:Admin")]
+    public async Task UserManagement_AsAdmin_EditsUserProfile()
+    {
+        using var api = await CreateAdminApiAsync();
+        await SeedAuthAsync(TestUser.FromEnvironment("Admin", "Admin"));
+
+        var email = TestDataFactory.UniqueEmail("users.edit");
+        var userId = await api.CreateUserAsync(email, "E2EEditPass123!", "Original Name", "User");
+        var page = new AdminUsersPage(Page, Settings.BaseUrl);
+
+        try
+        {
+            await page.OpenAsync();
+            await page.SearchAsync(email);
+            await Expect(page.RowByEmail(email)).ToBeVisibleAsync();
+
+            var newName = TestDataFactory.UniqueName("Edited Name");
+            await page.EditUserProfileAsync(email, newName, email);
+
+            await Expect(Page.GetByText("Data Pengguna Diperbarui", new() { Exact = true })).ToBeVisibleAsync();
+            await Expect(page.RowByEmail(email).GetByText(newName, new() { Exact = true })).ToBeVisibleAsync();
+        }
+        finally
+        {
+            await api.DeleteUserAsync(userId);
+        }
+    }
+
+    [Test]
+    [Category("Role:Admin")]
     public async Task UserManagement_AsAdmin_DeletesUser_RemovesFromList()
     {
         using var api = await CreateAdminApiAsync();
@@ -69,7 +98,7 @@ public class UserManagementTests : BaseTest
         try
         {
             await page.OpenAsync();
-            await page.SearchBox.FillAsync(email);
+            await page.SearchAsync(email);
             await Expect(page.RowByEmail(email)).ToBeVisibleAsync();
 
             await page.DeleteUserAsync(email);
@@ -106,7 +135,7 @@ public class UserManagementTests : BaseTest
         try
         {
             await page.OpenAsync();
-            await page.SearchBox.FillAsync(email);
+            await page.SearchAsync(email);
             await Expect(page.RowByEmail(email)).ToBeVisibleAsync();
 
             await page.ChangeRoleAsync(email, "Kost Owner");
@@ -129,6 +158,7 @@ public class UserManagementTests : BaseTest
         var page = new AdminUsersPage(Page, Settings.BaseUrl);
 
         await page.OpenAsync();
+        await page.SearchAsync(admin.Email);
         var ownRow = page.RowByEmail(admin.Email);
         await Expect(ownRow).ToBeVisibleAsync();
 
@@ -147,6 +177,7 @@ public class UserManagementTests : BaseTest
         var page = new AdminUsersPage(Page, Settings.BaseUrl);
 
         await page.OpenAsync();
+        await page.SearchAsync(admin.Email);
         var ownRow = page.RowByEmail(admin.Email);
         await Expect(ownRow).ToBeVisibleAsync();
 
@@ -170,11 +201,11 @@ public class UserManagementTests : BaseTest
         try
         {
             await page.OpenAsync();
-            await page.SearchBox.FillAsync(email);
+            await page.SearchAsync(email);
 
             await Expect(page.RowByEmail(email)).ToBeVisibleAsync();
 
-            await page.SearchBox.FillAsync("no-such-user-e2e@example.test");
+            await page.SearchAsync("no-such-user-e2e@example.test");
             await Expect(Page.GetByText("Tidak ada pengguna yang cocok dengan pencarian atau filter."))
                 .ToBeVisibleAsync();
         }
@@ -194,3 +225,4 @@ public class UserManagementTests : BaseTest
         await Expect(Page).ToHaveURLAsync(new Regex(@"/dashboard/?$"));
     }
 }
+

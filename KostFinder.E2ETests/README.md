@@ -63,6 +63,12 @@ by the suite; only kosts/rooms created by a test are cleaned up. Tests that crea
 second identity of the same role (owner-vs-owner scoping) or mutate an account
 (name/password change) still use throwaway users created through the Admin API.
 
+The app stores auth in `localStorage["kostfinder_auth"]` version 2
+(`token`, `user`, `isAuthenticated`); the refresh token lives in the HttpOnly
+cookie `kostfinder_refresh_token` and is not in the login JSON. Guards append
+`?redirect=<original path>` to `/auth/login`; after a successful login the app
+returns there. The test auth seed mirrors this state.
+
 Precedence:
 
 | Context | `DOTNET_ENVIRONMENT` | Values come from |

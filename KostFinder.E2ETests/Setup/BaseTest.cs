@@ -28,7 +28,7 @@ public abstract class BaseTest : PageTest
         using var api = new ApiClient(Settings.ApiBaseUrl);
         var result = await api.LoginAsync(user);
         var seededUser = user with { Id = result.UserId, FullName = result.FullName };
-        await AuthSeed.SeedAsync(Context, seededUser, result.AccessToken, result.RefreshToken);
+        await AuthSeed.SeedAsync(Context, seededUser, result.AccessToken);
         return result;
     }
 
@@ -88,8 +88,7 @@ public abstract class BaseTest : PageTest
         await AuthSeed.SeedAsync(
             Context,
             user with { Id = auth.UserId, FullName = auth.FullName },
-            auth.AccessToken,
-            auth.RefreshToken);
+            auth.AccessToken);
 
         return new TestLease(api, adminApi, user, auth.UserId, role, ownsUser: throwaway);
     }

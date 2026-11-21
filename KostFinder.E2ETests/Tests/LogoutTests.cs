@@ -28,6 +28,6 @@ public class LogoutTests : BaseTest
         await Expect(header.LoginButton).ToBeVisibleAsync();
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/profile");
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login/?$"));
+        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login(\?redirect=.*)?$"));
     }
 }

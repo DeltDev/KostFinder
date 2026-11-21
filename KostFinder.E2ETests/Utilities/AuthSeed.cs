@@ -6,18 +6,17 @@ namespace KostFinder.E2ETests.Utilities;
 
 public static class AuthSeed
 {
-    public static Task SeedAsync(
-        IBrowserContext context,
-        TestUser user,
-        string accessToken,
-        string refreshToken)
+    /// <summary>
+    /// Mirrors the UI's zustand-persisted auth state. The API now keeps the refresh
+    /// token in an HttpOnly cookie, so only token/user/isAuthenticated are stored.
+    /// </summary>
+    public static Task SeedAsync(IBrowserContext context, TestUser user, string accessToken)
     {
         var state = JsonSerializer.Serialize(new
         {
             state = new
             {
                 token = accessToken,
-                refreshToken = refreshToken,
                 user = new
                 {
                     id = user.Id.ToString(),
@@ -27,7 +26,7 @@ public static class AuthSeed
                 },
                 isAuthenticated = true
             },
-            version = 0
+            version = 2
         });
 
         return context.AddInitScriptAsync($$"""

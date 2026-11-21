@@ -16,6 +16,17 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
     public ILocator RowByEmail(string email) =>
         _page.GetByRole(AriaRole.Row).Filter(new() { HasText = email });
 
+    /// <summary>
+    /// Fills search and waits for the debounced router update. Opening a row menu
+    /// before the URL settles lets the table re-render and close the dropdown.
+    /// </summary>
+    public async Task SearchAsync(string value)
+    {
+        await SearchBox.FillAsync(value);
+        await Assertions.Expect(_page).ToHaveURLAsync(
+            new System.Text.RegularExpressions.Regex(@"[?&]search=[^&]+"));
+    }
+
     public async Task CreateUserAsync(string fullName, string email, string password, string roleLabel)
     {
         await CreateButton.ClickAsync();
@@ -35,6 +46,17 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
 
         var dialog = _page.GetByRole(AriaRole.Dialog);
         await SelectRoleAsync(dialog, newRoleLabel);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan Perubahan" }).ClickAsync();
+    }
+
+    public async Task EditUserProfileAsync(string email, string fullName, string newEmail)
+    {
+        await OpenActionsAsync(RowByEmail(email));
+        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Ubah Profil" }).ClickAsync();
+
+        var dialog = _page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByLabel("Nama Lengkap", new() { Exact = true }).FillAsync(fullName);
+        await dialog.GetByLabel("Email", new() { Exact = true }).FillAsync(newEmail);
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan Perubahan" }).ClickAsync();
     }
 

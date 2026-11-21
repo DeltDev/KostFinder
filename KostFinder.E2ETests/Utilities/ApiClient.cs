@@ -72,7 +72,6 @@ public sealed class ApiClient : IDisposable
 
         return new AuthResult(
             root.GetProperty("accessToken").GetString() ?? string.Empty,
-            root.GetProperty("refreshToken").GetString() ?? string.Empty,
             Guid.Parse(userElement.GetProperty("id").GetString() ?? string.Empty),
             userElement.GetProperty("email").GetString() ?? string.Empty,
             userElement.GetProperty("fullName").GetString() ?? string.Empty,
