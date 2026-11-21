@@ -294,7 +294,14 @@ export function ManageKostTableView({
                           </span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          render={<Link to="/" />}
+                          render={
+                            kost.id ? (
+                              <Link
+                                to="/kosts/$kostId"
+                                params={{ kostId: kost.id }}
+                              />
+                            ) : undefined
+                          }
                           className="cursor-pointer"
                         >
                           <ExternalLink />
