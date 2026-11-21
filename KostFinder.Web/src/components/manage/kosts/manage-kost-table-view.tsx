@@ -172,9 +172,9 @@ export function ManageKostTableView({
                       <span className="font-semibold text-sm text-foreground truncate">
                         {kost.name}
                       </span>
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground truncate">
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
                         <MapPin className="size-3 shrink-0" />
-                        {kost.address}
+                        <span className="truncate">{kost.address}</span>
                       </span>
                       <span className="flex items-center gap-1 text-[11px] text-primary font-medium">
                         <Compass className="size-3 shrink-0" />

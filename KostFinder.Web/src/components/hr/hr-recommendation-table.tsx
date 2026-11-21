@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { formatDistance } from "@/lib/format";
 import { getImageUrl } from "@/lib/image";
 import {
   DropdownMenu,
@@ -252,15 +253,18 @@ export function HrRecommendationTable({
                         alt={kost.name}
                         className="size-10 rounded-lg object-cover shrink-0 bg-muted"
                       />
-                      <div className="flex flex-col min-w-0">
+                      <div className="flex flex-col min-w-0 max-w-xs">
                         <span className="font-semibold text-foreground text-sm truncate">
                           {kost.name}
                         </span>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <Badge variant="outline" className="text-[10px] py-0 px-1">
+                        <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] py-0 px-1 shrink-0"
+                          >
                             {kost.type}
                           </Badge>
-                          <span className="text-muted-foreground text-[11px] truncate">
+                          <span className="text-muted-foreground text-[11px] truncate min-w-0">
                             {kost.address}
                           </span>
                         </div>
@@ -274,12 +278,17 @@ export function HrRecommendationTable({
                       <span className="font-medium text-foreground flex items-center gap-1">
                         <Compass className="size-3 text-muted-foreground" />
                         {kost.distanceMeters != null
-                          ? `${kost.distanceMeters} m`
+                          ? formatDistance(kost.distanceMeters)
                           : "—"}
                       </span>
-                      <span className="text-muted-foreground text-[11px] flex items-center gap-1">
-                        <MapPin className="size-3 text-muted-foreground" />
-                        {kost.officeName || "—"}
+                      <span className="text-muted-foreground text-[11px] flex items-center gap-1 min-w-0">
+                        <MapPin className="size-3 text-muted-foreground shrink-0" />
+                        <span
+                          className="truncate"
+                          title={kost.officeName || undefined}
+                        >
+                          {kost.officeName || "—"}
+                        </span>
                       </span>
                     </div>
                   </TableCell>
