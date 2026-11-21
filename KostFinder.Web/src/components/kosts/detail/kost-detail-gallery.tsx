@@ -110,7 +110,7 @@ export function KostDetailGallery({
     <>
       <div
         className={cn(
-          "grid h-[240px] gap-1.5 overflow-hidden rounded-2xl border border-border/80 bg-muted shadow-sm sm:h-[360px] sm:gap-2 lg:h-[420px]",
+          "grid h-[240px] gap-1.5 overflow-hidden rounded-2xl sm:h-[360px] sm:gap-2 lg:h-[420px]",
           getGridClass(totalImages),
           className,
         )}
