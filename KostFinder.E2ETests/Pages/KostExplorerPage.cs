@@ -21,7 +21,11 @@ public sealed class KostExplorerPage(IPage page, string baseUrl)
 
     public ILocator EmptyState => _page.GetByText("Tidak Ada Kost yang Cocok");
 
-    public ILocator ResetAllButton => _page.GetByRole(AriaRole.Button, new() { Name = "Reset Semua" });
+    // Two buttons share this prefix ("Reset Semua" and "Reset Semua Filter").
+    public ILocator ResetAllButton => _page.GetByRole(AriaRole.Button, new() { Name = "Reset Semua", Exact = true });
+
+    // Result cards expose their name as h3 and have no test id.
+    public ILocator KostCardHeadings => _page.Locator("h3");
 
     public Task OpenAsync() => _page.GotoAsync(_baseUrl.TrimEnd('/') + "/kosts");
 

@@ -133,6 +133,59 @@ public abstract class BaseTest : PageTest
             new[] { new KostImagePayload(image.Url, image.ThumbnailUrl, "Foto Kamar", 0) }));
     }
 
+    /// <summary>
+    /// Creates a configurable, publicly visible kost for discovery edge tests.
+    /// Coordinates are relative to the Salatiga office by default so distance
+    /// filters can be asserted deterministically.
+    /// </summary>
+    protected async Task<Guid> CreateDiscoveryKostAsync(
+        TestLease lease,
+        string name,
+        string type = "Mixed",
+        decimal price = 1_250_000m,
+        int availableRooms = 1,
+        double latitude = -7.3665,
+        double longitude = 110.5145,
+        int[]? facilityIds = null,
+        bool publish = true)
+    {
+        var kostImage = await lease.Api.UploadImageAsync("kosts", TestDataFactory.TestImagePath);
+        var roomImage = await lease.Api.UploadImageAsync("rooms", TestDataFactory.TestImagePath);
+
+        var kostId = await lease.Api.CreateKostAsync(new KostPayload(
+            name,
+            "E2E discovery fixture",
+            type,
+            "Jl. E2E Discovery No. 1, Salatiga",
+            latitude,
+            longitude,
+            string.Empty,
+            "E2E Contact",
+            "08123456789",
+            facilityIds ?? Array.Empty<int>(),
+            new[] { new KostImagePayload(kostImage.Url, kostImage.ThumbnailUrl, "Foto Utama", 0) }));
+
+        lease.TrackKost(kostId);
+
+        await lease.Api.CreateRoomAsync(new RoomPayload(
+            kostId,
+            TestDataFactory.UniqueName("Kamar"),
+            availableRooms,
+            price,
+            3.5m,
+            3.0m,
+            "E2E room fixture",
+            new[] { 1 },
+            new[] { new KostImagePayload(roomImage.Url, roomImage.ThumbnailUrl, "Foto Kamar", 0) }));
+
+        if (publish)
+        {
+            await lease.Api.SetKostStatusAsync(kostId, "Public");
+        }
+
+        return kostId;
+    }
+
     protected async Task<Guid> CreatePublishedKostWithRoomAsync(
         TestLease lease,
         string kostName,

@@ -71,7 +71,7 @@ public class KostManagementTests : BaseTest
         await Expect(Page.GetByText("Gagal Mengubah Status", new() { Exact = true })).ToBeVisibleAsync();
 
         // The dialog stays open on failure and its modal hides the table from ARIA lookups.
-        await Page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Batal" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Alertdialog).GetByRole(AriaRole.Button, new() { Name = "Batal" }).ClickAsync();
         await Expect(manage.RowByName(name).GetByText("Privat", new() { Exact = true })).ToBeVisibleAsync();
     }
 

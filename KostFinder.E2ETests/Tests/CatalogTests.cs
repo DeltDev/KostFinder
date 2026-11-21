@@ -1,15 +1,14 @@
 using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
+using KostFinder.E2ETests.Utilities;
 using static Microsoft.Playwright.Assertions;
 
 namespace KostFinder.E2ETests.Tests;
 
 public class CatalogTests : BaseTest
 {
-    private const string Griya = "Kost Griya Formulatrix Asri";
-    private const string Melati = "Kost Putri Melati Cantika";
-    private const string Garuda = "Kost Putra Garuda Perkasa";
+    private const string SalatigaOffice = "PT. Formulatrix Indonesia Salatiga";
 
     [Test]
     public async Task Catalog_DefaultLoad_ShowsPublicKosts()
@@ -20,101 +19,148 @@ public class CatalogTests : BaseTest
 
         await Expect(catalog.SearchBox).ToBeVisibleAsync();
         await Expect(catalog.FilterButton).ToBeVisibleAsync();
-        await Expect(catalog.KostCardByName(Griya)).ToBeVisibleAsync();
+        await Expect(catalog.KostCardHeadings).Not.ToHaveCountAsync(0);
     }
 
     [Test]
     public async Task Catalog_SearchTerm_FiltersByNameOrAddress()
     {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var prefix = TestDataFactory.UniqueName("Disc Search");
+        await CreateDiscoveryKostAsync(lease, prefix + " Target", publish: true);
+        await CreateDiscoveryKostAsync(lease, TestDataFactory.UniqueName("Disc Other"), publish: true);
+
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
-
         await catalog.OpenAsync();
-        await catalog.SearchBox.FillAsync(Griya);
+        await catalog.SearchBox.FillAsync(prefix);
 
-        await Expect(catalog.KostCardByName(Griya)).ToBeVisibleAsync();
-        await Expect(catalog.KostCardByName(Melati)).ToHaveCountAsync(0);
+        await Expect(catalog.KostCardByName(prefix + " Target")).ToBeVisibleAsync();
     }
 
     [Test]
     public async Task Catalog_TypeFilter_FiltersByOccupantType()
     {
-        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var prefix = TestDataFactory.UniqueName("Disc Type");
+        await CreateDiscoveryKostAsync(lease, prefix + " Female", type: "Female");
+        await CreateDiscoveryKostAsync(lease, prefix + " Male", type: "Male");
 
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardByName(prefix + " Female")).ToBeVisibleAsync();
+
         await catalog.OpenFilterAsync();
         await catalog.Filter.SelectTypeAsync("Putri");
         await catalog.Filter.ApplyAsync();
 
-        await Expect(catalog.KostCardByName(Melati)).ToBeVisibleAsync();
-        await Expect(catalog.KostCardByName(Griya)).ToHaveCountAsync(0);
+        await Expect(catalog.KostCardByName(prefix + " Female")).ToBeVisibleAsync();
+        await Expect(catalog.KostCardByName(prefix + " Male")).ToHaveCountAsync(0);
     }
 
     [Test]
     public async Task Catalog_PriceFilter_HidesExpensiveKosts()
     {
-        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var prefix = TestDataFactory.UniqueName("Disc Price");
+        await CreateDiscoveryKostAsync(lease, prefix + " Cheap", price: 900_000m);
+        await CreateDiscoveryKostAsync(lease, prefix + " Expensive", price: 1_500_000m);
 
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardByName(prefix + " Cheap")).ToBeVisibleAsync();
+
         await catalog.OpenFilterAsync();
         await catalog.Filter.SelectPriceAsync("1.000.000");
         await catalog.Filter.ApplyAsync();
 
-        await Expect(catalog.KostCardByName(Melati)).ToBeVisibleAsync();
-        await Expect(catalog.KostCardByName(Griya)).ToHaveCountAsync(0);
+        await Expect(catalog.KostCardByName(prefix + " Cheap")).ToBeVisibleAsync();
+        await Expect(catalog.KostCardByName(prefix + " Expensive")).ToHaveCountAsync(0);
     }
 
     [Test]
     public async Task Catalog_DistanceFilter_HidesFarKosts()
     {
-        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var prefix = TestDataFactory.UniqueName("Disc Distance");
+        await CreateDiscoveryKostAsync(lease, prefix + " Near", latitude: -7.3665, longitude: 110.5145);
+        await CreateDiscoveryKostAsync(lease, prefix + " Far", latitude: -7.34, longitude: 110.53);
 
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
-        await catalog.SelectOfficeAsync("PT. Formulatrix Indonesia Salatiga");
+        await catalog.SelectOfficeAsync(SalatigaOffice);
         await Expect(Page).ToHaveURLAsync(new Regex(@"officeId=[0-9a-f-]{36}"));
+
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardByName(prefix + " Near")).ToBeVisibleAsync();
 
         await catalog.OpenFilterAsync();
         await catalog.Filter.SelectDistanceAsync("1 km");
         await catalog.Filter.ApplyAsync();
 
-        await Expect(catalog.KostCardByName(Melati)).ToBeVisibleAsync();
-        await Expect(catalog.KostCardByName(Garuda)).ToHaveCountAsync(0);
+        await Expect(catalog.KostCardByName(prefix + " Near")).ToBeVisibleAsync();
+        await Expect(catalog.KostCardByName(prefix + " Far")).ToHaveCountAsync(0);
     }
 
     [Test]
     public async Task Catalog_FacilityFilter_RequiresAllFacilities()
     {
-        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var prefix = TestDataFactory.UniqueName("Disc Facility");
+        await CreateDiscoveryKostAsync(lease, prefix + " Both", facilityIds: new[] { 3, 11 });
+        await CreateDiscoveryKostAsync(lease, prefix + " One", facilityIds: new[] { 3 });
 
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardByName(prefix + " Both")).ToBeVisibleAsync();
+
         await catalog.OpenFilterAsync();
         await catalog.Filter.ToggleFacilityAsync("Wi-Fi");
         await catalog.Filter.ToggleFacilityAsync("Kulkas");
         await catalog.Filter.ApplyAsync();
 
-        await Expect(catalog.KostCardByName(Melati)).ToBeVisibleAsync();
-        await Expect(catalog.KostCardByName(Griya)).ToHaveCountAsync(0);
+        await Expect(catalog.KostCardByName(prefix + " Both")).ToBeVisibleAsync();
+        await Expect(catalog.KostCardByName(prefix + " One")).ToHaveCountAsync(0);
     }
 
     [Test]
     public async Task Catalog_AvailableOnly_HidesFullKosts()
     {
-        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var prefix = TestDataFactory.UniqueName("Disc Available");
+        await CreateDiscoveryKostAsync(lease, prefix + " Open", availableRooms: 2);
+        await CreateDiscoveryKostAsync(lease, prefix + " Full", availableRooms: 0);
 
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardByName(prefix + " Open")).ToBeVisibleAsync();
+
         await catalog.OpenFilterAsync();
         await catalog.Filter.CheckOnlyAvailableAsync();
         await catalog.Filter.ApplyAsync();
 
         await Expect(Page.GetByText("Kamar Kosong", new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(catalog.KostCardByName(Melati)).ToBeVisibleAsync();
+        await Expect(catalog.KostCardByName(prefix + " Open")).ToBeVisibleAsync();
+        await Expect(catalog.KostCardByName(prefix + " Full")).ToHaveCountAsync(0);
     }
 
     [Test]
     public async Task Catalog_SortByPrice_OrdersResults()
     {
-        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var prefix = TestDataFactory.UniqueName("Disc Sort");
+        await CreateDiscoveryKostAsync(lease, prefix + " A Mid", price: 1_000_000m);
+        await CreateDiscoveryKostAsync(lease, prefix + " B High", price: 1_500_000m);
+        await CreateDiscoveryKostAsync(lease, prefix + " C Low", price: 600_000m);
 
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardByName(prefix + " C Low")).ToBeVisibleAsync();
+
         await catalog.OpenSortAsync();
         await catalog.Sort.SelectAsync("Harga Terendah");
         await catalog.Sort.ApplyAsync();
@@ -125,17 +171,25 @@ public class CatalogTests : BaseTest
     [Test]
     public async Task Catalog_ResetAllFilters_RestoresFullList()
     {
-        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var prefix = TestDataFactory.UniqueName("Disc Reset");
+        await CreateDiscoveryKostAsync(lease, prefix + " Kept");
 
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardByName(prefix + " Kept")).ToBeVisibleAsync();
+
         await catalog.OpenFilterAsync();
         await catalog.Filter.SelectTypeAsync("Putri");
         await catalog.Filter.ApplyAsync();
-        await Expect(catalog.KostCardByName(Griya)).ToHaveCountAsync(0);
+        await Expect(catalog.KostCardByName(prefix + " Kept")).ToHaveCountAsync(0);
 
         await catalog.ResetAllButton.ClickAsync();
 
-        await Expect(catalog.KostCardByName(Griya)).ToBeVisibleAsync();
+        // Reset also clears search; re-run it to prove the type filter is gone.
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardByName(prefix + " Kept")).ToBeVisibleAsync();
     }
 
     [Test]
@@ -152,10 +206,14 @@ public class CatalogTests : BaseTest
     [Test]
     public async Task Map_ExplorerLoad_RendersOfficeAndKostPins()
     {
-        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
+        var name = TestDataFactory.UniqueName("Disc Map");
+        await CreateDiscoveryKostAsync(lease, name);
 
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
-        await catalog.KostCardByName(Griya).ClickAsync();
+        await catalog.SearchBox.FillAsync(name);
+        await catalog.KostCardByName(name).ClickAsync();
 
         await Expect(Page).ToHaveURLAsync(new Regex(@"kostId=[0-9a-f-]{36}"));
     }

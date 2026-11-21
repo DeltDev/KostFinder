@@ -21,7 +21,7 @@ public sealed class ManageKostsPage(IPage page, string baseUrl)
         await OpenActionsAsync(name);
         await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Ubah Status" }).ClickAsync();
 
-        var dialog = _page.GetByRole(AriaRole.Dialog);
+        var dialog = _page.GetByRole(AriaRole.Alertdialog);
         await dialog.GetByRole(AriaRole.Combobox).ClickAsync();
         await _page.GetByRole(AriaRole.Option, new() { Name = statusLabel, Exact = true }).ClickAsync();
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan Status" }).ClickAsync();
