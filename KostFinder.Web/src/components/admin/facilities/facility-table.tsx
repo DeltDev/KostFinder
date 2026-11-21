@@ -29,26 +29,17 @@ import {
 } from "@/components/ui/table";
 import { adminMessages } from "@/i18n/messages/admin";
 import {
-  Bath,
-  Bike,
-  Car,
-  Clock,
   Edit2,
   Filter,
   MoreVertical,
   Plus,
   Search,
-  ShieldAlert,
-  Sparkles,
   Trash2,
-  Utensils,
-  Video,
-  Wifi,
-  Wind,
   X,
 } from "lucide-react";
 import { useIntl } from "react-intl";
-import type { AdminFacility } from "../types";
+import type { AdminFacility } from "@/components/admin";
+import { FacilityIcon } from "./facility-icon";
 
 export type FacilityCategoryFilter = AdminFacility["category"] | "all";
 
@@ -124,42 +115,6 @@ export function FacilityTable({
             {intl.formatMessage(adminMessages.facilitiesCategoryPolicyBadge)}
           </Badge>
         );
-    }
-  };
-
-  const getIcon = (name: string) => {
-    switch (name) {
-      case "bath":
-      case "Bath":
-        return <Bath className="size-3.5" />;
-      case "air-vent":
-      case "Wind":
-        return <Wind className="size-3.5" />;
-      case "wifi":
-      case "Wifi":
-        return <Wifi className="size-3.5" />;
-      case "car":
-      case "Car":
-        return <Car className="size-3.5" />;
-      case "bike":
-      case "Bike":
-        return <Bike className="size-3.5" />;
-      case "cooking-pot":
-      case "utensils":
-      case "Utensils":
-        return <Utensils className="size-3.5" />;
-      case "clock":
-      case "Clock":
-        return <Clock className="size-3.5" />;
-      case "shield-check":
-      case "paw-print":
-      case "ShieldAlert":
-        return <ShieldAlert className="size-3.5" />;
-      case "cctv":
-      case "Video":
-        return <Video className="size-3.5" />;
-      default:
-        return <Sparkles className="size-3.5" />;
     }
   };
 
@@ -327,7 +282,10 @@ export function FacilityTable({
                   <TableCell className="px-4 py-3.5 font-semibold text-foreground whitespace-nowrap text-sm">
                     <span className="flex items-center gap-2.5">
                       <span className="flex size-6 items-center justify-center rounded-md bg-muted text-foreground shrink-0">
-                        {getIcon(fac.iconName)}
+                        <FacilityIcon
+                          name={fac.iconName}
+                          className="size-3.5"
+                        />
                       </span>
                       <span>{fac.name}</span>
                     </span>
