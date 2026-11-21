@@ -1567,6 +1567,7 @@ export type GetApiKostsManageData = {
         Status?: PublicationStatus;
         Type?: KostType;
         IsAssigned?: boolean;
+        IsRecommended?: boolean;
         OfficeId?: string;
         SortBy?: string;
         PageNumber?: number;
