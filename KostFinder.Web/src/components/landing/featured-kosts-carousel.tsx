@@ -74,7 +74,7 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
           <img
             src={getImageUrl(toFullImageUrl(kost.primaryImage))}
             alt={kost.name}
-            className="absolute inset-0 size-full rounded-t-xl object-fill"
+            className="absolute inset-0 size-full rounded-t-xl object-cover"
             loading="lazy"
             onError={(event) => {
               event.currentTarget.style.display = "none";
