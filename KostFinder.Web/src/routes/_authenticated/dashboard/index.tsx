@@ -4,15 +4,16 @@ import {
   OwnerDashboard,
 } from "@/components/dashboard";
 import { useAuth } from "@/hooks";
+import { redirectToLogin } from "@/lib/auth-redirect";
 import { getPortalRole } from "@/lib/portal-role";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
-  beforeLoad: () => {
+  beforeLoad: ({ location }) => {
     const { isAuthenticated, user } = useAuth.getState();
 
     if (!isAuthenticated) {
-      throw redirect({ to: "/auth/login" });
+      redirectToLogin(location);
     }
 
     // The dashboard is a portal surface. Regular users stay in the catalog.
