@@ -42,6 +42,12 @@ import { useIntl } from "react-intl";
 
 const AUTOPLAY_MS = 9_000;
 
+// The featured endpoint only exposes thumbnail paths; stored full images share the same
+// name without the `_thumb` suffix.
+function toFullImageUrl(path: string): string {
+  return path.replace(/_thumb\.webp(?=$|[?#])/i, ".webp");
+}
+
 interface FeaturedKostCardProps {
   kost: FeaturedKostCardItem;
 }
@@ -57,7 +63,7 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
 
   return (
     <Card className="relative pt-0 flex flex-col h-full justify-between">
-      <div className="relative aspect-[16/9] w-full bg-muted">
+      <div className="relative h-48 w-full shrink-0 rounded-t-xl bg-muted">
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
           <Building2 className="size-10 opacity-30" />
           <span className="text-xs">
@@ -66,9 +72,9 @@ function FeaturedKostCard({ kost }: FeaturedKostCardProps) {
         </div>
         {kost.primaryImage ? (
           <img
-            src={getImageUrl(kost.primaryImage)}
+            src={getImageUrl(toFullImageUrl(kost.primaryImage))}
             alt={kost.name}
-            className="relative size-full rounded-t-xl object-cover"
+            className="absolute inset-0 size-full rounded-t-xl object-fill"
             loading="lazy"
             onError={(event) => {
               event.currentTarget.style.display = "none";
@@ -265,7 +271,7 @@ export function FeaturedKostsCarousel() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[0, 1, 2].map((index) => (
             <Card key={index} className="pt-0 overflow-hidden">
-              <Skeleton className="aspect-[16/9] w-full rounded-none" />
+              <Skeleton className="h-48 w-full rounded-none" />
               <CardHeader className="space-y-3">
                 <Skeleton className="h-5 w-2/3" />
                 <Skeleton className="h-4 w-full" />
@@ -302,7 +308,7 @@ export function FeaturedKostsCarousel() {
             <CarouselContent>
               {groups.map((group) => (
                 <CarouselItem key={group.officeId}>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch place-items-center p-1">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch p-1">
                     {group.kosts.length > 0 ? (
                       group.kosts.map((kost, index) => (
                         <Reveal
