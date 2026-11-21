@@ -480,15 +480,12 @@ public class JsonDataSeeder(
                     return null;
                 }
 
-                var temporary = new ImagePathPairDto(saved.Data.Url, saved.Data.ThumbnailUrl);
-                if (category == ReviewImageCategory)
-                {
-                    uploadedImages[cacheKey] = temporary;
-                    return temporary;
-                }
-
+                // Every seeded photo is stored for good. Leaving a review photo under temp staging would let
+                // the scheduled cleanup delete a file the seeded row still points at.
                 var promoted = await fileStorageService.PromoteTempImagesAsync(
-                    category, [temporary], cancellationToken);
+                    category,
+                    [new ImagePathPairDto(saved.Data.Url, saved.Data.ThumbnailUrl)],
+                    cancellationToken);
                 if (!promoted.IsSuccess || promoted.Data is null || promoted.Data.Count == 0)
                 {
                     logger.LogWarning(
