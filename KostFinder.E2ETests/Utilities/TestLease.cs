@@ -11,18 +11,22 @@ public sealed class TestLease : IAsyncDisposable
     private readonly ApiClient _adminApi;
     private readonly List<Guid> _kostIds = new();
 
+    private readonly bool _ownsUser;
+
     public TestLease(
         ApiClient api,
         ApiClient adminApi,
         TestUser user,
         Guid userId,
-        string role)
+        string role,
+        bool ownsUser)
     {
         Api = api;
         _adminApi = adminApi;
         User = user;
         UserId = userId;
         Role = role;
+        _ownsUser = ownsUser;
     }
 
     public ApiClient Api { get; }
@@ -42,7 +46,11 @@ public sealed class TestLease : IAsyncDisposable
                 await TryIgnoreAsync(() => _adminApi.DeleteKostAsync(kostId));
             }
 
-            await TryIgnoreAsync(() => _adminApi.DeleteUserAsync(UserId));
+            // Stable .env accounts are shared across tests; never delete them.
+            if (_ownsUser)
+            {
+                await TryIgnoreAsync(() => _adminApi.DeleteUserAsync(UserId));
+            }
         }
         finally
         {

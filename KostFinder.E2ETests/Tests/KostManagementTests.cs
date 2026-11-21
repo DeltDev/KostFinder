@@ -165,11 +165,12 @@ public class KostManagementTests : BaseTest
     [Category("Role:KostOwner")]
     public async Task KostManagement_AsOtherOwner_HidesOwnedKost()
     {
-        await using var ownerA = await CreateLeaseAsync("KostOwner", "Owner A");
+        // Two distinct owners are required here, so use throwaway identities.
+        await using var ownerA = await CreateLeaseAsync("KostOwner", "Owner A", throwaway: true);
         var name = TestDataFactory.UniqueName("Kost Owner A");
         await CreatePrivateKostAsync(ownerA, name);
 
-        await using var ownerB = await CreateLeaseAsync("KostOwner", "Owner B");
+        await using var ownerB = await CreateLeaseAsync("KostOwner", "Owner B", throwaway: true);
         var manage = new ManageKostsPage(Page, Settings.BaseUrl);
         await manage.OpenAsync();
         await manage.SearchBox.FillAsync(name);

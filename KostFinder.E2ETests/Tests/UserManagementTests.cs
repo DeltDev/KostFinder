@@ -148,22 +148,10 @@ public class UserManagementTests : BaseTest
     [Test]
     public async Task UserManagement_AsHr_RedirectedFromAdminPortal()
     {
-        using var api = await CreateAdminApiAsync();
-        var email = TestDataFactory.UniqueEmail("users.hr");
-        const string password = "E2EHrPass123!";
-        var userId = await api.CreateUserAsync(email, password, "HR Tester", "HumanResources");
+        await SeedAuthAsync(UserForRole("HumanResources"));
 
-        try
-        {
-            await SeedAuthAsync(new TestUser("HR", email, password, "HumanResources"));
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/admin/users");
 
-            await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/admin/users");
-
-            await Expect(Page).ToHaveURLAsync(new Regex(@"/dashboard/?$"));
-        }
-        finally
-        {
-            await api.DeleteUserAsync(userId);
-        }
+        await Expect(Page).ToHaveURLAsync(new Regex(@"/dashboard/?$"));
     }
 }

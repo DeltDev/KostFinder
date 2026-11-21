@@ -46,14 +46,22 @@ The suite loads a local `.env` file through `DotNetEnv` when `DOTNET_ENVIRONMENT
 is **not** `Testing`. The file is git-ignored; copy `.env.example` and fill it in:
 
 ```dotenv
-E2E_ADMIN_EMAIL=admin@kostfinder.com
-E2E_ADMIN_PASSWORD=<dev password from IdentityDataSeeder.cs>
 TestSettings__BaseUrl=http://localhost:3000
 TestSettings__ApiBaseUrl=http://localhost:5144
+E2E_ADMIN_EMAIL=admin@kostfinder.com
+E2E_ADMIN_PASSWORD=<dev password from IdentityDataSeeder.cs>
+E2E_HR_EMAIL=hr@kostfinder.com
+E2E_HR_PASSWORD=<dev password from IdentityDataSeeder.cs>
+E2E_OWNER_EMAIL=kostowner@kostfinder.com
+E2E_OWNER_PASSWORD=<dev password from IdentityDataSeeder.cs>
+E2E_USER_EMAIL=user@kostfinder.com
+E2E_USER_PASSWORD=<dev password from IdentityDataSeeder.cs>
 ```
 
-Only `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` are currently required. Other
-accounts are created as throwaway users through the API.
+All four role accounts are used. They are stable accounts and are **never deleted**
+by the suite; only kosts/rooms created by a test are cleaned up. Tests that create a
+second identity of the same role (owner-vs-owner scoping) or mutate an account
+(name/password change) still use throwaway users created through the Admin API.
 
 Precedence:
 
@@ -63,8 +71,9 @@ Precedence:
 | CI / Docker | `Testing` | injected environment variables only — `.env` is never loaded |
 
 This means the same suite runs unchanged in CI or Docker: set `DOTNET_ENVIRONMENT=Testing`
-and inject `E2E_ADMIN_*`, `TestSettings__BaseUrl`, `TestSettings__ApiBaseUrl` through
-the pipeline or Compose `environment:` / `env_file:`.
+and inject `E2E_ADMIN_*`, `E2E_HR_*`, `E2E_OWNER_*`, `E2E_USER_*`,
+`TestSettings__BaseUrl`, `TestSettings__ApiBaseUrl` through the pipeline or Compose
+`environment:` / `env_file:`.
 
 Never commit passwords, tokens, cookies, or browser storage state.
 

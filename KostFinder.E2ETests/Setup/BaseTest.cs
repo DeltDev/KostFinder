@@ -40,14 +40,47 @@ public abstract class BaseTest : PageTest
         return api;
     }
 
-    protected async Task<TestLease> CreateLeaseAsync(string role, string displayName)
+    /// <summary>
+    /// Resolves a stable account from .env for the given role.
+    /// Role strings match the backend enum; AuthSeed lowercases them for the UI.
+    /// </summary>
+    protected static TestUser UserForRole(string role) => role switch
+    {
+        "Admin" => TestUser.FromEnvironment("Admin", "Admin"),
+        "HumanResources" => TestUser.FromEnvironment("HR", "HumanResources"),
+        "KostOwner" => TestUser.FromEnvironment("Owner", "KostOwner"),
+        "User" => TestUser.FromEnvironment("User", "User"),
+        _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown test role.")
+    };
+
+    /// <summary>
+    /// Creates a lease for a role account. By default the account comes from .env and
+    /// is never deleted. Set throwaway only for tests that create a second identity
+    /// of the same role (e.g. owner-vs-owner scoping).
+    /// </summary>
+    protected async Task<TestLease> CreateLeaseAsync(
+        string role,
+        string displayName,
+        bool throwaway = false)
     {
         var adminApi = await CreateAdminApiAsync();
-        var email = TestDataFactory.UniqueEmail($"lease.{role.ToLowerInvariant()}");
-        const string password = "E2ELeasePass123!";
-        var userId = await adminApi.CreateUserAsync(email, password, displayName, role);
 
-        var user = new TestUser("Lease", email, password, role, displayName, userId);
+        TestUser user;
+        Guid userId;
+
+        if (throwaway)
+        {
+            var email = TestDataFactory.UniqueEmail($"lease.{role.ToLowerInvariant()}");
+            const string password = "E2ELeasePass123!";
+            userId = await adminApi.CreateUserAsync(email, password, displayName, role);
+            user = new TestUser("Lease", email, password, role, displayName, userId);
+        }
+        else
+        {
+            user = UserForRole(role);
+            userId = user.Id;
+        }
+
         var auth = await adminApi.LoginAsync(user);
         var api = new ApiClient(Settings.ApiBaseUrl);
         api.Authenticate(auth.AccessToken);
@@ -58,7 +91,7 @@ public abstract class BaseTest : PageTest
             auth.AccessToken,
             auth.RefreshToken);
 
-        return new TestLease(api, adminApi, user, userId, role);
+        return new TestLease(api, adminApi, user, auth.UserId, role, ownsUser: throwaway);
     }
 
     protected async Task<Guid> CreatePrivateKostAsync(TestLease lease, string name)
