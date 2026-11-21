@@ -234,7 +234,7 @@ export function FeaturedKostsCarousel() {
                 intl.formatMessage(homeMessages.featuredTitle)
               )}
             </h2>
-            <p className="text-sm sm:text-base text-muted-foreground">
+            <div className="text-sm sm:text-base text-muted-foreground">
               {isPending ? (
                 <Skeleton className="h-5 w-80" />
               ) : active ? (
@@ -244,7 +244,7 @@ export function FeaturedKostsCarousel() {
               ) : (
                 intl.formatMessage(homeValueMessages.featuredSubtitleFallback)
               )}
-            </p>
+            </div>
           </div>
 
           <Button

@@ -48,13 +48,16 @@ function Button({
   render,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  const isCustomRenderNonButton =
+  const isLink =
     render != null &&
     React.isValidElement(render) &&
-    render.type !== "button"
+    (render.type === "a" ||
+      (typeof render.props === "object" &&
+        render.props !== null &&
+        ("to" in render.props || "href" in render.props)))
 
   const resolvedNativeButton =
-    nativeButton ?? (isCustomRenderNonButton ? false : undefined)
+    nativeButton ?? (isLink ? false : undefined)
 
   return (
     <ButtonPrimitive
