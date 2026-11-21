@@ -24,7 +24,7 @@ import {
   manageKostMessages,
   manageKostValueMessages,
 } from "@/i18n/messages/manage-kosts";
-import { formatPrice } from "@/lib/format";
+import { formatDistance, formatPrice } from "@/lib/format";
 import { Link } from "@tanstack/react-router";
 import {
   Building2,
@@ -181,10 +181,11 @@ export function ManageKostTableView({
                         {intl.formatMessage(
                           manageKostValueMessages.distanceFromOffice,
                           {
-                            distance:
+                            distance: formatDistance(
                               kost.distanceToOfficeMeters ??
-                              kost.distanceMeters ??
-                              0,
+                                kost.distanceMeters ??
+                                0,
+                            ),
                             officeName:
                               kost.officeName ||
                               intl.formatMessage(

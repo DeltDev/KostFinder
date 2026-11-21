@@ -1,18 +1,21 @@
 import {
   deleteApiRoomsByIdMutation,
   getApiKostsByIdQueryKey,
+  getApiKostsManageQueryKey,
+  getApiKostsManageSummaryQueryKey,
   getApiKostsQueryKey,
 } from "@/api/@tanstack/react-query.gen";
 import type { RoomDetailResponseDto } from "@/api/types.gen";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { commonMessages } from "@/i18n/messages/common";
 import {
@@ -21,7 +24,7 @@ import {
 } from "@/i18n/messages/manage-rooms";
 import { getErrorMessage } from "@/lib/error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useIntl } from "react-intl";
 
 export interface DeleteRoomDialogProps {
@@ -37,20 +40,25 @@ export function DeleteRoomDialog({
   onOpenChange,
   room,
   kostId,
-  isLastRoom = false,
 }: DeleteRoomDialogProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
 
+  const invalidateKostQueries = (id: string) => {
+    queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+    queryClient.invalidateQueries({
+      queryKey: getApiKostsManageSummaryQueryKey(),
+    });
+    queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
+    queryClient.invalidateQueries({
+      queryKey: getApiKostsByIdQueryKey({ path: { id } }),
+    });
+  };
+
   const deleteRoomMutation = useMutation({
     ...deleteApiRoomsByIdMutation(),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
-      });
-      queryClient.invalidateQueries({
-        queryKey: getApiKostsQueryKey(),
-      });
+      invalidateKostQueries(kostId);
       toast.add({
         title: intl.formatMessage(manageRoomMessages.deleteSuccessTitle),
         description: intl.formatMessage(
@@ -76,103 +84,57 @@ export function DeleteRoomDialog({
   if (!room) return null;
 
   const handleDelete = () => {
-    if (!room.id) return;
+    if (!room.id || deleteRoomMutation.isPending) return;
     deleteRoomMutation.mutate({
       path: { id: room.id },
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive shrink-0">
-              <AlertTriangle className="size-5" />
-            </div>
-            <div>
-              <DialogTitle className="text-base font-semibold">
-                {intl.formatMessage(manageRoomMessages.deleteTitle)}
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                {intl.formatMessage(manageRoomMessages.deleteSubtitle)}
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        <div className="flex flex-col gap-3 py-2 text-xs">
-          <p className="text-foreground">
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!deleteRoomMutation.isPending) {
+          onOpenChange(nextOpen);
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {intl.formatMessage(manageRoomMessages.deleteTitle)}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
             {intl.formatMessage(
-              manageRoomValueMessages.deleteConfirmation,
-              {
-                roomName: room.name,
-                strong: (chunks) => (
-                  <strong className="font-semibold text-foreground">
-                    {chunks}
-                  </strong>
-                ),
-              },
+              manageRoomValueMessages.deleteDescriptionPrefix,
             )}
-          </p>
+            <strong className="font-bold text-foreground">{room.name}</strong>
+            {intl.formatMessage(
+              manageRoomValueMessages.deleteDescriptionSuffix,
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-          {isLastRoom ? (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-amber-700 dark:text-amber-300">
-              <p className="font-semibold text-[11px] mb-1">
-                {intl.formatMessage(manageRoomMessages.deleteLastRoomTitle)}
-              </p>
-              <p className="text-[11px] leading-relaxed">
-                {intl.formatMessage(
-                  manageRoomValueMessages.deleteLastRoomDescription,
-                  {
-                    strong: (chunks) => <strong>{chunks}</strong>,
-                  },
-                )}
-              </p>
-            </div>
-          ) : (
-            <p className="text-muted-foreground leading-relaxed">
-              {intl.formatMessage(
-                manageRoomValueMessages.deleteRecalculateDescription,
-                {
-                  em: (chunks) => <em>{chunks}</em>,
-                },
-              )}
-            </p>
-          )}
-        </div>
-
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={deleteRoomMutation.isPending}
-          >
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleteRoomMutation.isPending}>
             {intl.formatMessage(commonMessages.cancel)}
-          </Button>
-          <Button
-            type="button"
+          </AlertDialogCancel>
+          <AlertDialogAction
             variant="destructive"
-            size="sm"
             onClick={handleDelete}
             disabled={deleteRoomMutation.isPending}
-            className="gap-2"
           >
             {deleteRoomMutation.isPending ? (
               <>
-                <Loader2 className="size-3.5 animate-spin" />
-                <span>
-                  {intl.formatMessage(manageRoomMessages.deleting)}
-                </span>
+                <Loader2 className="animate-spin" data-icon="inline-start" />
+                {intl.formatMessage(manageRoomMessages.deleting)}
               </>
             ) : (
               intl.formatMessage(manageRoomMessages.confirmDelete)
             )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
