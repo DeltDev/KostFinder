@@ -154,6 +154,8 @@
   "kostDetail.whatsapp.kostInquiry": "Hello {contactName}, I found the kost {kostName} on KostFinder and would like to ask about room availability.",
   "kostDetail.sidebar.callContact": "Call {contactName}",
   "kostDetail.gallery.viewPhoto": "View photo {index} of {total}",
+  "kostDetail.gallery.zoomIn": "Zoom in",
+  "kostDetail.gallery.zoomOut": "Zoom out",
   "kostDetail.gallery.alt": "{name} - Photo {index}",
   "kostDetail.gallery.viewAll": "View all {count} photos",
   "kostDetail.gallery.photoCount": "{count, plural, one {# photo} other {# photos}}",

@@ -2,6 +2,7 @@ export type * from "./types";
 export * from "./utils";
 export * from "./mock-kosts";
 export * from "./kost-card";
+export * from "./kost-gallery-dialog";
 export * from "./kost-filter";
 export * from "./kost-map-preview";
 export * from "./kost-list";

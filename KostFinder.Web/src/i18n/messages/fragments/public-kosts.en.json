@@ -21,6 +21,7 @@
   "publicKosts.list.emptyTitle": "No matching kosts",
   "publicKosts.list.emptyDescription": "Try reducing the distance filter, changing the price range, or resetting your search to see all housing options near Formulatrix.",
   "publicKosts.list.mapAreaTitle": "Kosts in the Map Area",
+  "publicKosts.list.openGallery": "View photo gallery of {name}",
   "publicKosts.card.electricityIncluded": "Electricity Included",
   "publicKosts.card.electricityToken": "Prepaid Token",
   "publicKosts.card.waterIncluded": "Water Included",

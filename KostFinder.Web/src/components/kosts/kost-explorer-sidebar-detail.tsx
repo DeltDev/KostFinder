@@ -37,7 +37,7 @@ import { getImageUrl } from "@/lib/image";
 import { KostReviewDialog } from "./kost-review-dialog";
 import { DeleteKostReviewDialog } from "./delete-kost-review-dialog";
 import { KostUserReviewCard } from "./kost-user-review-card";
-import { KostDetailGalleryLightbox } from "./detail/kost-detail-gallery-lightbox";
+import { KostGalleryDialog } from "./kost-gallery-dialog";
 import { getReviewPermissions, resolveMyReview } from "./review-identity";
 import { useKostReviews } from "./use-kost-reviews";
 import { cn } from "cn";
@@ -83,10 +83,10 @@ export function KostExplorerSidebarDetail({
   const activeTab = controlledActiveTab ?? internalTab;
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [galleryLightboxIndex, setGalleryLightboxIndex] = useState<number | null>(
+  const [carouselGalleryIndex, setCarouselGalleryIndex] = useState<number | null>(
     null,
   );
-  const [reviewLightbox, setReviewLightbox] = useState<{
+  const [reviewGallery, setReviewGallery] = useState<{
     review: PublicReviewDto;
     index: number;
   } | null>(null);
@@ -376,7 +376,7 @@ export function KostExplorerSidebarDetail({
                   <CarouselItem key={img.id || idx}>
                     <button
                       type="button"
-                      onClick={() => setGalleryLightboxIndex(idx)}
+                      onClick={() => setCarouselGalleryIndex(idx)}
                       aria-label={intl.formatMessage(
                         kostDetailValueMessages.galleryViewPhoto,
                         { index: idx + 1, total: displayImages.length },
@@ -1021,7 +1021,7 @@ export function KostExplorerSidebarDetail({
                                 key={`${image.src}-${idx}`}
                                 type="button"
                                 onClick={() =>
-                                  setReviewLightbox({ review: rev, index: idx })
+                                  setReviewGallery({ review: rev, index: idx })
                                 }
                                 aria-label={intl.formatMessage(
                                   kostDetailValueMessages.enlargeReviewPhoto,
@@ -1087,29 +1087,29 @@ export function KostExplorerSidebarDetail({
         </Tabs>
       </SidebarContent>
 
-      {galleryLightboxIndex !== null && (
-        <KostDetailGalleryLightbox
+      {carouselGalleryIndex !== null && (
+        <KostGalleryDialog
           images={galleryImages}
-          index={galleryLightboxIndex}
+          index={carouselGalleryIndex}
           open
           onOpenChange={(isOpen) => {
-            if (!isOpen) setGalleryLightboxIndex(null);
+            if (!isOpen) setCarouselGalleryIndex(null);
           }}
-          onIndexChange={setGalleryLightboxIndex}
+          onIndexChange={setCarouselGalleryIndex}
           title={kost.name}
         />
       )}
 
-      {reviewLightbox && (
-        <KostDetailGalleryLightbox
-          images={getReviewImages(reviewLightbox.review)}
-          index={reviewLightbox.index}
+      {reviewGallery && (
+        <KostGalleryDialog
+          images={getReviewImages(reviewGallery.review)}
+          index={reviewGallery.index}
           open
           onOpenChange={(isOpen) => {
-            if (!isOpen) setReviewLightbox(null);
+            if (!isOpen) setReviewGallery(null);
           }}
           onIndexChange={(index) =>
-            setReviewLightbox((current) =>
+            setReviewGallery((current) =>
               current ? { ...current, index } : null,
             )
           }
@@ -1117,7 +1117,7 @@ export function KostExplorerSidebarDetail({
             kostDetailValueMessages.reviewPhotoGalleryTitle,
             {
               name:
-                reviewLightbox.review.userName ||
+                reviewGallery.review.userName ||
                 intl.formatMessage(kostDetailMessages.reviewResidentFallback),
             },
           )}

@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { SidebarContent } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { publicKostMessages, publicKostValueMessages } from "@/i18n/messages/public-kosts";
-import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+import { useInfiniteScroll } from "@/hooks";
 import { AlertCircle, Loader2, RefreshCw, SearchX } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useIntl } from "react-intl";

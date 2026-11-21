@@ -226,6 +226,14 @@ export const kostDetailMessages = defineMessages({
     id: "kostDetail.gallery.morePhotos",
     defaultMessage: "foto lainnya",
   },
+  galleryZoomIn: {
+    id: "kostDetail.gallery.zoomIn",
+    defaultMessage: "Perbesar",
+  },
+  galleryZoomOut: {
+    id: "kostDetail.gallery.zoomOut",
+    defaultMessage: "Perkecil",
+  },
   lightboxGalleryTitle: {
     id: "kostDetail.lightbox.galleryTitle",
     defaultMessage: "Galeri foto",
