@@ -416,6 +416,127 @@ public class KostServiceTests
     }
 
     [Test]
+    public async Task CreateAsync_AddFailsAfterPromotion_RestoresPromotedImagesAndRethrows()
+    {
+        // Arrange
+        SetupCurrentUser(Guid.NewGuid(), nameof(UserRole.KostOwner));
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }]);
+        _officeRepositoryMock
+            .Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _kostRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<KostProperty>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The database is unavailable."));
+
+        IReadOnlyCollection<string>? restoredPaths = null;
+        _fileStorageServiceMock
+            .Setup(s => s.RestoreTempImagesAsync(
+                "kosts",
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, IEnumerable<string>, CancellationToken>(
+                (_, paths, _) => restoredPaths = paths.ToList())
+            .ReturnsAsync(ServiceResult<int>.Success(4));
+
+        var images = new List<CreateKostImageDto>
+        {
+            new()
+            {
+                ImagePath = $"/images/temp/kosts/{ValidHexIdA}.webp",
+                ThumbnailPath = $"/images/temp/kosts/{ValidHexIdA}_thumb.webp",
+                Caption = "Depan",
+                DisplayOrder = 0
+            },
+            new()
+            {
+                ImagePath = $"/images/temp/kosts/{ValidHexIdB}.webp",
+                ThumbnailPath = $"/images/temp/kosts/{ValidHexIdB}_thumb.webp",
+                Caption = "Parkiran",
+                DisplayOrder = 1
+            }
+        };
+        var request = CreateValidRequest(facilityIds: [3], images: images);
+
+        // Act
+        var act = () => _service.CreateAsync(request, CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidOperationException>();
+
+        // The rows never reached the database, so the promoted photos belong back in temp staging and a
+        // retry of the same request must find its uploads again.
+        restoredPaths.Should().BeEquivalentTo(images.SelectMany(image => new[]
+        {
+            PromoteTestPath(image.ImagePath),
+            PromoteTestPath(image.ThumbnailPath)
+        }));
+    }
+
+    [Test]
+    public async Task UpdateAsync_ConcurrencyConflictAfterPromotion_RestoresPromotedImages()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _kostRepositoryMock
+            .Setup(r => r.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateExistingKostForUpdate(kostId, ownerId, PublicationStatus.Public));
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new Facility { Id = 3, Name = "Wi-Fi", Category = FacilityCategory.Shared, IconName = "wifi" }]);
+        _kostRepositoryMock
+            .Setup(r => r.UpdateAsync(
+                It.IsAny<KostProperty>(),
+                It.IsAny<IReadOnlyCollection<KostOfficeDistance>?>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyConflictException());
+
+        IReadOnlyCollection<string>? restoredPaths = null;
+        _fileStorageServiceMock
+            .Setup(s => s.RestoreTempImagesAsync(
+                "kosts",
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, IEnumerable<string>, CancellationToken>(
+                (_, paths, _) => restoredPaths = paths.ToList())
+            .ReturnsAsync(ServiceResult<int>.Success(4));
+
+        var images = new List<CreateKostImageDto>
+        {
+            new()
+            {
+                ImagePath = $"/images/temp/kosts/{ValidHexIdA}.webp",
+                ThumbnailPath = $"/images/temp/kosts/{ValidHexIdA}_thumb.webp",
+                Caption = "Depan",
+                DisplayOrder = 0
+            },
+            new()
+            {
+                ImagePath = $"/images/temp/kosts/{ValidHexIdB}.webp",
+                ThumbnailPath = $"/images/temp/kosts/{ValidHexIdB}_thumb.webp",
+                Caption = "Parkiran",
+                DisplayOrder = 1
+            }
+        };
+        var request = CreateValidUpdateRequest(ownerId: ownerId, facilityIds: [3], images: images);
+
+        // Act
+        var result = await _service.UpdateAsync(kostId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        restoredPaths.Should().BeEquivalentTo(images.SelectMany(image => new[]
+        {
+            PromoteTestPath(image.ImagePath),
+            PromoteTestPath(image.ThumbnailPath)
+        }));
+    }
+
+    [Test]
     public async Task GetByIdAsync_PublishedKostAsGuest_ReturnsDetailWithSortedRoomsImagesFacilitiesAndActiveDistances()
     {
         // Arrange

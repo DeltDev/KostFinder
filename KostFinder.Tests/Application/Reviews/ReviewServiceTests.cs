@@ -376,6 +376,42 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task CreateReviewAsync_InsertFailsAfterPromotion_RestoresPromotedImages()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        IReadOnlyCollection<string>? restoredPaths = null;
+        _fileStorageServiceMock
+            .Setup(storage => storage.RestoreTempImagesAsync(
+                "reviews",
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, IEnumerable<string>, CancellationToken>(
+                (_, paths, _) => restoredPaths = paths.ToList())
+            .ReturnsAsync(ServiceResult<int>.Success(2));
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+
+        // The insert lost, so nothing points at the promoted photos: they belong back in temp staging so the
+        // caller can retry with the same uploads.
+        restoredPaths.Should().BeEquivalentTo(
+            PromoteTestPath(ValidImagePath),
+            PromoteTestPath(ValidThumbnailPath));
+    }
+
+    [Test]
     public async Task CreateReviewAsync_InvalidRating_ReturnsValidationFailure()
     {
         // Arrange
