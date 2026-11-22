@@ -399,61 +399,6 @@
     },
     {
       "ownerEmail": "kostowner@kostfinder.com",
-      "name": "Kos Pak Gandi",
-      "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: SE.",
-      "type": "Mixed",
-      "address": "Jalan Soekarno Hatta, Gang Sidoharjo 1 No.35, Cebongan,",
-      "latitude": -7.360423,
-      "longitude": 110.513505,
-      "gmapsUrl": "https://www.google.com/maps/place/Jl.+Soekarno+Hatta/data=!4m7!3m6!1s0x2e7a79fbc37ee14f:0xb1c71872ebe95156!8m2!3d-7.3604229!4d110.5135054!16s%2Fg%2F11f2vb5pv9!19sIi4qLAoUChIJT-F-w_t5ei4RVlHp63IYx7ESFAoSCWGtUd7neXouEWAvbZYrtr-U?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
-      "contactName": "Pak Gandi",
-      "contactNumber": "6285712359525",
-      "status": "Public",
-      "facilityNames": [
-        "Wi-Fi",
-        "Parkir Motor",
-        "Ruang Tamu",
-        "Dapur Bersama",
-        "Ruang Jemur",
-        "CCTV"
-      ],
-      "images": [],
-      "rooms": [
-        {
-          "name": "Kamar Superior",
-          "availableRooms": 0,
-          "priceMonthly": 1030000,
-          "length": 3,
-          "width": 3.5,
-          "description": "Kamar superior lega dengan meja kerja/belajar, lemari pakaian, dan kasur empuk.",
-          "facilityNames": [
-            "Kasur",
-            "Lemari",
-            "Meja Kerja",
-            "Kipas Angin"
-          ],
-          "images": []
-        },
-        {
-          "name": "Kamar Deluxe AC",
-          "availableRooms": 2,
-          "priceMonthly": 1620000,
-          "length": 4,
-          "width": 3.5,
-          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
-          "facilityNames": [
-            "Kasur",
-            "Lemari",
-            "Meja Kerja",
-            "AC",
-            "Kamar Mandi Dalam"
-          ],
-          "images": []
-        }
-      ]
-    },
-    {
-      "ownerEmail": "kostowner@kostfinder.com",
       "name": "Kos Budi Safari",
       "description": "Kost Campur nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Pentik - PE.",
       "type": "Mixed",
@@ -801,58 +746,6 @@
             "Kasur",
             "Lemari",
             "Meja Kerja",
-            "Kamar Mandi Dalam"
-          ],
-          "images": []
-        }
-      ]
-    },
-    {
-      "ownerEmail": "owner2@kostfinder.com",
-      "name": "Kos Karyawan Istaqna",
-      "description": "Kost Putra nyaman di area Salatiga dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai. Referensi: Internet.",
-      "type": "Male",
-      "address": "Jl. Jagalan no. 97",
-      "latitude": -7.348669,
-      "longitude": 110.51498,
-      "gmapsUrl": "https://www.google.com/maps/place/kost+muhaimin/data=!4m7!3m6!1s0x2e7a790056eee923:0xbbdb3a80985c4bbe!8m2!3d-7.3486691!4d110.5149796!16s%2Fg%2F11p2stpf59!19sChIJI-nuVgB5ei4RvktcmIA627s?authuser=0&hl=id&g_ep=EgoyMDI2MTExNy4wIJJjKgBIAVAD&rclk=1",
-      "contactName": "Kos Karyawan Istaqna",
-      "contactNumber": "6285641114039",
-      "status": "Public",
-      "facilityNames": [
-        "Parkir Motor",
-        "Dapur Bersama",
-        "Ruang Jemur",
-        "Penjaga Kost",
-        "Akses 24 Jam"
-      ],
-      "images": [],
-      "rooms": [
-        {
-          "name": "Kamar Standard Ekonomis",
-          "availableRooms": 0,
-          "priceMonthly": 480000,
-          "length": 2.5,
-          "width": 3,
-          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
-          "facilityNames": [
-            "Kasur",
-            "Lemari"
-          ],
-          "images": []
-        },
-        {
-          "name": "Kamar Deluxe AC",
-          "availableRooms": 4,
-          "priceMonthly": 1570000,
-          "length": 4,
-          "width": 3.5,
-          "description": "Kamar eksklusif ber-AC full furnished dengan springbed, kamar mandi dalam, dan meja kerja modern.",
-          "facilityNames": [
-            "Kasur",
-            "Lemari",
-            "Meja Kerja",
-            "AC",
             "Kamar Mandi Dalam"
           ],
           "images": []
@@ -3449,45 +3342,6 @@
             "AC",
             "Kamar Mandi Dalam",
             "Water Heater"
-          ],
-          "images": []
-        }
-      ]
-    },
-    {
-      "ownerEmail": null,
-      "name": "Kost Wisma Lotter Tugu Semarang Barat",
-      "description": "Kost Campur nyaman di area Semarang dengan akses mudah ke fasilitas umum, lingkungan aman, dan fasilitas memadai.",
-      "type": "Mixed",
-      "address": "Perum tugurejo A.9 no.20, kec.tugu, semarang barat",
-      "latitude": -6.990631,
-      "longitude": 110.411029,
-      "gmapsUrl": "https://www.google.com/maps/place/kost-wisma-lotter-tugu-semarang-barat/@-6.990630520986895,110.41102906276689,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a790000000000:0x1!8m2!3d-6.9906305!4d110.4110291!16s%2Fg%2F11placeholder?entry=ttu",
-      "contactName": "Kost Wisma Lotter Tugu Semarang Barat",
-      "contactNumber": "6281326472999",
-      "status": "Public",
-      "facilityNames": [
-        "Wi-Fi",
-        "Parkir Motor",
-        "Parkir Mobil",
-        "CCTV",
-        "Dapur Bersama",
-        "Mesin Cuci",
-        "Keamanan 24 Jam",
-        "Akses 24 Jam"
-      ],
-      "images": [],
-      "rooms": [
-        {
-          "name": "Kamar Standard Ekonomis",
-          "availableRooms": 2,
-          "priceMonthly": 540000,
-          "length": 2.5,
-          "width": 3,
-          "description": "Kamar budget ekonomis yang bersih dengan kasur single, lemari pakaian, dan ventilasi udara baik.",
-          "facilityNames": [
-            "Kasur",
-            "Lemari"
           ],
           "images": []
         }
