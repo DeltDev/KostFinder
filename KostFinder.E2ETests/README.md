@@ -105,6 +105,9 @@ TestSettings__BaseUrl=http://kostfinder-web:3000
 TestSettings__ApiBaseUrl=http://kostfinder-api:5144
 ```
 
+The suite is currently operated **manually**; CI is intentionally out of scope for
+this run. The precedence rules above still apply if CI is added later.
+
 ## Running
 
 ```powershell
@@ -149,7 +152,10 @@ tests stop tracing without writing a file.
   setup goes in `[Category("Role:<Role>")]`.
 - Semantic locators first; the application has no `data-testid` attributes.
 - Playwright web-first assertions; no fixed sleeps or `networkidle`.
+- Search-bearing pages wait for the debounced `?search=` URL before opening a row
+  action menu, so the click never targets a stale row.
 - Tests must arrange and clean up their own data (including UI-created records:
   capture the id and add it to the lease).
 
-See `PRD_E2E.md` and `E2E_TEST_PLAN.md` at the repository root for full requirements and plan.
+See `PRD_E2E.md` and `E2E_TEST_PLAN.md` in this directory (`KostFinder.E2ETests/`)
+for full requirements and plan.

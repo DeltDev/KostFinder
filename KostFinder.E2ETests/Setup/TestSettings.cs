@@ -5,13 +5,12 @@ namespace KostFinder.E2ETests.Setup;
 
 public sealed class TestSettings
 {
-    public string Environment { get; set; } = "Development";
     public string BaseUrl { get; set; } = "http://localhost:3000";
     public string ApiBaseUrl { get; set; } = "http://localhost:5144";
 
     public static TestSettings Load()
     {
-        var environment = System.Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Development";
+        var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Development";
 
         // Local dev only. CI/Docker set DOTNET_ENVIRONMENT=Testing and inject
         // real environment variables, which take precedence over any .env file.

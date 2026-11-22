@@ -6,6 +6,7 @@ using KostFinder.E2ETests.Models;
 
 namespace KostFinder.E2ETests.Utilities;
 
+// ReSharper disable NotAccessedPositionalProperty.Global
 public sealed record StoredFile(string Url, string ThumbnailUrl, string FileName);
 
 public sealed record ReviewImageState(
@@ -95,6 +96,7 @@ public sealed record RoomPayload(
     string Description,
     int[] FacilityIds,
     KostImagePayload[] Images);
+// ReSharper restore NotAccessedPositionalProperty.Global
 
 /// <summary>
 /// Arranges and cleans up test data through supported public endpoints.
