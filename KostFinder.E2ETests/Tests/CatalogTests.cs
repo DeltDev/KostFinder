@@ -1,10 +1,8 @@
-﻿using KostFinder.E2ETests.Components;
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
-using static Microsoft.Playwright.Assertions;
 
 namespace KostFinder.E2ETests.Tests;
 

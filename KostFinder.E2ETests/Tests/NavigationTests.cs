@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Setup;
 using Microsoft.Playwright;
-using static Microsoft.Playwright.Assertions;
 
 namespace KostFinder.E2ETests.Tests;
 

@@ -3,7 +3,6 @@ using KostFinder.E2ETests.Components;
 using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
-using static Microsoft.Playwright.Assertions;
 
 namespace KostFinder.E2ETests.Tests;
 
