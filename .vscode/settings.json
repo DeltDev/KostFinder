@@ -1,3 +1,5 @@
 {
-  "git.ignoreLimitWarning": true
+  "git.ignoreLimitWarning": true,
+  "dotnet.defaultSolution": "KostFinder.sln",
+  "dotnet.unitTests.runSettingsPath": "D:\\Formulatrix\\KostFinder-e2e\\KostFinder.E2ETests\\KostFinder.E2ETests.runsettings"
 }
