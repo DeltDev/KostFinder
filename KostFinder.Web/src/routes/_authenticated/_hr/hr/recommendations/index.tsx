@@ -257,7 +257,7 @@ function HrRecommendationsPage() {
         pageSize={pageSize}
         totalCount={totalCount}
         onSearchChange={(search) =>
-          updateSearch({ search: search.trim() || undefined })
+          updateSearch({ search: search || undefined })
         }
         onStatusFilterChange={(status) =>
           updateSearch({ status: status === "all" ? undefined : status })

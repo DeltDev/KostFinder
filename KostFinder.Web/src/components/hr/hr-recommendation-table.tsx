@@ -43,6 +43,7 @@ import { commonMessages } from "@/i18n/messages";
 import { hrMessages, hrValueMessages } from "@/i18n/messages/hr";
 import { publicKostValueMessages } from "@/i18n/messages/public-kosts";
 import {
+  Building2,
   Compass,
   Filter,
   MapPin,
@@ -248,11 +249,18 @@ export function HrRecommendationTable({
                   {/* Property Info */}
                   <TableCell className="px-4 py-3.5">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={getImageUrl(kost.primaryImage)}
-                        alt={kost.name}
-                        className="size-10 rounded-lg object-cover shrink-0 bg-muted"
-                      />
+                      <div className="size-10 rounded-lg shrink-0 bg-muted flex items-center justify-center text-muted-foreground">
+                        {kost.primaryImage ? (
+                          <img
+                            src={getImageUrl(kost.primaryImage)}
+                            alt={kost.name}
+                            className="size-full rounded-lg object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Building2 className="size-5 opacity-30" />
+                        )}
+                      </div>
                       <div className="flex flex-col min-w-0 max-w-xs">
                         <span className="font-semibold text-foreground text-sm truncate">
                           {kost.name}

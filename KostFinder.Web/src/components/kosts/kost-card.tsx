@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { kostDetailMessages } from "@/i18n/messages/kost-detail";
 import {
   publicKostMessages,
   publicKostValueMessages,
@@ -151,6 +152,12 @@ export function KostCard({
         <span className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
           <span className="flex items-center gap-1.5 backdrop-blur-md rounded-md bg-background/80 p-0.5">
             {getKostTypeBadge(kost.type)}
+            {kost.isRecommended && (
+              <Badge className="shrink-0 gap-0.5 px-1.5 text-[10px]">
+                <Sparkles className="size-2.5" />
+                <span>{intl.formatMessage(kostDetailMessages.recommended)}</span>
+              </Badge>
+            )}
           </span>
 
           <Badge
