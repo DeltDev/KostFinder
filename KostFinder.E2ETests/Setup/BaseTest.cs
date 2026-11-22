@@ -240,7 +240,7 @@ public abstract class BaseTest : PageTest
         lease.TrackReview(reviewId);
     }
 
-    protected async Task<Guid> CreatePublishedKostWithRoomAsync(
+    protected static async Task<Guid> CreatePublishedKostWithRoomAsync(
         TestLease lease,
         string kostName,
         string roomName,
