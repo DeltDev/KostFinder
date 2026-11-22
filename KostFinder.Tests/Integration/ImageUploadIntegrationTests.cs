@@ -411,8 +411,11 @@ public class ImageUploadIntegrationTests
 
             builder.UseSetting("FileStorage:RequestPath", "/images");
 
-            // Seeding and Hangfire are disabled for all test runs via test.runsettings
-            // (Seeding__Enabled / Hangfire__Enabled); otherwise host startup is very slow.
+            // Explicitly disable Seeding and Hangfire for integration tests.
+            // When enabled, Seeding processes ~1,000 images and Hangfire spins up background
+            // workers, causing severe test slowdowns and database locking.
+            builder.UseSetting("Seeding:Enabled", "false");
+            builder.UseSetting("Hangfire:Enabled", "false");
 
             builder.ConfigureServices(services =>
             {
