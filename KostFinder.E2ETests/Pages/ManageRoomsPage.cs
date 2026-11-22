@@ -49,12 +49,6 @@ public sealed class ManageRoomsPage(IPage page, string baseUrl)
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Hapus Kamar" }).ClickAsync();
     }
 
-    public async Task OpenEditAsync(string roomName)
-    {
-        await OpenActionsAsync(roomName);
-        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Tipe Kamar" }).ClickAsync();
-    }
-
     private async Task OpenActionsAsync(string roomName)
     {
         await RoomRowByName(roomName).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Menu Aksi" }).ClickAsync();

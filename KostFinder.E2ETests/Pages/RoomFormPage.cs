@@ -52,10 +52,6 @@ public sealed class RoomFormPage(IPage page, string baseUrl)
         await page.GetByText("Foto Berhasil Ditambahkan", new PageGetByTextOptions { Exact = true }).WaitForAsync();
     }
 
-    public Task SetCaptionAsync(int index, string caption) =>
-        page.GetByLabel($"Keterangan / Caption Foto #{index + 1}", new PageGetByLabelOptions { Exact = true })
-            .FillAsync(caption);
-
     public async Task SetCoverAsync(int index)
     {
         // Only non-cover photos expose this button; index is intentionally ignored.

@@ -4,7 +4,7 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class HrRecommendationsPage(IPage page, string baseUrl)
 {
-    public ILocator SearchBox => page.GetByPlaceholder("Cari nama atau lokasi kost...");
+    private ILocator SearchBox => page.GetByPlaceholder("Cari nama atau lokasi kost...");
 
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/hr/recommendations");
 

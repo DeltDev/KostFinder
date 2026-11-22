@@ -5,7 +5,7 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class AdminFacilitiesPage(IPage page, string baseUrl)
 {
-    public ILocator SearchBox => page.GetByPlaceholder("Cari nama fasilitas...");
+    private ILocator SearchBox => page.GetByPlaceholder("Cari nama fasilitas...");
 
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/admin/facilities");
 

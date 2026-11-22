@@ -84,19 +84,17 @@ public abstract class BaseTest : PageTest
         var adminApi = await CreateAdminApiAsync();
 
         TestUser user;
-        Guid userId;
 
         if (throwaway)
         {
             var email = TestDataFactory.UniqueEmail($"lease.{role.ToLowerInvariant()}");
             const string password = "E2ELeasePass123!";
-            userId = await adminApi.CreateUserAsync(email, password, displayName, role);
-            user = new TestUser("Lease", email, password, role, displayName, userId);
+            var createdUserId = await adminApi.CreateUserAsync(email, password, displayName, role);
+            user = new TestUser("Lease", email, password, role, displayName, createdUserId);
         }
         else
         {
             user = UserForRole(role);
-            userId = user.Id;
         }
 
         var auth = await adminApi.LoginAsync(user);
@@ -111,7 +109,7 @@ public abstract class BaseTest : PageTest
                 auth.AccessToken);
         }
 
-        return new TestLease(api, adminApi, user, auth.UserId, role, ownsUser: throwaway);
+        return new TestLease(api, adminApi, auth.UserId, ownsUser: throwaway);
     }
 
     protected async Task<Guid> CreatePrivateKostAsync(TestLease lease, string name)
@@ -134,7 +132,7 @@ public abstract class BaseTest : PageTest
         return id;
     }
 
-    protected async Task<Guid> CreateRoomAsync(
+    protected async Task CreateRoomAsync(
         TestLease lease,
         Guid kostId,
         string name,
@@ -142,7 +140,7 @@ public abstract class BaseTest : PageTest
         int availableRooms = 1)
     {
         var image = await lease.Api.UploadImageAsync("rooms", TestDataFactory.TestImagePath);
-        return await lease.Api.CreateRoomAsync(new RoomPayload(
+        await lease.Api.CreateRoomAsync(new RoomPayload(
             kostId,
             name,
             availableRooms,
@@ -218,7 +216,7 @@ public abstract class BaseTest : PageTest
         return kostId;
     }
 
-    protected async Task<Guid> CreateReviewFixtureAsync(
+    protected async Task CreateReviewFixtureAsync(
         TestLease lease,
         Guid kostId,
         string comment,
@@ -240,7 +238,6 @@ public abstract class BaseTest : PageTest
             images: images);
 
         lease.TrackReview(reviewId);
-        return reviewId;
     }
 
     protected async Task<Guid> CreatePublishedKostWithRoomAsync(

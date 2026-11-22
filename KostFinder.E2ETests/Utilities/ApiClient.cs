@@ -221,14 +221,6 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task SetRoomAvailabilityAsync(Guid id, int availableRooms)
-    {
-        var response = await _http.PatchAsJsonAsync(
-            $"{_apiBaseUrl}/api/Rooms/{id}/availability",
-            new { availableRooms });
-        response.EnsureSuccessStatusCode();
-    }
-
     public async Task<KostDetailState> GetKostDetailAsync(Guid id)
     {
         var response = await _http.GetAsync($"{_apiBaseUrl}/api/kosts/{id}");
@@ -383,24 +375,6 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         return true;
     }
 
-    public async Task RestoreKostAsync(Guid id)
-    {
-        var response = await _http.PostAsync($"{_apiBaseUrl}/api/kosts/{id}/restore", null);
-        response.EnsureSuccessStatusCode();
-    }
-
-    public async Task<bool> DeleteRoomAsync(Guid id)
-    {
-        var response = await _http.DeleteAsync($"{_apiBaseUrl}/api/Rooms/{id}");
-        if (response.StatusCode == HttpStatusCode.NotFound)
-        {
-            return false;
-        }
-
-        response.EnsureSuccessStatusCode();
-        return true;
-    }
-
     public async Task<Guid?> FindManagedKostIdAsync(string name)
     {
         var url = $"{_apiBaseUrl}/api/kosts/manage?searchTerm={Uri.EscapeDataString(name)}&pageNumber=1&pageSize=100";
@@ -526,40 +500,6 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
                 name,
                 StringComparison.OrdinalIgnoreCase)
             select ParseOffice(item)).FirstOrDefault();
-    }
-
-    public async Task SetOfficeActiveAsync(Guid id, bool isActive)
-    {
-        var current = await GetOfficeAsync(id);
-        var response = await _http.PutAsJsonAsync(
-            $"{_apiBaseUrl}/api/Offices/{id}",
-            new
-            {
-                name = current.Name,
-                city = current.City,
-                address = current.Address,
-                latitude = current.Latitude,
-                longitude = current.Longitude,
-                isActive
-            });
-        response.EnsureSuccessStatusCode();
-    }
-
-    public async Task<OfficeState> GetOfficeAsync(Guid id)
-    {
-        var response = await _http.GetAsync($"{_apiBaseUrl}/api/Offices/manage");
-        response.EnsureSuccessStatusCode();
-
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        foreach (var item in document.RootElement.EnumerateArray())
-        {
-            if (Guid.TryParse(item.GetProperty("id").GetString(), out var parsed) && parsed == id)
-            {
-                return ParseOffice(item);
-            }
-        }
-
-        throw new InvalidOperationException($"Office '{id}' was not found.");
     }
 
     public async Task<bool> DeleteOfficeAsync(Guid id)

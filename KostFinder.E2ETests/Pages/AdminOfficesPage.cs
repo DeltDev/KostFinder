@@ -6,7 +6,7 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class AdminOfficesPage(IPage page, string baseUrl)
 {
-    public ILocator SearchBox => page.GetByPlaceholder("Cari nama, kota, atau alamat...");
+    private ILocator SearchBox => page.GetByPlaceholder("Cari nama, kota, atau alamat...");
 
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/admin/office");
 

@@ -12,9 +12,9 @@ public sealed class KostExplorerPage(IPage page, string baseUrl)
 
     public ILocator FilterButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Filter Lanjutan" });
 
-    public ILocator SortButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Urutkan" });
+    private ILocator SortButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Urutkan" });
 
-    public ILocator OfficeCombobox => page.GetByPlaceholder("Pilih kantor...");
+    private ILocator OfficeCombobox => page.GetByPlaceholder("Pilih kantor...");
 
     public ILocator EmptyState => page.GetByText("Tidak Ada Kost yang Cocok");
 

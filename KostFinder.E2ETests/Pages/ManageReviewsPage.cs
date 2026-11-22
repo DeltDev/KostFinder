@@ -4,7 +4,7 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class ManageReviewsPage(IPage page, string baseUrl)
 {
-    public ILocator SearchBox => page.GetByPlaceholder("Cari berdasarkan nama, kost, atau ulasan...");
+    private ILocator SearchBox => page.GetByPlaceholder("Cari berdasarkan nama, kost, atau ulasan...");
 
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/manage/reviews");
 

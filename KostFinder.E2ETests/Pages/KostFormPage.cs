@@ -69,10 +69,6 @@ public sealed class KostFormPage(IPage page, string baseUrl)
         await page.GetByText("Foto Berhasil Diunggah", new PageGetByTextOptions { Exact = true }).WaitForAsync();
     }
 
-    public Task SetCaptionAsync(int index, string caption) =>
-        page.GetByLabel($"Keterangan / Caption Foto #{index + 1}", new PageGetByLabelOptions { Exact = true })
-            .FillAsync(caption);
-
     /// <summary>index selects one of several identical "Aksi foto" triggers.</summary>
     public async Task SetCoverAsync(int index)
     {

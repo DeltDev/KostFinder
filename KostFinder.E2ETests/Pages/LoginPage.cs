@@ -4,8 +4,8 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class LoginPage(IPage page, string baseUrl)
 {
-    public ILocator EmailField => page.GetByLabel("Email");
-    public ILocator PasswordField => page.GetByLabel("Password", new PageGetByLabelOptions { Exact = true });
+    private ILocator EmailField => page.GetByLabel("Email");
+    private ILocator PasswordField => page.GetByLabel("Password", new PageGetByLabelOptions { Exact = true });
 
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/auth/login");
 

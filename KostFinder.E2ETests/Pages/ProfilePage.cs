@@ -4,11 +4,9 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class ProfilePage(IPage page, string baseUrl)
 {
-    public ILocator FullNameLabel => page.GetByText("Nama Lengkap", new PageGetByTextOptions { Exact = true });
-
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/profile");
 
-    public Task ClickChangeNameAsync() =>
+    private Task ClickChangeNameAsync() =>
         page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Ubah Nama" }).ClickAsync();
 
     public async Task ChangeNameAsync(string newName)

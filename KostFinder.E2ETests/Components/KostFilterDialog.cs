@@ -54,9 +54,6 @@ public sealed class KostFilterDialog(IPage page)
     public Task ApplyAsync() =>
         Dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Terapkan Filter" }).ClickAsync();
 
-    public Task ResetAsync() =>
-        Dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Reset" }).ClickAsync();
-
     private async Task SelectOptionAsync(string label)
     {
         // SelectContent is rendered in a portal outside the dialog DOM.

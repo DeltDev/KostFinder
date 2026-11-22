@@ -6,8 +6,6 @@ public sealed class ManageKostsPage(IPage page, string baseUrl)
 {
     public ILocator SearchBox => page.GetByPlaceholder("Cari properti berdasarkan nama, alamat, atau pemilik...");
 
-    public ILocator CreateButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tambah Kost Baru" });
-
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/manage/kosts");
 
     public async Task SearchAsync(string value)
@@ -66,7 +64,7 @@ public sealed class ManageKostsPage(IPage page, string baseUrl)
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Simpan Delegasi" }).ClickAsync();
     }
 
-    public async Task OpenActionsAsync(string name)
+    private async Task OpenActionsAsync(string name)
     {
         await RowByName(name).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Menu Aksi" }).ClickAsync();
     }
@@ -77,9 +75,4 @@ public sealed class ManageKostsPage(IPage page, string baseUrl)
         await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Informasi" }).ClickAsync();
     }
 
-    public async Task OpenRoomsAsync(string name)
-    {
-        await OpenActionsAsync(name);
-        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Kelola Ruangan" }).ClickAsync();
-    }
 }

@@ -4,9 +4,9 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class AdminUsersPage(IPage page, string baseUrl)
 {
-    public ILocator SearchBox => page.GetByPlaceholder("Cari nama atau email pengguna...");
+    private ILocator SearchBox => page.GetByPlaceholder("Cari nama atau email pengguna...");
 
-    public ILocator CreateButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tambah Pengguna" });
+    private ILocator CreateButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tambah Pengguna" });
 
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/admin/users");
 

@@ -1,5 +1,3 @@
-using KostFinder.E2ETests.Models;
-
 namespace KostFinder.E2ETests.Utilities;
 
 /// <summary>
@@ -9,9 +7,7 @@ namespace KostFinder.E2ETests.Utilities;
 public sealed class TestLease(
     ApiClient api,
     ApiClient adminApi,
-    TestUser user,
     Guid userId,
-    string role,
     bool ownsUser)
     : IAsyncDisposable
 {
@@ -21,9 +17,7 @@ public sealed class TestLease(
     private readonly List<Guid> _officeIds = [];
 
     public ApiClient Api { get; } = api;
-    public TestUser User { get; } = user;
-    public Guid UserId { get; } = userId;
-    public string Role { get; } = role;
+    private Guid UserId { get; } = userId;
 
     public void TrackKost(Guid kostId) => _kostIds.Add(kostId);
 
