@@ -4,17 +4,14 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class AdminUsersPage(IPage page, string baseUrl)
 {
-    private readonly IPage _page = page;
-    private readonly string _baseUrl = baseUrl;
+    public ILocator SearchBox => page.GetByPlaceholder("Cari nama atau email pengguna...");
 
-    public ILocator SearchBox => _page.GetByPlaceholder("Cari nama atau email pengguna...");
+    public ILocator CreateButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tambah Pengguna" });
 
-    public ILocator CreateButton => _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tambah Pengguna" });
-
-    public Task OpenAsync() => _page.GotoAsync(_baseUrl.TrimEnd('/') + "/admin/users");
+    public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/admin/users");
 
     public ILocator RowByEmail(string email) =>
-        _page.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions { HasText = email });
+        page.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions { HasText = email });
 
     /// <summary>
     /// Fills search and waits for the debounced router update. Opening a row menu
@@ -23,14 +20,14 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
     public async Task SearchAsync(string value)
     {
         await SearchBox.FillAsync(value);
-        await Assertions.Expect(_page).ToHaveURLAsync(
+        await Assertions.Expect(page).ToHaveURLAsync(
             new System.Text.RegularExpressions.Regex(@"[?&]search=[^&]+"));
     }
 
     public async Task CreateUserAsync(string fullName, string email, string password, string roleLabel)
     {
         await CreateButton.ClickAsync();
-        var dialog = _page.GetByRole(AriaRole.Dialog);
+        var dialog = page.GetByRole(AriaRole.Dialog);
         await dialog.GetByLabel("Nama Lengkap", new LocatorGetByLabelOptions { Exact = true }).FillAsync(fullName);
         await dialog.GetByLabel("Email", new LocatorGetByLabelOptions { Exact = true }).FillAsync(email);
         await dialog.GetByLabel("Password", new LocatorGetByLabelOptions { Exact = true }).FillAsync(password);
@@ -42,9 +39,9 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
     {
         var row = RowByEmail(email);
         await OpenActionsAsync(row);
-        await _page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Role" }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Role" }).ClickAsync();
 
-        var dialog = _page.GetByRole(AriaRole.Dialog);
+        var dialog = page.GetByRole(AriaRole.Dialog);
         await SelectRoleAsync(dialog, newRoleLabel);
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Simpan Perubahan" }).ClickAsync();
     }
@@ -52,9 +49,9 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
     public async Task EditUserProfileAsync(string email, string fullName, string newEmail)
     {
         await OpenActionsAsync(RowByEmail(email));
-        await _page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Profil" }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Profil" }).ClickAsync();
 
-        var dialog = _page.GetByRole(AriaRole.Dialog);
+        var dialog = page.GetByRole(AriaRole.Dialog);
         await dialog.GetByLabel("Nama Lengkap", new LocatorGetByLabelOptions { Exact = true }).FillAsync(fullName);
         await dialog.GetByLabel("Email", new LocatorGetByLabelOptions { Exact = true }).FillAsync(newEmail);
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Simpan Perubahan" }).ClickAsync();
@@ -63,9 +60,9 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
     public async Task DeleteUserAsync(string email)
     {
         await OpenActionsAsync(RowByEmail(email));
-        await _page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Pengguna" }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Pengguna" }).ClickAsync();
 
-        var dialog = _page.GetByRole(AriaRole.Alertdialog);
+        var dialog = page.GetByRole(AriaRole.Alertdialog);
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Hapus Pengguna" }).ClickAsync();
     }
 
@@ -78,6 +75,6 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
     {
         await dialog.GetByRole(AriaRole.Combobox).ClickAsync();
         // SelectContent is rendered in a portal outside the dialog DOM.
-        await _page.GetByRole(AriaRole.Option, new PageGetByRoleOptions { Name = roleLabel, Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new PageGetByRoleOptions { Name = roleLabel, Exact = true }).ClickAsync();
     }
 }
