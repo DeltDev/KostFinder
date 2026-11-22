@@ -28,6 +28,21 @@ public sealed class ManageRoomsPage(IPage page, string baseUrl)
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan Perubahan" }).ClickAsync();
     }
 
+    public async Task ChangeAvailabilityWithStepperAsync(string roomName, int increments, bool increase)
+    {
+        await OpenActionsAsync(roomName);
+        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Ubah Ketersediaan" }).ClickAsync();
+
+        var dialog = _page.GetByRole(AriaRole.Dialog);
+        var buttonName = increase ? "Tambah 1 unit" : "Kurangi 1 unit";
+        for (var i = 0; i < increments; i++)
+        {
+            await dialog.GetByRole(AriaRole.Button, new() { Name = buttonName }).ClickAsync();
+        }
+
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Simpan Perubahan" }).ClickAsync();
+    }
+
     public async Task DeleteRoomAsync(string roomName)
     {
         await OpenActionsAsync(roomName);

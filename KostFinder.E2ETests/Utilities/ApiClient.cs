@@ -8,6 +8,54 @@ namespace KostFinder.E2ETests.Utilities;
 
 public sealed record StoredFile(string Url, string ThumbnailUrl, string FileName);
 
+public sealed record ReviewImageState(
+    string ImagePath,
+    string ThumbnailPath,
+    string Caption);
+
+public sealed record ReviewState(
+    Guid Id,
+    string Comment,
+    int Rating,
+    int? CleanlinessRating,
+    int? SafetyRating,
+    IReadOnlyList<ReviewImageState> Images);
+
+public sealed record StoredImageState(
+    string ImagePath,
+    string ThumbnailPath,
+    string Caption,
+    int DisplayOrder);
+
+public sealed record RoomDetailState(
+    Guid Id,
+    string Name,
+    int AvailableRooms,
+    decimal PriceMonthly,
+    decimal? Length,
+    decimal? Width,
+    string Description,
+    IReadOnlyList<int> FacilityIds,
+    IReadOnlyList<StoredImageState> Images);
+
+public sealed record KostDetailState(
+    Guid Id,
+    Guid? OwnerId,
+    string Name,
+    string Description,
+    string Type,
+    string Address,
+    double Latitude,
+    double Longitude,
+    string GmapsUrl,
+    string ContactName,
+    string ContactNumber,
+    string Status,
+    decimal BasePriceMonthly,
+    IReadOnlyList<int> FacilityIds,
+    IReadOnlyList<StoredImageState> Images,
+    IReadOnlyList<RoomDetailState> Rooms);
+
 public sealed record KostImagePayload(
     string ImagePath,
     string ThumbnailPath,
@@ -172,6 +220,148 @@ public sealed class ApiClient : IDisposable
         var response = await _http.PatchAsJsonAsync(
             $"{_apiBaseUrl}/api/Rooms/{id}/availability",
             new { availableRooms });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<KostDetailState> GetKostDetailAsync(Guid id)
+    {
+        var response = await _http.GetAsync($"{_apiBaseUrl}/api/kosts/{id}");
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = document.RootElement;
+
+        return new KostDetailState(
+            Guid.Parse(root.GetProperty("id").GetString() ?? string.Empty),
+            ParseNullableGuid(root, "ownerId"),
+            root.GetProperty("name").GetString() ?? string.Empty,
+            root.GetProperty("description").GetString() ?? string.Empty,
+            root.GetProperty("type").GetString() ?? string.Empty,
+            root.GetProperty("address").GetString() ?? string.Empty,
+            root.GetProperty("latitude").GetDouble(),
+            root.GetProperty("longitude").GetDouble(),
+            root.GetProperty("gmapsUrl").GetString() ?? string.Empty,
+            root.GetProperty("contactName").GetString() ?? string.Empty,
+            root.GetProperty("contactNumber").GetString() ?? string.Empty,
+            root.GetProperty("status").GetString() ?? string.Empty,
+            root.GetProperty("basePriceMonthly").GetDecimal(),
+            ParseIds(root.GetProperty("facilities")),
+            ParseImages(root.GetProperty("images")),
+            root.GetProperty("rooms").EnumerateArray().Select(room => new RoomDetailState(
+                Guid.Parse(room.GetProperty("id").GetString() ?? string.Empty),
+                room.GetProperty("name").GetString() ?? string.Empty,
+                room.GetProperty("availableRooms").GetInt32(),
+                room.GetProperty("priceMonthly").GetDecimal(),
+                ParseNullableDecimal(room, "length"),
+                ParseNullableDecimal(room, "width"),
+                room.GetProperty("description").GetString() ?? string.Empty,
+                ParseIds(room.GetProperty("facilities")),
+                ParseImages(room.GetProperty("images")))).ToList());
+    }
+
+    private static Guid? ParseNullableGuid(JsonElement element, string name)
+    {
+        var value = element.GetProperty(name);
+        return value.ValueKind == JsonValueKind.Null
+            ? null
+            : Guid.Parse(value.GetString() ?? string.Empty);
+    }
+
+    private static decimal? ParseNullableDecimal(JsonElement element, string name)
+    {
+        var value = element.GetProperty(name);
+        return value.ValueKind == JsonValueKind.Null ? null : value.GetDecimal();
+    }
+
+    private static IReadOnlyList<int> ParseIds(JsonElement array) =>
+        array.EnumerateArray()
+            .Select(item => item.GetProperty("id").GetInt32())
+            .ToList();
+
+    private static IReadOnlyList<StoredImageState> ParseImages(JsonElement array) =>
+        array.EnumerateArray()
+            .Select(item => new StoredImageState(
+                item.GetProperty("imagePath").GetString() ?? string.Empty,
+                item.GetProperty("thumbnailPath").GetString() ?? string.Empty,
+                item.GetProperty("caption").GetString() ?? string.Empty,
+                item.GetProperty("displayOrder").GetInt32()))
+            .ToList();
+
+    public async Task<Guid> CreateReviewAsync(
+        Guid kostId,
+        string comment,
+        int rating = 5,
+        int? cleanlinessRating = 4,
+        int? safetyRating = 3,
+        IReadOnlyList<KostImagePayload>? images = null)
+    {
+        var response = await _http.PostAsJsonAsync(_apiBaseUrl + "/api/reviews", new
+        {
+            kostId,
+            rating,
+            cleanlinessRating,
+            safetyRating,
+            comment,
+            images = (images ?? Array.Empty<KostImagePayload>()).Select(image => new
+            {
+                imagePath = image.ImagePath,
+                thumbnailPath = image.ThumbnailPath,
+                image.Caption
+            }).ToArray()
+        });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return Guid.Parse(document.RootElement.GetProperty("id").GetString() ?? string.Empty);
+    }
+
+    public async Task<bool> DeleteReviewAsync(Guid id)
+    {
+        var response = await _http.DeleteAsync($"{_apiBaseUrl}/api/reviews/{id}");
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    public async Task<IReadOnlyList<ReviewState>> GetReviewsForKostAsync(Guid kostId, string? searchTerm = null)
+    {
+        var url = $"{_apiBaseUrl}/api/reviews/kost/{kostId}?pageNumber=1";
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            url += $"&searchTerm={Uri.EscapeDataString(searchTerm)}";
+        }
+
+        var response = await _http.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return document.RootElement.GetProperty("items").EnumerateArray().Select(item => new ReviewState(
+            Guid.Parse(item.GetProperty("id").GetString() ?? string.Empty),
+            item.GetProperty("comment").GetString() ?? string.Empty,
+            item.GetProperty("rating").GetInt32(),
+            ParseNullableInt(item, "cleanlinessRating"),
+            ParseNullableInt(item, "safetyRating"),
+            item.GetProperty("images").EnumerateArray().Select(image => new ReviewImageState(
+                image.GetProperty("imagePath").GetString() ?? string.Empty,
+                image.GetProperty("thumbnailPath").GetString() ?? string.Empty,
+                image.GetProperty("caption").GetString() ?? string.Empty)).ToList())).ToList();
+    }
+
+    private static int? ParseNullableInt(JsonElement element, string name)
+    {
+        var value = element.GetProperty(name);
+        return value.ValueKind == JsonValueKind.Null ? null : value.GetInt32();
+    }
+
+    public async Task SetRecommendationAsync(Guid id, bool isRecommended)
+    {
+        var response = await _http.PatchAsJsonAsync(
+            $"{_apiBaseUrl}/api/kosts/{id}/recommendation",
+            new { isRecommended });
         response.EnsureSuccessStatusCode();
     }
 

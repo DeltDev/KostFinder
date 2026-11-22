@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
@@ -186,8 +186,136 @@ public class KostManagementTests : BaseTest
         var form = new KostFormPage(Page, Settings.BaseUrl);
 
         await form.OpenCreateAsync();
-        await form.UploadImageAsync(TestDataFactory.BadImagePath);
+        await form.UploadInvalidFileAsync(TestDataFactory.BadImagePath);
 
         await Expect(Page.GetByText("Format Tidak Didukung", new() { Exact = true })).ToBeVisibleAsync();
+    }
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostManagement_EditAllFields_PersistsChanges()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Form Owner");
+        var kostId = await CreatePrivateKostAsync(lease, TestDataFactory.UniqueName("Form Before"));
+
+        var form = new KostFormPage(Page, Settings.BaseUrl);
+        await form.OpenEditAsync(kostId);
+
+        var name = TestDataFactory.UniqueName("Form After");
+        await form.FillAllFieldsAsync(
+            name,
+            "Putri (Khusus Wanita)",
+            "Updated description for E2E",
+            "Jl. Updated No. 42, Salatiga",
+            "https://maps.google.com/?q=-7.36,110.52",
+            "-7.36",
+            "110.52",
+            "Updated Contact",
+            "081234567890");
+        await form.ToggleFacilityAsync("Wi-Fi");
+        await form.ToggleFacilityAsync("Kulkas");
+        await form.SubmitEditAsync();
+
+        await Expect(Page.GetByText("Perubahan Disimpan", new() { Exact = true })).ToBeVisibleAsync();
+
+        var detail = await lease.Api.GetKostDetailAsync(kostId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(detail.Name, Is.EqualTo(name));
+            Assert.That(detail.Description, Is.EqualTo("Updated description for E2E"));
+            Assert.That(detail.Type, Is.EqualTo("Female"));
+            Assert.That(detail.Address, Is.EqualTo("Jl. Updated No. 42, Salatiga"));
+            Assert.That(detail.Latitude, Is.EqualTo(-7.36).Within(0.0001));
+            Assert.That(detail.Longitude, Is.EqualTo(110.52).Within(0.0001));
+            Assert.That(detail.GmapsUrl, Does.Contain("maps.google.com"));
+            Assert.That(detail.ContactName, Is.EqualTo("Updated Contact"));
+            Assert.That(detail.ContactNumber, Is.EqualTo("6281234567890"));
+            Assert.That(detail.FacilityIds, Does.Contain(3).And.Contain(11));
+        });
+    }
+
+    [Test]
+    [Category("Role:HumanResources")]
+    public async Task KostManagement_AsHr_CreatesKostForOwner()
+    {
+        await using var lease = await CreateLeaseAsync("HumanResources", "HR Creator");
+        var name = TestDataFactory.UniqueName("HR Created");
+        var form = new KostFormPage(Page, Settings.BaseUrl);
+
+        await form.OpenCreateAsync();
+        await form.FillAsync(name, "Campur (Pria & Wanita)", "HR fixture", "Jl. HR No. 1", "08123456789");
+        await form.UploadImageAsync(TestDataFactory.TestImagePath);
+        await form.SubmitCreateAsync();
+
+        await Expect(Page.GetByText("Kost Berhasil Didaftarkan", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex(@"/manage/kosts/?$"));
+
+        var manage = new ManageKostsPage(Page, Settings.BaseUrl);
+        await Expect(manage.RowByName(name)).ToBeVisibleAsync();
+    }
+
+    [Test]
+    [Category("Role:Admin")]
+    public async Task KostManagement_AssignOwner_UpdatesOwner()
+    {
+        await using var lease = await CreateLeaseAsync("Admin", "Admin Assigner");
+        var name = TestDataFactory.UniqueName("Assign Owner");
+        var kostId = await CreatePrivateKostAsync(lease, name);
+
+        var manage = new ManageKostsPage(Page, Settings.BaseUrl);
+        await manage.OpenAsync();
+        await manage.SearchAsync(name);
+        await Expect(manage.RowByName(name)).ToBeVisibleAsync();
+
+        // Combobox filters on "Full Name (email)", not on email alone.
+        await manage.AssignOwnerAsync(name, "Kost Owner Demo");
+
+        await Expect(Page.GetByText("Kepemilikan Ditautkan", new() { Exact = true })).ToBeVisibleAsync();
+
+        var detail = await lease.Api.GetKostDetailAsync(kostId);
+        Assert.That(detail.OwnerId, Is.Not.Null);
+    }
+
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostManagement_Gallery_SetCoverAndRemove_Persists()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Gallery Owner");
+        var kostId = await CreatePrivateKostAsync(lease, TestDataFactory.UniqueName("Gallery Kost"));
+
+        var form = new KostFormPage(Page, Settings.BaseUrl);
+        await form.OpenEditAsync(kostId);
+        // The fixture already has one image; add one more to reach two.
+        await form.UploadImagesAsync(TestDataFactory.TestImagePath);
+
+        await form.SetCoverAsync(1);
+        await Expect(Page.GetByText("Foto Utama Diperbarui", new() { Exact = true })).ToBeVisibleAsync();
+        await form.SubmitEditAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new() { Exact = true })).ToBeVisibleAsync();
+
+        var afterCover = await lease.Api.GetKostDetailAsync(kostId);
+        Assert.That(afterCover.Images, Has.Count.EqualTo(2));
+        Assert.That(afterCover.Images[0].Caption, Is.EqualTo("Foto Fasilitas Kost #2"));
+
+        await form.OpenEditAsync(kostId);
+        await form.RemovePhotoAsync(1);
+        await form.SubmitEditAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new() { Exact = true })).ToBeVisibleAsync();
+
+        var afterRemove = await lease.Api.GetKostDetailAsync(kostId);
+        Assert.That(afterRemove.Images, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostManagement_FormValidation_MissingFields_ShowsError()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Validation Owner");
+        var form = new KostFormPage(Page, Settings.BaseUrl);
+
+        await form.OpenCreateAsync();
+        await form.UploadImageAsync(TestDataFactory.TestImagePath);
+        await form.SubmitCreateAsync();
+
+        await Expect(Page.GetByText("Formulir Belum Lengkap", new() { Exact = true })).ToBeVisibleAsync();
     }
 }

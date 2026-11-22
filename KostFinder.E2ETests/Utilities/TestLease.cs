@@ -10,6 +10,7 @@ public sealed class TestLease : IAsyncDisposable
 {
     private readonly ApiClient _adminApi;
     private readonly List<Guid> _kostIds = new();
+    private readonly List<Guid> _reviewIds = new();
 
     private readonly bool _ownsUser;
 
@@ -36,6 +37,8 @@ public sealed class TestLease : IAsyncDisposable
 
     public void TrackKost(Guid kostId) => _kostIds.Add(kostId);
 
+    public void TrackReview(Guid reviewId) => _reviewIds.Add(reviewId);
+
     public async ValueTask DisposeAsync()
     {
         try
@@ -44,6 +47,12 @@ public sealed class TestLease : IAsyncDisposable
             {
                 await TryIgnoreAsync(() => Api.DeleteKostAsync(kostId));
                 await TryIgnoreAsync(() => _adminApi.DeleteKostAsync(kostId));
+            }
+
+            foreach (var reviewId in _reviewIds.Distinct())
+            {
+                await TryIgnoreAsync(() => Api.DeleteReviewAsync(reviewId));
+                await TryIgnoreAsync(() => _adminApi.DeleteReviewAsync(reviewId));
             }
 
             // Stable .env accounts are shared across tests; never delete them.

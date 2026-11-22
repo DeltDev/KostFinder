@@ -61,7 +61,8 @@ public abstract class BaseTest : PageTest
     protected async Task<TestLease> CreateLeaseAsync(
         string role,
         string displayName,
-        bool throwaway = false)
+        bool throwaway = false,
+        bool seedBrowserAuth = true)
     {
         var adminApi = await CreateAdminApiAsync();
 
@@ -85,10 +86,13 @@ public abstract class BaseTest : PageTest
         var api = new ApiClient(Settings.ApiBaseUrl);
         api.Authenticate(auth.AccessToken);
 
-        await AuthSeed.SeedAsync(
-            Context,
-            user with { Id = auth.UserId, FullName = auth.FullName },
-            auth.AccessToken);
+        if (seedBrowserAuth)
+        {
+            await AuthSeed.SeedAsync(
+                Context,
+                user with { Id = auth.UserId, FullName = auth.FullName },
+                auth.AccessToken);
+        }
 
         return new TestLease(api, adminApi, user, auth.UserId, role, ownsUser: throwaway);
     }
@@ -147,9 +151,20 @@ public abstract class BaseTest : PageTest
         double latitude = -7.3665,
         double longitude = 110.5145,
         int[]? facilityIds = null,
-        bool publish = true)
+        bool publish = true,
+        int imageCount = 1)
     {
-        var kostImage = await lease.Api.UploadImageAsync("kosts", TestDataFactory.TestImagePath);
+        var kostImages = new List<KostImagePayload>();
+        for (var i = 0; i < imageCount; i++)
+        {
+            var uploaded = await lease.Api.UploadImageAsync("kosts", TestDataFactory.TestImagePath);
+            kostImages.Add(new KostImagePayload(
+                uploaded.Url,
+                uploaded.ThumbnailUrl,
+                i == 0 ? "Foto Utama" : $"Foto {i + 1}",
+                i));
+        }
+
         var roomImage = await lease.Api.UploadImageAsync("rooms", TestDataFactory.TestImagePath);
 
         var kostId = await lease.Api.CreateKostAsync(new KostPayload(
@@ -163,7 +178,7 @@ public abstract class BaseTest : PageTest
             "E2E Contact",
             "08123456789",
             facilityIds ?? Array.Empty<int>(),
-            new[] { new KostImagePayload(kostImage.Url, kostImage.ThumbnailUrl, "Foto Utama", 0) }));
+            kostImages.ToArray()));
 
         lease.TrackKost(kostId);
 
@@ -184,6 +199,31 @@ public abstract class BaseTest : PageTest
         }
 
         return kostId;
+    }
+
+    protected async Task<Guid> CreateReviewFixtureAsync(
+        TestLease lease,
+        Guid kostId,
+        string comment,
+        bool withPhoto = false)
+    {
+        KostImagePayload[] images = Array.Empty<KostImagePayload>();
+        if (withPhoto)
+        {
+            var photo = await lease.Api.UploadImageAsync("reviews", TestDataFactory.TestImagePath);
+            images = new[] { new KostImagePayload(photo.Url, photo.ThumbnailUrl, "Foto ulasan E2E", 0) };
+        }
+
+        var reviewId = await lease.Api.CreateReviewAsync(
+            kostId,
+            comment,
+            rating: 5,
+            cleanlinessRating: 4,
+            safetyRating: 3,
+            images: images);
+
+        lease.TrackReview(reviewId);
+        return reviewId;
     }
 
     protected async Task<Guid> CreatePublishedKostWithRoomAsync(

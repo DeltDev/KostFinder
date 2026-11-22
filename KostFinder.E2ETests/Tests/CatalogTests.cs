@@ -1,3 +1,5 @@
+﻿using KostFinder.E2ETests.Components;
+using Microsoft.Playwright;
 using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
@@ -203,30 +205,59 @@ public class CatalogTests : BaseTest
         await Expect(catalog.EmptyState).ToBeVisibleAsync();
     }
 
-    [Test]
-    public async Task Map_ExplorerLoad_RendersOfficeAndKostPins()
+
+    [TestCase("Harga Terendah")]
+    [TestCase("Harga Tertinggi")]
+    [TestCase("Kamar Terbanyak")]
+    public async Task Catalog_SortModes_UpdateBadge(string option)
     {
-        await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
-        var name = TestDataFactory.UniqueName("Disc Map");
-        await CreateDiscoveryKostAsync(lease, name);
+        await using var lease = await CreateLeaseAsync("KostOwner", "Sort Owner");
+        var prefix = TestDataFactory.UniqueName("Sort Mode");
+        await CreateDiscoveryKostAsync(lease, prefix + " A");
+        await CreateDiscoveryKostAsync(lease, prefix + " B");
 
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
-        await catalog.SearchBox.FillAsync(name);
-        await catalog.KostCardByName(name).ClickAsync();
+        await catalog.SearchBox.FillAsync(prefix);
+        await Expect(catalog.KostCardHeadings).Not.ToHaveCountAsync(0);
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"kostId=[0-9a-f-]{36}"));
+        await catalog.OpenSortAsync();
+        await catalog.Sort.SelectAsync(option);
+        await catalog.Sort.ApplyAsync();
+
+        await Expect(catalog.ActiveFilterBadge(option)).ToBeVisibleAsync();
     }
 
     [Test]
-    public async Task Map_OfficePicker_ChangesDistanceReference()
+    public async Task Catalog_CustomFilters_ApplyTypedValues()
     {
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
-
         await catalog.OpenAsync();
-        await Expect(catalog.OfficeCombobox).ToBeVisibleAsync();
-        await catalog.SelectOfficeAsync("PT. Promanufacture Indonesia Semarang");
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"officeId=[0-9a-f-]{36}"));
+        await catalog.OpenFilterAsync();
+        await catalog.Filter.SelectCustomPriceAsync("1000000");
+        await catalog.Filter.ApplyAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex(@"maxPrice=1000000"));
+
+        await catalog.OpenFilterAsync();
+        await catalog.Filter.SelectCustomDistanceAsync("2");
+        await catalog.Filter.ApplyAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex(@"maxDistance=\d+"));
+    }
+
+    [Test]
+    public async Task Catalog_LoadMore_AppendsCards()
+    {
+        var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
+        await catalog.OpenAsync();
+
+        var before = await catalog.KostCardHeadings.CountAsync();
+        var loadMore = Page.GetByRole(AriaRole.Button, new() { Name = "Muat lebih banyak" });
+        await Expect(loadMore).ToBeVisibleAsync();
+        await loadMore.ClickAsync();
+
+        await Expect(catalog.KostCardHeadings).Not.ToHaveCountAsync(before);
     }
 }

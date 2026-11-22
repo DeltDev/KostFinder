@@ -1,3 +1,4 @@
+﻿using KostFinder.E2ETests.Components;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
@@ -99,5 +100,126 @@ public class KostDetailTests : BaseTest
             new[] { new KostImagePayload(roomImage.Url, roomImage.ThumbnailUrl, "Foto Kamar", 0) }));
 
         return kostId;
+    }
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostDetail_Gallery_OpensNavigatesAndCloses()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Gallery Viewer");
+        var name = TestDataFactory.UniqueName("Gallery View");
+        var kostId = await CreateDiscoveryKostAsync(lease, name, imageCount: 3);
+
+        var gallery = new KostGallery(Page);
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
+
+        await gallery.OpenAsync(1, 3);
+        await Expect(gallery.Dialog).ToBeVisibleAsync();
+
+        await gallery.NextAsync();
+        await gallery.ActiveCaptionAsync("Foto 2");
+        await gallery.PreviousAsync();
+        await gallery.ActiveCaptionAsync("Foto Utama");
+        await gallery.SelectThumbnailAsync(3, "Foto 3");
+        await gallery.ActiveCaptionAsync("Foto 3");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Tutup galeri" })).ToBeVisibleAsync();
+    }
+
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostDetail_Gallery_CloseButton_ClosesLightbox()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Gallery Close");
+        var name = TestDataFactory.UniqueName("Gallery Close Kost");
+        var kostId = await CreateDiscoveryKostAsync(lease, name, imageCount: 2);
+
+        var gallery = new KostGallery(Page);
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
+        await gallery.OpenAsync(1, 2);
+        await Expect(gallery.Dialog).ToBeVisibleAsync();
+
+        await gallery.CloseAsync();
+
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Tutup galeri" })).ToHaveCountAsync(0);
+    }
+
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostDetail_Gallery_ViewAllOverlay_OpensLightbox()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Gallery Overlay");
+        var name = TestDataFactory.UniqueName("Gallery Overlay Kost");
+        var kostId = await CreateDiscoveryKostAsync(lease, name, imageCount: 6);
+
+        var gallery = new KostGallery(Page);
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
+
+        await gallery.OpenAllAsync(6);
+        await Expect(gallery.Dialog).ToBeVisibleAsync();
+    }
+
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostDetail_ContactButtons_UseNormalizedWhatsAppAndPhone()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Contact Owner");
+        var name = TestDataFactory.UniqueName("Contact Kost");
+        var roomName = TestDataFactory.UniqueName("Contact Room");
+        var kostId = await CreatePrivateKostAsync(lease, name);
+        await CreateRoomAsync(lease, kostId, roomName, 1_250_000m);
+        await lease.Api.SetKostStatusAsync(kostId, "Public");
+
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
+
+        var whatsapp = Page.GetByRole(AriaRole.Link, new() { Name = "Hubungi via WhatsApp" });
+        await Expect(whatsapp).ToBeVisibleAsync();
+        var href = await whatsapp.GetAttributeAsync("href");
+        Assert.That(href, Does.StartWith("https://wa.me/628123456789"));
+        Assert.That(href, Does.Contain(Uri.EscapeDataString(name)));
+
+        var phone = Page.GetByRole(AriaRole.Link, new() { Name = "Telepon E2E Contact" });
+        await Expect(phone).ToHaveAttributeAsync("href", "tel:628123456789");
+
+        var roomInquiry = Page.GetByRole(AriaRole.Link)
+            .Filter(new() { HasText = "Tanya Kamar" }).First;
+        var roomHref = await roomInquiry.GetAttributeAsync("href");
+        Assert.That(roomHref, Does.StartWith("https://wa.me/628123456789"));
+        Assert.That(roomHref, Does.Contain(Uri.EscapeDataString(roomName)));
+    }
+
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostDetail_Share_CopiesLink()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Share Owner");
+        var name = TestDataFactory.UniqueName("Share Kost");
+        var kostId = await CreateDiscoveryKostAsync(lease, name);
+
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Bagikan" }).ClickAsync();
+
+        await Expect(Page.GetByText("Link Disalin", new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task KostDetail_EmptyGuid_ShowsNotFound()
+    {
+        var detail = new KostDetailPage(Page, Settings.BaseUrl);
+
+        await detail.OpenAsync(Guid.Empty.ToString());
+
+        await Expect(detail.NotFound).ToBeVisibleAsync(new() { Timeout = 15000 });
+    }
+
+    [Test]
+    [Category("Role:KostOwner")]
+    public async Task KostDetail_AsOwner_ShowsOwnPrivateKost()
+    {
+        await using var lease = await CreateLeaseAsync("KostOwner", "Private Viewer");
+        var name = TestDataFactory.UniqueName("Private Visible");
+        var kostId = await CreatePrivateKostAsync(lease, name);
+
+        await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
+
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = name })).ToBeVisibleAsync();
     }
 }
