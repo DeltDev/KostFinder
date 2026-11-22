@@ -205,12 +205,10 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         return Guid.Parse(document.RootElement.GetProperty("id").GetString() ?? string.Empty);
     }
 
-    public async Task<Guid> CreateRoomAsync(RoomPayload payload)
+    public async Task CreateRoomAsync(RoomPayload payload)
     {
         var response = await _http.PostAsJsonAsync(_apiBaseUrl + "/api/Rooms", payload);
         response.EnsureSuccessStatusCode();
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        return Guid.Parse(document.RootElement.GetProperty("id").GetString() ?? string.Empty);
     }
 
     public async Task SetKostStatusAsync(Guid id, string status)
