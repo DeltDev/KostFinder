@@ -163,13 +163,16 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         response.EnsureSuccessStatusCode();
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        foreach (var item in document.RootElement.GetProperty("items").EnumerateArray())
+        foreach (var item in from item in document.RootElement.GetProperty("items")
+                     .EnumerateArray()
+                 let candidate = item.GetProperty("email")
+                     .GetString()
+                 where string.Equals(candidate,
+                     email,
+                     StringComparison.OrdinalIgnoreCase)
+                 select item)
         {
-            var candidate = item.GetProperty("email").GetString();
-            if (string.Equals(candidate, email, StringComparison.OrdinalIgnoreCase))
-            {
-                return Guid.Parse(item.GetProperty("id").GetString() ?? string.Empty);
-            }
+            return Guid.Parse(item.GetProperty("id").GetString() ?? string.Empty);
         }
 
         return null;
@@ -405,13 +408,16 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         response.EnsureSuccessStatusCode();
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        foreach (var item in document.RootElement.GetProperty("items").EnumerateArray())
+        foreach (var item in from item in document.RootElement.GetProperty("items")
+                     .EnumerateArray()
+                 let candidate = item.GetProperty("name")
+                     .GetString()
+                 where string.Equals(candidate,
+                     name,
+                     StringComparison.OrdinalIgnoreCase)
+                 select item)
         {
-            var candidate = item.GetProperty("name").GetString();
-            if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return Guid.Parse(item.GetProperty("id").GetString() ?? string.Empty);
-            }
+            return Guid.Parse(item.GetProperty("id").GetString() ?? string.Empty);
         }
 
         return null;
@@ -423,13 +429,16 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         response.EnsureSuccessStatusCode();
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        foreach (var room in document.RootElement.GetProperty("rooms").EnumerateArray())
+        foreach (var room in from room in document.RootElement.GetProperty("rooms")
+                     .EnumerateArray()
+                 let candidate = room.GetProperty("name")
+                     .GetString()
+                 where string.Equals(candidate,
+                     roomName,
+                     StringComparison.OrdinalIgnoreCase)
+                 select room)
         {
-            var candidate = room.GetProperty("name").GetString();
-            if (string.Equals(candidate, roomName, StringComparison.OrdinalIgnoreCase))
-            {
-                return Guid.Parse(room.GetProperty("id").GetString() ?? string.Empty);
-            }
+            return Guid.Parse(room.GetProperty("id").GetString() ?? string.Empty);
         }
 
         return null;
@@ -465,13 +474,16 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         response.EnsureSuccessStatusCode();
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        foreach (var item in document.RootElement.GetProperty("items").EnumerateArray())
+        foreach (var item in from item in document.RootElement.GetProperty("items")
+                     .EnumerateArray()
+                 let candidate = item.GetProperty("name")
+                     .GetString()
+                 where string.Equals(candidate,
+                     name,
+                     StringComparison.OrdinalIgnoreCase)
+                 select item)
         {
-            var candidate = item.GetProperty("name").GetString();
-            if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return item.GetProperty("id").GetInt32();
-            }
+            return item.GetProperty("id").GetInt32();
         }
 
         return null;
@@ -507,16 +519,13 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         response.EnsureSuccessStatusCode();
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        foreach (var item in document.RootElement.EnumerateArray())
-        {
-            var candidate = item.GetProperty("name").GetString();
-            if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return ParseOffice(item);
-            }
-        }
-
-        return null;
+        return (from item in document.RootElement.EnumerateArray()
+            let candidate = item.GetProperty("name")
+                .GetString()
+            where string.Equals(candidate,
+                name,
+                StringComparison.OrdinalIgnoreCase)
+            select ParseOffice(item)).FirstOrDefault();
     }
 
     public async Task SetOfficeActiveAsync(Guid id, bool isActive)
