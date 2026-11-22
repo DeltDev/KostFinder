@@ -16,7 +16,7 @@ public sealed class ManageReviewsPage(IPage page, string baseUrl)
     }
 
     public ILocator RowByComment(string comment) =>
-        page.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions() { HasText = comment });
+        page.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions { HasText = comment });
 
     public async Task DeleteAsync(string comment)
     {

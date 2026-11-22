@@ -6,36 +6,24 @@ namespace KostFinder.E2ETests.Utilities;
 /// Owns a throwaway test user and any kosts created by it.
 /// Cleanup is resilient to tests that already deleted a record.
 /// </summary>
-public sealed class TestLease : IAsyncDisposable
+public sealed class TestLease(
+    ApiClient api,
+    ApiClient adminApi,
+    TestUser user,
+    Guid userId,
+    string role,
+    bool ownsUser)
+    : IAsyncDisposable
 {
-    private readonly ApiClient _adminApi;
     private readonly List<Guid> _kostIds = [];
     private readonly List<Guid> _reviewIds = [];
     private readonly List<int> _facilityIds = [];
     private readonly List<Guid> _officeIds = [];
 
-    private readonly bool _ownsUser;
-
-    public TestLease(
-        ApiClient api,
-        ApiClient adminApi,
-        TestUser user,
-        Guid userId,
-        string role,
-        bool ownsUser)
-    {
-        Api = api;
-        _adminApi = adminApi;
-        User = user;
-        UserId = userId;
-        Role = role;
-        _ownsUser = ownsUser;
-    }
-
-    public ApiClient Api { get; }
-    public TestUser User { get; }
-    public Guid UserId { get; }
-    public string Role { get; }
+    public ApiClient Api { get; } = api;
+    public TestUser User { get; } = user;
+    public Guid UserId { get; } = userId;
+    public string Role { get; } = role;
 
     public void TrackKost(Guid kostId) => _kostIds.Add(kostId);
 
@@ -52,38 +40,38 @@ public sealed class TestLease : IAsyncDisposable
             foreach (var kostId in _kostIds.Distinct())
             {
                 await TryIgnoreAsync(() => Api.DeleteKostAsync(kostId));
-                await TryIgnoreAsync(() => _adminApi.DeleteKostAsync(kostId));
+                await TryIgnoreAsync(() => adminApi.DeleteKostAsync(kostId));
             }
 
             foreach (var reviewId in _reviewIds.Distinct())
             {
                 await TryIgnoreAsync(() => Api.DeleteReviewAsync(reviewId));
-                await TryIgnoreAsync(() => _adminApi.DeleteReviewAsync(reviewId));
+                await TryIgnoreAsync(() => adminApi.DeleteReviewAsync(reviewId));
             }
 
             foreach (var facilityId in _facilityIds.Distinct())
             {
-                await TryIgnoreAsync(() => _adminApi.DeleteFacilityAsync(facilityId));
+                await TryIgnoreAsync(() => adminApi.DeleteFacilityAsync(facilityId));
             }
 
             foreach (var officeId in _officeIds.Distinct())
             {
                 // Restore first so an office deleted by the test is still removed
                 // from the active set, then soft-delete it again.
-                await TryIgnoreAsync(() => _adminApi.RestoreOfficeAsync(officeId));
-                await TryIgnoreAsync(() => _adminApi.DeleteOfficeAsync(officeId));
+                await TryIgnoreAsync(() => adminApi.RestoreOfficeAsync(officeId));
+                await TryIgnoreAsync(() => adminApi.DeleteOfficeAsync(officeId));
             }
 
             // Stable .env accounts are shared across tests; never delete them.
-            if (_ownsUser)
+            if (ownsUser)
             {
-                await TryIgnoreAsync(() => _adminApi.DeleteUserAsync(UserId));
+                await TryIgnoreAsync(() => adminApi.DeleteUserAsync(UserId));
             }
         }
         finally
         {
             Api.Dispose();
-            _adminApi.Dispose();
+            adminApi.Dispose();
         }
     }
 

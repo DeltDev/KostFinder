@@ -100,16 +100,10 @@ public sealed record RoomPayload(
 /// Arranges and cleans up test data through supported public endpoints.
 /// It must never replace the browser journey under test.
 /// </summary>
-public sealed class ApiClient : IDisposable
+public sealed class ApiClient(string apiBaseUrl) : IDisposable
 {
-    private readonly HttpClient _http;
-    private readonly string _apiBaseUrl;
-
-    public ApiClient(string apiBaseUrl)
-    {
-        _apiBaseUrl = apiBaseUrl.TrimEnd('/');
-        _http = new HttpClient();
-    }
+    private readonly HttpClient _http = new();
+    private readonly string _apiBaseUrl = apiBaseUrl.TrimEnd('/');
 
     public async Task<AuthResult> LoginAsync(TestUser user)
     {

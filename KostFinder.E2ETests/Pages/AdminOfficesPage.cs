@@ -5,15 +5,12 @@ namespace KostFinder.E2ETests.Pages;
 
 public sealed class AdminOfficesPage(IPage page, string baseUrl)
 {
-    private readonly IPage _page = page;
-    private readonly string _baseUrl = baseUrl;
+    public ILocator SearchBox => page.GetByPlaceholder("Cari nama, kota, atau alamat...");
 
-    public ILocator SearchBox => _page.GetByPlaceholder("Cari nama, kota, atau alamat...");
-
-    public Task OpenAsync() => _page.GotoAsync(_baseUrl.TrimEnd('/') + "/admin/office");
+    public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/admin/office");
 
     public ILocator CardByName(string name) =>
-        _page.GetByText(name, new PageGetByTextOptions { Exact = true });
+        page.GetByText(name, new PageGetByTextOptions { Exact = true });
 
     public async Task SearchAsync(string value)
     {
@@ -29,8 +26,8 @@ public sealed class AdminOfficesPage(IPage page, string baseUrl)
         string longitude,
         string? gmapsUrl = null)
     {
-        await _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tambah Cabang" }).ClickAsync();
-        var dialog = _page.GetByRole(AriaRole.Dialog);
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tambah Cabang" }).ClickAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog);
 
         await dialog.GetByLabel("Nama Kantor", new LocatorGetByLabelOptions { Exact = true }).FillAsync(name);
         await dialog.GetByLabel("Kota", new LocatorGetByLabelOptions { Exact = true }).FillAsync(city);
@@ -48,30 +45,30 @@ public sealed class AdminOfficesPage(IPage page, string baseUrl)
     public async Task SetStatusAsync(string name, string statusLabel)
     {
         await OpenActionsAsync(name);
-        await _page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Data" }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Data" }).ClickAsync();
 
-        var dialog = _page.GetByRole(AriaRole.Dialog);
+        var dialog = page.GetByRole(AriaRole.Dialog);
         await dialog.Locator("#edit-office-status").ClickAsync();
-        await _page.GetByRole(AriaRole.Option, new PageGetByRoleOptions { Name = statusLabel, Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new PageGetByRoleOptions { Name = statusLabel, Exact = true }).ClickAsync();
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Simpan Perubahan" }).ClickAsync();
     }
 
     public async Task DeleteAsync(string name)
     {
         await OpenActionsAsync(name);
-        await _page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Cabang" }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Cabang" }).ClickAsync();
 
-        var dialog = _page.GetByRole(AriaRole.Alertdialog);
+        var dialog = page.GetByRole(AriaRole.Alertdialog);
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Hapus Cabang", Exact = true }).ClickAsync();
     }
 
     public Task UndoDeleteAsync() =>
-        _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Urungkan" }).ClickAsync();
+        page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Urungkan" }).ClickAsync();
 
     private async Task OpenActionsAsync(string name)
     {
         // Callers filter by the unique office name first, so the page has one card.
         await Expect(CardByName(name)).ToBeVisibleAsync();
-        await _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Menu Aksi" }).First.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Menu Aksi" }).First.ClickAsync();
     }
 }
