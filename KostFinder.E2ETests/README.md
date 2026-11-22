@@ -80,8 +80,9 @@ The app stores auth in `localStorage["kostfinder_auth"]` version 2
 (`token`, `user`, `isAuthenticated`); the refresh token lives in the HttpOnly
 cookie `kostfinder_refresh_token` and is not in the login JSON. Guards append
 `?redirect=<original path>` to `/auth/login`; after a successful login the app
-returns there. The review write CTA is the one exception — it navigates to
-`/auth/login` without a redirect parameter. The test auth seed mirrors this state.
+returns there. The review write CTA now uses the same mechanism, passing the
+kost detail path as the relative `redirect` value. The test auth seed mirrors
+this state.
 
 Precedence:
 
