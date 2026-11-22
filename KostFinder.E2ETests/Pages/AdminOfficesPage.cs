@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -16,6 +17,9 @@ public sealed class AdminOfficesPage(IPage page, string baseUrl)
     {
         await SearchBox.FillAsync(value);
         await Expect(SearchBox).ToHaveValueAsync(value);
+        // The list debounces the search into the URL; wait for the query to
+        // settle before acting on the single filtered card.
+        await Expect(page).ToHaveURLAsync(new Regex("[?&]search="));
     }
 
     public async Task CreateAsync(
@@ -67,8 +71,13 @@ public sealed class AdminOfficesPage(IPage page, string baseUrl)
 
     private async Task OpenActionsAsync(string name)
     {
-        // Callers filter by the unique office name first, so the page has one card.
+        // Callers filter by the unique office name first, so the page has one
+        // card and one action button. Waiting for both avoids clicking a stale
+        // row while the debounced search is still re-rendering the list.
         await Expect(CardByName(name)).ToBeVisibleAsync();
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Menu Aksi" }).First.ClickAsync();
+        var actions = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Menu Aksi" });
+        await Expect(actions).ToHaveCountAsync(1);
+        await actions.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Menuitem).First).ToBeVisibleAsync();
     }
 }

@@ -96,8 +96,10 @@ public class ReviewTests : BaseTest
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tulis Ulasan" }).ClickAsync();
 
-        // The CTA navigates to /auth/login without a redirect parameter.
-        await Expect(Page).ToHaveURLAsync(new Regex("/auth/login/?$"));
+        // The CTA now remembers the detail page as a relative redirect target
+        // (getLoginRedirectTarget). TanStack Router may percent-encode the slashes.
+        await Expect(Page).ToHaveURLAsync(new Regex(
+            @"/auth/login\?redirect=(?:%2[Ff]|/)kosts(?:%2[Ff]|/)" + kostId));
     }
 
     [Test]
