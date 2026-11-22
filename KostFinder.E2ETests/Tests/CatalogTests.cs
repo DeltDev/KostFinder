@@ -1,5 +1,4 @@
 ﻿using Microsoft.Playwright;
-using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
@@ -90,7 +89,7 @@ public class CatalogTests : BaseTest
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
         await catalog.SelectOfficeAsync(SalatigaOffice);
-        await Expect(Page).ToHaveURLAsync(new Regex("officeId=[0-9a-f-]{36}"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.OfficeIdQuery());
 
         await catalog.SearchBox.FillAsync(prefix);
         await Expect(catalog.KostCardByName(prefix + " Near")).ToBeVisibleAsync();
@@ -236,13 +235,13 @@ public class CatalogTests : BaseTest
         await catalog.Filter.SelectCustomPriceAsync("1000000");
         await catalog.Filter.ApplyAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex("maxPrice=1000000"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.MaxPriceQuery());
 
         await catalog.OpenFilterAsync();
         await catalog.Filter.SelectCustomDistanceAsync("2");
         await catalog.Filter.ApplyAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"maxDistance=\d+"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.MaxDistanceQuery());
     }
 
     [Test]

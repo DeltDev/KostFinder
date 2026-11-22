@@ -23,7 +23,7 @@ public class MapTests : BaseTest
         await catalog.SearchBox.FillAsync(value: name);
         await catalog.KostCardByName(name: name).ClickAsync();
 
-        await Expect(page: Page).ToHaveURLAsync(urlOrRegExp: new Regex(pattern: "kostId=[0-9a-f-]{36}"));
+        await Expect(page: Page).ToHaveURLAsync(urlOrRegExp: E2ERegularExpressions.KostIdQuery());
     }
 
     [Test]
@@ -36,7 +36,7 @@ public class MapTests : BaseTest
         var catalog = new KostExplorerPage(page: Page, baseUrl: Settings.BaseUrl);
         await catalog.OpenAsync();
         await catalog.SelectOfficeAsync(officeName: SemarangOffice);
-        await Expect(page: Page).ToHaveURLAsync(urlOrRegExp: new Regex(pattern: "officeId=[0-9a-f-]{36}"));
+        await Expect(page: Page).ToHaveURLAsync(urlOrRegExp: E2ERegularExpressions.OfficeIdQuery());
 
         // The fixture card must rebind to the selected office, not just show any distance.
         await catalog.SearchBox.FillAsync(value: name);
@@ -57,7 +57,7 @@ public class MapTests : BaseTest
         await catalog.OpenAsync();
         await catalog.SearchBox.FillAsync(value: name);
         await catalog.KostCardByName(name: name).ClickAsync();
-        await Expect(page: Page).ToHaveURLAsync(urlOrRegExp: new Regex(pattern: "kostId=[0-9a-f-]{36}"));
+        await Expect(page: Page).ToHaveURLAsync(urlOrRegExp: E2ERegularExpressions.KostIdQuery());
 
         var center = Page.GetByRole(role: AriaRole.Button, options: new PageGetByRoleOptions { Name = "Pusatkan ke Kantor" });
         await Expect(locator: center).ToBeVisibleAsync();

@@ -1,5 +1,4 @@
-﻿using System.Text.RegularExpressions;
-using KostFinder.E2ETests.Models;
+﻿using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
@@ -24,7 +23,7 @@ public class KostManagementTests : BaseTest
         await form.SubmitCreateAsync();
 
         await Expect(Page.GetByText("Kost Berhasil Didaftarkan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex("/manage/kosts/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.ManageKostsRoute());
 
         var manage = new ManageKostsPage(Page, Settings.BaseUrl);
         await Expect(manage.RowByName(name)).ToBeVisibleAsync();
@@ -246,7 +245,7 @@ public class KostManagementTests : BaseTest
         await form.SubmitCreateAsync();
 
         await Expect(Page.GetByText("Kost Berhasil Didaftarkan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex("/manage/kosts/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.ManageKostsRoute());
 
         var manage = new ManageKostsPage(Page, Settings.BaseUrl);
         await Expect(manage.RowByName(name)).ToBeVisibleAsync();

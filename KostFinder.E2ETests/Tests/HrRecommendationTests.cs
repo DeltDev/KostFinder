@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
@@ -60,7 +59,7 @@ public class HrRecommendationTests : BaseTest
     {
         await SeedAuthAsync(UserForRole("KostOwner"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
-        await Expect(Page).ToHaveURLAsync(new Regex("/dashboard/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.DashboardRoute());
         await Expect(Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Rekomendasi Kos HR" })).ToHaveCountAsync(0);
     }
 
@@ -70,7 +69,7 @@ public class HrRecommendationTests : BaseTest
         await SeedAuthAsync(UserForRole("User"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
         // HR guard sends User to /dashboard; dashboard guard then sends non-portal roles to /.
-        await Expect(Page).ToHaveURLAsync(new Regex("/$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.RootRoute());
     }
 
     [Test]
@@ -78,13 +77,13 @@ public class HrRecommendationTests : BaseTest
     {
         await SeedAuthAsync(UserForRole("Admin"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
-        await Expect(Page).ToHaveURLAsync(new Regex("/dashboard/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.DashboardRoute());
     }
 
     [Test]
     public async Task HrRecommendation_AsGuest_RedirectsToLogin()
     {
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login\?redirect="));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.LoginRedirectPrefix());
     }
 }

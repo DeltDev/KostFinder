@@ -1,3 +1,4 @@
+using KostFinder.E2ETests.Utilities;
 using Microsoft.Playwright;
 
 namespace KostFinder.E2ETests.Pages;
@@ -21,7 +22,7 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
     {
         await SearchBox.FillAsync(value);
         await Assertions.Expect(page).ToHaveURLAsync(
-            new System.Text.RegularExpressions.Regex("[?&]search=[^&]+"));
+            E2ERegularExpressions.SearchQuery());
     }
 
     public async Task CreateUserAsync(string fullName, string email, string password, string roleLabel)

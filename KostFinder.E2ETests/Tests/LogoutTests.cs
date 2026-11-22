@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using KostFinder.E2ETests.Utilities;
 using KostFinder.E2ETests.Components;
 using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Pages;
@@ -23,10 +23,10 @@ public class LogoutTests : BaseTest
 
         await header.LogoutAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.RootRoute());
         await Expect(header.LoginButton).ToBeVisibleAsync();
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/profile");
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login(\?redirect=.*)?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.LoginWithOptionalRedirectRoute());
     }
 }

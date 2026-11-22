@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
@@ -49,7 +48,7 @@ public class ProfileTests : BaseTest
             await profile.OpenAsync();
             await profile.ChangePasswordAsync(oldPassword, newPassword);
 
-            await Expect(Page).ToHaveURLAsync(new Regex("/auth/login/?$"));
+            await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.LoginRoute());
 
             var login = new LoginPage(Page, Settings.BaseUrl);
             await login.FillEmailAsync(email);

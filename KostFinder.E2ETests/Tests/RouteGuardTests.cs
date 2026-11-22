@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using KostFinder.E2ETests.Utilities;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 
@@ -16,14 +16,14 @@ public class RouteGuardTests : BaseTest
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + path);
 
         // Guards now round-trip the original path via ?redirect=.
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login\?redirect="));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.LoginRedirectPrefix());
     }
 
     [Test]
     public async Task RouteGuard_RedirectParam_ReturnsToOriginalRoute()
     {
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/profile");
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login\?redirect=%2Fprofile"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.ProfileRedirectRoute());
 
         var admin = UserForRole("Admin");
         var login = new LoginPage(Page, Settings.BaseUrl);
@@ -31,7 +31,7 @@ public class RouteGuardTests : BaseTest
         await login.FillPasswordAsync(admin.Password);
         await login.SubmitAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/profile/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.ProfileRoute());
     }
 
     [Test]
@@ -42,7 +42,7 @@ public class RouteGuardTests : BaseTest
         // Admin guard redirects to /dashboard, then the dashboard guard sends
         // non-portal roles to /. The browser's final observable URL is /.
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/admin/users");
-        await Expect(Page).ToHaveURLAsync(new Regex("/$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.RootRoute());
     }
 
     [Test]
@@ -52,6 +52,6 @@ public class RouteGuardTests : BaseTest
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/dashboard/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.DashboardRoute());
     }
 }

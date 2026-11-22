@@ -1,5 +1,4 @@
-﻿using System.Text.RegularExpressions;
-using KostFinder.E2ETests.Models;
+﻿using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
@@ -221,7 +220,7 @@ public class UserManagementTests : BaseTest
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/admin/users");
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/dashboard/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.DashboardRoute());
     }
 }
 

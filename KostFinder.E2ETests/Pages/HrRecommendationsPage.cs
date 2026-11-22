@@ -1,3 +1,4 @@
+using KostFinder.E2ETests.Utilities;
 using Microsoft.Playwright;
 
 namespace KostFinder.E2ETests.Pages;
@@ -12,7 +13,7 @@ public sealed class HrRecommendationsPage(IPage page, string baseUrl)
     {
         await SearchBox.FillAsync(value);
         await Assertions.Expect(page).ToHaveURLAsync(
-            new System.Text.RegularExpressions.Regex("[?&]search=[^&]+"));
+            E2ERegularExpressions.SearchQuery());
     }
 
     public ILocator RowByName(string name) =>

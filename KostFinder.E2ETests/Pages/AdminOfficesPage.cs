@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using KostFinder.E2ETests.Utilities;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -19,7 +19,7 @@ public sealed class AdminOfficesPage(IPage page, string baseUrl)
         await Expect(SearchBox).ToHaveValueAsync(value);
         // The list debounces the search into the URL; wait for the query to
         // settle before acting on the single filtered card.
-        await Expect(page).ToHaveURLAsync(new Regex("[?&]search="));
+        await Expect(page).ToHaveURLAsync(E2ERegularExpressions.SearchQueryPrefix());
     }
 
     public async Task CreateAsync(

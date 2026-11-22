@@ -106,6 +106,6 @@ public class FacilityManagementTests : BaseTest
     {
         await SeedAuthAsync(UserForRole("HumanResources"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/admin/facilities");
-        await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/dashboard/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.DashboardRoute());
     }
 }

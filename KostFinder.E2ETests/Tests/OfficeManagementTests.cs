@@ -102,6 +102,6 @@ public class OfficeManagementTests : BaseTest
     {
         await SeedAuthAsync(UserForRole("HumanResources"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/admin/office");
-        await Expect(Page).ToHaveURLAsync(new Regex("/dashboard/?$"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.DashboardRoute());
     }
 }
