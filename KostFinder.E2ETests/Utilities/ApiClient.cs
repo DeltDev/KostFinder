@@ -279,12 +279,12 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
         return value.ValueKind == JsonValueKind.Null ? null : value.GetDecimal();
     }
 
-    private static IReadOnlyList<int> ParseIds(JsonElement array) =>
+    private static List<int> ParseIds(JsonElement array) =>
         array.EnumerateArray()
             .Select(item => item.GetProperty("id").GetInt32())
             .ToList();
 
-    private static IReadOnlyList<StoredImageState> ParseImages(JsonElement array) =>
+    private static List<StoredImageState> ParseImages(JsonElement array) =>
         array.EnumerateArray()
             .Select(item => new StoredImageState(
                 item.GetProperty("imagePath").GetString() ?? string.Empty,
