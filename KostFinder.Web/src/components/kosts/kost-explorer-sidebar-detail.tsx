@@ -429,7 +429,10 @@ export function KostExplorerSidebarDetail({
             <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 pointer-events-none">
               <Badge variant="secondary">{typeLabel}</Badge>
               {totalAvailableRooms > 0 ? (
-                <Badge variant="outline">
+                <Badge
+                  variant="outline"
+                  className="border-emerald-500/40 bg-emerald-500/90 text-white"
+                >
                   {intl.formatMessage(
                     publicKostValueMessages.commonRoomsAvailable,
                     { count: totalAvailableRooms }

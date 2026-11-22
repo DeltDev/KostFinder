@@ -522,6 +522,7 @@
   "kostDetail.overview.electricityIncluded": "Electricity Included",
   "kostDetail.overview.electricityToken": "Prepaid Token",
   "kostDetail.overview.facilitiesTitle": "Facilities Provided",
+  "kostDetail.overview.kostType": "Kost Type",
   "kostDetail.overview.noDescription": "No detailed description available for this kost.",
   "kostDetail.overview.officeDistance": "Office Distance",
   "kostDetail.overview.title": "About This Kost",

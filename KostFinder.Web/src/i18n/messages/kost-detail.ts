@@ -54,6 +54,10 @@ export const kostDetailMessages = defineMessages({
     id: "kostDetail.overview.noDescription",
     defaultMessage: "Tidak ada deskripsi detail untuk kost ini.",
   },
+  kostType: {
+    id: "kostDetail.overview.kostType",
+    defaultMessage: "Tipe Kost",
+  },
   capacity: {
     id: "kostDetail.overview.capacity",
     defaultMessage: "Kapasitas",

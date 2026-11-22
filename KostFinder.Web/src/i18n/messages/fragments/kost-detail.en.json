@@ -11,6 +11,7 @@
   "kostDetail.header.linkCopied": "Link Copied",
   "kostDetail.header.share": "Share",
   "kostDetail.overview.title": "About This Kost",
+  "kostDetail.overview.kostType": "Kost Type",
   "kostDetail.overview.noDescription": "No detailed description available for this kost.",
   "kostDetail.overview.capacity": "Capacity",
   "kostDetail.overview.officeDistance": "Office Distance",
