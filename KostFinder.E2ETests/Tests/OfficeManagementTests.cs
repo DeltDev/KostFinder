@@ -35,6 +35,7 @@ public class OfficeManagementTests : BaseTest
         Assert.Multiple(() =>
         {
             Assert.That(office.City, Is.EqualTo("Yogyakarta"));
+            Assert.That(office.Address, Is.EqualTo("Jl. E2E Kaliurang KM 7, Sleman"));
             Assert.That(office.Latitude, Is.EqualTo(-7.752411).Within(0.000001));
             Assert.That(office.Longitude, Is.EqualTo(110.391285).Within(0.000001));
             Assert.That(office.IsActive, Is.True);
@@ -63,8 +64,11 @@ public class OfficeManagementTests : BaseTest
 
         await page.SetStatusAsync(name, "Nonaktif");
         await Expect(Page.GetByText("Cabang Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
-        Assert.That((await lease.Api.FindOfficeAsync(name))!.IsActive, Is.False);
-        Assert.That(await lease.Api.GetPublicOfficeNamesAsync(), Does.Not.Contain(name));
+        Assert.Multiple(async () =>
+        {
+            Assert.That((await lease.Api.FindOfficeAsync(name))!.IsActive, Is.False);
+            Assert.That(await lease.Api.GetPublicOfficeNamesAsync(), Does.Not.Contain(name));
+        });
     }
 
     [Test]
