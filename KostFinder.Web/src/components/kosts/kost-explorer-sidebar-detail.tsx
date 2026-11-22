@@ -32,8 +32,13 @@ import {
   publicKostValueMessages,
 } from "@/i18n/messages/public-kosts";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useAuth, useInfiniteScroll, useOsrmRoute } from "@/hooks";
+import { getLoginRedirectTarget } from "@/lib/auth-redirect";
 import { getImageUrl } from "@/lib/image";
 import { KostReviewDialog } from "./kost-review-dialog";
 import { DeleteKostReviewDialog } from "./delete-kost-review-dialog";
@@ -182,6 +187,7 @@ export function KostExplorerSidebarDetail({
 
   const { user } = useAuth();
   const navigate = useNavigate();
+  const currentLocation = useRouterState({ select: (s) => s.location });
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [isEditingReview, setIsEditingReview] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -952,7 +958,12 @@ export function KostExplorerSidebarDetail({
                   className="gap-2 cursor-pointer"
                   onClick={() => {
                     if (!permissions.isAuthenticated) {
-                      navigate({ to: "/auth/login" });
+                      navigate({
+                        to: "/auth/login",
+                        search: {
+                          redirect: getLoginRedirectTarget(currentLocation),
+                        },
+                      });
                       return;
                     }
                     setIsEditingReview(false);

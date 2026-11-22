@@ -24,15 +24,18 @@ export function getSafeRedirect(value: unknown): string | null {
   return value;
 }
 
+/** Current relative URL, used as the post-login return target. */
+export function getLoginRedirectTarget(location: ParsedLocation): string {
+  return `${location.pathname}${location.searchStr}`;
+}
+
 /**
  * Send guests to the login page, remembering the current relative URL so the
  * login form can bring them back after a successful sign in.
  */
 export function redirectToLogin(location: ParsedLocation): never {
-  const target = `${location.pathname}${location.searchStr}`;
-
   throw redirect({
     to: "/auth/login",
-    search: { redirect: target },
+    search: { redirect: getLoginRedirectTarget(location) },
   });
 }
