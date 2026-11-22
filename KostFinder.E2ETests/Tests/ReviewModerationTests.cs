@@ -33,21 +33,28 @@ public class ReviewModerationTests : BaseTest
     [Test]
     public async Task ReviewModeration_AsOwner_CannotDeleteReview()
     {
-        await using var adminLease = await CreateLeaseAsync("Admin", "Owner Moderation Admin", seedBrowserAuth: false);
-        var kostId = await CreateDiscoveryKostAsync(adminLease, TestDataFactory.UniqueName("Owner Moderation Kost"));
+        await using var ownerLease = await CreateLeaseAsync("KostOwner", "Review Owner", seedBrowserAuth: false);
+        var kostId = await CreateDiscoveryKostAsync(ownerLease, TestDataFactory.UniqueName("Owner Moderation Kost"));
+        using var adminApi = await CreateAdminApiAsync();
         var comment = TestDataFactory.UniqueName("Owner review");
-        var reviewId = await adminLease.Api.CreateReviewAsync(kostId, comment);
-        adminLease.TrackReview(reviewId);
+        var reviewId = await adminApi.CreateReviewAsync(kostId, comment);
 
-        await SeedAuthAsync(UserForRole("KostOwner"));
-        var page = new ManageReviewsPage(Page, Settings.BaseUrl);
-        await page.OpenAsync();
-        await page.SearchAsync(comment);
-        await Expect(page.RowByComment(comment)).ToBeVisibleAsync();
+        try
+        {
+            await SeedAuthAsync(UserForRole("KostOwner"));
+            var page = new ManageReviewsPage(Page, Settings.BaseUrl);
+            await page.OpenAsync();
+            await page.SearchAsync(comment);
+            await Expect(page.RowByComment(comment)).ToBeVisibleAsync();
 
-        await page.RowByComment(comment).GetByRole(AriaRole.Button, new() { Name = "Menu Aksi" }).ClickAsync();
+            await page.RowByComment(comment).GetByRole(AriaRole.Button, new() { Name = "Menu Aksi" }).ClickAsync();
 
-        await Expect(Page.GetByRole(AriaRole.Menuitem, new() { Name = "Hapus Ulasan" })).ToHaveCountAsync(0);
+            await Expect(Page.GetByRole(AriaRole.Menuitem, new() { Name = "Hapus Ulasan" })).ToHaveCountAsync(0);
+        }
+        finally
+        {
+            await adminApi.DeleteReviewAsync(reviewId);
+        }
     }
 
     [Test]

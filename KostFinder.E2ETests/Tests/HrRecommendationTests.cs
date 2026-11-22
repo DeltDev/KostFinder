@@ -70,7 +70,8 @@ public class HrRecommendationTests : BaseTest
     {
         await SeedAuthAsync(UserForRole("User"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/dashboard/?$"));
+        // HR guard sends User to /dashboard; dashboard guard then sends non-portal roles to /.
+        await Expect(Page).ToHaveURLAsync(new Regex(@"/$"));
     }
 
     [Test]

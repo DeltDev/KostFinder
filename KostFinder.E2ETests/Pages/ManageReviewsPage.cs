@@ -13,9 +13,9 @@ public sealed class ManageReviewsPage(IPage page, string baseUrl)
 
     public async Task SearchAsync(string value)
     {
+        // This page keeps the search term in component state, not in the URL.
         await SearchBox.FillAsync(value);
-        await Assertions.Expect(_page).ToHaveURLAsync(
-            new System.Text.RegularExpressions.Regex(@"[?&]search=[^&]+"));
+        await Assertions.Expect(SearchBox).ToHaveValueAsync(value);
     }
 
     public ILocator RowByComment(string comment) =>
@@ -26,7 +26,7 @@ public sealed class ManageReviewsPage(IPage page, string baseUrl)
         await RowByComment(comment).GetByRole(AriaRole.Button, new() { Name = "Menu Aksi" }).ClickAsync();
         await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Hapus Ulasan" }).ClickAsync();
 
-        var dialog = _page.GetByRole(AriaRole.Dialog);
+        var dialog = _page.GetByRole(AriaRole.Alertdialog);
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Hapus Ulasan" }).ClickAsync();
     }
 

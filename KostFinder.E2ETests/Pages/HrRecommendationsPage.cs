@@ -30,7 +30,7 @@ public sealed class HrRecommendationsPage(IPage page, string baseUrl)
             Exact = true
         }).ClickAsync();
 
-        var dialog = _page.GetByRole(AriaRole.Dialog);
+        var dialog = _page.GetByRole(AriaRole.Alertdialog);
         await dialog.GetByRole(AriaRole.Button, new()
         {
             Name = mark ? "Ya, Rekomendasikan" : "Cabut Rekomendasi",

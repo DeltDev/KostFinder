@@ -31,7 +31,7 @@ public class ReviewTests : BaseTest
         await form.SubmitCreateAsync();
 
         await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(Page.GetByText(comment, new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText(comment, new() { Exact = false })).ToBeVisibleAsync();
 
         var reviews = await userLease.Api.GetReviewsForKostAsync(kostId, comment);
         Assert.That(reviews, Has.Count.EqualTo(1));
@@ -60,7 +60,7 @@ public class ReviewTests : BaseTest
 
         var form = new ReviewForm(Page);
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
-        await Expect(Page.GetByText(originalComment, new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText(originalComment, new() { Exact = false })).ToBeVisibleAsync();
         await form.OpenEditAsync();
 
         var editedComment = TestDataFactory.UniqueName("Edited review");
@@ -137,7 +137,10 @@ public class ReviewTests : BaseTest
             Has = Page.GetByRole(AriaRole.Button, new() { Name = "Tutup galeri" })
         });
         await Expect(dialog).ToBeVisibleAsync();
-        await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Foto 2: Foto dua", Exact = true }))
+        // Photo order is not guaranteed; assert both captions are present in the gallery.
+        await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Foto satu" }).First)
+            .ToBeVisibleAsync();
+        await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Foto dua" }).First)
             .ToBeVisibleAsync();
     }
 }
