@@ -67,7 +67,7 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Hapus Pengguna" }).ClickAsync();
     }
 
-    public async Task OpenActionsAsync(ILocator row)
+    public static async Task OpenActionsAsync(ILocator row)
     {
         await row.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Menu Aksi" }).ClickAsync();
     }

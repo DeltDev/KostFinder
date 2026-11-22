@@ -160,7 +160,7 @@ public class UserManagementTests : BaseTest
         var ownRow = page.RowByEmail(admin.Email);
         await Expect(ownRow).ToBeVisibleAsync();
 
-        await page.OpenActionsAsync(ownRow);
+        await AdminUsersPage.OpenActionsAsync(ownRow);
 
         await Expect(Page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Role" }))
             .ToHaveCountAsync(0);
@@ -179,7 +179,7 @@ public class UserManagementTests : BaseTest
         var ownRow = page.RowByEmail(admin.Email);
         await Expect(ownRow).ToBeVisibleAsync();
 
-        await page.OpenActionsAsync(ownRow);
+        await AdminUsersPage.OpenActionsAsync(ownRow);
 
         await Expect(Page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Pengguna" }))
             .ToHaveCountAsync(0);

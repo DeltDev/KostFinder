@@ -112,7 +112,7 @@ public abstract class BaseTest : PageTest
         return new TestLease(api, adminApi, auth.UserId, ownsUser: throwaway);
     }
 
-    protected async Task<Guid> CreatePrivateKostAsync(TestLease lease, string name)
+    protected static async Task<Guid> CreatePrivateKostAsync(TestLease lease, string name)
     {
         var image = await lease.Api.UploadImageAsync("kosts", TestDataFactory.TestImagePath);
         var id = await lease.Api.CreateKostAsync(new KostPayload(
@@ -132,7 +132,7 @@ public abstract class BaseTest : PageTest
         return id;
     }
 
-    protected async Task CreateRoomAsync(
+    protected static async Task CreateRoomAsync(
         TestLease lease,
         Guid kostId,
         string name,
@@ -157,7 +157,7 @@ public abstract class BaseTest : PageTest
     /// Coordinates are relative to the Salatiga office by default so distance
     /// filters can be asserted deterministically.
     /// </summary>
-    protected async Task<Guid> CreateDiscoveryKostAsync(
+    protected static async Task<Guid> CreateDiscoveryKostAsync(
         TestLease lease,
         string name,
         string type = "Mixed",
@@ -216,7 +216,7 @@ public abstract class BaseTest : PageTest
         return kostId;
     }
 
-    protected async Task CreateReviewFixtureAsync(
+    protected static async Task CreateReviewFixtureAsync(
         TestLease lease,
         Guid kostId,
         string comment,
