@@ -1,6 +1,8 @@
 # KostFinder.E2ETests
 
 Browser end-to-end tests for KostFinder (NUnit + `Microsoft.Playwright.NUnit`, Chromium).
+Coverage: 106 scenarios across auth, discovery, kost/room management, reviews,
+HR recommendations, admin master data, dashboards, and navigation/locale.
 
 ## Prerequisites
 
@@ -40,6 +42,12 @@ npm run dev
 Readiness: `GET http://localhost:5144/api/facilities` and `GET http://localhost:3000/`
 must both return 200.
 
+The connection-string variable must be set in the shell that starts the API;
+`.runsettings` only affects the test process. A relative `Data Source` resolves
+against the API project directory — prefer an absolute path to avoid ambiguity.
+On first start EF Core creates the SQLite file, applies migrations, and seeds
+accounts/reference data, so no manual database setup is needed.
+
 ## Configuration and credentials
 
 The suite loads a local `.env` file through `DotNetEnv` when `DOTNET_ENVIRONMENT`
@@ -59,15 +67,21 @@ E2E_USER_PASSWORD=<dev password from IdentityDataSeeder.cs>
 ```
 
 All four role accounts are used. They are stable accounts and are **never deleted**
-by the suite; only kosts/rooms created by a test are cleaned up. Tests that create a
-second identity of the same role (owner-vs-owner scoping) or mutate an account
+by the suite. Kosts, rooms, reviews, facilities, and offices created by a test are
+tracked by `TestLease` and cleaned up through the API. Tests that create a second
+identity of the same role (owner-vs-owner scoping) or mutate an account
 (name/password change) still use throwaway users created through the Admin API.
+
+Tests pin the Indonesian locale by default via `AddInitScriptAsync`. The English
+toggle scenario switches it from the public header, since `/auth/login` has no
+language control in the current source.
 
 The app stores auth in `localStorage["kostfinder_auth"]` version 2
 (`token`, `user`, `isAuthenticated`); the refresh token lives in the HttpOnly
 cookie `kostfinder_refresh_token` and is not in the login JSON. Guards append
 `?redirect=<original path>` to `/auth/login`; after a successful login the app
-returns there. The test auth seed mirrors this state.
+returns there. The review write CTA is the one exception — it navigates to
+`/auth/login` without a redirect parameter. The test auth seed mirrors this state.
 
 Precedence:
 
@@ -98,7 +112,12 @@ dotnet test KostFinder.E2ETests/KostFinder.E2ETests.csproj `
   --settings KostFinder.E2ETests/KostFinder.E2ETests.runsettings `
   --filter "FullyQualifiedName~Login_ValidCredentials"
 
-# full suite
+# one feature
+dotnet test KostFinder.E2ETests/KostFinder.E2ETests.csproj `
+  --settings KostFinder.E2ETests/KostFinder.E2ETests.runsettings `
+  --filter "FullyQualifiedName~OfficeManagementTests"
+
+# full suite (106 tests)
 dotnet test KostFinder.E2ETests/KostFinder.E2ETests.csproj `
   --settings KostFinder.E2ETests/KostFinder.E2ETests.runsettings
 ```
@@ -118,13 +137,18 @@ Full-page screenshots are written only for failing tests to:
 KostFinder.E2ETests\bin\Debug\net8.0\failure-artifacts\
 ```
 
-The folder is git-ignored.
+The folder is git-ignored. Set `E2E_TRACE=1` to record a Playwright trace; for a
+failing test it is written as `<test-name>.zip` beside the screenshot. Passing
+tests stop tracing without writing a file.
 
 ## Conventions
 
-- Test names: `Feature_Scenario_ExpectedResult`.
+- Test names: `Feature_Scenario_ExpectedResult` — exactly two underscores, matching the test class.
+- When role changes the outcome, use `As<Role>` in the Scenario segment; role-only
+  setup goes in `[Category("Role:<Role>")]`.
 - Semantic locators first; the application has no `data-testid` attributes.
 - Playwright web-first assertions; no fixed sleeps or `networkidle`.
-- Tests must arrange and clean up their own data.
+- Tests must arrange and clean up their own data (including UI-created records:
+  capture the id and add it to the lease).
 
 See `PRD_E2E.md` and `E2E_TEST_PLAN.md` at the repository root for full requirements and plan.
