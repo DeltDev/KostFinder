@@ -12,11 +12,28 @@ public abstract class BaseTest : PageTest
 
     protected virtual string Locale => "id";
 
+    private bool _traceEnabled;
+
     [SetUp]
     public async Task BaseSetupAsync()
     {
         Settings = TestSettings.Load();
         await LocaleSeed.SeedAsync(Context, Locale);
+
+        // Tracing is opt-in (CI sets E2E_TRACE=1) to keep local runs fast.
+        _traceEnabled = string.Equals(
+            System.Environment.GetEnvironmentVariable("E2E_TRACE"), "1",
+            StringComparison.Ordinal);
+        if (_traceEnabled)
+        {
+            await Context.Tracing.StartAsync(new Microsoft.Playwright.TracingStartOptions
+            {
+                Title = TestContext.CurrentContext.Test.Name,
+                Screenshots = true,
+                Snapshots = true,
+                Sources = true
+            });
+        }
     }
 
     /// <summary>
@@ -245,25 +262,42 @@ public abstract class BaseTest : PageTest
         // CurrentResult is the live result during teardown; TestContext.Result
         // is not finalized yet and reported failures for passing tests.
         var result = TestExecutionContext.CurrentContext.CurrentResult;
-        if (result.ResultState.Status != TestStatus.Failed || result.FailCount == 0)
-        {
-            return;
-        }
+        var failed = result.ResultState.Status == TestStatus.Failed && result.FailCount > 0;
+        var directory = Path.Combine(TestContext.CurrentContext.WorkDirectory, "failure-artifacts");
+        var safeName = string.Concat(TestContext.CurrentContext.Test.Name.Split(Path.GetInvalidFileNameChars()));
 
         try
         {
-            var directory = Path.Combine(TestContext.CurrentContext.WorkDirectory, "failure-artifacts");
-            Directory.CreateDirectory(directory);
-            var safeName = string.Concat(TestContext.CurrentContext.Test.Name.Split(Path.GetInvalidFileNameChars()));
-            await Page.ScreenshotAsync(new Microsoft.Playwright.PageScreenshotOptions
+            if (failed)
             {
-                Path = Path.Combine(directory, safeName + ".png"),
-                FullPage = true
-            });
+                Directory.CreateDirectory(directory);
+                await Page.ScreenshotAsync(new Microsoft.Playwright.PageScreenshotOptions
+                {
+                    Path = Path.Combine(directory, safeName + ".png"),
+                    FullPage = true
+                });
+            }
         }
         catch
         {
             // Never mask the original test failure.
+        }
+        finally
+        {
+            if (_traceEnabled)
+            {
+                try
+                {
+                    await Context.Tracing.StopAsync(new Microsoft.Playwright.TracingStopOptions
+                    {
+                        Path = failed ? Path.Combine(directory, safeName + ".zip") : null
+                    });
+                }
+                catch
+                {
+                    // Never mask the original test result.
+                }
+            }
         }
     }
 }
