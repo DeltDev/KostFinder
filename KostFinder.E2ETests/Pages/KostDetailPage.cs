@@ -9,7 +9,7 @@ public sealed class KostDetailPage(IPage page, string baseUrl)
 
     public ILocator NotFound => _page.GetByText("Kost Tidak Ditemukan");
 
-    public ILocator WhatsAppLink => _page.GetByRole(AriaRole.Link, new() { Name = "Hubungi via WhatsApp" });
+    public ILocator WhatsAppLink => _page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Hubungi via WhatsApp" });
 
     public ILocator Overview => _page.GetByText("Tentang Kost Ini");
 

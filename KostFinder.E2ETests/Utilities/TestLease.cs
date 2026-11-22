@@ -9,8 +9,10 @@ namespace KostFinder.E2ETests.Utilities;
 public sealed class TestLease : IAsyncDisposable
 {
     private readonly ApiClient _adminApi;
-    private readonly List<Guid> _kostIds = new();
-    private readonly List<Guid> _reviewIds = new();
+    private readonly List<Guid> _kostIds = [];
+    private readonly List<Guid> _reviewIds = [];
+    private readonly List<int> _facilityIds = [];
+    private readonly List<Guid> _officeIds = [];
 
     private readonly bool _ownsUser;
 
@@ -39,6 +41,10 @@ public sealed class TestLease : IAsyncDisposable
 
     public void TrackReview(Guid reviewId) => _reviewIds.Add(reviewId);
 
+    public void TrackFacility(int facilityId) => _facilityIds.Add(facilityId);
+
+    public void TrackOffice(Guid officeId) => _officeIds.Add(officeId);
+
     public async ValueTask DisposeAsync()
     {
         try
@@ -53,6 +59,19 @@ public sealed class TestLease : IAsyncDisposable
             {
                 await TryIgnoreAsync(() => Api.DeleteReviewAsync(reviewId));
                 await TryIgnoreAsync(() => _adminApi.DeleteReviewAsync(reviewId));
+            }
+
+            foreach (var facilityId in _facilityIds.Distinct())
+            {
+                await TryIgnoreAsync(() => _adminApi.DeleteFacilityAsync(facilityId));
+            }
+
+            foreach (var officeId in _officeIds.Distinct())
+            {
+                // Restore first so an office deleted by the test is still removed
+                // from the active set, then soft-delete it again.
+                await TryIgnoreAsync(() => _adminApi.RestoreOfficeAsync(officeId));
+                await TryIgnoreAsync(() => _adminApi.DeleteOfficeAsync(officeId));
             }
 
             // Stable .env accounts are shared across tests; never delete them.

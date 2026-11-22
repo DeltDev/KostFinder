@@ -10,7 +10,7 @@ public sealed class KostFilterDialog(IPage page)
 
     public async Task SelectTypeAsync(string typeLabel)
     {
-        await Dialog.GetByLabel("Tipe Penghuni", new() { Exact = true }).ClickAsync();
+        await Dialog.GetByLabel("Tipe Penghuni", new LocatorGetByLabelOptions { Exact = true }).ClickAsync();
         await SelectOptionAsync(typeLabel);
     }
 
@@ -36,32 +36,32 @@ public sealed class KostFilterDialog(IPage page)
 
     public async Task ToggleFacilityAsync(string facilityName)
     {
-        await Dialog.GetByText(facilityName, new() { Exact = true }).ClickAsync();
+        await Dialog.GetByText(facilityName, new LocatorGetByTextOptions { Exact = true }).ClickAsync();
     }
 
     public async Task SelectCustomPriceAsync(string value)
     {
         await Dialog.Locator("#filter-max-price").ClickAsync();
-        await _page.GetByRole(AriaRole.Option, new() { Name = "Kustom", Exact = true }).ClickAsync();
+        await _page.GetByRole(AriaRole.Option, new PageGetByRoleOptions { Name = "Kustom", Exact = true }).ClickAsync();
         await Dialog.Locator("#filter-custom-price-input").FillAsync(value);
     }
 
     public async Task SelectCustomDistanceAsync(string value)
     {
         await Dialog.Locator("#filter-max-distance").ClickAsync();
-        await _page.GetByRole(AriaRole.Option, new() { Name = "Kustom", Exact = true }).ClickAsync();
+        await _page.GetByRole(AriaRole.Option, new PageGetByRoleOptions { Name = "Kustom", Exact = true }).ClickAsync();
         await Dialog.Locator("#filter-custom-distance-input").FillAsync(value);
     }
 
     public Task ApplyAsync() =>
-        Dialog.GetByRole(AriaRole.Button, new() { Name = "Terapkan Filter" }).ClickAsync();
+        Dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Terapkan Filter" }).ClickAsync();
 
     public Task ResetAsync() =>
-        Dialog.GetByRole(AriaRole.Button, new() { Name = "Reset" }).ClickAsync();
+        Dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Reset" }).ClickAsync();
 
     private async Task SelectOptionAsync(string label)
     {
         // SelectContent is rendered in a portal outside the dialog DOM.
-        await _page.GetByRole(AriaRole.Option, new() { Name = label }).ClickAsync();
+        await _page.GetByRole(AriaRole.Option, new PageGetByRoleOptions { Name = label }).ClickAsync();
     }
 }

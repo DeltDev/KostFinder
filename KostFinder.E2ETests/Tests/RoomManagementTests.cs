@@ -1,6 +1,7 @@
 ﻿using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
+using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
 namespace KostFinder.E2ETests.Tests;
@@ -25,7 +26,7 @@ public class RoomManagementTests : BaseTest
         await form.UploadImageAsync(TestDataFactory.TestImagePath);
         await form.SubmitCreateAsync();
 
-        await Expect(Page.GetByText("Tipe Kamar Ditambahkan", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Tipe Kamar Ditambahkan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await Expect(rooms.RoomRowByName(roomName)).ToBeVisibleAsync();
 
         var state = await lease.Api.GetKostStateAsync(kostId);
@@ -48,7 +49,7 @@ public class RoomManagementTests : BaseTest
         await form.UploadImageAsync(TestDataFactory.TestImagePath);
         await form.SubmitCreateAsync();
 
-        await Expect(Page.GetByText("Gagal Menambahkan Tipe Kamar", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Gagal Menambahkan Tipe Kamar", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
     }
 
     [Test]
@@ -66,13 +67,13 @@ public class RoomManagementTests : BaseTest
         await rooms.OpenAsync(kostId!.Value);
         await rooms.ChangeAvailabilityAsync(roomName, 0);
 
-        await Expect(Page.GetByText("Ketersediaan Diperbarui", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ketersediaan Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
         await catalog.SearchBox.FillAsync(kostName);
         await Expect(catalog.KostCardByName(kostName)).ToBeVisibleAsync();
-        await Expect(Page.GetByText("Penuh", new() { Exact = true })).ToHaveCountAsync(1);
+        await Expect(Page.GetByText("Penuh", new PageGetByTextOptions { Exact = true })).ToHaveCountAsync(1);
     }
 
     [Test]
@@ -92,7 +93,7 @@ public class RoomManagementTests : BaseTest
         await form.FillAsync(roomName, "1750000", "2");
         await form.SubmitEditAsync();
 
-        await Expect(Page.GetByText("Perubahan Disimpan", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var state = await lease.Api.GetKostStateAsync(kostId);
         Assert.That(state.BasePriceMonthly, Is.EqualTo(1750000m));
@@ -111,7 +112,7 @@ public class RoomManagementTests : BaseTest
         await rooms.OpenAsync(kostId);
         await rooms.DeleteRoomAsync(roomName);
 
-        await Expect(Page.GetByText("Tipe Kamar Dihapus", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Tipe Kamar Dihapus", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var state = await lease.Api.GetKostStateAsync(kostId);
         Assert.That(state.Status, Is.EqualTo("Private"));
@@ -134,7 +135,7 @@ public class RoomManagementTests : BaseTest
         await rooms.OpenAsync(kostId);
         await rooms.DeleteRoomAsync(cheapRoom);
 
-        await Expect(Page.GetByText("Tipe Kamar Dihapus", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Tipe Kamar Dihapus", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var state = await lease.Api.GetKostStateAsync(kostId);
         Assert.That(state.BasePriceMonthly, Is.EqualTo(1500000m));
@@ -159,7 +160,7 @@ public class RoomManagementTests : BaseTest
         await form.ToggleFacilityAsync("Kasur");
         await form.SubmitEditAsync();
 
-        await Expect(Page.GetByText("Perubahan Disimpan", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var detail = await lease.Api.GetKostDetailAsync(kostId);
         var room = detail.Rooms.Single(r => r.Id == roomId.Value);
@@ -178,7 +179,7 @@ public class RoomManagementTests : BaseTest
 
     [Test]
     [Category("Role:KostOwner")]
-    public async Task RoomManagement_Gallery_SetCoverAndRemove_Persists()
+    public async Task RoomManagement_GalleryCoverAndRemove_Persists()
     {
         await using var lease = await CreateLeaseAsync("KostOwner", "Room Gallery Owner");
         var kostId = await CreatePrivateKostAsync(lease, TestDataFactory.UniqueName("Room Gallery Kost"));
@@ -193,9 +194,9 @@ public class RoomManagementTests : BaseTest
         await form.UploadImagesAsync(TestDataFactory.TestImagePath);
 
         await form.SetCoverAsync(1);
-        await Expect(Page.GetByText("Foto Utama Diperbarui", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Foto Utama Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await form.SubmitEditAsync();
-        await Expect(Page.GetByText("Perubahan Disimpan", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var afterCover = await lease.Api.GetKostDetailAsync(kostId);
         var roomAfterCover = afterCover.Rooms.Single(r => r.Id == roomId.Value);
@@ -205,7 +206,7 @@ public class RoomManagementTests : BaseTest
         await form.OpenEditAsync(kostId, roomId.Value);
         await form.RemovePhotoAsync(1);
         await form.SubmitEditAsync();
-        await Expect(Page.GetByText("Perubahan Disimpan", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var afterRemove = await lease.Api.GetKostDetailAsync(kostId);
         Assert.That(afterRemove.Rooms.Single(r => r.Id == roomId.Value).Images, Has.Count.EqualTo(1));
@@ -228,7 +229,7 @@ public class RoomManagementTests : BaseTest
         await rooms.OpenAsync(kostId);
         await rooms.ChangeAvailabilityWithStepperAsync(roomName, 1, increase: true);
 
-        await Expect(Page.GetByText("Ketersediaan Diperbarui", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ketersediaan Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var detail = await lease.Api.GetKostDetailAsync(kostId);
         Assert.That(detail.Rooms.Single().AvailableRooms, Is.EqualTo(3));

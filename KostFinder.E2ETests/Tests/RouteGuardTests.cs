@@ -21,7 +21,7 @@ public class RouteGuardTests : BaseTest
     }
 
     [Test]
-    public async Task Login_RedirectParam_ReturnsToOriginalRoute()
+    public async Task RouteGuard_RedirectParam_ReturnsToOriginalRoute()
     {
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/profile");
         await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login\?redirect=%2Fprofile"));

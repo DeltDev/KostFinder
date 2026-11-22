@@ -19,19 +19,19 @@ public sealed class HrRecommendationsPage(IPage page, string baseUrl)
     }
 
     public ILocator RowByName(string name) =>
-        _page.GetByRole(AriaRole.Row).Filter(new() { HasText = name });
+        _page.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions { HasText = name });
 
     public async Task ToggleAsync(string name, bool mark)
     {
-        await RowByName(name).GetByRole(AriaRole.Button, new() { Name = "Menu Aksi" }).ClickAsync();
-        await _page.GetByRole(AriaRole.Menuitem, new()
+        await RowByName(name).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Menu Aksi" }).ClickAsync();
+        await _page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions
         {
             Name = mark ? "Tandai HR Recommended" : "Cabut Rekomendasi",
             Exact = true
         }).ClickAsync();
 
         var dialog = _page.GetByRole(AriaRole.Alertdialog);
-        await dialog.GetByRole(AriaRole.Button, new()
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions
         {
             Name = mark ? "Ya, Rekomendasikan" : "Cabut Rekomendasi",
             Exact = true

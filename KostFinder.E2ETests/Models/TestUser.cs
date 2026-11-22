@@ -11,8 +11,8 @@ public sealed record TestUser(
     public static TestUser FromEnvironment(string key, string role)
     {
         var prefix = $"E2E_{key.ToUpperInvariant()}_";
-        var email = System.Environment.GetEnvironmentVariable(prefix + "EMAIL");
-        var password = System.Environment.GetEnvironmentVariable(prefix + "PASSWORD");
+        var email = Environment.GetEnvironmentVariable(prefix + "EMAIL");
+        var password = Environment.GetEnvironmentVariable(prefix + "PASSWORD");
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {

@@ -9,8 +9,8 @@ public sealed class KostSortDialog(IPage page)
     private ILocator Dialog => _page.GetByRole(AriaRole.Dialog);
 
     public Task SelectAsync(string optionName) =>
-        Dialog.GetByRole(AriaRole.Button, new() { Name = optionName }).ClickAsync();
+        Dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = optionName }).ClickAsync();
 
     public Task ApplyAsync() =>
-        Dialog.GetByRole(AriaRole.Button, new() { Name = "Terapkan" }).ClickAsync();
+        Dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Terapkan" }).ClickAsync();
 }

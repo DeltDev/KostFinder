@@ -56,6 +56,15 @@ public sealed record KostDetailState(
     IReadOnlyList<StoredImageState> Images,
     IReadOnlyList<RoomDetailState> Rooms);
 
+public sealed record OfficeState(
+    Guid Id,
+    string Name,
+    string City,
+    string Address,
+    double Latitude,
+    double Longitude,
+    bool IsActive);
+
 public sealed record KostImagePayload(
     string ImagePath,
     string ThumbnailPath,
@@ -443,6 +452,150 @@ public sealed class ApiClient : IDisposable
             root.GetProperty("status").GetString() ?? string.Empty,
             root.GetProperty("basePriceMonthly").GetDecimal());
     }
+
+    public async Task<int> CreateFacilityAsync(string name, string category, string iconName)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"{_apiBaseUrl}/api/facilities",
+            new { name, iconName, facilityCategory = category });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return document.RootElement.GetProperty("id").GetInt32();
+    }
+
+    public async Task<int?> FindFacilityIdAsync(string name)
+    {
+        var response = await _http.GetAsync(
+            $"{_apiBaseUrl}/api/facilities?SearchTerm={Uri.EscapeDataString(name)}");
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        foreach (var item in document.RootElement.GetProperty("items").EnumerateArray())
+        {
+            var candidate = item.GetProperty("name").GetString();
+            if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return item.GetProperty("id").GetInt32();
+            }
+        }
+
+        return null;
+    }
+
+    public async Task<bool> DeleteFacilityAsync(int id)
+    {
+        var response = await _http.DeleteAsync($"{_apiBaseUrl}/api/facilities/{id}");
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    public async Task<Guid> CreateOfficeAsync(string name, string city, string address, double latitude, double longitude)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"{_apiBaseUrl}/api/Offices",
+            new { name, city, address, latitude, longitude });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return Guid.Parse(document.RootElement.GetProperty("id").GetString() ?? string.Empty);
+    }
+
+    public async Task<OfficeState?> FindOfficeAsync(string name)
+    {
+        var response = await _http.GetAsync(
+            $"{_apiBaseUrl}/api/Offices/manage?Search={Uri.EscapeDataString(name)}");
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        foreach (var item in document.RootElement.EnumerateArray())
+        {
+            var candidate = item.GetProperty("name").GetString();
+            if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return ParseOffice(item);
+            }
+        }
+
+        return null;
+    }
+
+    public async Task SetOfficeActiveAsync(Guid id, bool isActive)
+    {
+        var current = await GetOfficeAsync(id);
+        var response = await _http.PutAsJsonAsync(
+            $"{_apiBaseUrl}/api/Offices/{id}",
+            new
+            {
+                name = current.Name,
+                city = current.City,
+                address = current.Address,
+                latitude = current.Latitude,
+                longitude = current.Longitude,
+                isActive
+            });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<OfficeState> GetOfficeAsync(Guid id)
+    {
+        var response = await _http.GetAsync($"{_apiBaseUrl}/api/Offices/manage");
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        foreach (var item in document.RootElement.EnumerateArray())
+        {
+            if (Guid.TryParse(item.GetProperty("id").GetString(), out var parsed) && parsed == id)
+            {
+                return ParseOffice(item);
+            }
+        }
+
+        throw new InvalidOperationException($"Office '{id}' was not found.");
+    }
+
+    public async Task<bool> DeleteOfficeAsync(Guid id)
+    {
+        var response = await _http.DeleteAsync($"{_apiBaseUrl}/api/Offices/{id}");
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    public async Task RestoreOfficeAsync(Guid id)
+    {
+        var response = await _http.PostAsync($"{_apiBaseUrl}/api/Offices/{id}/restore", null);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<IReadOnlyList<string>> GetPublicOfficeNamesAsync()
+    {
+        var response = await _http.GetAsync($"{_apiBaseUrl}/api/Offices");
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return document.RootElement.EnumerateArray()
+            .Select(item => item.GetProperty("name").GetString() ?? string.Empty)
+            .ToList();
+    }
+
+    private static OfficeState ParseOffice(JsonElement item) => new(
+        Guid.Parse(item.GetProperty("id").GetString() ?? string.Empty),
+        item.GetProperty("name").GetString() ?? string.Empty,
+        item.GetProperty("city").GetString() ?? string.Empty,
+        item.GetProperty("address").GetString() ?? string.Empty,
+        item.GetProperty("latitude").GetDouble(),
+        item.GetProperty("longitude").GetDouble(),
+        item.GetProperty("isActive").GetBoolean());
 
     public void Dispose() => _http.Dispose();
 }

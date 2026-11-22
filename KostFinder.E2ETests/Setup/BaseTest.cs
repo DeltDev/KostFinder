@@ -110,8 +110,8 @@ public abstract class BaseTest : PageTest
             string.Empty,
             "E2E Contact",
             "08123456789",
-            Array.Empty<int>(),
-            new[] { new KostImagePayload(image.Url, image.ThumbnailUrl, "Foto Utama", 0) }));
+            [],
+            [new KostImagePayload(image.Url, image.ThumbnailUrl, "Foto Utama", 0)]));
 
         lease.TrackKost(id);
         return id;
@@ -133,8 +133,8 @@ public abstract class BaseTest : PageTest
             3.5m,
             3.0m,
             "E2E room description",
-            Array.Empty<int>(),
-            new[] { new KostImagePayload(image.Url, image.ThumbnailUrl, "Foto Kamar", 0) }));
+            [],
+            [new KostImagePayload(image.Url, image.ThumbnailUrl, "Foto Kamar", 0)]));
     }
 
     /// <summary>
@@ -177,7 +177,7 @@ public abstract class BaseTest : PageTest
             string.Empty,
             "E2E Contact",
             "08123456789",
-            facilityIds ?? Array.Empty<int>(),
+            facilityIds ?? [],
             kostImages.ToArray()));
 
         lease.TrackKost(kostId);
@@ -190,8 +190,8 @@ public abstract class BaseTest : PageTest
             3.5m,
             3.0m,
             "E2E room fixture",
-            new[] { 1 },
-            new[] { new KostImagePayload(roomImage.Url, roomImage.ThumbnailUrl, "Foto Kamar", 0) }));
+            [1],
+            [new KostImagePayload(roomImage.Url, roomImage.ThumbnailUrl, "Foto Kamar", 0)]));
 
         if (publish)
         {
@@ -207,11 +207,11 @@ public abstract class BaseTest : PageTest
         string comment,
         bool withPhoto = false)
     {
-        KostImagePayload[] images = Array.Empty<KostImagePayload>();
+        KostImagePayload[] images = [];
         if (withPhoto)
         {
             var photo = await lease.Api.UploadImageAsync("reviews", TestDataFactory.TestImagePath);
-            images = new[] { new KostImagePayload(photo.Url, photo.ThumbnailUrl, "Foto ulasan E2E", 0) };
+            images = [new KostImagePayload(photo.Url, photo.ThumbnailUrl, "Foto ulasan E2E", 0)];
         }
 
         var reviewId = await lease.Api.CreateReviewAsync(

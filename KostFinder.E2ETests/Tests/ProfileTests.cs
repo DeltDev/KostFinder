@@ -3,6 +3,7 @@ using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
+using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
 namespace KostFinder.E2ETests.Tests;
@@ -26,7 +27,7 @@ public class ProfileTests : BaseTest
             var newName = TestDataFactory.UniqueName("Renamed");
             await profile.ChangeNameAsync(newName);
 
-            await Expect(Page.GetByText(newName, new() { Exact = true })).ToBeVisibleAsync();
+            await Expect(Page.GetByText(newName, new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         }
         finally
         {
@@ -35,7 +36,7 @@ public class ProfileTests : BaseTest
     }
 
     [Test]
-    public async Task Password_ValidChange_RequiresNewLogin()
+    public async Task Profile_PasswordChange_RequiresNewLogin()
     {
         using var api = await CreateAdminApiAsync();
         var email = TestDataFactory.UniqueEmail("profile.password");

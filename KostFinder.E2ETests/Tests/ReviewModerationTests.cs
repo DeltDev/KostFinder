@@ -25,7 +25,7 @@ public class ReviewModerationTests : BaseTest
 
         await page.DeleteAsync(comment);
 
-        await Expect(Page.GetByText("Ulasan Dihapus", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Dihapus", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await Expect(page.RowByComment(comment)).ToHaveCountAsync(0);
         Assert.That(await adminLease.Api.GetReviewsForKostAsync(kostId, comment), Is.Empty);
     }
@@ -47,9 +47,9 @@ public class ReviewModerationTests : BaseTest
             await page.SearchAsync(comment);
             await Expect(page.RowByComment(comment)).ToBeVisibleAsync();
 
-            await page.RowByComment(comment).GetByRole(AriaRole.Button, new() { Name = "Menu Aksi" }).ClickAsync();
+            await page.RowByComment(comment).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Menu Aksi" }).ClickAsync();
 
-            await Expect(Page.GetByRole(AriaRole.Menuitem, new() { Name = "Hapus Ulasan" })).ToHaveCountAsync(0);
+            await Expect(Page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Ulasan" })).ToHaveCountAsync(0);
         }
         finally
         {

@@ -110,8 +110,8 @@ public class CatalogTests : BaseTest
     {
         await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
         var prefix = TestDataFactory.UniqueName("Disc Facility");
-        await CreateDiscoveryKostAsync(lease, prefix + " Both", facilityIds: new[] { 3, 11 });
-        await CreateDiscoveryKostAsync(lease, prefix + " One", facilityIds: new[] { 3 });
+        await CreateDiscoveryKostAsync(lease, prefix + " Both", facilityIds: [3, 11]);
+        await CreateDiscoveryKostAsync(lease, prefix + " One", facilityIds: [3]);
 
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();

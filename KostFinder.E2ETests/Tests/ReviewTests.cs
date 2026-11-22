@@ -30,8 +30,8 @@ public class ReviewTests : BaseTest
         await form.SetCaptionAsync(0, "Foto depan kost");
         await form.SubmitCreateAsync();
 
-        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(Page.GetByText(comment, new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText(comment, new PageGetByTextOptions { Exact = false })).ToBeVisibleAsync();
 
         var reviews = await userLease.Api.GetReviewsForKostAsync(kostId, comment);
         Assert.That(reviews, Has.Count.EqualTo(1));
@@ -60,7 +60,7 @@ public class ReviewTests : BaseTest
 
         var form = new ReviewForm(Page);
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
-        await Expect(Page.GetByText(originalComment, new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(Page.GetByText(originalComment, new PageGetByTextOptions { Exact = false })).ToBeVisibleAsync();
         await form.OpenEditAsync();
 
         var editedComment = TestDataFactory.UniqueName("Edited review");
@@ -73,7 +73,7 @@ public class ReviewTests : BaseTest
         await form.SetCaptionAsync(0, "Foto baru");
         await form.SubmitEditAsync();
 
-        await Expect(Page.GetByText("Ulasan Diperbarui", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var reviews = await userLease.Api.GetReviewsForKostAsync(kostId, editedComment);
         Assert.That(reviews, Has.Count.EqualTo(1));
@@ -95,7 +95,7 @@ public class ReviewTests : BaseTest
         var kostId = await CreateDiscoveryKostAsync(adminLease, TestDataFactory.UniqueName("Guest CTA Kost"));
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Tulis Ulasan" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tulis Ulasan" }).ClickAsync();
 
         // The CTA navigates to /auth/login without a redirect parameter.
         await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login/?$"));
@@ -110,7 +110,7 @@ public class ReviewTests : BaseTest
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
 
-        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Tulis Ulasan" })).ToHaveCountAsync(0);
+        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tulis Ulasan" })).ToHaveCountAsync(0);
     }
 
     [Test]
@@ -129,18 +129,18 @@ public class ReviewTests : BaseTest
         await form.SetCaptionAsync(0, "Foto satu");
         await form.SetCaptionAsync(1, "Foto dua");
         await form.SubmitCreateAsync();
-        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Perbesar foto ulasan 1" }).ClickAsync();
-        var dialog = Page.GetByRole(AriaRole.Dialog).Filter(new()
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Perbesar foto ulasan 1" }).ClickAsync();
+        var dialog = Page.GetByRole(AriaRole.Dialog).Filter(new LocatorFilterOptions
         {
-            Has = Page.GetByRole(AriaRole.Button, new() { Name = "Tutup galeri" })
+            Has = Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tutup galeri" })
         });
         await Expect(dialog).ToBeVisibleAsync();
         // Photo order is not guaranteed; assert both captions are present in the gallery.
-        await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Foto satu" }).First)
+        await Expect(dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Foto satu" }).First)
             .ToBeVisibleAsync();
-        await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Foto dua" }).First)
+        await Expect(dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Foto dua" }).First)
             .ToBeVisibleAsync();
     }
 }

@@ -75,8 +75,8 @@ public class UserManagementTests : BaseTest
             var newName = TestDataFactory.UniqueName("Edited Name");
             await page.EditUserProfileAsync(email, newName, email);
 
-            await Expect(Page.GetByText("Data Pengguna Diperbarui", new() { Exact = true })).ToBeVisibleAsync();
-            await Expect(page.RowByEmail(email).GetByText(newName, new() { Exact = true })).ToBeVisibleAsync();
+            await Expect(Page.GetByText("Data Pengguna Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+            await Expect(page.RowByEmail(email).GetByText(newName, new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         }
         finally
         {
@@ -86,7 +86,7 @@ public class UserManagementTests : BaseTest
 
     [Test]
     [Category("Role:Admin")]
-    public async Task UserManagement_AsAdmin_DeletesUser_RemovesFromList()
+    public async Task UserManagement_Delete_RemovesFromList()
     {
         using var api = await CreateAdminApiAsync();
         await SeedAuthAsync(TestUser.FromEnvironment("Admin", "Admin"));
@@ -103,7 +103,7 @@ public class UserManagementTests : BaseTest
 
             await page.DeleteUserAsync(email);
 
-            await Expect(Page.GetByText("Pengguna Dihapus", new() { Exact = true })).ToBeVisibleAsync();
+            await Expect(Page.GetByText("Pengguna Dihapus", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
             await Expect(page.RowByEmail(email)).ToHaveCountAsync(0);
             Assert.That(await api.FindUserIdAsync(email), Is.Null);
         }
@@ -140,7 +140,7 @@ public class UserManagementTests : BaseTest
 
             await page.ChangeRoleAsync(email, "Kost Owner");
 
-            await Expect(page.RowByEmail(email).GetByText("Kost Owner", new() { Exact = true }))
+            await Expect(page.RowByEmail(email).GetByText("Kost Owner", new LocatorGetByTextOptions { Exact = true }))
                 .ToBeVisibleAsync();
         }
         finally
@@ -164,7 +164,7 @@ public class UserManagementTests : BaseTest
 
         await page.OpenActionsAsync(ownRow);
 
-        await Expect(Page.GetByRole(AriaRole.Menuitem, new() { Name = "Ubah Role" }))
+        await Expect(Page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Ubah Role" }))
             .ToHaveCountAsync(0);
     }
 
@@ -183,7 +183,7 @@ public class UserManagementTests : BaseTest
 
         await page.OpenActionsAsync(ownRow);
 
-        await Expect(Page.GetByRole(AriaRole.Menuitem, new() { Name = "Hapus Pengguna" }))
+        await Expect(Page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Pengguna" }))
             .ToHaveCountAsync(0);
     }
 

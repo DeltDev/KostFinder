@@ -23,16 +23,16 @@ public class HrRecommendationTests : BaseTest
         await Expect(page.RowByName(name)).ToBeVisibleAsync();
 
         await page.ToggleAsync(name, mark: true);
-        await Expect(Page.GetByText("Ditandai Rekomendasi HR", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ditandai Rekomendasi HR", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
-        await Expect(Page.GetByText("Rekomendasi HR", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Rekomendasi HR", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
         await catalog.SearchBox.FillAsync(name);
-        var card = catalog.KostCardByName(name).Locator("xpath=../..");
-        await Expect(card.GetByText("HR", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(catalog.KostCardHeadings).ToHaveCountAsync(1);
+        await Expect(Page.GetByText("HR", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
     }
 
     [Test]
@@ -50,10 +50,10 @@ public class HrRecommendationTests : BaseTest
         await Expect(page.RowByName(name)).ToBeVisibleAsync();
 
         await page.ToggleAsync(name, mark: false);
-        await Expect(Page.GetByText("Rekomendasi Dicabut", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Rekomendasi Dicabut", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
-        await Expect(Page.GetByText("Rekomendasi HR", new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(Page.GetByText("Rekomendasi HR", new PageGetByTextOptions { Exact = true })).ToHaveCountAsync(0);
     }
 
     [Test]
@@ -62,7 +62,7 @@ public class HrRecommendationTests : BaseTest
         await SeedAuthAsync(UserForRole("KostOwner"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
         await Expect(Page).ToHaveURLAsync(new Regex(@"/dashboard/?$"));
-        await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Rekomendasi Kos HR" })).ToHaveCountAsync(0);
+        await Expect(Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Rekomendasi Kos HR" })).ToHaveCountAsync(0);
     }
 
     [Test]

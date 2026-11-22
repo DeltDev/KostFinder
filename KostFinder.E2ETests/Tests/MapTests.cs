@@ -41,8 +41,10 @@ public class MapTests : BaseTest
 
         // The fixture card must rebind to the selected office, not just show any distance.
         await catalog.SearchBox.FillAsync(name);
-        var card = catalog.KostCardByName(name).Locator("xpath=../..");
-        await Expect(card).ToContainTextAsync(SemarangOffice);
+        await Expect(catalog.KostCardHeadings).ToHaveCountAsync(1);
+        // Card distance text uses "{distance} ke {officeName}" (public-kosts.ts).
+        await Expect(Page.GetByText(new Regex(@"ke\s+" + Regex.Escape(SemarangOffice))))
+            .ToBeVisibleAsync();
     }
 
     [Test]
@@ -58,19 +60,20 @@ public class MapTests : BaseTest
         await catalog.KostCardByName(name).ClickAsync();
         await Expect(Page).ToHaveURLAsync(new Regex(@"kostId=[0-9a-f-]{36}"));
 
-        var center = Page.GetByRole(AriaRole.Button, new() { Name = "Pusatkan ke Kantor" });
+        var center = Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Pusatkan ke Kantor" });
         await Expect(center).ToBeVisibleAsync();
 
         // After selecting a kost, the sidebar-detail link uses the kost coordinates;
         // it is the last "Buka di Google Maps" link in the DOM.
-        var maps = Page.GetByRole(AriaRole.Link, new() { Name = "Buka di Google Maps" });
+        var maps = Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Buka di Google Maps" });
         await Expect(maps.First).ToBeVisibleAsync();
 
-        var hrefs = await Page.Locator("a[href*='google.com/maps']")
-            .EvaluateAllAsync<JsonElement>("els => els.map(e => e.getAttribute('href'))");
+        var hrefs = await Page.GetByRole(AriaRole.Link).EvaluateAllAsync<JsonElement>(
+            "els => els.map(e => e.getAttribute('href'))");
         var values = hrefs.EnumerateArray().Select(item => item.GetString()).ToList();
         Assert.That(
-            values.Any(value => value is not null && value.Contains("-7.3665") && value.Contains("110.5145")),
+            values.Any(value => value is not null && value.Contains("google.com/maps")
+                && value.Contains("-7.3665") && value.Contains("110.5145")),
             Is.True,
             string.Join(" | ", values));
     }
