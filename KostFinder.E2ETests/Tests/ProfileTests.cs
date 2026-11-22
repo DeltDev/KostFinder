@@ -49,7 +49,7 @@ public class ProfileTests : BaseTest
             await profile.OpenAsync();
             await profile.ChangePasswordAsync(oldPassword, newPassword);
 
-            await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login/?$"));
+            await Expect(Page).ToHaveURLAsync(new Regex("/auth/login/?$"));
 
             var login = new LoginPage(Page, Settings.BaseUrl);
             await login.FillEmailAsync(email);

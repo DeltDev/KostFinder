@@ -60,7 +60,7 @@ public class HrRecommendationTests : BaseTest
     {
         await SeedAuthAsync(UserForRole("KostOwner"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/dashboard/?$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/dashboard/?$"));
         await Expect(Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Rekomendasi Kos HR" })).ToHaveCountAsync(0);
     }
 
@@ -70,7 +70,7 @@ public class HrRecommendationTests : BaseTest
         await SeedAuthAsync(UserForRole("User"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
         // HR guard sends User to /dashboard; dashboard guard then sends non-portal roles to /.
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/$"));
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class HrRecommendationTests : BaseTest
     {
         await SeedAuthAsync(UserForRole("Admin"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/dashboard/?$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/dashboard/?$"));
     }
 
     [Test]

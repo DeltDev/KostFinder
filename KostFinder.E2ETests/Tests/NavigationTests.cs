@@ -48,7 +48,7 @@ public class NavigationTests : BaseTest
         await Expect(signIn).ToBeVisibleAsync();
         await signIn.ClickAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login/?$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/auth/login/?$"));
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Welcome back" })).ToBeVisibleAsync();
         // Locale is pinned per Playwright context; it cannot leak into other tests.
     }

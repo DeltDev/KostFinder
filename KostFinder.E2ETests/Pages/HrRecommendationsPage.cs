@@ -12,7 +12,7 @@ public sealed class HrRecommendationsPage(IPage page, string baseUrl)
     {
         await SearchBox.FillAsync(value);
         await Assertions.Expect(page).ToHaveURLAsync(
-            new System.Text.RegularExpressions.Regex(@"[?&]search=[^&]+"));
+            new System.Text.RegularExpressions.Regex("[?&]search=[^&]+"));
     }
 
     public ILocator RowByName(string name) =>

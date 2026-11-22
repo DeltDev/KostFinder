@@ -83,8 +83,8 @@ public class KostDetailTests : BaseTest
             string.Empty,
             "E2E Contact",
             "08123456789",
-            Array.Empty<int>(),
-            new[] { new KostImagePayload(kostImage.Url, kostImage.ThumbnailUrl, "Foto Utama", 0) }));
+            [],
+            [new KostImagePayload(kostImage.Url, kostImage.ThumbnailUrl, "Foto Utama", 0)]));
 
         var roomImage = await api.UploadImageAsync("rooms", TestDataFactory.TestImagePath);
         await api.CreateRoomAsync(new RoomPayload(
@@ -95,8 +95,8 @@ public class KostDetailTests : BaseTest
             3.5m,
             3.0m,
             "E2E room fixture",
-            Array.Empty<int>(),
-            new[] { new KostImagePayload(roomImage.Url, roomImage.ThumbnailUrl, "Foto Kamar", 0) }));
+            [],
+            [new KostImagePayload(roomImage.Url, roomImage.ThumbnailUrl, "Foto Kamar", 0)]));
 
         return kostId;
     }

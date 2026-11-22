@@ -21,7 +21,7 @@ public sealed class AdminUsersPage(IPage page, string baseUrl)
     {
         await SearchBox.FillAsync(value);
         await Assertions.Expect(page).ToHaveURLAsync(
-            new System.Text.RegularExpressions.Regex(@"[?&]search=[^&]+"));
+            new System.Text.RegularExpressions.Regex("[?&]search=[^&]+"));
     }
 
     public async Task CreateUserAsync(string fullName, string email, string password, string roleLabel)

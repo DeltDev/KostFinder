@@ -97,7 +97,7 @@ public class ReviewTests : BaseTest
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tulis Ulasan" }).ClickAsync();
 
         // The CTA navigates to /auth/login without a redirect parameter.
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login/?$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/auth/login/?$"));
     }
 
     [Test]

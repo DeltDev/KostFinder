@@ -114,8 +114,11 @@ public class RoomManagementTests : BaseTest
         await Expect(Page.GetByText("Tipe Kamar Dihapus", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
         var state = await lease.Api.GetKostStateAsync(kostId);
-        Assert.That(state.Status, Is.EqualTo("Private"));
-        Assert.That(state.BasePriceMonthly, Is.EqualTo(0m));
+        Assert.Multiple(() =>
+        {
+            Assert.That(state.Status, Is.EqualTo("Private"));
+            Assert.That(state.BasePriceMonthly, Is.EqualTo(0m));
+        });
     }
 
     [Test]

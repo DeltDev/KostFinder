@@ -19,7 +19,7 @@ public class LoginTests : BaseTest
         await login.FillPasswordAsync(user.Password);
         await login.SubmitAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/$"));
         await Expect(Page.GetByLabel("Menu akun")).ToBeVisibleAsync();
     }
 
@@ -34,7 +34,7 @@ public class LoginTests : BaseTest
         await login.SubmitAsync();
 
         await Expect(Page.GetByText("Gagal Masuk")).ToBeVisibleAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login/?$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/auth/login/?$"));
     }
 
     [Test]
@@ -56,6 +56,6 @@ public class LoginTests : BaseTest
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/auth/login");
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/$"));
     }
 }

@@ -90,7 +90,7 @@ public class CatalogTests : BaseTest
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
         await catalog.SelectOfficeAsync(SalatigaOffice);
-        await Expect(Page).ToHaveURLAsync(new Regex(@"officeId=[0-9a-f-]{36}"));
+        await Expect(Page).ToHaveURLAsync(new Regex("officeId=[0-9a-f-]{36}"));
 
         await catalog.SearchBox.FillAsync(prefix);
         await Expect(catalog.KostCardByName(prefix + " Near")).ToBeVisibleAsync();
@@ -142,7 +142,7 @@ public class CatalogTests : BaseTest
         await catalog.Filter.CheckOnlyAvailableAsync();
         await catalog.Filter.ApplyAsync();
 
-        await Expect(Page.GetByText("Kamar Kosong", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Kamar Kosong", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await Expect(catalog.KostCardByName(prefix + " Open")).ToBeVisibleAsync();
         await Expect(catalog.KostCardByName(prefix + " Full")).ToHaveCountAsync(0);
     }
@@ -236,7 +236,7 @@ public class CatalogTests : BaseTest
         await catalog.Filter.SelectCustomPriceAsync("1000000");
         await catalog.Filter.ApplyAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"maxPrice=1000000"));
+        await Expect(Page).ToHaveURLAsync(new Regex("maxPrice=1000000"));
 
         await catalog.OpenFilterAsync();
         await catalog.Filter.SelectCustomDistanceAsync("2");
@@ -252,7 +252,7 @@ public class CatalogTests : BaseTest
         await catalog.OpenAsync();
 
         var before = await catalog.KostCardHeadings.CountAsync();
-        var loadMore = Page.GetByRole(AriaRole.Button, new() { Name = "Muat lebih banyak" });
+        var loadMore = Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Muat lebih banyak" });
         await Expect(loadMore).ToBeVisibleAsync();
         await loadMore.ClickAsync();
 

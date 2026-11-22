@@ -23,7 +23,7 @@ public class LogoutTests : BaseTest
 
         await header.LogoutAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/$"));
         await Expect(header.LoginButton).ToBeVisibleAsync();
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/profile");

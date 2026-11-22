@@ -22,7 +22,7 @@ public abstract class BaseTest : PageTest
 
         // Tracing is opt-in (CI sets E2E_TRACE=1) to keep local runs fast.
         _traceEnabled = string.Equals(
-            System.Environment.GetEnvironmentVariable("E2E_TRACE"), "1",
+            Environment.GetEnvironmentVariable("E2E_TRACE"), "1",
             StringComparison.Ordinal);
         if (_traceEnabled)
         {
