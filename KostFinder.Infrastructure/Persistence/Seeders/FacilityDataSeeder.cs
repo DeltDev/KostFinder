@@ -15,7 +15,7 @@ public class FacilityDataSeeder
         ("Wi-Fi", FacilityCategory.Shared, "wifi"),
         ("Kasur", FacilityCategory.Room, "bed-double"),
         ("Lemari", FacilityCategory.Room, "archive"),
-        ("Meja Kerja", FacilityCategory.Room, "desk"),
+        ("Meja Kerja", FacilityCategory.Room, "laptop"),
         ("Pemanas Air", FacilityCategory.Room, "shower-head"),
 
         // Shared
