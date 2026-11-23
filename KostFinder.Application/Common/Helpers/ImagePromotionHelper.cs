@@ -41,5 +41,33 @@ internal static class ImagePromotionHelper
 
         return ServiceResult<IReadOnlyList<TImage>>.Success(promotedImages);
     }
+
+    /// <summary>
+    ///     Moves the files of images promoted for a write back into temporary staging after that write failed,
+    ///     so a retry finds the same uploads and no permanent file is orphaned. Restoring is best effort: the
+    ///     caller is already reporting the failure that made the write fail.
+    /// </summary>
+    internal static async Task RestoreAsync<TImage>(
+        IFileStorageService fileStorageService,
+        string category,
+        IReadOnlyList<TImage> promotedImages,
+        Func<TImage, ImagePathPairDto> getPaths)
+    {
+        if (promotedImages.Count == 0)
+        {
+            return;
+        }
+
+        var promotedFiles = promotedImages
+            .SelectMany(image =>
+            {
+                var paths = getPaths(image);
+                return new[] { paths.ImagePath, paths.ThumbnailPath };
+            })
+            .ToList();
+
+        // A cancelled request still has to undo its promotion.
+        await fileStorageService.RestoreTempImagesAsync(category, promotedFiles, CancellationToken.None);
+    }
 }
 

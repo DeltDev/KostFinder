@@ -2,6 +2,7 @@ using AutoMapper;
 using FluentValidation;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.Common.Transactions;
 using KostFinder.Application.DTOs.Users;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
@@ -20,6 +21,7 @@ public class UserService(
     ICurrentUserService currentUserService,
     IUserRepository userRepository,
     IRefreshTokenRepository refreshTokenRepository,
+    ITransactionManager transactionManager,
     IMapper mapper
 ) : IUserService
 {
@@ -121,6 +123,8 @@ public class UserService(
             CreatedAt = DateTime.UtcNow
         };
 
+        await using var transaction = await transactionManager.BeginAsync(cancellationToken);
+
         var createResult = await userManager.CreateAsync(newUser, request.Password);
         if (!createResult.Succeeded)
         {
@@ -136,7 +140,6 @@ public class UserService(
         var roleResult = await userManager.AddToRoleAsync(newUser, roleName);
         if (!roleResult.Succeeded)
         {
-            await userManager.DeleteAsync(newUser);
             var errors = roleResult.Errors.Select(e => e.Description).ToList();
 
             return ServiceResult<UserResponseDto>.Failure(
@@ -145,6 +148,8 @@ public class UserService(
                 errors
             );
         }
+
+        await transaction.CommitAsync(cancellationToken);
 
         var response = new UserResponseDto
         {
@@ -283,6 +288,8 @@ public class UserService(
         var hasExactTargetRole = existingRoles.Count == 1 &&
                                  string.Equals(existingRoles[0], roleName, StringComparison.OrdinalIgnoreCase);
 
+        await using var transaction = await transactionManager.BeginAsync(cancellationToken);
+
         if (!hasExactTargetRole)
         {
             if (existingRoles.Count > 0)
@@ -322,6 +329,8 @@ public class UserService(
                 );
             }
         }
+
+        await transaction.CommitAsync(cancellationToken);
 
         var response = new UserResponseDto(
             user.Id,
@@ -368,6 +377,8 @@ public class UserService(
                 ServiceErrorType.NotFound
             );
 
+        await using var transaction = await transactionManager.BeginAsync(cancellationToken);
+
         var now = DateTime.UtcNow;
         user.IsDeleted = true;
         user.DeletedAt = now;
@@ -387,6 +398,8 @@ public class UserService(
         }
 
         await refreshTokenRepository.RevokeAllByUserIdAsync(user.Id, now, cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         return ServiceResult<bool>.Success(true, "User deleted successfully.");
     }

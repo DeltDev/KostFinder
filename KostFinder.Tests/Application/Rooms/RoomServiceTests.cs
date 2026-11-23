@@ -179,6 +179,141 @@ public class RoomServiceTests
     }
 
     [Test]
+    public async Task CreateAsync_AddFailsAfterImagePromotion_RestoresPromotedImagesAndRethrows()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        SetupKost(kostId, ownerId, PublicationStatus.Public);
+        _roomRepositoryMock
+            .Setup(r => r.ExistsByNameAsync(kostId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new Facility { Id = 1, Name = "Kamar Mandi Dalam", Category = FacilityCategory.Room, IconName = "bath" },
+                new Facility { Id = 2, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" }
+            ]);
+        _roomRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<Room>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The database is unavailable."));
+
+        IReadOnlyCollection<string>? restoredPaths = null;
+        _fileStorageServiceMock
+            .Setup(s => s.RestoreTempImagesAsync(
+                "rooms",
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, IEnumerable<string>, CancellationToken>(
+                (_, paths, _) => restoredPaths = paths.ToList())
+            .ReturnsAsync(ServiceResult<int>.Success(4));
+
+        var images = new List<CreateRoomImageDto>
+        {
+            new()
+            {
+                ImagePath = $"/images/temp/rooms/{ValidHexIdA}.webp",
+                ThumbnailPath = $"/images/temp/rooms/{ValidHexIdA}_thumb.webp",
+                Caption = "Kamar mandi",
+                DisplayOrder = 1
+            },
+            new()
+            {
+                ImagePath = $"/images/temp/rooms/{ValidHexIdB}.webp",
+                ThumbnailPath = $"/images/temp/rooms/{ValidHexIdB}_thumb.webp",
+                Caption = "Area tidur",
+                DisplayOrder = 0
+            }
+        };
+        var request = CreateValidRequest(kostId: kostId, images: images);
+
+        // Act
+        var act = () => _service.CreateAsync(request, CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidOperationException>();
+
+        // The rows never reached the database, so the promoted photos belong back in temp staging and a
+        // retry of the same request must find its uploads again.
+        restoredPaths.Should().BeEquivalentTo(images.SelectMany(image => new[]
+        {
+            PromoteTestPath(image.ImagePath),
+            PromoteTestPath(image.ThumbnailPath)
+        }));
+    }
+
+    [Test]
+    public async Task UpdateAsync_UpdateFailsAfterImagePromotion_RestoresPromotedImagesAndRethrows()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
+        _roomRepositoryMock
+            .Setup(r => r.ExistsByNameAsync(
+                kostId,
+                "Deluxe AC Updated",
+                roomId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _facilityRepositoryMock
+            .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new Facility { Id = 1, Name = "Kamar Mandi Dalam", Category = FacilityCategory.Room, IconName = "bath" },
+                new Facility { Id = 2, Name = "AC", Category = FacilityCategory.Room, IconName = "air-vent" }
+            ]);
+        _roomRepositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<Room>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The database is unavailable."));
+
+        IReadOnlyCollection<string>? restoredPaths = null;
+        _fileStorageServiceMock
+            .Setup(s => s.RestoreTempImagesAsync(
+                "rooms",
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, IEnumerable<string>, CancellationToken>(
+                (_, paths, _) => restoredPaths = paths.ToList())
+            .ReturnsAsync(ServiceResult<int>.Success(4));
+
+        var images = new List<CreateRoomImageDto>
+        {
+            new()
+            {
+                ImagePath = $"/images/temp/rooms/{ValidHexIdA}.webp",
+                ThumbnailPath = $"/images/temp/rooms/{ValidHexIdA}_thumb.webp",
+                Caption = "Kamar mandi",
+                DisplayOrder = 1
+            },
+            new()
+            {
+                ImagePath = $"/images/temp/rooms/{ValidHexIdB}.webp",
+                ThumbnailPath = $"/images/temp/rooms/{ValidHexIdB}_thumb.webp",
+                Caption = "Area tidur",
+                DisplayOrder = 0
+            }
+        };
+        var request = CreateValidUpdateRequest(images: images);
+
+        // Act
+        var act = () => _service.UpdateAsync(roomId, request, CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidOperationException>();
+
+        restoredPaths.Should().BeEquivalentTo(images.SelectMany(image => new[]
+        {
+            PromoteTestPath(image.ImagePath),
+            PromoteTestPath(image.ThumbnailPath)
+        }));
+    }
+
+    [Test]
     public async Task CreateAsync_NullAndWhitespaceDescription_DefaultsToEmptyString()
     {
         // Arrange

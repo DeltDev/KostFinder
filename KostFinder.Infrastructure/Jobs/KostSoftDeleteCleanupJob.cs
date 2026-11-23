@@ -38,10 +38,9 @@ public class KostSoftDeleteCleanupJob(
             return 0;
         }
 
+        var filePaths = new List<string>();
         if (config.DeletePhysicalFiles)
         {
-            var filePaths = new List<string>();
-
             foreach (var kost in expiredKosts)
             {
                 foreach (var img in kost.Images)
@@ -68,17 +67,20 @@ public class KostSoftDeleteCleanupJob(
                     }
                 }
             }
-
-            if (filePaths.Count > 0)
-            {
-                var fileDeleteResult = await fileStorageService.DeleteStoredFilesAsync(filePaths, cancellationToken);
-                logger.LogInformation("Deleted {Count} physical image files for purged KostProperties.",
-                    fileDeleteResult.Data);
-            }
         }
 
+        // The rows are still in the database until this save commits, so deleting the files first would leave
+        // every row pointing at a file that no longer exists if the purge fails. Orphan files are recoverable;
+        // dangling rows are not.
         context.KostProperties.RemoveRange(expiredKosts);
         await context.SaveChangesAsync(cancellationToken);
+
+        if (filePaths.Count > 0)
+        {
+            var fileDeleteResult = await fileStorageService.DeleteStoredFilesAsync(filePaths, cancellationToken);
+            logger.LogInformation("Deleted {Count} physical image files for purged KostProperties.",
+                fileDeleteResult.Data);
+        }
 
         logger.LogInformation("Successfully purged {Count} soft-deleted KostProperties older than {CutoffUtc}.",
             expiredKosts.Count, cutoffUtc);
