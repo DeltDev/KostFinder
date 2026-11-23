@@ -1,8 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using DotNetEnv;
 using Microsoft.Extensions.Configuration;
 
 namespace KostFinder.E2ETests.Setup;
 
+// The configuration binder needs public setters to apply appsettings and environment overrides.
+[SuppressMessage("ReSharper", "AutoPropertyCanBeMadeGetOnly.Global")]
 public sealed class TestSettings
 {
     public string BaseUrl { get; set; } = "http://localhost:3000";

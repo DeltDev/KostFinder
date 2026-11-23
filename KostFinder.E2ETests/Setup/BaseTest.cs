@@ -10,15 +10,13 @@ public abstract class BaseTest : PageTest
 {
     protected TestSettings Settings { get; private set; } = null!;
 
-    protected virtual string Locale => "id";
-
     private bool _traceEnabled;
 
     [SetUp]
     public async Task BaseSetupAsync()
     {
         Settings = TestSettings.Load();
-        await LocaleSeed.SeedAsync(Context, Locale);
+        await LocaleSeed.SeedAsync(Context);
 
         // Tracing is opt-in (CI sets E2E_TRACE=1) to keep local runs fast.
         _traceEnabled = string.Equals(
