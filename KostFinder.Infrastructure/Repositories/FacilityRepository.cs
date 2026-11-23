@@ -98,11 +98,11 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
         CancellationToken cancellationToken = default
     )
     {
-        var normalizedName = name.Trim().ToLowerInvariant();
+        var pattern = LikePattern.Escape(name.Trim());
 
         return await context
             .Facilities.AsNoTracking()
-            .AnyAsync(facility => facility.Name.ToLower() == normalizedName,
+            .AnyAsync(facility => EF.Functions.Like(facility.Name, pattern, "\\"),
                 cancellationToken);
     }
 

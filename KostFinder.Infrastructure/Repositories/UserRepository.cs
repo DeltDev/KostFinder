@@ -19,11 +19,11 @@ public class UserRepository(AppDbContext context) : IUserRepository
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var term = query.Search.Trim().ToLower();
+            var pattern = LikePattern.Contains(query.Search.Trim());
             queryable = queryable.Where(u =>
-                u.FullName.ToLower().Contains(term)
-                || (u.Email != null && u.Email.ToLower().Contains(term))
-                || (u.PhoneNumber != null && u.PhoneNumber.Contains(term))
+                EF.Functions.Like(u.FullName, pattern, "\\")
+                || (u.Email != null && EF.Functions.Like(u.Email, pattern, "\\"))
+                || (u.PhoneNumber != null && EF.Functions.Like(u.PhoneNumber, pattern, "\\"))
             );
         }
 
@@ -185,10 +185,10 @@ public class UserRepository(AppDbContext context) : IUserRepository
                 })
                 .ToListAsync(cancellationToken);
         {
-            var term = search.Trim().ToLower();
+            var pattern = LikePattern.Contains(search.Trim());
             query = query.Where(u =>
-                u.FullName.ToLower().Contains(term)
-                || (u.Email != null && u.Email.ToLower().Contains(term))
+                EF.Functions.Like(u.FullName, pattern, "\\")
+                || (u.Email != null && EF.Functions.Like(u.Email, pattern, "\\"))
             );
         }
 

@@ -769,10 +769,10 @@ public class KostRepository(AppDbContext context) : IKostRepository
     {
         if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
         {
-            var normalizedSearch = filter.SearchTerm.Trim().ToLowerInvariant();
+            var pattern = LikePattern.Contains(filter.SearchTerm.Trim());
             query = query.Where(k =>
-                k.Name.ToLower().Contains(normalizedSearch)
-                || k.Address.ToLower().Contains(normalizedSearch)
+                EF.Functions.Like(k.Name, pattern, "\\")
+                || EF.Functions.Like(k.Address, pattern, "\\")
             );
         }
 
@@ -928,15 +928,15 @@ public class KostRepository(AppDbContext context) : IKostRepository
     {
         if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
         {
-            var normalizedSearch = filter.SearchTerm.Trim().ToLowerInvariant();
+            var pattern = LikePattern.Contains(filter.SearchTerm.Trim());
             query = query.Where(k =>
-                k.Name.ToLower().Contains(normalizedSearch)
-                || k.Address.ToLower().Contains(normalizedSearch)
+                EF.Functions.Like(k.Name, pattern, "\\")
+                || EF.Functions.Like(k.Address, pattern, "\\")
                 || (
                     k.OwnerId.HasValue
                     && context.Users.Any(u =>
                         u.Id == k.OwnerId.Value &&
-                        u.FullName.ToLower().Contains(normalizedSearch)
+                        EF.Functions.Like(u.FullName, pattern, "\\")
                     )
                 )
             );

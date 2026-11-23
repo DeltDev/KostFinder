@@ -174,14 +174,14 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
         Guid? excludeRoomId,
         CancellationToken cancellationToken)
     {
-        var normalizedName = name.Trim().ToLowerInvariant();
+        var pattern = LikePattern.Escape(name.Trim());
 
         return await context.Rooms
             .AsNoTracking()
             .AnyAsync(
                 r => r.KostId == kostId
                      && (!excludeRoomId.HasValue || r.Id != excludeRoomId.Value)
-                     && r.Name.ToLower() == normalizedName,
+                     && EF.Functions.Like(r.Name, pattern, "\\"),
                 cancellationToken);
     }
 
