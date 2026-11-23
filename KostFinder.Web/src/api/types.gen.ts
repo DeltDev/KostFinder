@@ -2365,6 +2365,10 @@ export type GetApiReviewsKostByKostIdData = {
     };
     query?: {
         /**
+         * Number of reviews returned per page. Defaults to 25 and cannot exceed 50.
+         */
+        PageSize?: number;
+        /**
          * Free-text search over the reviewer's name, the kost name and the comment, case-insensitive and trimmed.
          * Null, empty or whitespace returns every review of the kost.
          */

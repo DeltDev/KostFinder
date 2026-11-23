@@ -67,6 +67,7 @@ public class ReviewServiceTests
             new CreateReviewRequestDtoValidator(),
             new UpdateReviewRequestDtoValidator(),
             new ReviewQueryDtoValidator(),
+            new KostReviewQueryDtoValidator(),
             _currentUserServiceMock.Object);
     }
 
@@ -150,6 +151,25 @@ public class ReviewServiceTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().BeSameAs(page);
+    }
+
+    [Test]
+    public async Task GetKostReviewsAsync_PageSizeAboveFifty_ReturnsValidationFailure()
+    {
+        // Arrange
+        var query = new KostReviewQueryDto { PageSize = 51 };
+
+        // Act
+        var result = await _service.GetKostReviewsAsync(Guid.NewGuid(), query);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        _reviewRepositoryMock.Verify(
+            repository => repository.KostExistsAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]

@@ -4554,7 +4554,7 @@
           "Reviews"
         ],
         "summary": "Get a page of the reviews of one kost, shaped for the public kost page.",
-        "description": "The endpoint is anonymous because the kost page is readable before sign-in, so it returns\r\n`PublicReviewDto`: the reviewer's display name, the ratings, the comment and the photos, but never the\r\nreviewer's account id or email.\r\n            \r\n`searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.\r\n`pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first, and the response\r\ncarries the same pagination metadata as the moderation listing.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews/kost/c5d1235e-3f7a-426e-a6ec-1be4d8b75db1?pageNumber=1\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        {\r\n          \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n          \"userName\": \"Normal User Demo\",\r\n          \"rating\": 5,\r\n          \"cleanlinessRating\": 5,\r\n          \"safetyRating\": 4,\r\n          \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n          \"images\": [],\r\n          \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n        }\r\n      ],\r\n      \"pageNumber\": 1,\r\n      \"pageSize\": 5,\r\n      \"totalCount\": 1,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": false,\r\n      \"hasNextPage\": false\r\n    }",
+        "description": "The endpoint is anonymous because the kost page is readable before sign-in, so it returns\r\n`PublicReviewDto`: the reviewer's display name, the ratings, the comment and the photos, but never the\r\nreviewer's account id or email.\r\n            \r\n`searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.\r\n`pageNumber` is one-based and defaults to 1. `pageSize` defaults to 25 and cannot exceed 50. Reviews are\r\nordered newest first, and the response carries the same pagination metadata as the moderation listing.\r\n            \r\nSample request:\r\n            \r\n    GET /api/reviews/kost/c5d1235e-3f7a-426e-a6ec-1be4d8b75db1?pageNumber=1\r\n            \r\nSample response (200 OK):\r\n            \r\n    {\r\n      \"items\": [\r\n        {\r\n          \"id\": \"f565e8b4-bc50-4343-aecb-ff9d604c8be4\",\r\n          \"userName\": \"Normal User Demo\",\r\n          \"rating\": 5,\r\n          \"cleanlinessRating\": 5,\r\n          \"safetyRating\": 4,\r\n          \"comment\": \"Kamar bersih, air panas lancar, dan pemiliknya ramah.\",\r\n          \"images\": [],\r\n          \"createdAt\": \"2026-11-13T02:59:31Z\"\r\n        }\r\n      ],\r\n      \"pageNumber\": 1,\r\n      \"pageSize\": 25,\r\n      \"totalCount\": 1,\r\n      \"totalPages\": 1,\r\n      \"hasPreviousPage\": false,\r\n      \"hasNextPage\": false\r\n    }",
         "parameters": [
           {
             "name": "kostId",
@@ -4564,6 +4564,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Number of reviews returned per page. Defaults to 25 and cannot exceed 50.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
