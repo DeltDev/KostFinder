@@ -10,6 +10,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KostFinder.Infrastructure",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KostFinder.API", "KostFinder.API\KostFinder.API.csproj", "{ED548019-2626-41C0-AAB9-6841D5B58CCE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KostFinder.E2ETests", "KostFinder.E2ETests\KostFinder.E2ETests.csproj", "{598346F1-FDC4-4312-8797-A4580AB9A2DC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -36,5 +38,9 @@ Global
 		{ED548019-2626-41C0-AAB9-6841D5B58CCE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{ED548019-2626-41C0-AAB9-6841D5B58CCE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{ED548019-2626-41C0-AAB9-6841D5B58CCE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{598346F1-FDC4-4312-8797-A4580AB9A2DC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{598346F1-FDC4-4312-8797-A4580AB9A2DC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{598346F1-FDC4-4312-8797-A4580AB9A2DC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{598346F1-FDC4-4312-8797-A4580AB9A2DC}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

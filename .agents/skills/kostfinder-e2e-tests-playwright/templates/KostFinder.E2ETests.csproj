@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Replace versions with versions approved for this solution. -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="REPLACE_ME" />
+    <PackageReference Include="NUnit" Version="REPLACE_ME" />
+    <PackageReference Include="NUnit3TestAdapter" Version="REPLACE_ME" />
+    <PackageReference Include="Microsoft.Playwright.NUnit" Version="REPLACE_ME" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="REPLACE_ME" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="REPLACE_ME" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="REPLACE_ME" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
