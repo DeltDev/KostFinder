@@ -75,13 +75,43 @@ public interface IFileStorageService
     );
 
     /// <summary>
-    /// Deletes temporary and spool files that were created or modified earlier than the specified threshold.
-    /// Preserves .gitkeep files.
+    /// Moves permanently stored images back into temporary staging under their own file names, undoing
+    /// <see cref="PromoteTempImagesAsync"/> when the change that needed them could not be saved.
     /// </summary>
+    /// <param name="category">Storage category the images were promoted into, e.g. `reviews`.</param>
+    /// <param name="permanentPaths">Permanent relative paths returned by <see cref="PromoteTempImagesAsync"/>.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns>A successful result holding the count of files moved back to temporary storage.</returns>
+    Task<ServiceResult<int>> RestoreTempImagesAsync(
+        string category,
+        IEnumerable<string> permanentPaths,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Deletes temporary and spool files that were created or modified earlier than the specified threshold
+    /// and that no stored row points at. Preserves .gitkeep files.
+    /// </summary>
+    /// <param name="referencedPaths">Image paths a stored row still points at, which are never deleted.</param>
     /// <param name="olderThan">Maximum age of temporary files to retain. If null, uses the configured retention.</param>
     /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
     /// <returns>A successful result holding the count of deleted files.</returns>
     Task<ServiceResult<int>> CleanupExpiredTempFilesAsync(
+        IReadOnlyCollection<string> referencedPaths,
+        TimeSpan? olderThan = null,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Deletes permanently stored image files that no stored row points at and that are older than the
+    /// specified threshold, so photos dropped without a delete request do not pile up on disk.
+    /// </summary>
+    /// <param name="referencedPaths">Image paths a stored row still points at, which are never deleted.</param>
+    /// <param name="olderThan">Maximum age of permanent files to retain. If null, uses the configured retention.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <returns>A successful result holding the count of deleted files.</returns>
+    Task<ServiceResult<int>> CleanupOrphanedPermanentFilesAsync(
+        IReadOnlyCollection<string> referencedPaths,
         TimeSpan? olderThan = null,
         CancellationToken cancellationToken = default
     );

@@ -11,6 +11,10 @@ public interface IReviewRepository
         ReviewQueryDto query,
         Guid? ownerId = null,
         CancellationToken cancellationToken = default);
+    Task<PagedResult<ReviewDto>> GetPagedSelfAsync(
+        Guid selfId,
+        ReviewQueryDto query,
+        CancellationToken cancellationToken = default);
 
     Task<int> CountLowRatedSinceAsync(
         int maxRating,
@@ -45,6 +49,14 @@ public interface IReviewRepository
         string idempotencyKey,
         CancellationToken cancellationToken = default);
     Task<ReviewDto?> GetReviewDtoAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Returns the subset of <paramref name="imagePaths"/> that a stored review photo row still points at,
+    ///     so files are only removed from storage once nothing refers to them.
+    /// </summary>
+    Task<IReadOnlyCollection<string>> GetStillReferencedImagePathsAsync(
+        IReadOnlyCollection<string> imagePaths,
+        CancellationToken cancellationToken = default);
     Task<Review?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<Review?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
     Task UpdateAsync(Review review, CancellationToken cancellationToken = default);

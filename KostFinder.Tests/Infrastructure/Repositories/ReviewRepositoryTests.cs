@@ -67,6 +67,26 @@ public class ReviewRepositoryTests
     }
 
     [Test]
+    public async Task GetPagedSelfAsync_ReturnsOnlyTheReviewsOfThatAuthor()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var otherAuthor = await SeedUserAsync("Other User Demo", "other@kostfinder.com");
+        await SeedReviewsAsync(kost.Id, author.Id, 3);
+        await SeedReviewsAsync(kost.Id, otherAuthor.Id, 2);
+
+        // Act
+        var page = await _repository.GetPagedSelfAsync(author.Id, new ReviewQueryDto());
+
+        // Assert
+        page.Items.Should().HaveCount(3);
+        page.TotalCount.Should().Be(3);
+        page.TotalPages.Should().Be(1);
+        page.Items.Should().OnlyContain(review => review.UserId == author.Id);
+    }
+
+    [Test]
     public async Task GetPagedAsync_SecondPage_ReturnsTheRemainingReviews()
     {
         // Arrange
@@ -421,6 +441,7 @@ public class ReviewRepositoryTests
         _context.ChangeTracker.Clear();
         var stored = await _context.Reviews.Include(item => item.Images).SingleAsync(item => item.Id == review.Id);
         stored.Comment.Should().Be("Kamar bersih dan tenang.");
+        stored.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
         stored.Images.Should().ContainSingle()
             .Which.Caption.Should().Be("Caption baru");
     }
@@ -553,6 +574,36 @@ public class ReviewRepositoryTests
         }
     }
 
+    [Test]
+    public async Task GetStillReferencedImagePathsAsync_PathsUsedByAStoredRow_ReturnsOnlyThoseStillStored()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih.", DateTime.UtcNow);
+        _context.ReviewImages.Add(new ReviewImage
+        {
+            ReviewId = review.Id,
+            ImagePath = "/images/reviews/kamar.webp",
+            ThumbnailPath = "/images/reviews/kamar_thumb.webp",
+            Caption = "Kamar tidur setelah dirapikan"
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var referenced = await _repository.GetStillReferencedImagePathsAsync(
+        [
+            "/images/reviews/kamar.webp",
+            "/images/reviews/kamar_thumb.webp",
+            "/images/reviews/dapur.webp"
+        ]);
+
+        // Assert
+        referenced.Should().BeEquivalentTo(
+            "/images/reviews/kamar.webp",
+            "/images/reviews/kamar_thumb.webp");
+    }
+
     private void SeedOwner(Guid id, string fullName, string email)
     {
         _context.Users.Add(new ApplicationUser
@@ -610,6 +661,7 @@ public class ReviewRepositoryTests
         storedReview.Should().NotBeNull();
         storedReview!.Rating.Should().Be(5);
         storedReview.Comment.Should().Be("Kamar bersih dan tenang.");
+        storedReview.UpdatedAt.Should().BeNull();
         storedImages.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
     }
 
@@ -639,7 +691,27 @@ public class ReviewRepositoryTests
         dto.UserName.Should().Be("Normal User Demo");
         dto.UserEmail.Should().Be("user@kostfinder.com");
         dto.Rating.Should().Be(5);
+        dto.UpdatedAt.Should().BeNull();
         dto.Images.Should().ContainSingle().Which.Caption.Should().Be("Kamar tidur setelah dirapikan");
+    }
+
+    [Test]
+    public async Task GetReviewDtoAsync_UpdatedReview_ReturnsUpdatedAtTimestamp()
+    {
+        // Arrange
+        var kost = await SeedKostAsync("Kost Melati Salatiga", OwnerId);
+        var author = await SeedUserAsync("Normal User Demo", "user@kostfinder.com");
+        var updatedAt = DateTime.UtcNow;
+        var review = await SeedReviewAsync(kost.Id, author.Id, 5, "Kamar bersih dan tenang.", DateTime.UtcNow);
+        review.UpdatedAt = updatedAt;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var dto = await _repository.GetReviewDtoAsync(review.Id);
+
+        // Assert
+        dto.Should().NotBeNull();
+        dto!.UpdatedAt.Should().Be(updatedAt);
     }
 
     [Test]

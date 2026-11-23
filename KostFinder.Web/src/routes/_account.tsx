@@ -1,12 +1,13 @@
 import { Footer, Header } from "@/components/layout";
 import { useAuth } from "@/hooks";
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { redirectToLogin } from "@/lib/auth-redirect";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_account")({
-  beforeLoad: () => {
+  beforeLoad: ({ location }) => {
     const { isAuthenticated } = useAuth.getState();
     if (!isAuthenticated) {
-      throw redirect({ to: "/auth/login" });
+      redirectToLogin(location);
     }
   },
   component: AccountLayout,

@@ -10,6 +10,7 @@ import {
   type MapRef,
 } from "@/components/ui/map";
 import { SidebarInset } from "@/components/ui/sidebar";
+import { kostDetailMessages } from "@/i18n/messages/kost-detail";
 import {
   publicKostMessages,
   publicKostValueMessages,
@@ -21,6 +22,7 @@ import {
   MapPin,
   PanelLeft,
   RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import { useOsrmRoute } from "@/hooks";
 import { getImageUrl } from "@/lib/image";
@@ -361,6 +363,14 @@ export function KostExplorerMap({
                                   publicKostMessages.typeMixed
                                 )}
                         </Badge>
+                        {kost.isRecommended && (
+                          <Badge className="gap-0.5 px-1 py-0 text-[9px]">
+                            <Sparkles className="size-2.5" />
+                            <span>
+                              {intl.formatMessage(kostDetailMessages.recommended)}
+                            </span>
+                          </Badge>
+                        )}
                       </div>
                       <div className="font-bold text-xs text-foreground truncate mt-0.5">
                         {kost.name}

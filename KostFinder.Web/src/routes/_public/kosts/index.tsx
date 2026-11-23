@@ -1,7 +1,6 @@
 import {
   getApiFacilitiesAllOptions,
   getApiKostsByIdOptions,
-  getApiKostsOptions,
   getApiOfficesOptions,
 } from "@/api/@tanstack/react-query.gen";
 import type { KostSummaryDto, OfficeResponseDto } from "@/api/types.gen";
@@ -12,6 +11,7 @@ import {
   KostExplorerSidebarList,
   KostFilterDialog,
   KostSortDialog,
+  useKostExplorerKosts,
   type KostExplorerFilterState,
   type KostSortBy,
   type KostSortDirection,
@@ -33,8 +33,6 @@ import { useIntl } from "react-intl";
 import { kostsSearchSchema } from "@/lib/route-search";
 
 export type { KostsSearchParams } from "@/lib/route-search";
-
-const EXPLORER_PAGE_SIZE = 50;
 
 export const Route = createFileRoute("/_public/kosts/")({
   validateSearch: kostsSearchSchema,
@@ -172,54 +170,56 @@ function KostsExplorerContent() {
     return map;
   }, [facilitiesData]);
 
-  // Fetch Live Kosts Catalog
+  // Fetch Live Kosts Catalog, one page at a time as the sidebar scrolls.
   const {
-    data: kostsPaged,
+    kosts: pagedKosts,
+    totalCount,
     isLoading: isLoadingKosts,
     isError: isErrorKosts,
+    isFetchingNextPage: isFetchingNextKosts,
+    hasNextPage: hasMoreKosts,
+    fetchNextPage: fetchNextKosts,
     refetch: refetchKosts,
-  } = useQuery({
-    ...getApiKostsOptions({
-      query: {
-        OfficeId: selectedOffice?.id,
-        SearchTerm: activeFilter.search.trim() || undefined,
-        Type: activeFilter.type !== "All" ? activeFilter.type : undefined,
-        MinPrice: activeFilter.minPrice,
-        MaxPrice: activeFilter.maxPrice,
-        MaxDistanceKm:
-          activeFilter.maxDistanceMeters != null
-            ? Math.ceil(activeFilter.maxDistanceMeters / 1000)
-            : undefined,
-        FacilityIds:
-          activeFilter.facilities.length > 0
-            ? activeFilter.facilities.join(",")
-            : undefined,
-        AvailableOnly: activeFilter.onlyAvailable ? true : undefined,
-        SortBy:
-          activeFilter.sortBy !== "available" ? activeFilter.sortBy : undefined,
-        SortDirection:
-          activeFilter.sortBy !== "available"
-            ? activeFilter.sortDirection
-            : undefined,
-        PageNumber: 1,
-        PageSize: EXPLORER_PAGE_SIZE,
-      },
-    }),
-    enabled: !!selectedOffice?.id,
+  } = useKostExplorerKosts({
+    OfficeId: selectedOffice?.id,
+    SearchTerm: activeFilter.search.trim() || undefined,
+    Type: activeFilter.type !== "All" ? activeFilter.type : undefined,
+    MinPrice: activeFilter.minPrice,
+    MaxPrice: activeFilter.maxPrice,
+    MaxDistanceKm:
+      activeFilter.maxDistanceMeters != null
+        ? Math.ceil(activeFilter.maxDistanceMeters / 1000)
+        : undefined,
+    FacilityIds:
+      activeFilter.facilities.length > 0
+        ? activeFilter.facilities.join(",")
+        : undefined,
+    AvailableOnly: activeFilter.onlyAvailable ? true : undefined,
+    SortBy:
+      activeFilter.sortBy !== "available" ? activeFilter.sortBy : undefined,
+    SortDirection:
+      activeFilter.sortBy !== "available"
+        ? activeFilter.sortDirection
+        : undefined,
   });
 
   // Client-side sort fallback for "available" (rooms available)
   const kostList = useMemo(() => {
-    const items = kostsPaged?.items ?? [];
     if (activeFilter.sortBy === "available") {
-      return [...items].sort((a, b) =>
+      return [...pagedKosts].sort((a, b) =>
         activeFilter.sortDirection === "asc"
           ? (a.availableRooms ?? 0) - (b.availableRooms ?? 0)
           : (b.availableRooms ?? 0) - (a.availableRooms ?? 0),
       );
     }
-    return items;
-  }, [kostsPaged?.items, activeFilter.sortBy, activeFilter.sortDirection]);
+    return pagedKosts;
+  }, [pagedKosts, activeFilter.sortBy, activeFilter.sortDirection]);
+
+  // Reset the sidebar scroll position whenever the catalog query changes.
+  const listResetKey = JSON.stringify({
+    officeId: selectedOffice?.id,
+    ...activeFilter,
+  });
 
   // Selected kost derived from URL search parameter (e.g. ?kostId=...)
   const selectedKost = useMemo<KostSummaryDto | null>(() => {
@@ -494,8 +494,13 @@ function KostsExplorerContent() {
 
             <KostExplorerSidebarList
               kosts={kostList}
+              totalCount={totalCount}
               isLoading={isLoadingKosts}
               isError={isErrorKosts}
+              hasNextPage={hasMoreKosts}
+              isFetchingNextPage={isFetchingNextKosts}
+              onLoadMore={() => fetchNextKosts()}
+              resetScrollKey={listResetKey}
               selectedKost={selectedKost}
               selectedOffice={selectedOffice}
               onSelectKost={handleSelectKost}

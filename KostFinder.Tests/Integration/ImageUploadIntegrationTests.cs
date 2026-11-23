@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -412,12 +411,14 @@ public class ImageUploadIntegrationTests
 
             builder.UseSetting("FileStorage:RequestPath", "/images");
 
+            // Explicitly disable Seeding and Hangfire for integration tests.
+            // When enabled, Seeding processes ~1,000 images and Hangfire spins up background
+            // workers, causing severe test slowdowns and database locking.
+            builder.UseSetting("Seeding:Enabled", "false");
+            builder.UseSetting("Hangfire:Enabled", "false");
+
             builder.ConfigureServices(services =>
             {
-                // Seeding downloads the default kost photos; serve them locally so the tests never depend on the network.
-                services.RemoveAll<HttpClient>();
-                services.AddTransient(_ => new HttpClient(new StubSeedImageHandler()));
-
                 if (!_authenticateRequests)
                 {
                     return;
@@ -453,24 +454,6 @@ public class ImageUploadIntegrationTests
                     File.Delete(file);
                 }
             }
-        }
-    }
-
-    /// <summary>
-    ///     Answers the seed-photo downloads with a locally generated JPEG, keeping the seeding run off the network.
-    /// </summary>
-    private sealed class StubSeedImageHandler : HttpMessageHandler
-    {
-        private readonly byte[] _image = CreateJpeg();
-
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken)
-        {
-            var content = new ByteArrayContent(_image);
-            content.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
-
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
         }
     }
 

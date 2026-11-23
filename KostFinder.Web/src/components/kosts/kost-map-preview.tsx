@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { kostDetailMessages } from "@/i18n/messages/kost-detail";
 import {
   publicKostMessages,
   publicKostValueMessages,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   MapPin,
   MessageCircle,
+  Sparkles,
   X,
 } from "lucide-react";
 import { OFFICE_COORDINATES } from "./mock-kosts";
@@ -186,6 +188,14 @@ export function KostMapPreview({
                     <Badge variant="outline" className="text-[10px] py-0 px-1">
                       {selectedKost.type}
                     </Badge>
+                    {selectedKost.isRecommended && (
+                      <Badge className="gap-0.5 px-1.5 py-0 text-[10px]">
+                        <Sparkles className="size-2.5" />
+                        <span>
+                          {intl.formatMessage(kostDetailMessages.recommended)}
+                        </span>
+                      </Badge>
+                    )}
                   </div>
                   <span className="text-[11px] text-muted-foreground flex items-center gap-1 truncate">
                     <Compass className="size-3 text-primary shrink-0" />

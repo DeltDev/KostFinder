@@ -1,5 +1,3 @@
-using FluentValidation;
-using KostFinder.API.Extensions;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
@@ -12,11 +10,7 @@ namespace KostFinder.API.Controllers;
 
 [ApiController]
 [Route("api/facilities")]
-public class FacilityController(
-    IFacilityService facilityService,
-    IValidator<CreateFacilityDto> createFacilityValidator,
-    IValidator<UpdateFacilityDto> updateFacilityValidator
-) : ControllerBase
+public class FacilityController(IFacilityService facilityService) : ControllerBase
 {
     /// <summary>
     ///     Get all facilities without pagination, optionally filtered by one or more categories.
@@ -167,17 +161,6 @@ public class FacilityController(
         CancellationToken cancellationToken
     )
     {
-        var validation = await createFacilityValidator.ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid)
-        {
-            var problemDetails = new ValidationProblemDetails(validation.ToModelState())
-            {
-                Status = StatusCodes.Status400BadRequest,
-            };
-
-            return BadRequest(problemDetails);
-        }
-
         var result = await facilityService.CreateFacilityAsync(request, cancellationToken);
         if (!result.IsSuccess)
         {
@@ -240,17 +223,6 @@ public class FacilityController(
         CancellationToken cancellationToken
     )
     {
-        var validation = await updateFacilityValidator.ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid)
-        {
-            var problemDetails = new ValidationProblemDetails(validation.ToModelState())
-            {
-                Status = StatusCodes.Status400BadRequest,
-            };
-
-            return BadRequest(problemDetails);
-        }
-
         var result = await facilityService.UpdateFacilityAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
         {

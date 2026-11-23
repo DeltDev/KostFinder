@@ -887,6 +887,35 @@ public class LocalFileStorageServiceTests
     }
 
     [Test]
+    public async Task RestoreTempImagesAsync_PromotedRoomImages_MovesThemBackToTempStaging()
+    {
+        // Arrange
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(
+            new FileUploadRequest(new MemoryStream(CreateJpeg()), "room.jpg", "image/jpeg", "rooms")));
+        var pairs = new[] { new ImagePathPairDto(storedFile.Url, storedFile.ThumbnailUrl) };
+        var promoted = AssertSuccess(await _service.PromoteTempImagesAsync("rooms", pairs));
+        var permanentDir = Path.Combine(_contentRoot, "Storage", "Images", "rooms");
+
+        // Act
+        var result = await _service.RestoreTempImagesAsync("rooms", promoted.SelectMany(pair => new[]
+        {
+            pair.ImagePath,
+            pair.ThumbnailPath
+        }));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.EqualTo(2));
+            Assert.That(File.Exists(StorageDirectory("rooms", storedFile.FileName)), Is.True);
+            Assert.That(File.Exists(StorageDirectory("rooms", storedFile.ThumbnailFileName)), Is.True);
+            Assert.That(File.Exists(Path.Combine(permanentDir, storedFile.FileName)), Is.False);
+            Assert.That(File.Exists(Path.Combine(permanentDir, storedFile.ThumbnailFileName)), Is.False);
+        });
+    }
+
+    [Test]
     public async Task CleanupExpiredTempFilesAsync_ExpiredFilesPresent_DeletesExpiredFilesAndPreservesGitkeep()
     {
         // Arrange
@@ -911,7 +940,7 @@ public class LocalFileStorageServiceTests
         File.SetLastWriteTimeUtc(oldSpoolFile, DateTime.UtcNow.AddHours(-30));
 
         // Act
-        var result = await _service.CleanupExpiredTempFilesAsync(TimeSpan.FromHours(24));
+        var result = await _service.CleanupExpiredTempFilesAsync([], TimeSpan.FromHours(24));
 
         // Assert
         Assert.Multiple(() =>
@@ -937,7 +966,7 @@ public class LocalFileStorageServiceTests
         File.SetLastWriteTimeUtc(recentFilePath, DateTime.UtcNow.AddHours(-2));
 
         // Act
-        var result = await _service.CleanupExpiredTempFilesAsync(TimeSpan.FromHours(24));
+        var result = await _service.CleanupExpiredTempFilesAsync([], TimeSpan.FromHours(24));
 
         // Assert
         Assert.Multiple(() =>
@@ -945,6 +974,72 @@ public class LocalFileStorageServiceTests
             Assert.That(result.IsSuccess, Is.True);
             Assert.That(result.Data, Is.EqualTo(0));
             Assert.That(File.Exists(recentFilePath), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task CleanupExpiredTempFilesAsync_FileStillReferencedByStoredRow_RetainsIt()
+    {
+        // Arrange
+        var reviewsTempDir = StorageDirectory("reviews");
+        Directory.CreateDirectory(reviewsTempDir);
+
+        var referencedName = $"{Guid.NewGuid():N}.webp";
+        var referencedPath = Path.Combine(reviewsTempDir, referencedName);
+        await File.WriteAllTextAsync(referencedPath, "dummy");
+        File.SetLastWriteTimeUtc(referencedPath, DateTime.UtcNow.AddHours(-48));
+
+        var orphanPath = Path.Combine(reviewsTempDir, $"{Guid.NewGuid():N}.webp");
+        await File.WriteAllTextAsync(orphanPath, "dummy");
+        File.SetLastWriteTimeUtc(orphanPath, DateTime.UtcNow.AddHours(-48));
+
+        // Act
+        var result = await _service.CleanupExpiredTempFilesAsync(
+            [$"/images/temp/reviews/{referencedName}"],
+            TimeSpan.FromHours(24));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.EqualTo(1));
+            Assert.That(File.Exists(referencedPath), Is.True, "a file a stored row points at must survive");
+            Assert.That(File.Exists(orphanPath), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task CleanupOrphanedPermanentFilesAsync_ExpiredFiles_DeletesOnlyUnreferencedOnes()
+    {
+        // Arrange
+        var permanentDirectory = Path.Combine(_contentRoot, "Storage", "Images", "reviews");
+        Directory.CreateDirectory(permanentDirectory);
+
+        var referencedName = $"{Guid.NewGuid():N}.webp";
+        var referencedPath = Path.Combine(permanentDirectory, referencedName);
+        await File.WriteAllTextAsync(referencedPath, "dummy");
+        File.SetLastWriteTimeUtc(referencedPath, DateTime.UtcNow.AddHours(-48));
+
+        var orphanPath = Path.Combine(permanentDirectory, $"{Guid.NewGuid():N}.webp");
+        await File.WriteAllTextAsync(orphanPath, "dummy");
+        File.SetLastWriteTimeUtc(orphanPath, DateTime.UtcNow.AddHours(-48));
+
+        var promotedPath = Path.Combine(permanentDirectory, $"{Guid.NewGuid():N}.webp");
+        await File.WriteAllTextAsync(promotedPath, "dummy");
+
+        // Act
+        var result = await _service.CleanupOrphanedPermanentFilesAsync(
+            [$"/images/reviews/{referencedName}"],
+            TimeSpan.FromHours(24));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.EqualTo(1));
+            Assert.That(File.Exists(referencedPath), Is.True, "a referenced photo must survive");
+            Assert.That(File.Exists(orphanPath), Is.False, "an unreferenced, expired photo must go");
+            Assert.That(File.Exists(promotedPath), Is.True, "a fresh promotion is inside the retention window");
         });
     }
 

@@ -21,6 +21,7 @@
   "hr.table.empty": "No kosts match your search or filter.",
   "hr.table.actionMenu": "Action Menu",
   "hr.table.actionTitle": "HR Curation Actions",
+  "hr.table.rowsPerPage": "Rows per page:",
   "hr.table.paginationPrevious": "Previous",
   "hr.table.paginationNext": "Next",
   "hr.action.unrecommend": "Remove Recommendation",

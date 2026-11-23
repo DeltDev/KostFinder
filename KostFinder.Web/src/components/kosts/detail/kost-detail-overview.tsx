@@ -1,5 +1,6 @@
-import { CheckCircle2, Maximize2, Navigation, Zap } from "lucide-react";
+import { Maximize2, Navigation, Users } from "lucide-react";
 import type { KostDetailResponseDto } from "@/api/types.gen";
+import { FacilityIcon } from "@/components/admin/facilities";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -32,15 +33,21 @@ export function KostDetailOverview({ kost, className }: KostDetailOverviewProps)
     ("distanceMeters" in kost ? kost.distanceMeters : undefined);
   const officeName = nearestOffice?.officeName ?? "Formulatrix";
 
-  // Normalize facilities array from backend KostFacilityItemDto or string[]
+  // Keep the API's iconName alongside the label so each facility renders its own lucide icon.
   const facilities = (kost.facilities ?? [])
-    .map((fac) => (typeof fac === "string" ? fac : fac.name ?? ""))
-    .filter(Boolean);
+    .map((fac) =>
+      typeof fac === "string"
+        ? { name: fac, iconName: null }
+        : { name: fac.name ?? "", iconName: fac.iconName },
+    )
+    .filter((fac) => Boolean(fac.name));
 
-  const electricityIncluded =
-    "electricityIncluded" in kost
-      ? kost.electricityIncluded
-      : facilities.some((f) => f.toLowerCase().includes("listrik"));
+  const typeLabel =
+    kost.type === "Male"
+      ? intl.formatMessage(kostDetailMessages.kostTypeMale)
+      : kost.type === "Female"
+        ? intl.formatMessage(kostDetailMessages.kostTypeFemale)
+        : intl.formatMessage(kostDetailMessages.kostTypeMixed);
 
   return (
     <div className={cn("space-y-10", className)}>
@@ -55,6 +62,14 @@ export function KostDetailOverview({ kost, className }: KostDetailOverviewProps)
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
+          <Card className="p-4 shadow-none bg-muted/20 border-border/70 space-y-1">
+            <div className="text-muted-foreground text-xs flex items-center gap-1.5">
+              <Users className="size-3.5 text-primary" />
+              <span>{intl.formatMessage(kostDetailMessages.kostType)}</span>
+            </div>
+            <div className="font-bold text-sm text-foreground">{typeLabel}</div>
+          </Card>
+
           <Card className="p-4 shadow-none bg-muted/20 border-border/70 space-y-1">
             <div className="text-muted-foreground text-xs flex items-center gap-1.5">
               <Maximize2 className="size-3.5 text-primary" />
@@ -83,18 +98,6 @@ export function KostDetailOverview({ kost, className }: KostDetailOverviewProps)
               </div>
             </Card>
           )}
-
-          <Card className="p-4 shadow-none bg-muted/20 border-border/70 space-y-1">
-            <div className="text-muted-foreground text-xs flex items-center gap-1.5">
-              <Zap className="size-3.5 text-amber-500" />
-              <span>{intl.formatMessage(kostDetailMessages.electricity)}</span>
-            </div>
-            <div className="font-bold text-sm text-foreground">
-              {electricityIncluded
-                ? intl.formatMessage(kostDetailMessages.electricityIncluded)
-                : intl.formatMessage(kostDetailMessages.electricityToken)}
-            </div>
-          </Card>
         </div>
       </section>
 
@@ -110,11 +113,14 @@ export function KostDetailOverview({ kost, className }: KostDetailOverviewProps)
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {facilities.map((fac, idx) => (
                 <div
-                  key={`${fac}-${idx}`}
+                  key={`${fac.name}-${idx}`}
                   className="flex items-center gap-2.5 p-3 rounded-xl border border-border/70 bg-card text-xs font-medium text-foreground"
                 >
-                  <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
-                  <span>{fac}</span>
+                  <FacilityIcon
+                    name={fac.iconName}
+                    className="size-4 text-primary shrink-0"
+                  />
+                  <span>{fac.name}</span>
                 </div>
               ))}
             </div>

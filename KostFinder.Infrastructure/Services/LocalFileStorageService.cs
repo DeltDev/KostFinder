@@ -29,6 +29,13 @@ public sealed class LocalFileStorageService : IFileStorageService
     /// </summary>
     private readonly record struct EncodedSizes(long SizeBytes, long ThumbnailSizeBytes);
 
+    private enum ImageFormat
+    {
+        Jpeg,
+        Png,
+        Webp
+    }
+
     /// <summary>
     /// One gate per stored photo. Publishing a replacement renames the image and its thumbnail inside the
     /// gate, and serving a photo takes the same gate, so a reader never observes a half-swapped pair.
@@ -542,14 +549,23 @@ public sealed class LocalFileStorageService : IFileStorageService
                     completedMoves.Add((sourcePath, destPath));
                 }
             }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                // The scheduled cleanup can prune a temporary image between the existence check and the
+                // move. The upload is simply gone, so the caller can answer with a fresh upload instead
+                // of the request failing with a server error.
+                RollBackMoves(completedMoves);
+
+                return Task.FromResult(
+                    ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                        "A temporary image was removed before it could be stored. Upload the photo again.",
+                        ServiceErrorType.Validation
+                    )
+                );
+            }
             catch
             {
-                for (var i = completedMoves.Count - 1; i >= 0; i--)
-                {
-                    var (sourcePath, destPath) = completedMoves[i];
-                    TryMoveBack(destPath, sourcePath);
-                }
-
+                RollBackMoves(completedMoves);
                 throw;
             }
         }
@@ -557,6 +573,67 @@ public sealed class LocalFileStorageService : IFileStorageService
         return Task.FromResult(
             ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(promotedPairs)
         );
+    }
+
+    public Task<ServiceResult<int>> RestoreTempImagesAsync(
+        string category,
+        IEnumerable<string> permanentPaths,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(permanentPaths);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var resolvedCategory = ResolveCategory(category);
+        if (!resolvedCategory.IsSuccess)
+        {
+            return Task.FromResult(
+                ServiceResult<int>.Failure(resolvedCategory.Message!, ServiceErrorType.Validation)
+            );
+        }
+
+        var categoryName = resolvedCategory.Data!;
+        var permanentPrefix = $"{_requestPath}/{categoryName}/";
+        var tempDirectory = Path.Combine(_rootPath, StorageSubfolderName, categoryName);
+        var permanentDirectory = Path.Combine(_rootPath, categoryName);
+
+        var restoredCount = 0;
+        foreach (var permanentPath in permanentPaths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Promotion keeps the file name, so the permanent name is also the name it had in staging.
+            var fileName = ImagePathValidatorHelper.ExtractStrictStoredWebpFileName(
+                permanentPath,
+                permanentPrefix
+            );
+            if (fileName is null)
+            {
+                continue;
+            }
+
+            var sourcePath = Path.Combine(permanentDirectory, fileName);
+            if (!File.Exists(sourcePath))
+            {
+                continue;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(tempDirectory);
+                TryMoveBack(sourcePath, Path.Combine(tempDirectory, fileName));
+
+                // A failed move leaves the file where it was, so the source is the proof it moved.
+                if (!File.Exists(sourcePath))
+                {
+                    restoredCount++;
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        return Task.FromResult(ServiceResult<int>.Success(restoredCount));
     }
 
     private static ServiceResult<string> ResolvePromotionPath(
@@ -636,6 +713,19 @@ public sealed class LocalFileStorageService : IFileStorageService
     }
 
     /// <summary>
+    ///     Undoes the moves that already happened, newest first, so a failed promotion leaves the
+    ///     images where they were.
+    /// </summary>
+    private static void RollBackMoves(List<(string SourcePath, string DestPath)> completedMoves)
+    {
+        for (var i = completedMoves.Count - 1; i >= 0; i--)
+        {
+            var (sourcePath, destPath) = completedMoves[i];
+            TryMoveBack(destPath, sourcePath);
+        }
+    }
+
+    /// <summary>
     /// Reads a stored `.webp` file, proves its content is WebP and returns those bytes for delivery.
     /// Returns <c>null</c> when the file is not a readable WebP image.
     /// </summary>
@@ -670,7 +760,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         return ServiceResult<string>.Failure(
-            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms.",
+            $"Unsupported storage category '{category}'. Allowed categories: kosts, rooms, reviews.",
             ServiceErrorType.Validation
         );
     }
@@ -990,19 +1080,13 @@ public sealed class LocalFileStorageService : IFileStorageService
 
     /// <inheritdoc />
     public Task<ServiceResult<int>> CleanupExpiredTempFilesAsync(
+        IReadOnlyCollection<string> referencedPaths,
         TimeSpan? olderThan = null,
         CancellationToken cancellationToken = default
     )
     {
-        var retention =
-            olderThan
-            ?? TimeSpan.FromHours(
-                _options.TempFileRetentionHours > 0
-                    ? _options.TempFileRetentionHours
-                    : FileStorageOptions.DefaultTempFileRetentionHours
-            );
-
-        var cutoffUtc = DateTime.UtcNow - retention;
+        var cutoffUtc = DateTime.UtcNow - RetentionOrDefault(olderThan);
+        var referenced = ToReferenceSet(referencedPaths);
         var deletedCount = 0;
 
         // 1. Clean temporary image subfolders: _rootPath/temp/{category}/*
@@ -1017,6 +1101,7 @@ public sealed class LocalFileStorageService : IFileStorageService
                     deletedCount += DeleteExpiredFilesInDirectory(
                         categoryDir,
                         cutoffUtc,
+                        referenced,
                         cancellationToken
                     );
                 }
@@ -1027,11 +1112,68 @@ public sealed class LocalFileStorageService : IFileStorageService
         // 2. Clean spool folder: _spoolPath/*
         if (Directory.Exists(_spoolPath))
         {
-            deletedCount += DeleteExpiredFilesInDirectory(_spoolPath, cutoffUtc, cancellationToken);
+            deletedCount += DeleteExpiredFilesInDirectory(
+                _spoolPath,
+                cutoffUtc,
+                referenced,
+                cancellationToken
+            );
         }
 
         return Task.FromResult(ServiceResult<int>.Success(deletedCount));
     }
+
+    /// <inheritdoc />
+    public Task<ServiceResult<int>> CleanupOrphanedPermanentFilesAsync(
+        IReadOnlyCollection<string> referencedPaths,
+        TimeSpan? olderThan = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var cutoffUtc = DateTime.UtcNow - RetentionOrDefault(olderThan);
+        var referenced = ToReferenceSet(referencedPaths);
+        var deletedCount = 0;
+
+        foreach (var category in SupportedCategories.Values)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var categoryDirectory = Path.Combine(_rootPath, category);
+            if (!Directory.Exists(categoryDirectory))
+            {
+                continue;
+            }
+
+            deletedCount += DeleteExpiredFilesInDirectory(
+                categoryDirectory,
+                cutoffUtc,
+                referenced,
+                cancellationToken
+            );
+        }
+
+        return Task.FromResult(ServiceResult<int>.Success(deletedCount));
+    }
+
+    private TimeSpan RetentionOrDefault(TimeSpan? olderThan) =>
+        olderThan
+        ?? TimeSpan.FromHours(
+            _options.TempFileRetentionHours > 0
+                ? _options.TempFileRetentionHours
+                : FileStorageOptions.DefaultTempFileRetentionHours
+        );
+
+    private static HashSet<string> ToReferenceSet(IReadOnlyCollection<string>? referencedPaths) =>
+        referencedPaths is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(referencedPaths, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    ///     Public request path of a stored file, e.g. <c>/images/temp/kosts/{name}.webp</c>. The database
+    ///     stores its image paths in this form, so a file on disk can be matched against them.
+    /// </summary>
+    private string ToRequestPath(string fullPath) =>
+        $"{_requestPath}/{Path.GetRelativePath(_rootPath, fullPath).Replace('\\', '/')}";
 
     public Task<ServiceResult<int>> DeleteStoredFilesAsync(
         IEnumerable<string> relativePaths,
@@ -1093,9 +1235,10 @@ public sealed class LocalFileStorageService : IFileStorageService
         return Task.FromResult(ServiceResult<int>.Success(deletedCount));
     }
 
-    private static int DeleteExpiredFilesInDirectory(
+    private int DeleteExpiredFilesInDirectory(
         string directoryPath,
         DateTime cutoffUtc,
+        HashSet<string> referencedPaths,
         CancellationToken cancellationToken
     )
     {
@@ -1110,6 +1253,12 @@ public sealed class LocalFileStorageService : IFileStorageService
 
                 // Never delete .gitkeep or other hidden dotfiles
                 if (file.Name.StartsWith('.'))
+                {
+                    continue;
+                }
+
+                // A file a stored row still points at is live data; the clock alone may not remove it.
+                if (referencedPaths.Contains(ToRequestPath(file.FullName)))
                 {
                     continue;
                 }

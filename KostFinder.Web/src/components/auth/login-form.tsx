@@ -17,6 +17,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks";
 import { authMessages, authValueMessages } from "@/i18n/messages/portal";
+import { getSafeRedirect } from "@/lib/auth-redirect";
 import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -40,6 +41,7 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
   const navigate = useNavigate();
   const auth = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const safeRedirectTo = getSafeRedirect(redirectTo) ?? "/";
 
   const {
     register,
@@ -57,7 +59,7 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
     ...postApiAuthLoginMutation(),
     onSuccess: (data) => {
       if (data?.accessToken && data?.user) {
-        auth.login(data.accessToken, data.refreshToken ?? "", data.user);
+        auth.login(data.accessToken, data.user);
         toast.add({
           title: intl.formatMessage(authMessages.successTitle),
           description: intl.formatMessage(authValueMessages.welcomeBack, {
@@ -65,7 +67,7 @@ export function LoginForm({ redirectTo = "/", className }: LoginFormProps) {
           }),
           type: "success",
         });
-        navigate({ to: redirectTo });
+        navigate({ href: safeRedirectTo });
       } else {
         toast.add({
           title: intl.formatMessage(authMessages.failureTitle),

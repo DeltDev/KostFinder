@@ -24,7 +24,11 @@ public static class DependencyInjection
             configuration.GetSection(SoftDeleteCleanupOptions.SectionName)
         );
 
-        services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        // The storage service holds the per-photo gates that keep a replacement atomic for readers. A gate
+        // only serialises anything when every request shares the same instance, so this is a singleton;
+        // it has no scoped dependencies.
+        services.AddSingleton<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<IImageReferenceRepository, ImageReferenceRepository>();
         services.AddScoped<ICleanupTemporaryStorageJob, CleanupTemporaryStorageJob>();
         services.AddScoped<IKostSoftDeleteCleanupJob, KostSoftDeleteCleanupJob>();
         services.AddScoped<IRoomSoftDeleteCleanupJob, RoomSoftDeleteCleanupJob>();
@@ -32,7 +36,6 @@ public static class DependencyInjection
         services.AddScoped<IUserSoftDeleteCleanupJob, UserSoftDeleteCleanupJob>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IFacilityRepository, FacilityRepository>();
-        services.AddScoped<IFacilityService, FacilityService>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IReviewRepository, ReviewRepository>();

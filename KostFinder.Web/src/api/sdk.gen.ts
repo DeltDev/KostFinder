@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiReviewsByIdData, DeleteApiReviewsByIdErrors, DeleteApiReviewsByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiDashboardAdminData, GetApiDashboardAdminErrors, GetApiDashboardAdminResponses, GetApiDashboardHrData, GetApiDashboardHrErrors, GetApiDashboardHrResponses, GetApiDashboardOwnerData, GetApiDashboardOwnerErrors, GetApiDashboardOwnerResponses, GetApiFacilitiesAllData, GetApiFacilitiesAllErrors, GetApiFacilitiesAllResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsFeaturedData, GetApiKostsFeaturedErrors, GetApiKostsFeaturedResponses, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesManageData, GetApiOfficesManageErrors, GetApiOfficesManageResponses, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryErrors, GetApiOfficesManageSummaryResponses, GetApiOfficesResponses, GetApiReviewsData, GetApiReviewsErrors, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdErrors, GetApiReviewsKostByKostIdResponses, GetApiReviewsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersKostOwnersData, GetApiUsersKostOwnersErrors, GetApiUsersKostOwnersResponses, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdOwnerData, PatchApiKostsByIdOwnerErrors, PatchApiKostsByIdOwnerResponses, PatchApiKostsByIdRecommendationData, PatchApiKostsByIdRecommendationErrors, PatchApiKostsByIdRecommendationResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesReviewsData, PostApiImagesReviewsErrors, PostApiImagesReviewsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreErrors, PostApiKostsByIdRestoreResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiReviewsData, PostApiReviewsErrors, PostApiReviewsResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiAuthMeData, PutApiAuthMeErrors, PutApiAuthMePasswordData, PutApiAuthMePasswordErrors, PutApiAuthMePasswordResponses, PutApiAuthMeResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiImagesReviewsByFileNameData, PutApiImagesReviewsByFileNameErrors, PutApiImagesReviewsByFileNameResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiReviewsByIdData, PutApiReviewsByIdErrors, PutApiReviewsByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
+import type { DeleteApiFacilitiesByIdData, DeleteApiFacilitiesByIdErrors, DeleteApiFacilitiesByIdResponses, DeleteApiKostsByIdData, DeleteApiKostsByIdErrors, DeleteApiKostsByIdResponses, DeleteApiOfficesByIdData, DeleteApiOfficesByIdErrors, DeleteApiOfficesByIdResponses, DeleteApiReviewsByIdData, DeleteApiReviewsByIdErrors, DeleteApiReviewsByIdResponses, DeleteApiRoomsByIdData, DeleteApiRoomsByIdErrors, DeleteApiRoomsByIdResponses, DeleteApiUsersByIdData, DeleteApiUsersByIdErrors, DeleteApiUsersByIdResponses, GetApiDashboardAdminData, GetApiDashboardAdminErrors, GetApiDashboardAdminResponses, GetApiDashboardHrData, GetApiDashboardHrErrors, GetApiDashboardHrResponses, GetApiDashboardOwnerData, GetApiDashboardOwnerErrors, GetApiDashboardOwnerResponses, GetApiFacilitiesAllData, GetApiFacilitiesAllErrors, GetApiFacilitiesAllResponses, GetApiFacilitiesData, GetApiFacilitiesErrors, GetApiFacilitiesResponses, GetApiKostsByIdData, GetApiKostsByIdErrors, GetApiKostsByIdResponses, GetApiKostsData, GetApiKostsErrors, GetApiKostsFeaturedData, GetApiKostsFeaturedErrors, GetApiKostsFeaturedResponses, GetApiKostsManageData, GetApiKostsManageErrors, GetApiKostsManageResponses, GetApiKostsManageSummaryData, GetApiKostsManageSummaryErrors, GetApiKostsManageSummaryResponses, GetApiKostsResponses, GetApiOfficesData, GetApiOfficesErrors, GetApiOfficesManageData, GetApiOfficesManageErrors, GetApiOfficesManageResponses, GetApiOfficesManageSummaryData, GetApiOfficesManageSummaryErrors, GetApiOfficesManageSummaryResponses, GetApiOfficesResponses, GetApiReviewsByIdData, GetApiReviewsByIdErrors, GetApiReviewsByIdResponses, GetApiReviewsData, GetApiReviewsErrors, GetApiReviewsKostByKostIdData, GetApiReviewsKostByKostIdErrors, GetApiReviewsKostByKostIdResponses, GetApiReviewsMeData, GetApiReviewsMeErrors, GetApiReviewsMeResponses, GetApiReviewsResponses, GetApiRoomsByIdData, GetApiRoomsByIdErrors, GetApiRoomsByIdResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersKostOwnersData, GetApiUsersKostOwnersErrors, GetApiUsersKostOwnersResponses, GetApiUsersResponses, GetApiUsersSummaryData, GetApiUsersSummaryErrors, GetApiUsersSummaryResponses, GetImagesTempByCategoryByFileNameData, GetImagesTempByCategoryByFileNameErrors, GetImagesTempByCategoryByFileNameResponses, PatchApiKostsByIdOwnerData, PatchApiKostsByIdOwnerErrors, PatchApiKostsByIdOwnerResponses, PatchApiKostsByIdRecommendationData, PatchApiKostsByIdRecommendationErrors, PatchApiKostsByIdRecommendationResponses, PatchApiKostsByIdStatusData, PatchApiKostsByIdStatusErrors, PatchApiKostsByIdStatusResponses, PatchApiRoomsByIdAvailabilityData, PatchApiRoomsByIdAvailabilityErrors, PatchApiRoomsByIdAvailabilityResponses, PatchApiUsersByIdRoleData, PatchApiUsersByIdRoleErrors, PatchApiUsersByIdRoleResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthRefreshData, PostApiAuthRefreshErrors, PostApiAuthRefreshResponses, PostApiAuthRevokeData, PostApiAuthRevokeErrors, PostApiAuthRevokeResponses, PostApiFacilitiesData, PostApiFacilitiesErrors, PostApiFacilitiesResponses, PostApiImagesKostsData, PostApiImagesKostsErrors, PostApiImagesKostsResponses, PostApiImagesReviewsData, PostApiImagesReviewsErrors, PostApiImagesReviewsResponses, PostApiImagesRoomsData, PostApiImagesRoomsErrors, PostApiImagesRoomsResponses, PostApiKostsByIdRestoreData, PostApiKostsByIdRestoreErrors, PostApiKostsByIdRestoreResponses, PostApiKostsData, PostApiKostsErrors, PostApiKostsResponses, PostApiOfficesByIdRestoreData, PostApiOfficesByIdRestoreErrors, PostApiOfficesByIdRestoreResponses, PostApiOfficesData, PostApiOfficesErrors, PostApiOfficesResponses, PostApiReviewsData, PostApiReviewsErrors, PostApiReviewsResponses, PostApiRoomsData, PostApiRoomsErrors, PostApiRoomsResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiAuthMeData, PutApiAuthMeErrors, PutApiAuthMePasswordData, PutApiAuthMePasswordErrors, PutApiAuthMePasswordResponses, PutApiAuthMeResponses, PutApiFacilitiesByIdData, PutApiFacilitiesByIdErrors, PutApiFacilitiesByIdResponses, PutApiKostsByIdData, PutApiKostsByIdErrors, PutApiKostsByIdResponses, PutApiOfficesByIdData, PutApiOfficesByIdErrors, PutApiOfficesByIdResponses, PutApiReviewsByIdData, PutApiReviewsByIdErrors, PutApiReviewsByIdResponses, PutApiRoomsByIdData, PutApiRoomsByIdErrors, PutApiRoomsByIdResponses, PutApiUsersByIdData, PutApiUsersByIdErrors, PutApiUsersByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,7 +19,9 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT token.
+ * Authenticate a user (Admin, HumanResources, KostOwner) and retrieve a JWT access token.
+ *
+ * The refresh token is issued as an HttpOnly cookie and is never exposed in the response body.
  */
 export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthLoginData, ThrowOnError>): RequestResult<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -32,29 +34,21 @@ export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options?:
 });
 
 /**
- * Refresh access token using a valid refresh token.
+ * Refresh the access token using the HttpOnly refresh token cookie.
  */
 export const postApiAuthRefresh = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthRefreshData, ThrowOnError>): RequestResult<PostApiAuthRefreshResponses, PostApiAuthRefreshErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthRefreshResponses, PostApiAuthRefreshErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/refresh',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers
-    }
+    ...options
 });
 
 /**
- * Revoke a refresh token.
+ * Revoke the refresh token stored in the HttpOnly cookie and clear the cookie.
  */
 export const postApiAuthRevoke = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthRevokeData, ThrowOnError>): RequestResult<PostApiAuthRevokeResponses, PostApiAuthRevokeErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthRevokeResponses, PostApiAuthRevokeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/Auth/revoke',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers
-    }
+    ...options
 });
 
 /**
@@ -451,39 +445,6 @@ export const postApiImagesReviews = <ThrowOnError extends boolean = false>(optio
 });
 
 /**
- * Replace a review photo that is already stored, keeping its file name and its thumbnail name.
- *
- * The upload goes through the same validation and WebP conversion as a new review photo, then the stored
- * `{guid}.webp` and `{guid}_thumb.webp` are overwritten with the new bytes. Because the names do not
- * change, every `ReviewImage` row that already points at that photo keeps working — send the photo's
- * existing `fileName` here, then save the review with `PUT /api/reviews/{id}`.
- *
- * `fileName` must be a stored image name (`{32 hex chars}.webp`); a thumbnail name is not accepted,
- * because the thumbnail is replaced together with its image. Overwriting the thumbnail of an image that
- * is not stored answers 400, and replacing an image that is not stored answers 404.
- *
- * Allowed roles: User, HumanResources, Admin.
- *
- * Sample request (multipart/form-data):
- *
- * PUT /api/images/reviews/9f2c4a1b7d8e4f3aa1b2c3d4e5f60718.webp
- *
- * file:     new-bedroom.jpg
- *
- * Sample response (200 OK): the replaced photo under its existing URLs.
- */
-export const putApiImagesReviewsByFileName = <ThrowOnError extends boolean = false>(options: Options<PutApiImagesReviewsByFileNameData, ThrowOnError>): RequestResult<PutApiImagesReviewsByFileNameResponses, PutApiImagesReviewsByFileNameErrors, ThrowOnError> => (options.client ?? client).put<PutApiImagesReviewsByFileNameResponses, PutApiImagesReviewsByFileNameErrors, ThrowOnError>({
-    ...formDataBodySerializer,
-    security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/images/reviews/{fileName}',
-    ...options,
-    headers: {
-        'Content-Type': null,
-        ...options.headers
-    }
-});
-
-/**
  * Serve a stored image.
  *
  * Uploads are stored on disk as `Storage/Images/temp/{category}/{guid}.webp`, already encoded as
@@ -817,7 +778,7 @@ export const postApiOfficesByIdRestore = <ThrowOnError extends boolean = false>(
  */
 export const getApiReviews = <ThrowOnError extends boolean = false>(options?: Options<GetApiReviewsData, ThrowOnError>): RequestResult<GetApiReviewsResponses, GetApiReviewsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiReviewsResponses, GetApiReviewsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews',
+    url: '/api/Reviews',
     ...options
 });
 
@@ -827,7 +788,9 @@ export const getApiReviews = <ThrowOnError extends boolean = false>(options?: Op
  * Review photos are uploaded first through `POST /api/images/reviews`, which only validates and stores the
  * files and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent
  * here instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates
- * the review row, its photo rows and their captions together.
+ * the review row, its photo rows and their captions together. The photos are moved out of
+ * `/images/temp/reviews/` into `/images/reviews/` as the review is stored, out of the folder the temporary
+ * cleanup prunes.
  *
  * Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
  * reviews are written by the people who stay in the kost, not by the party that owns it.
@@ -893,7 +856,7 @@ export const getApiReviews = <ThrowOnError extends boolean = false>(options?: Op
  */
 export const postApiReviews = <ThrowOnError extends boolean = false>(options?: Options<PostApiReviewsData, ThrowOnError>): RequestResult<PostApiReviewsResponses, PostApiReviewsErrors, ThrowOnError> => (options?.client ?? client).post<PostApiReviewsResponses, PostApiReviewsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews',
+    url: '/api/Reviews',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -909,8 +872,8 @@ export const postApiReviews = <ThrowOnError extends boolean = false>(options?: O
  * reviewer's account id or email.
  *
  * `searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.
- * `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first, and the response
- * carries the same pagination metadata as the moderation listing.
+ * `pageNumber` is one-based and defaults to 1. `pageSize` defaults to 25 and cannot exceed 50. Reviews are
+ * ordered newest first, and the response carries the same pagination metadata as the moderation listing.
  *
  * Sample request:
  *
@@ -932,7 +895,7 @@ export const postApiReviews = <ThrowOnError extends boolean = false>(options?: O
  * }
  * ],
  * "pageNumber": 1,
- * "pageSize": 5,
+ * "pageSize": 25,
  * "totalCount": 1,
  * "totalPages": 1,
  * "hasPreviousPage": false,
@@ -941,7 +904,7 @@ export const postApiReviews = <ThrowOnError extends boolean = false>(options?: O
  */
 export const getApiReviewsKostByKostId = <ThrowOnError extends boolean = false>(options: Options<GetApiReviewsKostByKostIdData, ThrowOnError>): RequestResult<GetApiReviewsKostByKostIdResponses, GetApiReviewsKostByKostIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiReviewsKostByKostIdResponses, GetApiReviewsKostByKostIdErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews/kost/{kostId}',
+    url: '/api/Reviews/kost/{kostId}',
     ...options
 });
 
@@ -957,9 +920,10 @@ export const getApiReviewsKostByKostId = <ThrowOnError extends boolean = false>(
  * removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
  * concern and is not performed here.
  *
- * Only Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but
- * cannot remove them. A review that no longer exists answers 404, so deleting the same review twice is
- * not silently accepted.
+ * Allowed roles: User, HumanResources and Admin. A caller holding only the User role deletes the reviews they
+ * wrote and receives 403 for anyone else's review; Admin and HumanResources delete any review. Kost owners can
+ * read their properties' reviews but cannot remove them. A review that no longer exists answers 404, so
+ * deleting the same review twice is not silently accepted.
  *
  * Sample request:
  *
@@ -971,7 +935,46 @@ export const getApiReviewsKostByKostId = <ThrowOnError extends boolean = false>(
  */
 export const deleteApiReviewsById = <ThrowOnError extends boolean = false>(options: Options<DeleteApiReviewsByIdData, ThrowOnError>): RequestResult<DeleteApiReviewsByIdResponses, DeleteApiReviewsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiReviewsByIdResponses, DeleteApiReviewsByIdErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews/{id}',
+    url: '/api/Reviews/{id}',
+    ...options
+});
+
+/**
+ * Get one review by its identifier, with its reviewer, its kost and its captioned photos.
+ *
+ * The body has the same shape as one item of the moderation listing, so the moderation screen can open a
+ * single review without refetching the page it came from.
+ *
+ * Admin and HumanResources read every review. A caller holding only the User role reads the reviews they
+ * wrote, and one holding only the KostOwner role reads the reviews of the kosts they own; any other review
+ * answers 404, exactly like a review that does not exist, so the endpoint never discloses which reviews
+ * exist elsewhere.
+ *
+ * Sample request:
+ *
+ * GET /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
+ *
+ * Sample response (200 OK):
+ *
+ * {
+ * "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+ * "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+ * "kostName": "Kost Melati Salatiga",
+ * "kostOwnerId": null,
+ * "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+ * "userName": "Normal User Demo",
+ * "userEmail": "user@kostfinder.com",
+ * "rating": 5,
+ * "cleanlinessRating": 5,
+ * "safetyRating": 4,
+ * "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+ * "images": [],
+ * "createdAt": "2026-11-13T02:59:31Z"
+ * }
+ */
+export const getApiReviewsById = <ThrowOnError extends boolean = false>(options: Options<GetApiReviewsByIdData, ThrowOnError>): RequestResult<GetApiReviewsByIdResponses, GetApiReviewsByIdErrors, ThrowOnError> => (options.client ?? client).get<GetApiReviewsByIdResponses, GetApiReviewsByIdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Reviews/{id}',
     ...options
 });
 
@@ -983,18 +986,28 @@ export const deleteApiReviewsById = <ThrowOnError extends boolean = false>(optio
  *
  * `images` is the complete list of photos the review should end up with, not a patch:
  *
- * - a photo that is already on the review and still listed keeps its row, with the caption and
- * thumbnail path from the request;
+ * - a photo that is already on the review and still listed keeps its row and its id, with the caption
+ * and thumbnail path from the request. Its stored files are trusted as they are: a photo whose file was
+ * pruned or moved is still kept, so an edit never requires the photo to be uploaded again;
  * - a listed photo the review does not have yet is added, which is how a photo is attached;
- * - a stored photo that is left out of the list is removed from the review.
+ * - a stored photo that is left out of the list is removed from the review, and only that photo's row
+ * and files are removed;
  *
- * To change the picture behind an existing photo without changing its URL, upload the new file over it
- * first with `PUT /api/images/reviews/{fileName}`, then send the same `imagePath` and `thumbnailPath`
- * here with the new caption. The stored file keeps its name, so nothing else about the review changes.
+ * Stored files follow their rows: removing a photo deletes its `.webp` and `_thumb.webp` once the review is
+ * saved, unless another review still points at them. To add a photo, upload it first through
+ * `POST /api/images/reviews` and list the returned paths here. To replace a photo, upload the new picture
+ * the same way and list it in place of the old one: the old row and its files are removed and the new photo
+ * is stored under its own generated name.
+ *
+ * A newly attached photo must be a fresh upload under `/images/temp/reviews/`; a permanent path is only
+ * accepted for a photo the review already stores, so an edit cannot attach a file that belongs to another
+ * review. A newly attached photo is moved from `/images/temp/reviews/` to `/images/reviews/` as the edit is saved,
+ * so the temporary-storage cleanup can never delete a file a review points at. A photo that is already on
+ * the review is not moved again; its stored paths are kept as they are.
  *
  * Request rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are
  * optional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,
- * and every photo path must already exist in storage. The kost cannot be changed by an edit.
+ * and every newly attached photo must already be in storage. The kost cannot be changed by an edit.
  *
  * Sample request:
  *
@@ -1018,12 +1031,39 @@ export const deleteApiReviewsById = <ThrowOnError extends boolean = false>(optio
  */
 export const putApiReviewsById = <ThrowOnError extends boolean = false>(options: Options<PutApiReviewsByIdData, ThrowOnError>): RequestResult<PutApiReviewsByIdResponses, PutApiReviewsByIdErrors, ThrowOnError> => (options.client ?? client).put<PutApiReviewsByIdResponses, PutApiReviewsByIdErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/reviews/{id}',
+    url: '/api/Reviews/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Get a page of the reviews the signed-in user wrote.
+ *
+ * The reviewer is always the caller: the account id is read from the token, never from the request, so this
+ * endpoint cannot be asked for somebody else's reviews. Admin and HumanResources see their own reviews here
+ * too; every review is available to them through `GET /api/reviews` instead.
+ *
+ * - `searchTerm` matches the reviewer's name and email, the kost name and the comment,
+ * case-insensitively and trimmed; an empty or omitted value returns every review.
+ * - `kostId`, `rating` and `maxRating` narrow the list by kost, exact stars and a star ceiling, and always
+ * run on top of the caller's own reviews.
+ * - `pageNumber` is one-based and defaults to 1, and `pageSize` defaults to 100 and cannot exceed 1000.
+ * Reviews are ordered newest first.
+ *
+ * The body carries the same `ReviewDto` items and paging envelope as the moderation listing, so the client
+ * reuses the same renderer.
+ *
+ * Sample request:
+ *
+ * GET /api/reviews/me?pageNumber=2&pageSize=10
+ */
+export const getApiReviewsMe = <ThrowOnError extends boolean = false>(options?: Options<GetApiReviewsMeData, ThrowOnError>): RequestResult<GetApiReviewsMeResponses, GetApiReviewsMeErrors, ThrowOnError> => (options?.client ?? client).get<GetApiReviewsMeResponses, GetApiReviewsMeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/Reviews/me',
+    ...options
 });
 
 /**

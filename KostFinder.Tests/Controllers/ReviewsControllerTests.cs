@@ -192,8 +192,12 @@ public class ReviewsControllerTests
     {
         // Arrange
         var reviewId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(service => service.UserId).Returns(OwnerId);
         _reviewServiceMock
-            .Setup(service => service.DeleteReviewAsync(reviewId, It.IsAny<CancellationToken>()))
+            .Setup(service => service.DeleteReviewAsync(
+                reviewId,
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<bool>.Success(true));
 
         // Act
@@ -208,8 +212,12 @@ public class ReviewsControllerTests
     {
         // Arrange
         var reviewId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(service => service.UserId).Returns(OwnerId);
         _reviewServiceMock
-            .Setup(service => service.DeleteReviewAsync(reviewId, It.IsAny<CancellationToken>()))
+            .Setup(service => service.DeleteReviewAsync(
+                reviewId,
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<bool>.Failure(
                 $"Review with id '{reviewId}' was not found.",
                 ServiceErrorType.NotFound));
@@ -237,7 +245,7 @@ public class ReviewsControllerTests
         var route = routeAttribute?.Template;
 
         // Assert
-        route.Should().Be("api/reviews");
+        route.Should().Be("api/[controller]");
     }
 
     [Test]
@@ -280,7 +288,73 @@ public class ReviewsControllerTests
     }
 
     [Test]
-    public void DeleteReviewAsync_ActionIsDecorated_RestrictsRolesToManagement()
+    public async Task DeleteReviewAsync_UserCaller_PassesTheCallerIdToTheService()
+    {
+        // Arrange
+        Guid? capturedCallerId = null;
+        _currentUserServiceMock.Setup(service => service.UserId).Returns(OwnerId);
+        _reviewServiceMock
+            .Setup(service => service.DeleteReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<Guid, Guid?, CancellationToken>((_, callerId, _) => capturedCallerId = callerId)
+            .ReturnsAsync(ServiceResult<bool>.Success(true));
+
+        // Act
+        var result = await _controller.DeleteReviewAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<NoContentResult>();
+        capturedCallerId.Should().Be(OwnerId);
+    }
+
+    [Test]
+    public async Task DeleteReviewAsync_StaffCaller_DoesNotScopeTheDeletionToTheCaller()
+    {
+        // Arrange
+        Guid? capturedCallerId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(service => service.IsInRole(nameof(UserRole.Admin))).Returns(true);
+        _currentUserServiceMock.Setup(service => service.UserId).Returns(OwnerId);
+        _reviewServiceMock
+            .Setup(service => service.DeleteReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<Guid, Guid?, CancellationToken>((_, callerId, _) => capturedCallerId = callerId)
+            .ReturnsAsync(ServiceResult<bool>.Success(true));
+
+        // Act
+        await _controller.DeleteReviewAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        capturedCallerId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task DeleteReviewAsync_NonStaffCallerWithoutUserId_ReturnsUnauthorized()
+    {
+        // Arrange
+        _currentUserServiceMock.Setup(service => service.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _controller.DeleteReviewAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        var unauthorizedResult = result.Should().BeOfType<UnauthorizedObjectResult>().Subject;
+        unauthorizedResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Authentication is required to delete a review.");
+
+        _reviewServiceMock.Verify(
+            service => service.DeleteReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public void DeleteReviewAsync_ActionIsDecorated_AllowsReviewAuthorsAndManagement()
     {
         // Arrange
         var action = typeof(ReviewsController)
@@ -300,7 +374,7 @@ public class ReviewsControllerTests
         // Assert
         action.Should().NotBeNull();
         authorizeAttribute.Should().NotBeNull();
-        authorizeAttribute!.Roles.Should().Be("HumanResources,Admin");
+        authorizeAttribute!.Roles.Should().Be("User,HumanResources,Admin");
         httpDeleteAttribute!.Template.Should().Be("{id:guid}");
     }
 
@@ -433,7 +507,14 @@ public class ReviewsControllerTests
     public async Task UpdateReviewAsync_ServiceSucceeds_ReturnsOkWithReview()
     {
         // Arrange
-        var review = new ReviewDto { Id = Guid.NewGuid(), Rating = 4, Comment = "Kamar bersih." };
+        var updatedAt = new DateTime(2026, 11, 20, 8, 30, 0, DateTimeKind.Utc);
+        var review = new ReviewDto
+        {
+            Id = Guid.NewGuid(),
+            Rating = 4,
+            Comment = "Kamar bersih.",
+            UpdatedAt = updatedAt
+        };
         _reviewServiceMock
             .Setup(service => service.UpdateReviewAsync(
                 review.Id,
@@ -451,6 +532,8 @@ public class ReviewsControllerTests
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
         okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
         okResult.Value.Should().BeSameAs(review);
+        okResult.Value.Should().BeOfType<ReviewDto>()
+            .Which.UpdatedAt.Should().Be(updatedAt);
     }
 
     [Test]
@@ -501,6 +584,142 @@ public class ReviewsControllerTests
         authorizeAttribute!.Roles.Should().Be("User,HumanResources,Admin");
         httpPutAttribute.Should().NotBeNull();
         httpPutAttribute!.Template.Should().Be("{id:guid}");
+    }
+
+    [Test]
+    public async Task GetReviewByIdAsync_ServiceSucceeds_ReturnsOkWithReview()
+    {
+        // Arrange
+        var review = new ReviewDto { Id = Guid.NewGuid(), KostId = Guid.NewGuid(), Rating = 5 };
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                review.Id,
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(review));
+
+        // Act
+        var result = await _controller.GetReviewByIdAsync(review.Id, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(review);
+    }
+
+    [Test]
+    public async Task GetReviewByIdAsync_ReviewMissing_ReturnsNotFoundWithErrorResponse()
+    {
+        // Arrange
+        var reviewId = Guid.NewGuid();
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                reviewId,
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<ReviewDto>.Failure(
+                $"Review with id '{reviewId}' was not found.",
+                ServiceErrorType.NotFound));
+
+        // Act
+        var result = await _controller.GetReviewByIdAsync(reviewId, CancellationToken.None);
+
+        // Assert
+        var notFoundResult = result.Should().BeOfType<NotFoundObjectResult>().Subject;
+        notFoundResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        notFoundResult.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Contain(reviewId.ToString());
+    }
+
+    [Test]
+    public async Task GetReviewByIdAsync_StaffCaller_DoesNotScopeQueryToAnOwner()
+    {
+        // Arrange
+        Guid? capturedOwnerId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(service => service.IsInRole(nameof(UserRole.Admin))).Returns(true);
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<Guid, Guid?, CancellationToken>((_, ownerId, _) => capturedOwnerId = ownerId)
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
+
+        // Act
+        await _controller.GetReviewByIdAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        capturedOwnerId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GetReviewByIdAsync_KostOwnerCaller_ScopesQueryToOwnedKosts()
+    {
+        // Arrange
+        Guid? capturedOwnerId = null;
+        _currentUserServiceMock.Setup(service => service.IsInRole(nameof(UserRole.KostOwner))).Returns(true);
+        _currentUserServiceMock.Setup(service => service.UserId).Returns(OwnerId);
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<Guid, Guid?, CancellationToken>((_, ownerId, _) => capturedOwnerId = ownerId)
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
+
+        // Act
+        await _controller.GetReviewByIdAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        capturedOwnerId.Should().Be(OwnerId);
+    }
+
+    [Test]
+    public async Task GetReviewByIdAsync_UserCaller_ScopesQueryToTheCaller()
+    {
+        // Arrange
+        Guid? capturedCallerId = null;
+        var callerId = Guid.NewGuid();
+        _currentUserServiceMock.Setup(service => service.IsInRole(nameof(UserRole.User))).Returns(true);
+        _currentUserServiceMock.Setup(service => service.UserId).Returns(callerId);
+        _reviewServiceMock
+            .Setup(service => service.GetReviewAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<Guid, Guid?, CancellationToken>((_, id, _) => capturedCallerId = id)
+            .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
+
+        // Act
+        await _controller.GetReviewByIdAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        capturedCallerId.Should().Be(callerId);
+    }
+
+    [Test]
+    public void GetReviewByIdAsync_ActionIsDecorated_RestrictsRolesToReviewReaders()
+    {
+        // Arrange
+        var action = typeof(ReviewsController)
+            .GetMethod(nameof(ReviewsController.GetReviewByIdAsync));
+
+        // Act
+        var authorizeAttribute = action?
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        var httpGetAttribute = action?
+            .GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+
+        // Assert
+        action.Should().NotBeNull();
+        authorizeAttribute.Should().NotBeNull();
+        authorizeAttribute!.Roles.Should().Be("User,KostOwner,HumanResources,Admin");
+        httpGetAttribute!.Template.Should().Be("{id:guid}");
     }
 
     private static PagedResult<ReviewDto> CreatePage()

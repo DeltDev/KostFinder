@@ -5,18 +5,18 @@ namespace KostFinder.Application.Interfaces.Services;
 
 public interface IAuthService
 {
-    Task<ServiceResult<LoginResponseDto>> LoginAsync(
+    Task<ServiceResult<LoginResultDto>> LoginAsync(
         LoginRequestDto request,
         CancellationToken cancellationToken = default
     );
 
-    Task<ServiceResult<RefreshTokenResponseDto>> RefreshTokenAsync(
-        RefreshTokenRequestDto request,
+    Task<ServiceResult<RefreshTokenResultDto>> RefreshTokenAsync(
+        string refreshToken,
         CancellationToken cancellationToken = default
     );
 
     Task<ServiceResult<bool>> RevokeTokenAsync(
-        RevokeTokenRequestDto request,
+        string refreshToken,
         CancellationToken cancellationToken = default
     );
 

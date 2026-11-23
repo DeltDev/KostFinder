@@ -231,45 +231,13 @@ export const adminMessages = defineMessages({
     defaultMessage: "Hapus",
   },
 
-  facilitiesIconFeature: {
-    id: "admin.facilities.icon.feature",
-    defaultMessage: "Fitur",
+  facilitiesIconPickerSearchPlaceholder: {
+    id: "admin.facilities.iconPicker.searchPlaceholder",
+    defaultMessage: "Cari ikon...",
   },
-  facilitiesIconBathroom: {
-    id: "admin.facilities.icon.bathroom",
-    defaultMessage: "K. Mandi",
-  },
-  facilitiesIconClimate: {
-    id: "admin.facilities.icon.climate",
-    defaultMessage: "AC / Kipas",
-  },
-  facilitiesIconWifi: {
-    id: "admin.facilities.icon.wifi",
-    defaultMessage: "WiFi",
-  },
-  facilitiesIconCar: {
-    id: "admin.facilities.icon.car",
-    defaultMessage: "Mobil",
-  },
-  facilitiesIconMotorcycle: {
-    id: "admin.facilities.icon.motorcycle",
-    defaultMessage: "Motor",
-  },
-  facilitiesIconKitchen: {
-    id: "admin.facilities.icon.kitchen",
-    defaultMessage: "Dapur",
-  },
-  facilitiesIconHours24: {
-    id: "admin.facilities.icon.hours24",
-    defaultMessage: "24 Jam",
-  },
-  facilitiesIconSecurity: {
-    id: "admin.facilities.icon.security",
-    defaultMessage: "Keamanan",
-  },
-  facilitiesIconCctv: {
-    id: "admin.facilities.icon.cctv",
-    defaultMessage: "CCTV",
+  facilitiesIconPickerEmpty: {
+    id: "admin.facilities.iconPicker.empty",
+    defaultMessage: "Tidak ada ikon yang cocok.",
   },
 
   facilitiesToastCreateTitle: {
@@ -554,6 +522,14 @@ export const adminMessages = defineMessages({
 });
 
 export const adminValueMessages = {
+  facilitiesIconPickerCount: {
+    id: "admin.facilities.iconPicker.count",
+    defaultMessage: "Menampilkan {shown} dari {total} ikon",
+  },
+  facilitiesIconPickerSelected: {
+    id: "admin.facilities.iconPicker.selected",
+    defaultMessage: "Ikon terpilih: {name}",
+  },
   facilitiesLoadError: {
     id: "admin.facilities.loadError",
     defaultMessage: "Gagal memuat data fasilitas: {message}",

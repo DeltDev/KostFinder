@@ -7,6 +7,7 @@ public record ManageKostFilterQueryDto(
     PublicationStatus? Status = null,
     KostType? Type = null,
     bool? IsAssigned = null,
+    bool? IsRecommended = null,
     Guid? OfficeId = null,
     string? SortBy = null,
     int PageNumber = 1,

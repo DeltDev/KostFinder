@@ -17,13 +17,6 @@ public class IdentityDataSeeder(
     {
         try
         {
-            // Ensure database schema is migrated. A fresh SQLite database file does not exist yet, so
-            // CanConnectAsync returns false before the migration runs; migrating first is what creates it.
-            if (context.Database.IsRelational())
-                await context.Database.MigrateAsync();
-            else
-                await context.Database.EnsureCreatedAsync();
-
             // 1. Seed Roles: Admin, HumanResources, KostOwner
             foreach (var roleName in Enum.GetNames<UserRole>())
                 if (!await roleManager.RoleExistsAsync(roleName))

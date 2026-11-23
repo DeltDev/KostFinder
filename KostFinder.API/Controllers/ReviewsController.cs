@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace KostFinder.API.Controllers;
 
 [ApiController]
-[Route("api/reviews")]
+[Route("api/[controller]")]
 public class ReviewsController(
     IReviewService reviewService,
     ICurrentUserService currentUserService
@@ -112,8 +112,8 @@ public class ReviewsController(
     ///     reviewer's account id or email.
     ///
     ///     `searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.
-    ///     `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first, and the response
-    ///     carries the same pagination metadata as the moderation listing.
+    ///     `pageNumber` is one-based and defaults to 1. `pageSize` defaults to 25 and cannot exceed 50. Reviews are
+    ///     ordered newest first, and the response carries the same pagination metadata as the moderation listing.
     ///
     ///     Sample request:
     ///
@@ -135,7 +135,7 @@ public class ReviewsController(
     ///             }
     ///           ],
     ///           "pageNumber": 1,
-    ///           "pageSize": 5,
+    ///           "pageSize": 25,
     ///           "totalCount": 1,
     ///           "totalPages": 1,
     ///           "hasPreviousPage": false,
@@ -166,6 +166,122 @@ public class ReviewsController(
     }
 
     /// <summary>
+    ///     Get one review by its identifier, with its reviewer, its kost and its captioned photos.
+    /// </summary>
+    /// <remarks>
+    ///     The body has the same shape as one item of the moderation listing, so the moderation screen can open a
+    ///     single review without refetching the page it came from.
+    ///
+    ///     Admin and HumanResources read every review. A caller holding only the User role reads the reviews they
+    ///     wrote, and one holding only the KostOwner role reads the reviews of the kosts they own; any other review
+    ///     answers 404, exactly like a review that does not exist, so the endpoint never discloses which reviews
+    ///     exist elsewhere.
+    ///
+    ///     Sample request:
+    ///
+    ///         GET /api/reviews/f565e8b4-bc50-4343-aecb-ff9d604c8be4
+    ///
+    ///     Sample response (200 OK):
+    ///
+    ///         {
+    ///           "id": "f565e8b4-bc50-4343-aecb-ff9d604c8be4",
+    ///           "kostId": "c5d1235e-3f7a-426e-a6ec-1be4d8b75db1",
+    ///           "kostName": "Kost Melati Salatiga",
+    ///           "kostOwnerId": null,
+    ///           "userId": "87b7e8a8-34e4-4aaa-8a1c-7afa586ee34e",
+    ///           "userName": "Normal User Demo",
+    ///           "userEmail": "user@kostfinder.com",
+    ///           "rating": 5,
+    ///           "cleanlinessRating": 5,
+    ///           "safetyRating": 4,
+    ///           "comment": "Kamar bersih, air panas lancar, dan pemiliknya ramah.",
+    ///           "images": [],
+    ///           "createdAt": "2026-11-13T02:59:31Z"
+    ///         }
+    /// </remarks>
+    /// <param name="id">Identifier of the review to read.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="200">The stored review.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller's role may not read reviews.</response>
+    /// <response code="404">No review visible to the caller exists with the supplied id.</response>
+    /// <response code="500">The review could not be read.</response>
+    [HttpGet("{id:guid}")]
+    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(ReviewDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetReviewByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Staff read every review; anyone else reads only the review they wrote or one on a kost they own.
+        var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
+            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+        var callerId = isStaff ? (Guid?)null : currentUserService.UserId;
+
+        var result = await reviewService.GetReviewAsync(id, callerId, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
+    ///     Get a page of the reviews the signed-in user wrote.
+    /// </summary>
+    /// <remarks>
+    ///     The reviewer is always the caller: the account id is read from the token, never from the request, so this
+    ///     endpoint cannot be asked for somebody else's reviews. Admin and HumanResources see their own reviews here
+    ///     too; every review is available to them through `GET /api/reviews` instead.
+    ///
+    ///     - `searchTerm` matches the reviewer's name and email, the kost name and the comment,
+    ///       case-insensitively and trimmed; an empty or omitted value returns every review.
+    ///     - `kostId`, `rating` and `maxRating` narrow the list by kost, exact stars and a star ceiling, and always
+    ///       run on top of the caller's own reviews.
+    ///     - `pageNumber` is one-based and defaults to 1, and `pageSize` defaults to 100 and cannot exceed 1000.
+    ///       Reviews are ordered newest first.
+    ///
+    ///     The body carries the same `ReviewDto` items and paging envelope as the moderation listing, so the client
+    ///     reuses the same renderer.
+    ///
+    ///     Sample request:
+    ///
+    ///         GET /api/reviews/me?pageNumber=2&amp;pageSize=10
+    /// </remarks>
+    /// <param name="query">Search text, rating and kost filters and the page number.</param>
+    /// <param name="cancellationToken">Propagates notification that the request has been cancelled.</param>
+    /// <response code="200">One page of the caller's reviews with its pagination metadata.</response>
+    /// <response code="400">The query parameters are invalid.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller's role may not read reviews.</response>
+    /// <response code="500">The reviews could not be read.</response>
+    [HttpGet("me")]
+    [Authorize(Roles =
+        $"{nameof(UserRole.User)},{nameof(UserRole.KostOwner)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [ProducesResponseType(typeof(PagedResult<ReviewDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetMyReviewsAsync(
+        [FromQuery] ReviewQueryDto query,
+        CancellationToken cancellationToken)
+    {
+        // The listing is scoped to the caller, so the reviewer id comes from the token and is never taken from the
+        // request.
+        var userId = currentUserService.UserId;
+        if (userId is null)
+            return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
+
+        var result = await reviewService.GetReviewsOwnedBySelfAsync(userId.Value, query, cancellationToken);
+        if (!result.IsSuccess)
+            return MapErrorResult(result);
+
+        return Ok(result.Data);
+    }
+
+    /// <summary>
     ///     Delete a review permanently.
     /// </summary>
     /// <remarks>
@@ -178,9 +294,10 @@ public class ReviewsController(
     ///     removing a review leaves its `ImagePath` and `ThumbnailPath` files in place. Storage cleanup is a separate
     ///     concern and is not performed here.
     ///
-    ///     Only Admin and HumanResources may delete reviews; kost owners can read their properties' reviews but
-    ///     cannot remove them. A review that no longer exists answers 404, so deleting the same review twice is
-    ///     not silently accepted.
+    ///     Allowed roles: User, HumanResources and Admin. A caller holding only the User role deletes the reviews they
+    ///     wrote and receives 403 for anyone else's review; Admin and HumanResources delete any review. Kost owners can
+    ///     read their properties' reviews but cannot remove them. A review that no longer exists answers 404, so
+    ///     deleting the same review twice is not silently accepted.
     ///
     ///     Sample request:
     ///
@@ -195,11 +312,11 @@ public class ReviewsController(
     /// <response code="204">The review was deleted; the response has no body.</response>
     /// <response code="400">The review could not be deleted.</response>
     /// <response code="401">The caller is not authenticated.</response>
-    /// <response code="403">The caller's role may not delete reviews.</response>
+    /// <response code="403">The caller's role may not delete reviews, or the caller did not write this one.</response>
     /// <response code="404">No review exists with the supplied id.</response>
     /// <response code="500">The review could not be deleted.</response>
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = $"{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
+    [Authorize(Roles = $"{nameof(UserRole.User)},{nameof(UserRole.HumanResources)},{nameof(UserRole.Admin)}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -210,7 +327,23 @@ public class ReviewsController(
         Guid id,
         CancellationToken cancellationToken)
     {
-        var result = await reviewService.DeleteReviewAsync(id, cancellationToken);
+        // Staff delete any review; a reviewer is scoped to the review they wrote. A non-staff token without a
+        // user identifier cannot be scoped, so it is rejected instead of falling through to the unrestricted path.
+        var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
+            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+
+        Guid? callerId = null;
+        if (!isStaff)
+        {
+            if (currentUserService.UserId is not { } userId)
+            {
+                return Unauthorized(new ErrorResponse("Authentication is required to delete a review."));
+            }
+
+            callerId = userId;
+        }
+
+        var result = await reviewService.DeleteReviewAsync(id, callerId, cancellationToken);
         if (!result.IsSuccess)
             return MapErrorResult(result);
 
@@ -224,7 +357,9 @@ public class ReviewsController(
     ///     Review photos are uploaded first through `POST /api/images/reviews`, which only validates and stores the
     ///     files and answers their URLs; it writes nothing to the review tables. The caption of every photo is sent
     ///     here instead, paired with the `imagePath` and `thumbnailPath` the upload returned, so this request creates
-    ///     the review row, its photo rows and their captions together.
+    ///     the review row, its photo rows and their captions together. The photos are moved out of
+    ///     `/images/temp/reviews/` into `/images/reviews/` as the review is stored, out of the folder the temporary
+    ///     cleanup prunes.
     ///
     ///     Allowed roles: User, HumanResources and Admin. A KostOwner receives 403 and an anonymous caller 401;
     ///     reviews are written by the people who stay in the kost, not by the party that owns it.
@@ -326,18 +461,28 @@ public class ReviewsController(
     ///
     ///     `images` is the complete list of photos the review should end up with, not a patch:
     ///
-    ///     - a photo that is already on the review and still listed keeps its row, with the caption and
-    ///       thumbnail path from the request;
+    ///     - a photo that is already on the review and still listed keeps its row and its id, with the caption
+    ///       and thumbnail path from the request. Its stored files are trusted as they are: a photo whose file was
+    ///       pruned or moved is still kept, so an edit never requires the photo to be uploaded again;
     ///     - a listed photo the review does not have yet is added, which is how a photo is attached;
-    ///     - a stored photo that is left out of the list is removed from the review.
+    ///     - a stored photo that is left out of the list is removed from the review, and only that photo's row
+    ///       and files are removed;
     ///
-    ///     To change the picture behind an existing photo without changing its URL, upload the new file over it
-    ///     first with `PUT /api/images/reviews/{fileName}`, then send the same `imagePath` and `thumbnailPath`
-    ///     here with the new caption. The stored file keeps its name, so nothing else about the review changes.
+    ///     Stored files follow their rows: removing a photo deletes its `.webp` and `_thumb.webp` once the review is
+    ///     saved, unless another review still points at them. To add a photo, upload it first through
+    ///     `POST /api/images/reviews` and list the returned paths here. To replace a photo, upload the new picture
+    ///     the same way and list it in place of the old one: the old row and its files are removed and the new photo
+    ///     is stored under its own generated name.
+    ///
+    ///     A newly attached photo must be a fresh upload under `/images/temp/reviews/`; a permanent path is only
+    ///     accepted for a photo the review already stores, so an edit cannot attach a file that belongs to another
+    ///     review. A newly attached photo is moved from `/images/temp/reviews/` to `/images/reviews/` as the edit is saved,
+    ///     so the temporary-storage cleanup can never delete a file a review points at. A photo that is already on
+    ///     the review is not moved again; its stored paths are kept as they are.
     ///
     ///     Request rules match the create endpoint: `rating` is 1-5, `cleanlinessRating` and `safetyRating` are
     ///     optional 1-5, `comment` is required up to 1000 characters, at most 5 photos, no photo listed twice,
-    ///     and every photo path must already exist in storage. The kost cannot be changed by an edit.
+    ///     and every newly attached photo must already be in storage. The kost cannot be changed by an edit.
     ///
     ///     Sample request:
     ///

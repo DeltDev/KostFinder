@@ -10,14 +10,34 @@ namespace KostFinder.Infrastructure.Repositories;
 
 public class ReviewRepository(AppDbContext context) : IReviewRepository
 {
-    public async Task<PagedResult<ReviewDto>> GetPagedAsync(
+    public Task<PagedResult<ReviewDto>> GetPagedAsync(
         ReviewQueryDto query,
         Guid? ownerId = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var reviews = ApplyFilters(context.Reviews.AsNoTracking(), query, ownerId);
+        return PageAsync(ApplyFilters(context.Reviews.AsNoTracking(), query, ownerId), query, cancellationToken);
+    }
+
+    public Task<PagedResult<ReviewDto>> GetPagedSelfAsync(
+        Guid selfId,
+        ReviewQueryDto query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        // The author comes from the token, so it is added as a hard scope that the request filters can only narrow.
+        var reviews = context.Reviews.AsNoTracking().Where(review => review.UserId == selfId);
+
+        return PageAsync(ApplyFilters(reviews, query, ownerId: null), query, cancellationToken);
+    }
+
+    private async Task<PagedResult<ReviewDto>> PageAsync(
+        IQueryable<Review> reviews,
+        ReviewQueryDto query,
+        CancellationToken cancellationToken)
+    {
         var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
         var totalCount = await reviews.CountAsync(cancellationToken);
 
@@ -128,8 +148,8 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         var items = await reviews
             .OrderByDescending(review => review.CreatedAt)
             .ThenBy(review => review.Id)
-            .Skip((pageNumber - 1) * KostReviewQueryDto.PageSize)
-            .Take(KostReviewQueryDto.PageSize)
+            .Skip((pageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
             .Select(review => new PublicReviewDto
             {
                 Id = review.Id,
@@ -151,7 +171,8 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
                         Caption = image.Caption
                     })
                     .ToList(),
-                CreatedAt = review.CreatedAt
+                CreatedAt = review.CreatedAt,
+                UpdatedAt = review.UpdatedAt
             })
             .ToListAsync(cancellationToken);
 
@@ -159,7 +180,7 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         {
             Items = items,
             PageNumber = pageNumber,
-            PageSize = KostReviewQueryDto.PageSize,
+            PageSize = query.PageSize,
             TotalCount = totalCount
         };
     }
@@ -222,6 +243,33 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyCollection<string>> GetStillReferencedImagePathsAsync(
+        IReadOnlyCollection<string> imagePaths,
+        CancellationToken cancellationToken = default)
+    {
+        if (imagePaths is null || imagePaths.Count == 0)
+        {
+            return [];
+        }
+
+        var candidates = imagePaths.ToList();
+
+        var stored = await context.ReviewImages
+            .AsNoTracking()
+            .Where(image => candidates.Contains(image.ImagePath) || candidates.Contains(image.ThumbnailPath))
+            .Select(image => new { image.ImagePath, image.ThumbnailPath })
+            .ToListAsync(cancellationToken);
+
+        var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var image in stored)
+        {
+            referenced.Add(image.ImagePath);
+            referenced.Add(image.ThumbnailPath);
+        }
+
+        return candidates.Where(referenced.Contains).ToList();
+    }
+
     public Task<Review?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return context.Reviews
@@ -252,6 +300,7 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
             }
         }
 
+        review.UpdatedAt = DateTime.UtcNow;
         await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -292,7 +341,8 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
                     Caption = image.Caption
                 })
                 .ToList(),
-            CreatedAt = review.CreatedAt
+            CreatedAt = review.CreatedAt,
+            UpdatedAt = review.UpdatedAt
         });
     }
 

@@ -816,7 +816,7 @@ export const manageKostMessages = defineMessages({
 export const manageKostValueMessages = {
   distanceFromOffice: {
     id: "manageKosts.common.distanceFromOffice",
-    defaultMessage: "{distance} m dari {officeName}",
+    defaultMessage: "{distance} dari {officeName}",
   },
   availableUnits: {
     id: "manageKosts.metrics.availableUnits",
