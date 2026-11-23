@@ -57,6 +57,16 @@ public sealed record KostDetailState(
     IReadOnlyList<StoredImageState> Images,
     IReadOnlyList<RoomDetailState> Rooms);
 
+public sealed record MyReviewState(
+    Guid Id,
+    Guid KostId,
+    string KostName,
+    string Comment,
+    int Rating,
+    int? CleanlinessRating,
+    int? SafetyRating,
+    IReadOnlyList<ReviewImageState> Images);
+
 public sealed record OfficeState(
     Guid Id,
     string Name,
@@ -353,6 +363,59 @@ public sealed class ApiClient(string apiBaseUrl) : IDisposable
     {
         var value = element.GetProperty(name);
         return value.ValueKind == JsonValueKind.Null ? null : value.GetInt32();
+    }
+
+    public async Task<IReadOnlyList<MyReviewState>> GetMyReviewsAsync(
+        string? searchTerm = null,
+        int? rating = null)
+    {
+        var query = new List<string> { "PageNumber=1", "PageSize=100" };
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            query.Add($"SearchTerm={Uri.EscapeDataString(searchTerm)}");
+        }
+        if (rating is not null)
+        {
+            query.Add($"Rating={rating.Value}");
+        }
+
+        var response = await _http.GetAsync(
+            $"{_apiBaseUrl}/api/reviews/me?{string.Join('&', query)}");
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        if (!document.RootElement.TryGetProperty("items", out var items)
+            || items.ValueKind == JsonValueKind.Null)
+        {
+            return Array.Empty<MyReviewState>();
+        }
+
+        return items.EnumerateArray().Select(item => new MyReviewState(
+            Guid.Parse(item.GetProperty("id").GetString() ?? string.Empty),
+            Guid.Parse(item.GetProperty("kostId").GetString() ?? string.Empty),
+            item.GetProperty("kostName").GetString() ?? string.Empty,
+            item.GetProperty("comment").GetString() ?? string.Empty,
+            item.GetProperty("rating").GetInt32(),
+            ParseNullableInt(item, "cleanlinessRating"),
+            ParseNullableInt(item, "safetyRating"),
+            item.GetProperty("images").EnumerateArray().Select(image => new ReviewImageState(
+                image.GetProperty("imagePath").GetString() ?? string.Empty,
+                image.GetProperty("thumbnailPath").GetString() ?? string.Empty,
+                image.GetProperty("caption").GetString() ?? string.Empty)).ToList())).ToList();
+    }
+
+    public async Task<HttpStatusCode> GetCreateReviewStatusAsync(Guid kostId, string comment)
+    {
+        var response = await _http.PostAsJsonAsync(_apiBaseUrl + "/api/reviews", new
+        {
+            kostId,
+            rating = 5,
+            cleanlinessRating = 5,
+            safetyRating = 5,
+            comment,
+            images = Array.Empty<object>()
+        });
+        return response.StatusCode;
     }
 
     public async Task SetRecommendationAsync(Guid id, bool isRecommended)
