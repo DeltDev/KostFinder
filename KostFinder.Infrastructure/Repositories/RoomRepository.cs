@@ -181,7 +181,7 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
             .AnyAsync(
                 r => r.KostId == kostId
                      && (!excludeRoomId.HasValue || r.Id != excludeRoomId.Value)
-                     && r.Name.Equals(normalizedName, StringComparison.CurrentCultureIgnoreCase),
+                     && r.Name.ToLower() == normalizedName,
                 cancellationToken);
     }
 

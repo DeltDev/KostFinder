@@ -930,13 +930,13 @@ public class KostRepository(AppDbContext context) : IKostRepository
         {
             var normalizedSearch = filter.SearchTerm.Trim().ToLowerInvariant();
             query = query.Where(k =>
-                k.Name.Contains(normalizedSearch, StringComparison.CurrentCultureIgnoreCase)
-                || k.Address.Contains(normalizedSearch, StringComparison.CurrentCultureIgnoreCase)
+                k.Name.ToLower().Contains(normalizedSearch)
+                || k.Address.ToLower().Contains(normalizedSearch)
                 || (
                     k.OwnerId.HasValue
                     && context.Users.Any(u =>
                         u.Id == k.OwnerId.Value &&
-                        u.FullName.Contains(normalizedSearch, StringComparison.CurrentCultureIgnoreCase)
+                        u.FullName.ToLower().Contains(normalizedSearch)
                     )
                 )
             );

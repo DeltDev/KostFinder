@@ -102,7 +102,7 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
 
         return await context
             .Facilities.AsNoTracking()
-            .AnyAsync(facility => facility.Name.Equals(normalizedName, StringComparison.CurrentCultureIgnoreCase),
+            .AnyAsync(facility => facility.Name.ToLower() == normalizedName,
                 cancellationToken);
     }
 

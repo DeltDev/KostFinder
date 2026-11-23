@@ -187,8 +187,8 @@ public class UserRepository(AppDbContext context) : IUserRepository
         {
             var term = search.Trim().ToLower();
             query = query.Where(u =>
-                u.FullName.Contains(term, StringComparison.CurrentCultureIgnoreCase)
-                || (u.Email != null && u.Email.Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                u.FullName.ToLower().Contains(term)
+                || (u.Email != null && u.Email.ToLower().Contains(term))
             );
         }
 
