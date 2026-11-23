@@ -8,21 +8,19 @@ import {
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks";
 import { pageTitleMessages } from "@/i18n/messages/portal";
+import { redirectToLogin } from "@/lib/auth-redirect";
 import {
   createFileRoute,
   Outlet,
-  redirect,
   useRouterState,
 } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
 
 export const Route = createFileRoute("/_authenticated")({
-  beforeLoad: () => {
+  beforeLoad: ({ location }) => {
     const { isAuthenticated } = useAuth.getState();
     if (!isAuthenticated) {
-      throw redirect({
-        to: "/auth/login",
-      });
+      redirectToLogin(location);
     }
   },
   component: AuthenticatedLayout,

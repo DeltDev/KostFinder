@@ -412,6 +412,18 @@ export const publicKostMessages = defineMessages({
     defaultMessage:
       "Coba sesuaikan kata kunci pencarian atau ubah pengaturan filter hunian Anda.",
   },
+  sidebarListLoadingMore: {
+    id: "publicKosts.sidebarList.loadingMore",
+    defaultMessage: "Memuat kost lainnya...",
+  },
+  sidebarListLoadMore: {
+    id: "publicKosts.sidebarList.loadMore",
+    defaultMessage: "Muat lebih banyak",
+  },
+  sidebarListAllShown: {
+    id: "publicKosts.sidebarList.allShown",
+    defaultMessage: "Semua kost sudah ditampilkan.",
+  },
 
   // Sidebar detail
   detailBackToList: {
@@ -524,6 +536,10 @@ export const publicKostValueMessages = {
   listResultSummary: {
     id: "publicKosts.list.resultSummary",
     defaultMessage: "{shown} dari {total} properti",
+  },
+  listOpenGallery: {
+    id: "publicKosts.list.openGallery",
+    defaultMessage: "Lihat galeri foto {name}",
   },
   mobileListButton: {
     id: "publicKosts.mobileListButton",

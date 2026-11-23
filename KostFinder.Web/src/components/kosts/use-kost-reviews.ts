@@ -6,8 +6,8 @@ import { useMemo } from "react";
 import { summarizeReviews } from "./utils";
 
 /**
- * The public review listing of one kost, loaded page by page (the API fixes a page at five reviews,
- * newest first). Pages are merged into one deduplicated list, and the summary approximates the score
+ * The public review listing of one kost, loaded 15 reviews per page (API default 25, max 50), newest
+ * first. Pages are merged into one deduplicated list, and the summary approximates the score
  * from the loaded reviews only.
  *
  * The endpoint is anonymous, so this hook works on the public kost page before sign-in.
@@ -20,7 +20,7 @@ export function useKostReviews(kostId?: string) {
     queryFn: async ({ pageParam, signal }) => {
       const { data } = await getApiReviewsKostByKostId({
         path: { kostId: kostId ?? "" },
-        query: { PageNumber: pageParam },
+        query: { PageNumber: pageParam, PageSize: 15 },
         signal,
         throwOnError: true,
       });

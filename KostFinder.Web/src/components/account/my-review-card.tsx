@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { ReviewDto } from "@/api/types.gen";
+import { KostGalleryDialog } from "@/components/kosts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { KostDetailGalleryLightbox } from "@/components/kosts/detail/kost-detail-gallery-lightbox";
 import {
   kostDetailMessages,
   kostDetailValueMessages,
@@ -41,12 +41,12 @@ export function MyReviewCard({
   const images = (review.images ?? [])
     .map((img, idx) => ({
       id: img.id || `img-${idx}`,
-      url: getImageUrl(img.thumbnailPath || img.imagePath),
-      fullUrl: getImageUrl(img.imagePath || img.thumbnailPath),
+      src: getImageUrl(img.imagePath || img.thumbnailPath),
+      thumbnail: getImageUrl(img.thumbnailPath || img.imagePath),
       caption:
         img.caption || intl.formatMessage(kostDetailMessages.reviewPhotoCaption),
     }))
-    .filter((img) => Boolean(img.fullUrl));
+    .filter((img) => Boolean(img.src));
 
   const rating = review.rating ?? 5;
   const kostName = review.kostName || "Kost";
@@ -175,7 +175,7 @@ export function MyReviewCard({
               className="group relative size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <img
-                src={img.url}
+                src={img.thumbnail}
                 alt={img.caption}
                 className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
@@ -187,10 +187,10 @@ export function MyReviewCard({
         </div>
       )}
 
-      {/* Lightbox dialog */}
+      {/* Gallery lightbox dialog */}
       {activeImageIndex !== null && (
-        <KostDetailGalleryLightbox
-          images={images.map((img) => ({ src: img.fullUrl, caption: img.caption }))}
+        <KostGalleryDialog
+          images={images}
           index={activeImageIndex}
           open
           onOpenChange={(isOpen) => {

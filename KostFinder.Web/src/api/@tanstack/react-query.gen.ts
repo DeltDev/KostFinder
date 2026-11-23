@@ -1147,8 +1147,8 @@ export const getApiReviewsKostByKostIdQueryKey = (options: Options<GetApiReviews
  * reviewer's account id or email.
  *
  * `searchTerm` narrows the reviews of that kost by the reviewer name, the kost name or the comment.
- * `pageNumber` is one-based and defaults to 1. Every page holds 5 reviews, newest first, and the response
- * carries the same pagination metadata as the moderation listing.
+ * `pageNumber` is one-based and defaults to 1. `pageSize` defaults to 25 and cannot exceed 50. Reviews are
+ * ordered newest first, and the response carries the same pagination metadata as the moderation listing.
  *
  * Sample request:
  *
@@ -1170,7 +1170,7 @@ export const getApiReviewsKostByKostIdQueryKey = (options: Options<GetApiReviews
  * }
  * ],
  * "pageNumber": 1,
- * "pageSize": 5,
+ * "pageSize": 25,
  * "totalCount": 1,
  * "totalPages": 1,
  * "hasPreviousPage": false,

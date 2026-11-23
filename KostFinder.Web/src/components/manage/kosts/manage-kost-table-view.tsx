@@ -24,9 +24,10 @@ import {
   manageKostMessages,
   manageKostValueMessages,
 } from "@/i18n/messages/manage-kosts";
-import { formatPrice } from "@/lib/format";
+import { formatDistance, formatPrice } from "@/lib/format";
 import { Link } from "@tanstack/react-router";
 import {
+  Building2,
   Compass,
   DoorOpen,
   Edit2,
@@ -145,35 +146,46 @@ export function ManageKostTableView({
                 {/* Kost Info with Thumbnail */}
                 <TableCell className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={getImageUrl(
+                    {(() => {
+                      const rawImage =
                         kost.primaryThumbnailUrl ||
-                          kost.primaryImage ||
-                          kost.images?.[0],
-                      )}
-                      alt={
-                        kost.name ||
-                        intl.formatMessage(manageKostMessages.cardFallbackName)
-                      }
-                      className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
-                    />
+                        kost.primaryImage ||
+                        kost.images?.[0];
+                      const thumbUrl = rawImage ? getImageUrl(rawImage) : null;
+
+                      return thumbUrl ? (
+                        <img
+                          src={thumbUrl}
+                          alt={
+                            kost.name ||
+                            intl.formatMessage(manageKostMessages.cardFallbackName)
+                          }
+                          className="h-10 w-14 rounded-md object-cover border shrink-0 bg-muted"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-14 items-center justify-center rounded-md border shrink-0 bg-muted text-muted-foreground">
+                          <Building2 className="size-5 opacity-40" />
+                        </div>
+                      );
+                    })()}
                     <div className="flex flex-col min-w-0 max-w-xs">
                       <span className="font-semibold text-sm text-foreground truncate">
                         {kost.name}
                       </span>
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground truncate">
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
                         <MapPin className="size-3 shrink-0" />
-                        {kost.address}
+                        <span className="truncate">{kost.address}</span>
                       </span>
                       <span className="flex items-center gap-1 text-[11px] text-primary font-medium">
                         <Compass className="size-3 shrink-0" />
                         {intl.formatMessage(
                           manageKostValueMessages.distanceFromOffice,
                           {
-                            distance:
+                            distance: formatDistance(
                               kost.distanceToOfficeMeters ??
-                              kost.distanceMeters ??
-                              0,
+                                kost.distanceMeters ??
+                                0,
+                            ),
                             officeName:
                               kost.officeName ||
                               intl.formatMessage(
@@ -283,7 +295,14 @@ export function ManageKostTableView({
                           </span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          render={<Link to="/" />}
+                          render={
+                            kost.id ? (
+                              <Link
+                                to="/kosts/$kostId"
+                                params={{ kostId: kost.id }}
+                              />
+                            ) : undefined
+                          }
                           className="cursor-pointer"
                         >
                           <ExternalLink />

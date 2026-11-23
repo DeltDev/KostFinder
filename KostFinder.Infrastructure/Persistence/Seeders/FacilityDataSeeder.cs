@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace KostFinder.Infrastructure.Persistence.Seeders;
 
-public class FacilityDataSeeder
+public class FacilityDataSeeder(AppDbContext context, ILogger<FacilityDataSeeder> logger)
 {
     private static readonly (string Name, FacilityCategory Category, string IconName)[] DefaultFacilities =
     [
@@ -15,7 +15,7 @@ public class FacilityDataSeeder
         ("Wi-Fi", FacilityCategory.Shared, "wifi"),
         ("Kasur", FacilityCategory.Room, "bed-double"),
         ("Lemari", FacilityCategory.Room, "archive"),
-        ("Meja Kerja", FacilityCategory.Room, "desk"),
+        ("Meja Kerja", FacilityCategory.Room, "laptop"),
         ("Pemanas Air", FacilityCategory.Room, "shower-head"),
 
         // Shared
@@ -38,18 +38,9 @@ public class FacilityDataSeeder
         ("Guest Allowed", FacilityCategory.Policy, "users")
     ];
 
-    private readonly AppDbContext _context;
-    private readonly ILogger<FacilityDataSeeder> _logger;
-
-    public FacilityDataSeeder(AppDbContext context, ILogger<FacilityDataSeeder> logger)
-    {
-        _context = context;
-        _logger = logger;
-    }
-
     public async Task SeedAsync()
     {
-        var existingNames = await _context.Facilities
+        var existingNames = await context.Facilities
             .Select(f => f.Name)
             .ToListAsync();
 
@@ -66,13 +57,13 @@ public class FacilityDataSeeder
 
         if (facilitiesToAdd.Count == 0)
         {
-            _logger.LogInformation("Facility master data is already seeded.");
+            logger.LogInformation("Facility master data is already seeded.");
             return;
         }
 
-        await _context.Facilities.AddRangeAsync(facilitiesToAdd);
-        await _context.SaveChangesAsync();
+        await context.Facilities.AddRangeAsync(facilitiesToAdd);
+        await context.SaveChangesAsync();
 
-        _logger.LogInformation("Seeded {Count} default facilities.", facilitiesToAdd.Count);
+        logger.LogInformation("Seeded {Count} default facilities.", facilitiesToAdd.Count);
     }
 }

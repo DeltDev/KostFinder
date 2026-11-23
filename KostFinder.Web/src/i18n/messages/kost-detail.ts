@@ -54,6 +54,10 @@ export const kostDetailMessages = defineMessages({
     id: "kostDetail.overview.noDescription",
     defaultMessage: "Tidak ada deskripsi detail untuk kost ini.",
   },
+  kostType: {
+    id: "kostDetail.overview.kostType",
+    defaultMessage: "Tipe Kost",
+  },
   capacity: {
     id: "kostDetail.overview.capacity",
     defaultMessage: "Kapasitas",
@@ -225,6 +229,14 @@ export const kostDetailMessages = defineMessages({
   galleryMorePhotos: {
     id: "kostDetail.gallery.morePhotos",
     defaultMessage: "foto lainnya",
+  },
+  galleryZoomIn: {
+    id: "kostDetail.gallery.zoomIn",
+    defaultMessage: "Perbesar",
+  },
+  galleryZoomOut: {
+    id: "kostDetail.gallery.zoomOut",
+    defaultMessage: "Perkecil",
   },
   lightboxGalleryTitle: {
     id: "kostDetail.lightbox.galleryTitle",
