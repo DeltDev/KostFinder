@@ -28,12 +28,7 @@ public class RoomsController(
         CancellationToken cancellationToken)
     {
         var result = await roomService.GetByIdAsync(id, cancellationToken);
-        if (!result.IsSuccess)
-        {
-            return MapErrorResult(result);
-        }
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -52,12 +47,7 @@ public class RoomsController(
         CancellationToken cancellationToken)
     {
         var result = await roomService.CreateAsync(request, cancellationToken);
-        if (!result.IsSuccess)
-        {
-            return MapErrorResult(result);
-        }
-
-        return Created($"/api/Rooms/{result.Data!.Id}", result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Created($"/api/Rooms/{result.Data!.Id}", result.Data);
     }
 
     /// <summary>
@@ -76,12 +66,7 @@ public class RoomsController(
         CancellationToken cancellationToken)
     {
         var result = await roomService.UpdateAvailabilityAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-        {
-            return MapErrorResult(result);
-        }
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -102,12 +87,7 @@ public class RoomsController(
         CancellationToken cancellationToken)
     {
         var result = await roomService.UpdateAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-        {
-            return MapErrorResult(result);
-        }
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -126,15 +106,12 @@ public class RoomsController(
         CancellationToken cancellationToken)
     {
         var result = await roomService.DeleteAsync(id, cancellationToken);
-        if (!result.IsSuccess)
-        {
-            return MapErrorResult(result);
-        }
+        if (!result.IsSuccess) return MapErrorResult(result);
 
         return NoContent();
     }
 
-    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    private ObjectResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {

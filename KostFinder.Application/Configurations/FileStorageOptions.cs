@@ -6,31 +6,38 @@ namespace KostFinder.Application.Configurations;
 public sealed class FileStorageOptions
 {
     public const string SectionName = "FileStorage";
-    public const string DefaultRootPath = "Storage/Images";
-    public const string DefaultRequestPath = "/images";
-    public const long DefaultMaxFileSizeBytes = 5 * 1024 * 1024;
-    public const int DefaultWebpQuality = 80;
-    public const int DefaultMaxImageDimension = 1920;
-    public const int DefaultMaxSourceDimension = 12000;
-    public const int DefaultThumbnailMaxDimension = 320;
-    public const int DefaultThumbnailWebpQuality = 75;
-    public const int DefaultTempFileRetentionHours = 24;
-    public const string DefaultTempCleanupCronExpression = "0 0 * * *";
+
+    /// <summary>
+    /// Default values used when the configuration section is missing or contains invalid values.
+    /// </summary>
+    public static class Defaults
+    {
+        public const string RootPath = "Storage/Images";
+        public const string RequestPath = "/images";
+        public const long MaxFileSizeBytes = 5 * 1024 * 1024;
+        public const int WebpQuality = 80;
+        public const int MaxImageDimension = 1920;
+        public const int MaxSourceDimension = 12000;
+        public const int ThumbnailMaxDimension = 320;
+        public const int ThumbnailWebpQuality = 75;
+        public const int TempFileRetentionHours = 24;
+        public const string TempCleanupCronExpression = "0 0 * * *";
+    }
 
     /// <summary>
     /// Root directory on disk. Relative paths are resolved against the host content root.
     /// </summary>
-    public string RootPath { get; init; } = DefaultRootPath;
+    public string RootPath { get; init; } = Defaults.RootPath;
 
     /// <summary>
     /// Request path the root directory is served from by the static files middleware.
     /// </summary>
-    public string RequestPath { get; init; } = DefaultRequestPath;
+    public string RequestPath { get; init; } = Defaults.RequestPath;
 
     /// <summary>
     /// Maximum accepted file size in bytes.
     /// </summary>
-    public long MaxFileSizeBytes { get; set; } = DefaultMaxFileSizeBytes;
+    public long MaxFileSizeBytes { get; set; } = Defaults.MaxFileSizeBytes;
 
     /// <summary>
     /// Allowed file extensions, including the leading dot.
@@ -40,36 +47,36 @@ public sealed class FileStorageOptions
     /// <summary>
     /// WebP encoder quality from 1 to 100. Higher values keep more detail and produce larger files.
     /// </summary>
-    public int WebpQuality { get; init; } = DefaultWebpQuality;
+    public int WebpQuality { get; init; } = Defaults.WebpQuality;
 
     /// <summary>
     /// Longest edge of the stored WebP, in pixels. Larger images are downscaled proportionally.
     /// </summary>
-    public int MaxImageDimension { get; set; } = DefaultMaxImageDimension;
+    public int MaxImageDimension { get; set; } = Defaults.MaxImageDimension;
 
     /// <summary>
     /// Largest accepted width or height of the uploaded image, in pixels.
     /// Guards against decompression bombs.
     /// </summary>
-    public int MaxSourceDimension { get; set; } = DefaultMaxSourceDimension;
+    public int MaxSourceDimension { get; set; } = Defaults.MaxSourceDimension;
 
     /// <summary>
     /// Longest edge of the generated thumbnail, in pixels. The thumbnail keeps the source aspect ratio.
     /// </summary>
-    public int ThumbnailMaxDimension { get; set; } = DefaultThumbnailMaxDimension;
+    public int ThumbnailMaxDimension { get; init; } = Defaults.ThumbnailMaxDimension;
 
     /// <summary>
     /// WebP encoder quality from 1 to 100 for the generated thumbnail.
     /// </summary>
-    public int ThumbnailWebpQuality { get; init; } = DefaultThumbnailWebpQuality;
+    public int ThumbnailWebpQuality { get; init; } = Defaults.ThumbnailWebpQuality;
 
     /// <summary>
     /// Maximum age in hours for temporary upload files before they are pruned by the cleanup job.
     /// </summary>
-    public int TempFileRetentionHours { get; set; } = DefaultTempFileRetentionHours;
+    public int TempFileRetentionHours { get; set; } = Defaults.TempFileRetentionHours;
 
     /// <summary>
     /// Cron expression for the temporary storage cleanup job.
     /// </summary>
-    public string TempCleanupCronExpression { get; set; } = DefaultTempCleanupCronExpression;
+    public string TempCleanupCronExpression { get; init; } = Defaults.TempCleanupCronExpression;
 }

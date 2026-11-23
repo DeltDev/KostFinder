@@ -78,16 +78,17 @@ public class KostsControllerTests
         // Arrange
         var query = new KostFilterQueryDto();
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _kostServiceMock
             .Setup(s => s.GetAllAsync(query, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<KostSummaryDto>>.Success(new PagedResult<KostSummaryDto>()));
 
         // Act
-        await _controller.GetAll(query, cancellationTokenSource.Token);
+        await _controller.GetAll(query, token);
 
         // Assert
         _kostServiceMock.Verify(
-            s => s.GetAllAsync(query, cancellationTokenSource.Token),
+            s => s.GetAllAsync(query, token),
             Times.Once);
     }
 
@@ -102,6 +103,107 @@ public class KostsControllerTests
 
         // Assert
         method.Should().NotBeNull();
+        allowAnonymousAttribute.Should().NotBeEmpty();
+    }
+
+    [Test]
+    public async Task GetFeatured_ServiceSuccess_ReturnsOkWithFeaturedKostsResponseDto()
+    {
+        // Arrange
+        var response = new FeaturedKostsResponseDto
+        {
+            Offices =
+            [
+                new FeaturedOfficeGroupDto
+                {
+                    OfficeId = Guid.NewGuid(),
+                    OfficeName = "PT. Formulatrix Indonesia Salatiga",
+                    City = "Salatiga",
+                    Kosts =
+                    [
+                        new FeaturedKostDto
+                        {
+                            Id = Guid.NewGuid(),
+                            Name = "Kost Mawar",
+                            Address = "Jl. Soekarno Hatta No.121",
+                            DistanceToOfficeMeters = 450,
+                            BasePriceMonthly = 1_500_000m,
+                            AvailableRooms = 2,
+                            Facilities = ["Wi-Fi"],
+                            ContactNumber = "6281234567890"
+                        }
+                    ]
+                }
+            ]
+        };
+
+        _kostServiceMock
+            .Setup(s => s.GetFeaturedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FeaturedKostsResponseDto>.Success(response));
+
+        // Act
+        var result = await _controller.GetFeatured(CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        okResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        okResult.Value.Should().BeSameAs(response);
+    }
+
+    [Test]
+    public async Task GetFeatured_ServiceFailure_ReturnsMappedErrorResult()
+    {
+        // Arrange
+        _kostServiceMock
+            .Setup(s => s.GetFeaturedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FeaturedKostsResponseDto>.Failure(
+                "Failed to load featured kosts.",
+                ServiceErrorType.Validation));
+
+        // Act
+        var result = await _controller.GetFeatured(CancellationToken.None);
+
+        // Assert
+        var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.Value.Should().BeOfType<ErrorResponse>()
+            .Which.Message.Should().Be("Failed to load featured kosts.");
+    }
+
+    [Test]
+    public async Task GetFeatured_CancellationTokenProvided_PassesTokenToService()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
+        _kostServiceMock
+            .Setup(s => s.GetFeaturedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<FeaturedKostsResponseDto>.Success(
+                new FeaturedKostsResponseDto()));
+
+        // Act
+        await _controller.GetFeatured(token);
+
+        // Assert
+        _kostServiceMock.Verify(
+            s => s.GetFeaturedAsync(token),
+            Times.Once);
+    }
+
+    [Test]
+    public void GetFeatured_ActionIsDecorated_AllowsAnonymousAccessOnFeaturedRoute()
+    {
+        // Arrange
+        var method = typeof(KostsController).GetMethod(nameof(KostsController.GetFeatured));
+
+        // Act
+        var httpGetAttribute = method?.GetCustomAttributes(typeof(HttpGetAttribute), true)
+            .Cast<HttpGetAttribute>()
+            .SingleOrDefault();
+        var allowAnonymousAttribute = method?.GetCustomAttributes(typeof(AllowAnonymousAttribute), true);
+
+        // Assert
+        httpGetAttribute.Should().NotBeNull();
+        httpGetAttribute!.Template.Should().Be("featured");
         allowAnonymousAttribute.Should().NotBeEmpty();
     }
 
@@ -170,16 +272,17 @@ public class KostsControllerTests
         // Arrange
         var kostId = Guid.NewGuid();
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _kostServiceMock
             .Setup(s => s.GetByIdAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(new KostDetailResponseDto { Id = kostId }));
 
         // Act
-        await _controller.GetById(kostId, cancellationTokenSource.Token);
+        await _controller.GetById(kostId, token);
 
         // Assert
         _kostServiceMock.Verify(
-            s => s.GetByIdAsync(kostId, cancellationTokenSource.Token),
+            s => s.GetByIdAsync(kostId, token),
             Times.Once);
     }
 
@@ -432,16 +535,17 @@ public class KostsControllerTests
         var kostId = Guid.NewGuid();
         var request = new UpdateKostRequestDto();
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _kostServiceMock
             .Setup(s => s.UpdateAsync(kostId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(new KostDetailResponseDto { Id = kostId }));
 
         // Act
-        await _controller.Update(kostId, request, cancellationTokenSource.Token);
+        await _controller.Update(kostId, request, token);
 
         // Assert
         _kostServiceMock.Verify(
-            s => s.UpdateAsync(kostId, request, cancellationTokenSource.Token),
+            s => s.UpdateAsync(kostId, request, token),
             Times.Once);
     }
 
@@ -577,16 +681,17 @@ public class KostsControllerTests
         var kostId = Guid.NewGuid();
         var request = new UpdateKostStatusRequestDto { Status = PublicationStatus.Private };
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _kostServiceMock
             .Setup(s => s.UpdateStatusAsync(kostId, request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<KostDetailResponseDto>.Success(new KostDetailResponseDto { Id = kostId }));
 
         // Act
-        await _controller.UpdateStatus(kostId, request, cancellationTokenSource.Token);
+        await _controller.UpdateStatus(kostId, request, token);
 
         // Assert
         _kostServiceMock.Verify(
-            s => s.UpdateStatusAsync(kostId, request, cancellationTokenSource.Token),
+            s => s.UpdateStatusAsync(kostId, request, token),
             Times.Once);
     }
 
@@ -810,16 +915,17 @@ public class KostsControllerTests
         // Arrange
         var kostId = Guid.NewGuid();
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _kostServiceMock
             .Setup(s => s.DeleteAsync(kostId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<bool>.Success(true));
 
         // Act
-        await _controller.Delete(kostId, cancellationTokenSource.Token);
+        await _controller.Delete(kostId, token);
 
         // Assert
         _kostServiceMock.Verify(
-            s => s.DeleteAsync(kostId, cancellationTokenSource.Token),
+            s => s.DeleteAsync(kostId, token),
             Times.Once);
     }
 
@@ -1276,6 +1382,7 @@ public class KostsControllerTests
         var kostId = Guid.NewGuid();
         var request = new UpdateKostRecommendationRequestDto { IsRecommended = false };
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         _kostServiceMock
             .Setup(s => s.UpdateHrRecommendationAsync(
                 kostId,
@@ -1285,11 +1392,11 @@ public class KostsControllerTests
                 new KostRecommendationResponseDto { Id = kostId }));
 
         // Act
-        await _controller.UpdateHrRecommendation(kostId, request, cancellationTokenSource.Token);
+        await _controller.UpdateHrRecommendation(kostId, request, token);
 
         // Assert
         _kostServiceMock.Verify(
-            s => s.UpdateHrRecommendationAsync(kostId, request, cancellationTokenSource.Token),
+            s => s.UpdateHrRecommendationAsync(kostId, request, token),
             Times.Once);
     }
 

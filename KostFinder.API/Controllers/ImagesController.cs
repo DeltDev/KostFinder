@@ -43,7 +43,7 @@ public class ImagesController(IFileStorageService fileStorageService) : Controll
     ///     Largest accepted HTTP request. The service enforces the exact file limit;
     ///     this cap makes the server reject oversized bodies with 413 before buffering them.
     /// </summary>
-    private const long MaxUploadRequestBytes = FileStorageOptions.DefaultMaxFileSizeBytes + MultipartOverheadBytes;
+    private const long MaxUploadRequestBytes = FileStorageOptions.Defaults.MaxFileSizeBytes + MultipartOverheadBytes;
 
     /// <summary>
     ///     Upload a kost photo (JPG, PNG or WebP, max 5 MB).

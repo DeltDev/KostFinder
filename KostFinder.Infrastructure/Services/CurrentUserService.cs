@@ -38,7 +38,7 @@ public class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICur
     }
 
     public bool IsAuthenticated =>
-        httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated == true && UserId.HasValue;
+        httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true && UserId.HasValue;
 
     public bool IsInRole(string role)
     {

@@ -1,4 +1,3 @@
-using System.Reflection;
 using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
@@ -148,8 +147,7 @@ public class OfficesControllerTests
                 -7.366327m,
                 110.514347m,
                 true,
-                DateTime.UtcNow,
-                null)
+                DateTime.UtcNow)
         };
 
         _officeServiceMock
@@ -216,8 +214,7 @@ public class OfficesControllerTests
                 -7.366327m,
                 110.514347m,
                 true,
-                DateTime.UtcNow,
-                null)
+                DateTime.UtcNow)
         };
 
         var query = new OfficeFilterQueryDto();
@@ -278,7 +275,7 @@ public class OfficesControllerTests
     {
         // Arrange
         var query = new OfficeFilterQueryDto(Search: "Salatiga", IsActive: true);
-        var offices = new List<OfficeResponseDto>();
+        IReadOnlyList<OfficeResponseDto> offices = [];
 
         _officeServiceMock
             .Setup(s => s.GetAllOfficesAsync(query, It.IsAny<CancellationToken>()))
@@ -333,15 +330,16 @@ public class OfficesControllerTests
     {
         // Arrange
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         _officeServiceMock
-            .Setup(s => s.GetOfficeSummaryAsync(cts.Token))
+            .Setup(s => s.GetOfficeSummaryAsync(token))
             .ReturnsAsync(ServiceResult<OfficeSummaryDto>.Success(new OfficeSummaryDto()));
 
         // Act
-        await _controller.GetSummary(cts.Token);
+        await _controller.GetSummary(token);
 
         // Assert
-        _officeServiceMock.Verify(s => s.GetOfficeSummaryAsync(cts.Token), Times.Once);
+        _officeServiceMock.Verify(s => s.GetOfficeSummaryAsync(token), Times.Once);
     }
 
     [Test]
@@ -365,8 +363,7 @@ public class OfficesControllerTests
             request.Latitude,
             request.Longitude,
             true,
-            DateTime.UtcNow,
-            null);
+            DateTime.UtcNow);
 
         _officeServiceMock
             .Setup(s => s.CreateOfficeAsync(request, It.IsAny<CancellationToken>()))
@@ -392,7 +389,7 @@ public class OfficesControllerTests
             .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
                 "Validation failed.",
                 ServiceErrorType.Validation,
-                new[] { "Office name is required." }));
+                ["Office name is required."]));
 
         // Act
         var result = await _controller.Create(request, CancellationToken.None);
@@ -466,6 +463,7 @@ public class OfficesControllerTests
     {
         // Arrange
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var request = new CreateOfficeRequestDto
         {
             Name = "Formulatrix Yogyakarta Hub",
@@ -475,14 +473,14 @@ public class OfficesControllerTests
             Longitude = 110.391285m
         };
         _officeServiceMock
-            .Setup(s => s.CreateOfficeAsync(request, cts.Token))
+            .Setup(s => s.CreateOfficeAsync(request, token))
             .ReturnsAsync(ServiceResult<OfficeResponseDto>.Success(new OfficeResponseDto()));
 
         // Act
-        await _controller.Create(request, cts.Token);
+        await _controller.Create(request, token);
 
         // Assert
-        _officeServiceMock.Verify(s => s.CreateOfficeAsync(request, cts.Token), Times.Once);
+        _officeServiceMock.Verify(s => s.CreateOfficeAsync(request, token), Times.Once);
     }
 
     [Test]
@@ -532,7 +530,7 @@ public class OfficesControllerTests
             .ReturnsAsync(ServiceResult<OfficeResponseDto>.Failure(
                 "Validation failed.",
                 ServiceErrorType.Validation,
-                new[] { "IsActive status is required." }));
+                ["IsActive status is required."]));
 
         // Act
         var result = await _controller.Update(officeId, request, CancellationToken.None);
@@ -616,16 +614,17 @@ public class OfficesControllerTests
         // Arrange
         var officeId = Guid.NewGuid();
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var request = new UpdateOfficeRequestDto("Name", "Addr", "City", -7.36m, 110.51m, true);
         _officeServiceMock
-            .Setup(s => s.UpdateOfficeAsync(officeId, request, cts.Token))
+            .Setup(s => s.UpdateOfficeAsync(officeId, request, token))
             .ReturnsAsync(ServiceResult<OfficeResponseDto>.Success(new OfficeResponseDto()));
 
         // Act
-        await _controller.Update(officeId, request, cts.Token);
+        await _controller.Update(officeId, request, token);
 
         // Assert
-        _officeServiceMock.Verify(s => s.UpdateOfficeAsync(officeId, request, cts.Token), Times.Once);
+        _officeServiceMock.Verify(s => s.UpdateOfficeAsync(officeId, request, token), Times.Once);
     }
 
     [Test]

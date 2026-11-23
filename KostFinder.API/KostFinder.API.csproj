@@ -25,4 +25,8 @@
       <ProjectReference Include="..\KostFinder.Infrastructure\KostFinder.Infrastructure.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <InternalsVisibleTo Include="KostFinder.Tests" />
+    </ItemGroup>
+
 </Project>

@@ -5,7 +5,6 @@ using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Facilities;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
-using KostFinder.Application.Validators.Facilities;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 
@@ -42,7 +41,7 @@ public class FacilityService(
                 Items = mapper.Map<IReadOnlyList<FacilityDto>>(page.Items),
                 PageNumber = page.PageNumber,
                 PageSize = page.PageSize,
-                TotalCount = page.TotalCount,
+                TotalCount = page.TotalCount
             }
         );
     }

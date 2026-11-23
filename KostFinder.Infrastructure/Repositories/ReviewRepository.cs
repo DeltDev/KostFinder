@@ -247,7 +247,7 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         IReadOnlyCollection<string> imagePaths,
         CancellationToken cancellationToken = default)
     {
-        if (imagePaths is null || imagePaths.Count == 0)
+        if (imagePaths.Count == 0)
         {
             return [];
         }

@@ -20,8 +20,9 @@ public class HrRecommendationTests : BaseTest
         await page.SearchAsync(name);
         await Expect(page.RowByName(name)).ToBeVisibleAsync();
 
-        await page.ToggleAsync(name, mark: true);
-        await Expect(Page.GetByText("Ditandai Rekomendasi HR", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await page.ToggleAsync(name, true);
+        await Expect(Page.GetByText("Ditandai Rekomendasi HR", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
         await Expect(Page.GetByText("Rekomendasi HR", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
@@ -47,8 +48,9 @@ public class HrRecommendationTests : BaseTest
         await page.SearchAsync(name);
         await Expect(page.RowByName(name)).ToBeVisibleAsync();
 
-        await page.ToggleAsync(name, mark: false);
-        await Expect(Page.GetByText("Rekomendasi Dicabut", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await page.ToggleAsync(name, false);
+        await Expect(Page.GetByText("Rekomendasi Dicabut", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
         await Expect(Page.GetByText("Rekomendasi HR", new PageGetByTextOptions { Exact = true })).ToHaveCountAsync(0);
@@ -60,7 +62,8 @@ public class HrRecommendationTests : BaseTest
         await SeedAuthAsync(UserForRole("KostOwner"));
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/hr/recommendations");
         await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.DashboardRoute());
-        await Expect(Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Rekomendasi Kos HR" })).ToHaveCountAsync(0);
+        await Expect(Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Rekomendasi Kos HR" }))
+            .ToHaveCountAsync(0);
     }
 
     [Test]

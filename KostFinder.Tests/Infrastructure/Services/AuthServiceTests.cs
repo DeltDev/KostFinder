@@ -13,7 +13,6 @@ using KostFinder.Tests.Support;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Moq;
-using NUnit.Framework;
 
 namespace KostFinder.Tests.Infrastructure.Services;
 
@@ -176,7 +175,7 @@ public class AuthServiceTests
         _jwtTokenServiceMock.Setup(m => m.GenerateToken(userId, user.Email, user.FullName, It.IsAny<IEnumerable<string>>()))
             .Returns("new-access-token");
 
-        var request = "old-refresh-token";
+        const string request = "old-refresh-token";
 
         // Act
         var result = await _authService.RefreshTokenAsync(request);
@@ -232,7 +231,7 @@ public class AuthServiceTests
         _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("expired-token", It.IsAny<CancellationToken>()))
             .ReturnsAsync(expiredToken);
 
-        var request = "expired-token";
+        const string request = "expired-token";
 
         // Act
         var result = await _authService.RefreshTokenAsync(request);
@@ -259,7 +258,7 @@ public class AuthServiceTests
         _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("revoked-token", It.IsAny<CancellationToken>()))
             .ReturnsAsync(revokedToken);
 
-        var request = "revoked-token";
+        const string request = "revoked-token";
 
         // Act
         var result = await _authService.RefreshTokenAsync(request);
@@ -285,7 +284,7 @@ public class AuthServiceTests
         _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("token-to-revoke", It.IsAny<CancellationToken>()))
             .ReturnsAsync(token);
 
-        var request = "token-to-revoke";
+        const string request = "token-to-revoke";
 
         // Act
         var result = await _authService.RevokeTokenAsync(request);
@@ -328,7 +327,7 @@ public class AuthServiceTests
         _refreshTokenRepositoryMock.Setup(r => r.GetByTokenAsync("already-revoked-token", It.IsAny<CancellationToken>()))
             .ReturnsAsync(token);
 
-        var request = "already-revoked-token";
+        const string request = "already-revoked-token";
 
         // Act
         var result = await _authService.RevokeTokenAsync(request);
@@ -620,7 +619,7 @@ public class AuthServiceTests
         // Act
         var result = await _authService.ChangePasswordAsync(
             Guid.NewGuid(),
-            new ChangePasswordRequestDto("current-password", "")
+            new ChangePasswordRequestDto("current-password")
         );
 
         // Assert

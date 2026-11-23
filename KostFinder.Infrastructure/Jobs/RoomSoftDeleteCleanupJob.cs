@@ -37,13 +37,10 @@ public class RoomSoftDeleteCleanupJob(
         var filePaths = new List<string>();
         if (config.DeletePhysicalFiles)
         {
-            foreach (var room in expiredRooms)
+            foreach (var img in expiredRooms.SelectMany(room => room.Images))
             {
-                foreach (var img in room.Images)
-                {
-                    if (!string.IsNullOrWhiteSpace(img.ImagePath)) filePaths.Add(img.ImagePath);
-                    if (!string.IsNullOrWhiteSpace(img.ThumbnailPath)) filePaths.Add(img.ThumbnailPath);
-                }
+                if (!string.IsNullOrWhiteSpace(img.ImagePath)) filePaths.Add(img.ImagePath);
+                if (!string.IsNullOrWhiteSpace(img.ThumbnailPath)) filePaths.Add(img.ThumbnailPath);
             }
         }
 

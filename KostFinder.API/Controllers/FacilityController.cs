@@ -23,7 +23,7 @@ public class FacilityController(IFacilityService facilityService) : ControllerBa
     ///
     ///     Sample request:
     ///
-    ///         GET /api/facilities/all?categories=Shared&categories=Environment&categories=Policy
+    ///         GET /api/facilities/all?categories=Shared&amp;categories=Environment&amp;categories=Policy
     ///
     ///     Sample response (200 OK):
     ///
@@ -52,10 +52,9 @@ public class FacilityController(IFacilityService facilityService) : ControllerBa
             cancellationToken
         );
 
-        if (!result.IsSuccess)
-            return BadRequest(result.ToErrorResponse());
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? BadRequest(result.ToErrorResponse())
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -108,10 +107,9 @@ public class FacilityController(IFacilityService facilityService) : ControllerBa
     )
     {
         var result = await facilityService.GetFacilitiesAsync(query, cancellationToken);
-        if (!result.IsSuccess)
-            return BadRequest(result.ToErrorResponse());
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? BadRequest(result.ToErrorResponse())
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -167,7 +165,7 @@ public class FacilityController(IFacilityService facilityService) : ControllerBa
             return result.ErrorType switch
             {
                 ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse()),
+                _ => BadRequest(result.ToErrorResponse())
             };
         }
 
@@ -230,7 +228,7 @@ public class FacilityController(IFacilityService facilityService) : ControllerBa
             {
                 ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
                 ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-                _ => BadRequest(result.ToErrorResponse()),
+                _ => BadRequest(result.ToErrorResponse())
             };
         }
 
@@ -280,15 +278,12 @@ public class FacilityController(IFacilityService facilityService) : ControllerBa
     )
     {
         var result = await facilityService.DeleteFacilityAsync(id, cancellationToken);
-
-        if (!result.IsSuccess)
-        {
-            return MapErrorResult(result);
-        }
-        return NoContent();
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : NoContent();
     }
 
-    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    private ObjectResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {
@@ -299,7 +294,7 @@ public class FacilityController(IFacilityService facilityService) : ControllerBa
             ),
             ServiceErrorType.NotFound => NotFound(result.ToErrorResponse()),
             ServiceErrorType.Conflict => Conflict(result.ToErrorResponse()),
-            _ => BadRequest(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
         };
     }
 }

@@ -311,7 +311,7 @@ public class KostDataSeederTests
             128);
     }
 
-    private static IReadOnlyList<ImagePathPairDto> PromoteToPermanent(IReadOnlyList<ImagePathPairDto> images) =>
+    private static List<ImagePathPairDto> PromoteToPermanent(IReadOnlyList<ImagePathPairDto> images) =>
         images
             .Select(image => new ImagePathPairDto(
                 image.ImagePath.Replace("/images/temp/kosts/", "/images/kosts/", StringComparison.Ordinal),

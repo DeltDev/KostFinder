@@ -1,6 +1,5 @@
 using FluentAssertions;
 using KostFinder.Application.Configurations;
-using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Jobs;

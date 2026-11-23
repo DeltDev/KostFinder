@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace KostFinder.Infrastructure.Persistence.Seeders;
 
-public class ReviewDataSeeder
+public class ReviewDataSeeder(AppDbContext context, ILogger<ReviewDataSeeder> logger)
 {
     private const string ReviewImageFolder = "/images/temp/reviews/";
 
@@ -71,15 +71,6 @@ public class ReviewDataSeeder
             14, [])
     ];
 
-    private readonly AppDbContext _context;
-    private readonly ILogger<ReviewDataSeeder> _logger;
-
-    public ReviewDataSeeder(AppDbContext context, ILogger<ReviewDataSeeder> logger)
-    {
-        _context = context;
-        _logger = logger;
-    }
-
     public async Task SeedAsync()
     {
         await EnsureSampleKostsAsync();
@@ -89,16 +80,16 @@ public class ReviewDataSeeder
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        var kosts = (await _context.KostProperties
+        var kosts = (await context.KostProperties
                 .Where(kost => sampleKostNames.Contains(kost.Name))
                 .ToListAsync())
             .ToDictionary(kost => kost.Name, StringComparer.Ordinal);
 
-        var authors = await _context.Users
+        var authors = await context.Users
             .Where(user => user.Email != null)
             .ToListAsync();
 
-        var existingReviews = await _context.Reviews
+        var existingReviews = await context.Reviews
             .Select(review => new { review.KostId, review.UserId, review.Comment })
             .ToListAsync();
 
@@ -159,18 +150,18 @@ public class ReviewDataSeeder
 
         if (reviews.Count == 0)
         {
-            _logger.LogInformation("Review sample data is already seeded.");
+            logger.LogInformation("Review sample data is already seeded.");
             return;
         }
 
-        await _context.Reviews.AddRangeAsync(reviews);
-        await _context.SaveChangesAsync();
+        await context.Reviews.AddRangeAsync(reviews);
+        await context.SaveChangesAsync();
 
-        _logger.LogInformation("Seeded {Count} sample reviews ({Images} review images).", reviews.Count,
+        logger.LogInformation("Seeded {Count} sample reviews ({Images} review images).", reviews.Count,
             reviews.Sum(review => review.Images.Count));
 
         if (skipped > 0)
-            _logger.LogWarning("Skipped {Count} sample reviews because the kost or author account is missing.",
+            logger.LogWarning("Skipped {Count} sample reviews because the kost or author account is missing.",
                 skipped);
     }
 
@@ -178,7 +169,7 @@ public class ReviewDataSeeder
     {
         foreach (var sample in SampleKosts)
         {
-            var exists = await _context.KostProperties
+            var exists = await context.KostProperties
                 .AnyAsync(kost => kost.Name == sample.Name);
 
             if (exists)
@@ -186,7 +177,7 @@ public class ReviewDataSeeder
                 continue;
             }
 
-            await _context.KostProperties.AddAsync(new KostProperty
+            await context.KostProperties.AddAsync(new KostProperty
             {
                 Name = sample.Name,
                 Address = sample.Address,
@@ -201,6 +192,6 @@ public class ReviewDataSeeder
             });
         }
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
     }
 }

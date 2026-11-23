@@ -1,7 +1,6 @@
 using FluentAssertions;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Validators.Auth;
-using NUnit.Framework;
 
 namespace KostFinder.Tests.Validators;
 
@@ -48,7 +47,7 @@ public class LoginRequestDtoValidatorTests
     public void Validate_EmptyPassword_HasValidationError()
     {
         // Arrange
-        var dto = new LoginRequestDto("admin@kostfinder.com", "");
+        var dto = new LoginRequestDto("admin@kostfinder.com");
 
         // Act
         var result = _validator.Validate(dto);

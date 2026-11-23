@@ -146,7 +146,7 @@ public class LocalFileStorageServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(storedFile.FileName, Does.EndWith(".webp"));
-            Assert.That(System.Text.Encoding.ASCII.GetString(savedBytes, 8, 4), Is.EqualTo("WEBP"));
+            Assert.That(Encoding.ASCII.GetString(savedBytes, 8, 4), Is.EqualTo("WEBP"));
         });
     }
 
@@ -447,10 +447,10 @@ public class LocalFileStorageServiceTests
         var result = await _service.GetImageAsync("kosts", storedFile.FileName);
 
         // Assert
-        Assert.That(result.IsSuccess, Is.True, result.Message);
-        Assert.That(result.Data, Is.Not.Null);
         Assert.Multiple(() =>
         {
+            Assert.That(result.IsSuccess, Is.True, result.Message);
+            Assert.That(result.Data, Is.Not.Null);
             Assert.That(result.Data!.ContentType, Is.EqualTo("image/webp"));
             Assert.That(result.Data.Content, Is.EqualTo(storedBytes));
             Assert.That(Encoding.ASCII.GetString(result.Data.Content, 8, 4), Is.EqualTo("WEBP"));
@@ -468,8 +468,11 @@ public class LocalFileStorageServiceTests
         var result = await _service.GetImageAsync("kosts", storedFile.ThumbnailFileName);
 
         // Assert
-        Assert.That(result.IsSuccess, Is.True, result.Message);
-        Assert.That(result.Data!.Content, Has.Length.EqualTo((int)storedFile.ThumbnailSizeBytes));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True, result.Message);
+            Assert.That(result.Data!.Content, Has.Length.EqualTo((int)storedFile.ThumbnailSizeBytes));
+        });
     }
 
     [Test]
@@ -585,7 +588,7 @@ public class LocalFileStorageServiceTests
             Assert.That(imageBytesAfter, Is.Not.EqualTo(imageBytesBefore));
             Assert.That(thumbnailBytesAfter, Is.Not.EqualTo(thumbnailBytesBefore));
             Assert.That(replaced.SizeBytes, Is.EqualTo(new FileInfo(imagePath).Length));
-            Assert.That(GetStoredFiles("reviews").Length, Is.EqualTo(2));
+            Assert.That(GetStoredFiles("reviews"), Has.Length.EqualTo(2));
             Assert.That(GetSpooledTempFiles(), Is.Empty);
         });
     }
@@ -669,7 +672,7 @@ public class LocalFileStorageServiceTests
             Assert.That(thumbnail.Content, Is.Not.Empty);
             Assert.That(replaced.FileName, Is.EqualTo(original.FileName));
             Assert.That(replaced.ThumbnailFileName, Is.EqualTo(original.ThumbnailFileName));
-            Assert.That(GetStoredFiles("reviews").Length, Is.EqualTo(2));
+            Assert.That(GetStoredFiles("reviews"), Has.Length.EqualTo(2));
         });
     }
 
@@ -883,6 +886,149 @@ public class LocalFileStorageServiceTests
         {
             Assert.That(result.IsSuccess, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ServiceErrorType.Validation));
+        });
+    }
+
+    [Test]
+    public async Task ImageExistsAsync_ExistingStoredFile_ReturnsTrue()
+    {
+        // Arrange
+        var storedFile = AssertSuccess(await _service.SaveFileAsync(
+            CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg")));
+
+        // Act
+        var exists = await _service.ImageExistsAsync("kosts", storedFile.FileName);
+
+        // Assert
+        Assert.That(exists, Is.True);
+    }
+
+    [Test]
+    public async Task ImageExistsAsync_MissingFile_ReturnsFalse()
+    {
+        // Act
+        var exists = await _service.ImageExistsAsync("kosts", $"{Guid.NewGuid():N}.webp");
+
+        // Assert
+        Assert.That(exists, Is.False);
+    }
+
+    [Test]
+    public async Task ImageExistsAsync_UnknownCategory_ReturnsFalse()
+    {
+        // Act
+        var exists = await _service.ImageExistsAsync("unknown", $"{Guid.NewGuid():N}.webp");
+
+        // Assert
+        Assert.That(exists, Is.False);
+    }
+
+    [Test]
+    public async Task ImageExistsAsync_NonStrictFileName_ReturnsFalse()
+    {
+        // Act
+        var exists = await _service.ImageExistsAsync("kosts", "../secret.webp");
+
+        // Assert
+        Assert.That(exists, Is.False);
+    }
+
+    [Test]
+    public void ImageExistsAsync_CancellationRequested_ThrowsWithoutCheckingFile()
+    {
+        // Arrange
+        using var cancellationTokenSource = new CancellationTokenSource();
+        cancellationTokenSource.Cancel();
+
+        // Act & Assert
+        Assert.ThrowsAsync<OperationCanceledException>(
+            () => _service.ImageExistsAsync("kosts", "photo.webp", cancellationTokenSource.Token));
+    }
+
+    [Test]
+    public async Task PromoteTempImagesAsync_EmptyCollection_ReturnsEmptySuccess()
+    {
+        // Act
+        var result = await _service.PromoteTempImagesAsync("rooms", []);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task PromoteTempImagesAsync_UnknownCategory_ReturnsValidationFailure()
+    {
+        // Act
+        var result = await _service.PromoteTempImagesAsync("unknown", []);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ServiceErrorType.Validation));
+        });
+    }
+
+    [Test]
+    public async Task PromoteTempImagesAsync_ExternalHttpPaths_ReturnsPathsUnchanged()
+    {
+        // Arrange
+        var pairs = new[]
+        {
+            new ImagePathPairDto(
+                "https://cdn.example.com/kosts/photo.webp",
+                "https://cdn.example.com/kosts/photo_thumb.webp")
+        };
+
+        // Act
+        var result = await _service.PromoteTempImagesAsync("kosts", pairs);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Data, Has.Count.EqualTo(1));
+            Assert.That(result.Data![0].ImagePath, Is.EqualTo(pairs[0].ImagePath));
+            Assert.That(result.Data[0].ThumbnailPath, Is.EqualTo(pairs[0].ThumbnailPath));
+        });
+    }
+
+    [Test]
+    public async Task PromoteTempImagesAsync_MoveFails_RollsBackAlreadyMovedFiles()
+    {
+        // Arrange
+        var firstFile = AssertSuccess(await _service.SaveFileAsync(
+            CreateRequest(CreateJpeg(), "first.jpg", "image/jpeg", "rooms")));
+        var secondFile = AssertSuccess(await _service.SaveFileAsync(
+            CreateRequest(CreateJpeg(), "second.jpg", "image/jpeg", "rooms")));
+        var pairs = new[]
+        {
+            new ImagePathPairDto(firstFile.Url, firstFile.ThumbnailUrl),
+            new ImagePathPairDto(secondFile.Url, secondFile.ThumbnailUrl)
+        };
+
+        var permanentDirectory = Path.Combine(_contentRoot, "Storage", "Images", "rooms");
+        Directory.CreateDirectory(permanentDirectory);
+        var blockedDestination = Path.Combine(
+            permanentDirectory,
+            secondFile.ThumbnailFileName.ToLowerInvariant());
+        Directory.CreateDirectory(blockedDestination);
+
+        // Act & Assert
+        Assert.That(
+            async () => await _service.PromoteTempImagesAsync("rooms", pairs),
+            Throws.InstanceOf<IOException>().Or.InstanceOf<UnauthorizedAccessException>());
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.Exists(StorageDirectory("rooms", firstFile.FileName)), Is.True);
+            Assert.That(File.Exists(StorageDirectory("rooms", firstFile.ThumbnailFileName)), Is.True);
+            Assert.That(File.Exists(StorageDirectory("rooms", secondFile.FileName)), Is.True);
+            Assert.That(File.Exists(StorageDirectory("rooms", secondFile.ThumbnailFileName)), Is.True);
+            Assert.That(Directory.Exists(blockedDestination), Is.True);
         });
     }
 

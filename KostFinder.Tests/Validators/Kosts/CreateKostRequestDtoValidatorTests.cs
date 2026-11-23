@@ -175,10 +175,51 @@ public class CreateKostRequestDtoValidatorTests
     }
 
     [Test]
+    public void Validate_HttpGmapsUrl_ValidationSucceeds()
+    {
+        // Arrange
+        var dto = CreateValidDto(gmapsUrl: "http://maps.google.com/?q=-7.3550,110.5100");
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
     public void Validate_InvalidContactNumber_HasValidationError()
     {
         // Arrange
         var dto = CreateValidDto(contactNumber: "123-abc");
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateKostRequestDto.ContactNumber));
+    }
+
+    [Test]
+    public void Validate_EmptyContactNumber_HasValidationError()
+    {
+        // Arrange
+        var dto = CreateValidDto(contactNumber: string.Empty);
+
+        // Act
+        var result = _validator.Validate(dto);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateKostRequestDto.ContactNumber));
+    }
+
+    [Test]
+    public void Validate_ContactNumberExceedsMaxLength_HasValidationError()
+    {
+        // Arrange
+        var dto = CreateValidDto(contactNumber: new string('6', 31));
 
         // Act
         var result = _validator.Validate(dto);

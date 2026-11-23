@@ -29,7 +29,8 @@ public class ReviewTests : BaseTest
         await form.SetCaptionAsync(0, "Foto depan kost");
         await form.SubmitCreateAsync();
 
-        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await Expect(Page.GetByText(comment, new PageGetByTextOptions { Exact = false })).ToBeVisibleAsync();
 
         var reviews = await userLease.Api.GetReviewsForKostAsync(kostId, comment);
@@ -55,7 +56,7 @@ public class ReviewTests : BaseTest
         await using var userLease = await CreateLeaseAsync("User", "Edit Reviewer");
 
         var originalComment = TestDataFactory.UniqueName("Original review");
-        await CreateReviewFixtureAsync(userLease, kostId, originalComment, withPhoto: true);
+        await CreateReviewFixtureAsync(userLease, kostId, originalComment, true);
 
         var form = new ReviewForm(Page);
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
@@ -111,7 +112,8 @@ public class ReviewTests : BaseTest
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/kosts/" + kostId);
 
-        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tulis Ulasan" })).ToHaveCountAsync(0);
+        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tulis Ulasan" }))
+            .ToHaveCountAsync(0);
     }
 
     [Test]
@@ -130,9 +132,11 @@ public class ReviewTests : BaseTest
         await form.SetCaptionAsync(0, "Foto satu");
         await form.SetCaptionAsync(1, "Foto dua");
         await form.SubmitCreateAsync();
-        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Perbesar foto ulasan 1" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Perbesar foto ulasan 1" })
+            .ClickAsync();
         var dialog = Page.GetByRole(AriaRole.Dialog).Filter(new LocatorFilterOptions
         {
             Has = Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tutup galeri" })

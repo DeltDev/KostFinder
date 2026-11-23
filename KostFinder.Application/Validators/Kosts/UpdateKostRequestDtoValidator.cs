@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using FluentValidation;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.DTOs.Kosts;
@@ -69,29 +68,23 @@ public class UpdateKostRequestDtoValidator : AbstractValidator<UpdateKostRequest
         RuleFor(x => x.Images).NotNull().WithMessage("Images cannot be null.");
 
         RuleForEach(x => x.Images)
-            .SetValidator(new CreateKostImageDtoValidator(allowPermanentPaths: true));
+            .SetValidator(new CreateKostImageDtoValidator(true));
     }
 
     private static bool BeValidHttpUrl(string? url)
     {
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return true;
-        }
+        if (string.IsNullOrWhiteSpace(url)) return true;
 
         return Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+               && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
     }
 
     private static bool BeValidIndonesianWhatsAppNumber(string? rawPhoneNumber)
     {
-        if (string.IsNullOrWhiteSpace(rawPhoneNumber))
-        {
-            return false;
-        }
+        if (string.IsNullOrWhiteSpace(rawPhoneNumber)) return false;
 
         var normalized = PhoneNumberNormalizer.NormalizeToIndonesianWhatsApp(rawPhoneNumber);
         return normalized.Length <= 30
-            && KostValidationPatterns.NormalizedIndonesianPhoneRegex().IsMatch(normalized);
+               && KostValidationPatterns.NormalizedIndonesianPhoneRegex().IsMatch(normalized);
     }
 }

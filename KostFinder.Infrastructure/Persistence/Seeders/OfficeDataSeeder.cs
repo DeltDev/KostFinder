@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace KostFinder.Infrastructure.Persistence.Seeders;
 
-public class OfficeDataSeeder
+public class OfficeDataSeeder(AppDbContext context, ILogger<OfficeDataSeeder> logger)
 {
     private static readonly (string Name, string Address, string City, decimal Latitude, decimal Longitude)[] DefaultOffices =
     [
@@ -38,18 +38,9 @@ public class OfficeDataSeeder
         )
     ];
 
-    private readonly AppDbContext _context;
-    private readonly ILogger<OfficeDataSeeder> _logger;
-
-    public OfficeDataSeeder(AppDbContext context, ILogger<OfficeDataSeeder> logger)
-    {
-        _context = context;
-        _logger = logger;
-    }
-
     public async Task SeedAsync()
     {
-        var existingNames = await _context.Offices
+        var existingNames = await context.Offices
             .IgnoreQueryFilters()
             .Select(o => o.Name)
             .ToListAsync();
@@ -74,13 +65,13 @@ public class OfficeDataSeeder
 
         if (officesToAdd.Count == 0)
         {
-            _logger.LogInformation("Office master data is already seeded.");
+            logger.LogInformation("Office master data is already seeded.");
             return;
         }
 
-        await _context.Offices.AddRangeAsync(officesToAdd);
-        await _context.SaveChangesAsync();
+        await context.Offices.AddRangeAsync(officesToAdd);
+        await context.SaveChangesAsync();
 
-        _logger.LogInformation("Seeded {Count} default offices.", officesToAdd.Count);
+        logger.LogInformation("Seeded {Count} default offices.", officesToAdd.Count);
     }
 }

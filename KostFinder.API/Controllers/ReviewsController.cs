@@ -94,13 +94,10 @@ public class ReviewsController(
         // Staff read every review; a kost owner only reads the reviews of the properties they own.
         var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
             || currentUserService.IsInRole(nameof(UserRole.HumanResources));
-        var ownerId = isStaff ? (Guid?)null : currentUserService.UserId;
+        var ownerId = isStaff ? null : currentUserService.UserId;
 
         var result = await reviewService.GetReviewsAsync(query, ownerId, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -159,10 +156,7 @@ public class ReviewsController(
         CancellationToken cancellationToken)
     {
         var result = await reviewService.GetKostReviewsAsync(kostId, query, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -218,13 +212,10 @@ public class ReviewsController(
         // Staff read every review; anyone else reads only the review they wrote or one on a kost they own.
         var isStaff = currentUserService.IsInRole(nameof(UserRole.Admin))
             || currentUserService.IsInRole(nameof(UserRole.HumanResources));
-        var callerId = isStaff ? (Guid?)null : currentUserService.UserId;
+        var callerId = isStaff ? null : currentUserService.UserId;
 
         var result = await reviewService.GetReviewAsync(id, callerId, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -275,10 +266,7 @@ public class ReviewsController(
             return Unauthorized(new ErrorResponse("User identifier claim not found in token."));
 
         var result = await reviewService.GetReviewsOwnedBySelfAsync(userId.Value, query, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
     /// <summary>
@@ -344,10 +332,7 @@ public class ReviewsController(
         }
 
         var result = await reviewService.DeleteReviewAsync(id, callerId, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return NoContent();
+        return !result.IsSuccess ? MapErrorResult(result) : NoContent();
     }
 
     /// <summary>
@@ -445,11 +430,10 @@ public class ReviewsController(
         CancellationToken cancellationToken,
         [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey = null)
     {
-        var result = await reviewService.CreateReviewAsync(request, cancellationToken, idempotencyKey);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Created($"/api/reviews/kost/{request.KostId}", result.Data);
+        var result = await reviewService.CreateReviewAsync(request, idempotencyKey, cancellationToken);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Created($"/api/reviews/kost/{request.KostId}", result.Data);
     }
 
     /// <summary>
@@ -527,13 +511,10 @@ public class ReviewsController(
         CancellationToken cancellationToken)
     {
         var result = await reviewService.UpdateReviewAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess ? MapErrorResult(result) : Ok(result.Data);
     }
 
-    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    private ObjectResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {

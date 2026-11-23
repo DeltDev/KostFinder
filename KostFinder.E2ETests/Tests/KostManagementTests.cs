@@ -19,22 +19,22 @@ public class KostManagementTests : BaseTest
         await form.OpenCreateAsync();
         await form.FillAsync(name, "Campur (Pria & Wanita)", "E2E description", "Jl. E2E No. 1", "08123456789");
         await form.UploadImageAsync(TestDataFactory.TestImagePath);
-        await Expect(Page.GetByText("Foto Berhasil Diunggah", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Foto Berhasil Diunggah", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await form.SubmitCreateAsync();
 
-        await Expect(Page.GetByText("Kost Berhasil Didaftarkan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Kost Berhasil Didaftarkan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.ManageKostsRoute());
 
         var manage = new ManageKostsPage(Page, Settings.BaseUrl);
         await Expect(manage.RowByName(name)).ToBeVisibleAsync();
-        await Expect(manage.RowByName(name).GetByText("Privat", new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(manage.RowByName(name).GetByText("Privat", new LocatorGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var id = await lease.Api.FindManagedKostIdAsync(name);
         Assert.That(id, Is.Not.Null, "created kost should be queryable via manage endpoint");
-        if (id.HasValue)
-        {
-            lease.TrackKost(id.Value);
-        }
+        if (id.HasValue) lease.TrackKost(id.Value);
     }
 
     [Test]
@@ -66,11 +66,14 @@ public class KostManagementTests : BaseTest
         await manage.OpenAsync();
         await manage.ChangeStatusAsync(name, "Publik");
 
-        await Expect(Page.GetByText("Gagal Mengubah Status", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Gagal Mengubah Status", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         // The dialog stays open on failure and its modal hides the table from ARIA lookups.
-        await Page.GetByRole(AriaRole.Alertdialog).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Batal" }).ClickAsync();
-        await Expect(manage.RowByName(name).GetByText("Privat", new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Page.GetByRole(AriaRole.Alertdialog)
+            .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Batal" }).ClickAsync();
+        await Expect(manage.RowByName(name).GetByText("Privat", new LocatorGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
     }
 
     [Test]
@@ -86,7 +89,8 @@ public class KostManagementTests : BaseTest
         await manage.OpenAsync();
         await manage.ChangeStatusAsync(name, "Publik");
 
-        await Expect(Page.GetByText("Status Berhasil Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Status Berhasil Diperbarui", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();
@@ -109,10 +113,12 @@ public class KostManagementTests : BaseTest
         await manage.OpenEditAsync(originalName);
 
         var form = new KostFormPage(Page, Settings.BaseUrl);
-        await form.FillAsync(newName, "Campur (Pria & Wanita)", "Updated description", "Jl. Updated No. 2", "08123456789");
+        await form.FillAsync(newName, "Campur (Pria & Wanita)", "Updated description", "Jl. Updated No. 2",
+            "08123456789");
         await form.SubmitEditAsync();
 
-        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var detail = new KostDetailPage(Page, Settings.BaseUrl);
         await detail.OpenAsync(kostId.ToString());
@@ -164,11 +170,11 @@ public class KostManagementTests : BaseTest
     public async Task KostManagement_AsOtherOwner_HidesOwnedKost()
     {
         // Two distinct owners are required here, so use throwaway identities.
-        await using var ownerA = await CreateLeaseAsync("KostOwner", "Owner A", throwaway: true);
+        await using var ownerA = await CreateLeaseAsync("KostOwner", "Owner A", true);
         var name = TestDataFactory.UniqueName("Kost Owner A");
         await CreatePrivateKostAsync(ownerA, name);
 
-        await using var ownerB = await CreateLeaseAsync("KostOwner", "Owner B", throwaway: true);
+        await using var ownerB = await CreateLeaseAsync("KostOwner", "Owner B", true);
         var manage = new ManageKostsPage(Page, Settings.BaseUrl);
         await manage.OpenAsync();
         await manage.SearchBox.FillAsync(name);
@@ -186,8 +192,10 @@ public class KostManagementTests : BaseTest
         await form.OpenCreateAsync();
         await form.UploadInvalidFileAsync(TestDataFactory.BadImagePath);
 
-        await Expect(Page.GetByText("Format Tidak Didukung", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Format Tidak Didukung", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
     }
+
     [Test]
     [Category("Role:KostOwner")]
     public async Task KostManagement_EditAllFields_PersistsChanges()
@@ -213,7 +221,8 @@ public class KostManagementTests : BaseTest
         await form.ToggleFacilityAsync("Kulkas");
         await form.SubmitEditAsync();
 
-        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var detail = await lease.Api.GetKostDetailAsync(kostId);
         Assert.Multiple(() =>
@@ -244,7 +253,8 @@ public class KostManagementTests : BaseTest
         await form.UploadImageAsync(TestDataFactory.TestImagePath);
         await form.SubmitCreateAsync();
 
-        await Expect(Page.GetByText("Kost Berhasil Didaftarkan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Kost Berhasil Didaftarkan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.ManageKostsRoute());
 
         var manage = new ManageKostsPage(Page, Settings.BaseUrl);
@@ -272,7 +282,8 @@ public class KostManagementTests : BaseTest
         // Combobox filters on "Full Name (email)", not on email alone.
         await manage.AssignOwnerAsync(name, "Kost Owner Demo");
 
-        await Expect(Page.GetByText("Kepemilikan Ditautkan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Kepemilikan Ditautkan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var detail = await lease.Api.GetKostDetailAsync(kostId);
         Assert.That(detail.OwnerId, Is.Not.Null);
@@ -291,9 +302,11 @@ public class KostManagementTests : BaseTest
         await form.UploadImagesAsync(TestDataFactory.TestImagePath);
 
         await form.SetCoverAsync(1);
-        await Expect(Page.GetByText("Foto Utama Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Foto Utama Diperbarui", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await form.SubmitEditAsync();
-        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var afterCover = await lease.Api.GetKostDetailAsync(kostId);
         Assert.That(afterCover.Images, Has.Count.EqualTo(2));
@@ -302,7 +315,8 @@ public class KostManagementTests : BaseTest
         await form.OpenEditAsync(kostId);
         await form.RemovePhotoAsync(1);
         await form.SubmitEditAsync();
-        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Perubahan Disimpan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var afterRemove = await lease.Api.GetKostDetailAsync(kostId);
         Assert.That(afterRemove.Images, Has.Count.EqualTo(1));
@@ -319,6 +333,7 @@ public class KostManagementTests : BaseTest
         await form.UploadImageAsync(TestDataFactory.TestImagePath);
         await form.SubmitCreateAsync();
 
-        await Expect(Page.GetByText("Formulir Belum Lengkap", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Formulir Belum Lengkap", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
     }
 }

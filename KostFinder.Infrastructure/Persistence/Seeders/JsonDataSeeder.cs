@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using KostFinder.Application.Common.Helpers;
 using KostFinder.Application.DTOs.Files;
@@ -12,10 +13,11 @@ using Microsoft.Extensions.Logging;
 namespace KostFinder.Infrastructure.Persistence.Seeders;
 
 /// <summary>
-/// Seeds users, kosts and reviews from the JSON files under the configured seed root. This is the
-/// alternative to the code-based Identity/Kost/Review seeders – Program.cs runs exactly one of them.
-/// Facility and office master data is still seeded by the shared seeders before this runs.
+///     Seeds users, kosts and reviews from the JSON files under the configured seed root. This is the
+///     alternative to the code-based Identity/Kost/Review seeders – Program.cs runs exactly one of them.
+///     Facility and office master data is still seeded by the shared seeders before this runs.
 /// </summary>
+[SuppressMessage("ReSharper", "ClassNeverInstantiated.Local", Justification = "Seed DTOs are deserialized by System.Text.Json.")]
 public class JsonDataSeeder(
     AppDbContext context,
     UserManager<ApplicationUser> userManager,
@@ -29,47 +31,6 @@ public class JsonDataSeeder(
     private const string ReviewImageCategory = "reviews";
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
-    private sealed record SeedUser(string Email, string Password, string FullName, string Role);
-
-    private sealed record SeedImage(string Path, string Caption, int DisplayOrder);
-
-    private sealed record SeedRoom(
-        string Name,
-        int AvailableRooms,
-        decimal PriceMonthly,
-        decimal? Length,
-        decimal? Width,
-        string? Description,
-        string[]? FacilityNames,
-        SeedImage[]? Images);
-
-    private sealed record SeedKost(
-        string? OwnerEmail,
-        string Name,
-        string Description,
-        string Type,
-        string Address,
-        decimal Latitude,
-        decimal Longitude,
-        string GmapsUrl,
-        string ContactName,
-        string ContactNumber,
-        string Status,
-        string[]? FacilityNames,
-        SeedRoom[]? Rooms,
-        SeedImage[]? Images);
-
-    private sealed record SeedReviewImage(string Path, string Caption);
-
-    private sealed record SeedReview(
-        string KostName,
-        string AuthorEmail,
-        int Rating,
-        int? CleanlinessRating,
-        int? SafetyRating,
-        string Comment,
-        SeedReviewImage[]? Images);
 
     public async Task SeedAsync(string jsonRoot, CancellationToken cancellationToken = default)
     {
@@ -120,7 +81,7 @@ public class JsonDataSeeder(
 
         foreach (var seed in users)
         {
-            if (!Enum.TryParse<UserRole>(seed.Role, ignoreCase: true, out var role))
+            if (!Enum.TryParse<UserRole>(seed.Role, true, out var role))
                 throw new InvalidDataException($"Unknown role '{seed.Role}' for user '{seed.Email}' in Users.json.");
 
             var roleName = role.ToString();
@@ -213,9 +174,9 @@ public class JsonDataSeeder(
 
         foreach (var def in toSeed)
         {
-            if (!Enum.TryParse<KostType>(def.Type, ignoreCase: true, out var type))
+            if (!Enum.TryParse<KostType>(def.Type, true, out var type))
                 throw new InvalidDataException($"Kost '{def.Name}' has unknown type '{def.Type}'.");
-            if (!Enum.TryParse<PublicationStatus>(def.Status, ignoreCase: true, out var status))
+            if (!Enum.TryParse<PublicationStatus>(def.Status, true, out var status))
                 throw new InvalidDataException($"Kost '{def.Name}' has unknown status '{def.Status}'.");
 
             Guid? ownerId = null;
@@ -535,9 +496,7 @@ public class JsonDataSeeder(
         var value = contactNumber.Trim();
         if (value.StartsWith('0'))
             return "62" + value[1..];
-        if (value.StartsWith("+62"))
-            return value[1..];
-        return value;
+        return value.StartsWith("+62") ? value[1..] : value;
     }
 
     private static async Task<(string ContentType, string Extension)> DetectImageFormatAsync(
@@ -549,27 +508,72 @@ public class JsonDataSeeder(
         var read = await content.ReadAsync(header, cancellationToken);
         content.Position = 0;
 
-        if (read >= 8 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E &&
-            header[3] == 0x47 && header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A &&
-            header[7] == 0x0A)
-            return ("image/png", ".png");
-
-        if (read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
-            return ("image/jpeg", ".jpg");
-
-        if (read >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 &&
-            header[3] == 0x46 && header[8] == 0x57 && header[9] == 0x45 &&
-            header[10] == 0x42 && header[11] == 0x50)
-            return ("image/webp", ".webp");
-
         var extension = Path.GetExtension(source).ToLowerInvariant();
-        return (ContentTypeFor(extension), extension);
+        return read switch
+        {
+            >= 8 when header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E &&
+                      header[3] == 0x47 && header[4] == 0x0D && header[5] == 0x0A &&
+                      header[6] == 0x1A && header[7] == 0x0A => ("image/png", ".png"),
+            >= 3 when header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF =>
+                ("image/jpeg", ".jpg"),
+            >= 12 when header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 &&
+                       header[3] == 0x46 && header[8] == 0x57 && header[9] == 0x45 &&
+                       header[10] == 0x42 && header[11] == 0x50 => ("image/webp", ".webp"),
+            _ => (ContentTypeFor(extension), extension)
+        };
     }
 
-    private static string ContentTypeFor(string extension) => extension switch
+    private static string ContentTypeFor(string extension)
     {
-        ".png" => "image/png",
-        ".webp" => "image/webp",
-        _ => "image/jpeg"
-    };
+        return extension switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "image/jpeg"
+        };
+    }
+
+    private sealed record SeedUser(string Email, string Password, string FullName, string Role);
+
+    private sealed record SeedImage(string Path, string Caption, int DisplayOrder);
+
+    private sealed record SeedRoom(
+        string Name,
+        int AvailableRooms,
+        decimal PriceMonthly,
+        decimal? Length,
+        decimal? Width,
+        string? Description,
+        string[]? FacilityNames,
+        SeedImage[]? Images
+    );
+
+    private sealed record SeedKost(
+        string? OwnerEmail,
+        string Name,
+        string Description,
+        string Type,
+        string Address,
+        decimal Latitude,
+        decimal Longitude,
+        string GmapsUrl,
+        string ContactName,
+        string ContactNumber,
+        string Status,
+        string[]? FacilityNames,
+        SeedRoom[]? Rooms,
+        SeedImage[]? Images
+    );
+
+    private sealed record SeedReviewImage(string Path, string Caption);
+
+    private sealed record SeedReview(
+        string KostName,
+        string AuthorEmail,
+        int Rating,
+        int? CleanlinessRating,
+        int? SafetyRating,
+        string Comment,
+        SeedReviewImage[]? Images
+    );
 }

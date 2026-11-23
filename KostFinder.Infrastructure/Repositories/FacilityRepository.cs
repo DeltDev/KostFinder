@@ -28,10 +28,7 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
             );
         }
 
-        if (query.Category is not null)
-        {
-            facilities = facilities.Where(facility => facility.Category == query.Category);
-        }
+        if (query.Category is not null) facilities = facilities.Where(facility => facility.Category == query.Category);
 
         var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
         var totalCount = await facilities.CountAsync(cancellationToken);
@@ -48,7 +45,7 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
             Items = items,
             PageNumber = pageNumber,
             PageSize = query.PageSize,
-            TotalCount = totalCount,
+            TotalCount = totalCount
         };
     }
 
@@ -60,9 +57,7 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
         var query = context.Facilities.AsNoTracking();
 
         if (categories is not null && categories.Count > 0)
-        {
             query = query.Where(facility => categories.Contains(facility.Category));
-        }
 
         return await query
             .OrderBy(facility => facility.Name)
@@ -76,10 +71,7 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
     )
     {
         var idList = ids.Distinct().ToList();
-        if (idList.Count == 0)
-        {
-            return [];
-        }
+        if (idList.Count == 0) return [];
 
         return await context
             .Facilities.AsNoTracking()
@@ -106,11 +98,12 @@ public class FacilityRepository(AppDbContext context) : IFacilityRepository
         CancellationToken cancellationToken = default
     )
     {
-        var normalizedName = name.Trim().ToLowerInvariant();
+        var pattern = LikePattern.Escape(name.Trim());
 
         return await context
             .Facilities.AsNoTracking()
-            .AnyAsync(facility => facility.Name.ToLower() == normalizedName, cancellationToken);
+            .AnyAsync(facility => EF.Functions.Like(facility.Name, pattern, "\\"),
+                cancellationToken);
     }
 
     public async Task AddAsync(Facility facility, CancellationToken cancellationToken = default)

@@ -51,8 +51,10 @@ public class MyReviewsTests : BaseTest
         await Expect(page.CardByComment(comment)).ToBeVisibleAsync();
         await Expect(page.KostLink(kostName)).ToBeVisibleAsync();
         await ExpectSubratingsAsync(5, 4, 3);
-        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Edit Ulasan" })).ToBeVisibleAsync();
-        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Hapus Ulasan" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Edit Ulasan" }))
+            .ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Hapus Ulasan" }))
+            .ToBeVisibleAsync();
     }
 
     [Test]
@@ -86,8 +88,8 @@ public class MyReviewsTests : BaseTest
         await using var userLease = await CreateLeaseAsync("User", "MyReviews User", true);
         var high = TestDataFactory.UniqueName("Five star");
         var low = TestDataFactory.UniqueName("Three star");
-        userLease.TrackReview(await userLease.Api.CreateReviewAsync(kostId, high, rating: 5));
-        userLease.TrackReview(await userLease.Api.CreateReviewAsync(kostId, low, rating: 3));
+        userLease.TrackReview(await userLease.Api.CreateReviewAsync(kostId, high));
+        userLease.TrackReview(await userLease.Api.CreateReviewAsync(kostId, low, 3));
 
         var page = new MyReviewsPage(Page, Settings.BaseUrl);
         await page.OpenAsync();
@@ -116,7 +118,8 @@ public class MyReviewsTests : BaseTest
         var page = new MyReviewsPage(Page, Settings.BaseUrl);
         await page.OpenAsync();
         await page.SearchAsync(TestDataFactory.UniqueName("NoSuchReview"));
-        await Expect(Page.GetByText("Ulasan tidak ditemukan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan tidak ditemukan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await Expect(Page.GetByText("Tidak ada ulasan yang sesuai dengan kriteria pencarian Anda.")).ToBeVisibleAsync();
 
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Reset Filter" }).ClickAsync();
@@ -132,7 +135,9 @@ public class MyReviewsTests : BaseTest
         await page.OpenAsync();
 
         await Expect(Page.GetByText("Belum ada ulasan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
-        await Expect(Page.GetByText("Ulasan yang Anda tulis akan muncul di sini setelah Anda menginap dan memberikan penilaian."))
+        await Expect(
+                Page.GetByText(
+                    "Ulasan yang Anda tulis akan muncul di sini setelah Anda menginap dan memberikan penilaian."))
             .ToBeVisibleAsync();
         await Page.GetByText("Jelajahi Kost", new PageGetByTextOptions { Exact = true }).ClickAsync();
         await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.KostsRoute());
@@ -275,7 +280,8 @@ public class MyReviewsTests : BaseTest
         await page.OpenAsync();
         await Expect(page.CardByComment(own)).ToBeVisibleAsync();
         await Expect(page.CardByComment(other)).ToHaveCountAsync(0);
-        Assert.That((await adminLease.Api.GetMyReviewsAsync()).Select(review => review.Comment), Does.Not.Contain(other));
+        Assert.That((await adminLease.Api.GetMyReviewsAsync()).Select(review => review.Comment),
+            Does.Not.Contain(other));
     }
 
     [Test]
@@ -307,7 +313,8 @@ public class MyReviewsTests : BaseTest
         await form.UploadPhotosAsync(TestDataFactory.TestImagePath);
         await form.SetCaptionAsync(0, "Foto create user");
         await form.SubmitCreateAsync();
-        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var saved = await userLease.Api.GetMyReviewsAsync(comment);
         Assert.That(saved, Has.Count.EqualTo(1));
@@ -339,7 +346,8 @@ public class MyReviewsTests : BaseTest
         await form.UploadPhotosAsync(TestDataFactory.TestImagePath);
         await form.SetCaptionAsync(0, "Foto create HR");
         await form.SubmitCreateAsync();
-        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var saved = await hrLease.Api.GetMyReviewsAsync(comment);
         Assert.That(saved, Has.Count.EqualTo(1));
@@ -369,7 +377,8 @@ public class MyReviewsTests : BaseTest
         await form.UploadPhotosAsync(TestDataFactory.TestImagePath);
         await form.SetCaptionAsync(0, "Foto create admin");
         await form.SubmitCreateAsync();
-        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Ulasan Berhasil Dikirim", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         var saved = await adminLease.Api.GetMyReviewsAsync(comment);
         Assert.That(saved, Has.Count.EqualTo(1));

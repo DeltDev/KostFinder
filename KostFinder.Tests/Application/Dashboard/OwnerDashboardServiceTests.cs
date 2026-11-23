@@ -71,7 +71,7 @@ public class OwnerDashboardServiceTests
                     AvailableRooms: 6,
                     TotalRooms: 10,
                     MonthlyPrice: 1450000m
-                ),
+                )
             ]
             );
         _reviewRepositoryMock
@@ -87,7 +87,7 @@ public class OwnerDashboardServiceTests
                     Rating: 5,
                     Comment: "Kamar bersih dan pemilik responsif.",
                     CreatedAt: reviewCreatedAt
-                ),
+                )
             ]
             );
 
@@ -108,7 +108,7 @@ public class OwnerDashboardServiceTests
                 AvailableRooms = 14,
                 OccupiedRooms = 14,
                 AverageRating = 4.6m,
-                ReviewCount = 18,
+                ReviewCount = 18
             }
         );
         result.Data.Kosts.Should().ContainSingle();
@@ -121,7 +121,7 @@ public class OwnerDashboardServiceTests
                 Status = PublicationStatus.Public,
                 AvailableRooms = 6,
                 TotalRooms = 10,
-                MonthlyPrice = 1450000m,
+                MonthlyPrice = 1450000m
             }
         );
         result.Data.RecentReviews.Should().ContainSingle();
@@ -133,7 +133,7 @@ public class OwnerDashboardServiceTests
                 KostName = "Kost Griya Salatiga",
                 Rating = 5,
                 Comment = "Kamar bersih dan pemilik responsif.",
-                CreatedAt = reviewCreatedAt,
+                CreatedAt = reviewCreatedAt
             }
         );
 

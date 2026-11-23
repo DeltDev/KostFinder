@@ -58,7 +58,7 @@ public class UserServiceAtomicityTests
         // Arrange
         await SeedRoleAsync("User");
 
-        using var context = _database.CreateContext(
+        await using var context = _database.CreateContext(
             new FailOnSaveInterceptor(typeof(IdentityUserRole<Guid>)));
         var service = CreateService(context);
 
@@ -76,10 +76,11 @@ public class UserServiceAtomicityTests
         // Assert
         await act.Should().ThrowAsync<SimulatedDatabaseFailureException>();
 
-        using var assertionContext = _database.CreateContext();
+        var normalizedEmail = request.Email.ToLowerInvariant();
+        await using var assertionContext = _database.CreateContext();
         var storedUser = await assertionContext.Users
             .IgnoreQueryFilters()
-            .SingleOrDefaultAsync(user => user.Email == request.Email.ToLowerInvariant());
+            .SingleOrDefaultAsync(user => user.Email == normalizedEmail);
 
         storedUser.Should().BeNull(
             "creating a user and assigning its role must be one atomic operation");
@@ -94,7 +95,7 @@ public class UserServiceAtomicityTests
         var userId = await SeedUserAsync("role.user@kostfinder.test", "Password123", ["User"]);
         _currentUserServiceMock.SetupGet(service => service.UserId).Returns(Guid.NewGuid());
 
-        using var context = _database.CreateContext(
+        await using var context = _database.CreateContext(
             new FailOnSaveInterceptor(typeof(IdentityUserRole<Guid>), occurrence: 2));
         var service = CreateService(context);
 
@@ -106,7 +107,7 @@ public class UserServiceAtomicityTests
         // Assert
         await act.Should().ThrowAsync<SimulatedDatabaseFailureException>();
 
-        using var assertionContext = _database.CreateContext();
+        await using var assertionContext = _database.CreateContext();
         var assertionUserManager = IdentityTestFactory.CreateUserManager(assertionContext);
         var storedUser = await assertionUserManager.FindByIdAsync(userId.ToString());
         var storedRoles = await assertionUserManager.GetRolesAsync(storedUser!);
@@ -126,7 +127,7 @@ public class UserServiceAtomicityTests
         _currentUserServiceMock.SetupGet(service => service.IsAuthenticated).Returns(true);
         _currentUserServiceMock.SetupGet(service => service.UserId).Returns(Guid.NewGuid());
 
-        using var context = _database.CreateContext(
+        await using var context = _database.CreateContext(
             new FailOnSaveInterceptor(typeof(RefreshToken)));
         var service = CreateService(context);
 
@@ -136,7 +137,7 @@ public class UserServiceAtomicityTests
         // Assert
         await act.Should().ThrowAsync<SimulatedDatabaseFailureException>();
 
-        using var assertionContext = _database.CreateContext();
+        await using var assertionContext = _database.CreateContext();
         var storedUser = await assertionContext.Users
             .IgnoreQueryFilters()
             .SingleAsync(user => user.Id == targetUserId);
@@ -151,7 +152,7 @@ public class UserServiceAtomicityTests
         // Arrange
         await SeedRoleAsync("User");
 
-        using var context = _database.CreateContext();
+        await using var context = _database.CreateContext();
         var service = CreateService(context);
 
         var request = new CreateUserRequestDto
@@ -168,9 +169,10 @@ public class UserServiceAtomicityTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        using var assertionContext = _database.CreateContext();
+        var normalizedEmail = request.Email.ToLowerInvariant();
+        await using var assertionContext = _database.CreateContext();
         var storedUser = await assertionContext.Users
-            .SingleOrDefaultAsync(user => user.Email == request.Email.ToLowerInvariant());
+            .SingleOrDefaultAsync(user => user.Email == normalizedEmail);
 
         storedUser.Should().NotBeNull(
             "a successful create must be committed, not rolled back when the transaction is disposed");
@@ -192,7 +194,7 @@ public class UserServiceAtomicityTests
         var userId = await SeedUserAsync("committed.role@kostfinder.test", "Password123", ["User"]);
         _currentUserServiceMock.SetupGet(service => service.UserId).Returns(Guid.NewGuid());
 
-        using var context = _database.CreateContext();
+        await using var context = _database.CreateContext();
         var service = CreateService(context);
 
         // Act
@@ -203,7 +205,7 @@ public class UserServiceAtomicityTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        using var assertionContext = _database.CreateContext();
+        await using var assertionContext = _database.CreateContext();
         var assertionUserManager = IdentityTestFactory.CreateUserManager(assertionContext);
         var storedUser = await assertionUserManager.FindByIdAsync(userId.ToString());
         var storedRoles = await assertionUserManager.GetRolesAsync(storedUser!);
@@ -225,7 +227,7 @@ public class UserServiceAtomicityTests
         _currentUserServiceMock.SetupGet(service => service.IsAuthenticated).Returns(true);
         _currentUserServiceMock.SetupGet(service => service.UserId).Returns(Guid.NewGuid());
 
-        using var context = _database.CreateContext();
+        await using var context = _database.CreateContext();
         var service = CreateService(context);
 
         // Act
@@ -234,7 +236,7 @@ public class UserServiceAtomicityTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        using var assertionContext = _database.CreateContext();
+        await using var assertionContext = _database.CreateContext();
         var storedUser = await assertionContext.Users
             .IgnoreQueryFilters()
             .SingleAsync(user => user.Id == targetUserId);
@@ -281,7 +283,7 @@ public class UserServiceAtomicityTests
 
     private async Task SeedRoleAsync(string roleName)
     {
-        using var context = _database.CreateContext();
+        await using var context = _database.CreateContext();
         var roleManager = IdentityTestFactory.CreateRoleManager(context);
 
         var result = await roleManager.CreateAsync(new IdentityRole<Guid>(roleName)
@@ -297,7 +299,7 @@ public class UserServiceAtomicityTests
         string password,
         IReadOnlyCollection<string> roles)
     {
-        using var context = _database.CreateContext();
+        await using var context = _database.CreateContext();
         var userManager = IdentityTestFactory.CreateUserManager(context);
 
         var user = new ApplicationUser
@@ -323,7 +325,7 @@ public class UserServiceAtomicityTests
 
     private async Task SeedActiveRefreshTokenAsync(Guid userId)
     {
-        using var context = _database.CreateContext();
+        await using var context = _database.CreateContext();
         context.RefreshTokens.Add(new RefreshToken
         {
             Id = Guid.NewGuid(),

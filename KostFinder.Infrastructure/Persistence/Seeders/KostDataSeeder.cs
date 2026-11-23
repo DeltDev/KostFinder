@@ -3,8 +3,6 @@ using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
-using KostFinder.Infrastructure.Models;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -76,7 +74,7 @@ public class KostDataSeeder(
             "kostowner@kostfinder.com",
             ["Wi-Fi", "Parkir Mobil", "Parkir Motor", "Akses 24 Jam", "CCTV", "Dapur Bersama"],
             [
-                new(
+                new RoomSeedDefinition(
                     "Kamar Standard",
                     2,
                     1250000m,
@@ -85,7 +83,7 @@ public class KostDataSeeder(
                     "Kamar nyaman dengan kasur springbed dan meja kerja.",
                     ["Kasur", "Lemari", "Meja Kerja"]
                 ),
-                new(
+                new RoomSeedDefinition(
                     "Kamar Deluxe AC",
                     1,
                     1600000m,
@@ -96,12 +94,12 @@ public class KostDataSeeder(
                 )
             ],
             [
-                new(
+                new ImageSeedDefinition(
                     "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80",
                     "Tampak Depan Properti",
                     0
                 ),
-                new(
+                new ImageSeedDefinition(
                     "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80",
                     "Area Kamar & Tempat Tidur",
                     1
@@ -123,7 +121,7 @@ public class KostDataSeeder(
             "kostowner@kostfinder.com",
             ["Wi-Fi", "Dapur Bersama", "CCTV", "Akses 24 Jam", "Kulkas", "Mesin Cuci", "Jam Malam"],
             [
-                new(
+                new RoomSeedDefinition(
                     "Kamar Tipe Melati",
                     3,
                     850000m,
@@ -134,7 +132,7 @@ public class KostDataSeeder(
                 )
             ],
             [
-                new(
+                new ImageSeedDefinition(
                     "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80",
                     "Kamar Tidur Nyaman",
                     0
@@ -156,7 +154,7 @@ public class KostDataSeeder(
             "kostowner@kostfinder.com",
             ["Wi-Fi", "Akses 24 Jam", "Parkir Motor", "Ruang Tamu", "Boleh Merokok"],
             [
-                new(
+                new RoomSeedDefinition(
                     "Kamar Superior Putra",
                     4,
                     900000m,
@@ -167,7 +165,7 @@ public class KostDataSeeder(
                 )
             ],
             [
-                new(
+                new ImageSeedDefinition(
                     "https://images.unsplash.com/photo-1540518614846-7ede433c4ef3?auto=format&fit=crop&w=800&q=80",
                     "Kamar Putra Minimalis",
                     0
@@ -189,7 +187,7 @@ public class KostDataSeeder(
             "admin@kostfinder.com",
             ["Wi-Fi", "Parkir Mobil", "Parkir Motor", "Keamanan 24 Jam", "CCTV", "Dapur Bersama", "Kulkas"],
             [
-                new(
+                new RoomSeedDefinition(
                     "Studio Executive",
                     2,
                     1500000m,
@@ -200,7 +198,7 @@ public class KostDataSeeder(
                 )
             ],
             [
-                new(
+                new ImageSeedDefinition(
                     "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80",
                     "Studio Kamar Tidur",
                     0
@@ -222,7 +220,7 @@ public class KostDataSeeder(
             "kostowner@kostfinder.com",
             ["Wi-Fi", "Dapur Bersama", "Kulkas", "Mesin Cuci", "Akses 24 Jam", "Ruang Tamu", "Guest Allowed"],
             [
-                new(
+                new RoomSeedDefinition(
                     "Deluxe Single",
                     3,
                     1750000m,
@@ -233,7 +231,7 @@ public class KostDataSeeder(
                 )
             ],
             [
-                new(
+                new ImageSeedDefinition(
                     "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80",
                     "Ruang Kamar Scandinavian",
                     0
@@ -255,7 +253,7 @@ public class KostDataSeeder(
             null,
             ["Wi-Fi", "Parkir Motor", "Akses 24 Jam"],
             [
-                new(
+                new RoomSeedDefinition(
                     "Kamar Prototype",
                     0,
                     1100000m,
@@ -266,7 +264,7 @@ public class KostDataSeeder(
                 )
             ],
             [
-                new(
+                new ImageSeedDefinition(
                     "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
                     "Gedung Properti",
                     0
@@ -288,7 +286,7 @@ public class KostDataSeeder(
             "kostowner@kostfinder.com",
             ["Parkir Motor", "Akses 24 Jam"],
             [
-                new(
+                new RoomSeedDefinition(
                     "Kamar Standar Lama",
                     0,
                     700000m,
@@ -299,7 +297,7 @@ public class KostDataSeeder(
                 )
             ],
             [
-                new(
+                new ImageSeedDefinition(
                     "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80",
                     "Arsip Foto Properti",
                     0
@@ -358,7 +356,7 @@ public class KostDataSeeder(
                 ownerId = mappedOwnerId;
             }
 
-            Guid? creatorId = ownerId;
+            var creatorId = ownerId;
             if (!creatorId.HasValue && userEmailToIdMap.TryGetValue("admin@kostfinder.com", out var adminId))
             {
                 creatorId = adminId;
@@ -452,7 +450,7 @@ public class KostDataSeeder(
                         FacilityId = facility.Id
                     });
                 }
-                else if (facility != null && facility.Category == FacilityCategory.Room)
+                else if (facility is { Category: FacilityCategory.Room })
                 {
                     logger.LogWarning(
                         "Facility '{FacilityName}' is a Room-category facility and cannot be assigned to Kost '{KostName}'.",

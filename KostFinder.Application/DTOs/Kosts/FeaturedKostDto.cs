@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.DTOs.Kosts;
 
+[SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
 public record FeaturedKostDto
 {
     public Guid Id { get; init; }

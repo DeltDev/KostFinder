@@ -123,7 +123,7 @@ public class CleanupTemporaryStorageJobTests
     }
 
     [Test]
-    public async Task ExecuteAsync_TemporarySweepFails_ThrowsInvalidOperationException()
+    public void ExecuteAsync_TemporarySweepFails_ThrowsInvalidOperationException()
     {
         // Arrange
         _fileStorageServiceMock
@@ -138,15 +138,13 @@ public class CleanupTemporaryStorageJobTests
 
         var job = CreateJob();
 
-        // Act
-        AsyncTestDelegate act = () => job.ExecuteAsync(CancellationToken.None);
-
-        // Assert
-        Assert.ThrowsAsync<InvalidOperationException>(act);
+        // Act & Assert
+        Assert.ThrowsAsync<InvalidOperationException>(
+            () => job.ExecuteAsync(CancellationToken.None));
     }
 
     [Test]
-    public async Task ExecuteAsync_PermanentSweepFails_ThrowsInvalidOperationException()
+    public void ExecuteAsync_PermanentSweepFails_ThrowsInvalidOperationException()
     {
         // Arrange
         _fileStorageServiceMock
@@ -171,11 +169,9 @@ public class CleanupTemporaryStorageJobTests
 
         var job = CreateJob();
 
-        // Act
-        AsyncTestDelegate act = () => job.ExecuteAsync(CancellationToken.None);
-
-        // Assert
-        Assert.ThrowsAsync<InvalidOperationException>(act);
+        // Act & Assert
+        Assert.ThrowsAsync<InvalidOperationException>(
+            () => job.ExecuteAsync(CancellationToken.None));
     }
 
     [Test]
@@ -188,7 +184,7 @@ public class CleanupTemporaryStorageJobTests
                 s.CleanupExpiredTempFilesAsync(
                     It.IsAny<IReadOnlyCollection<string>>(),
                     It.Is<TimeSpan?>(t =>
-                        t == TimeSpan.FromHours(FileStorageOptions.DefaultTempFileRetentionHours)
+                        t == TimeSpan.FromHours(FileStorageOptions.Defaults.TempFileRetentionHours)
                     ),
                     It.IsAny<CancellationToken>()
                 )
@@ -205,7 +201,7 @@ public class CleanupTemporaryStorageJobTests
             s =>
                 s.CleanupExpiredTempFilesAsync(
                     It.IsAny<IReadOnlyCollection<string>>(),
-                    TimeSpan.FromHours(FileStorageOptions.DefaultTempFileRetentionHours),
+                    TimeSpan.FromHours(FileStorageOptions.Defaults.TempFileRetentionHours),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once

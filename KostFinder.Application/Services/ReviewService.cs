@@ -92,10 +92,10 @@ public class ReviewService(
 
     public async Task<ServiceResult<ReviewDto>> CreateReviewAsync(
         CreateReviewRequestDto request,
-        CancellationToken cancellationToken = default,
-        string? idempotencyKey = null)
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default)
     {
-        const int MaxIdempotencyKeyLength = 64;
+        const int maxIdempotencyKeyLength = 64;
 
         ArgumentNullException.ThrowIfNull(request);
 
@@ -109,10 +109,10 @@ public class ReviewService(
         }
 
         var key = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim();
-        if (key is { Length: > MaxIdempotencyKeyLength })
+        if (key is { Length: > maxIdempotencyKeyLength })
         {
             return ServiceResult<ReviewDto>.Failure(
-                $"Idempotency key must not exceed {MaxIdempotencyKeyLength} characters.",
+                $"Idempotency key must not exceed {maxIdempotencyKeyLength} characters.",
                 ServiceErrorType.Validation);
         }
 
@@ -194,7 +194,7 @@ public class ReviewService(
         catch
         {
             // The row never reached the database, so the promoted files belong back in temp staging.
-            await RestorePromotedImagesAsync(promotionResult.Data!, cancellationToken);
+            await RestorePromotedImagesAsync(promotionResult.Data!);
             throw;
         }
 
@@ -202,7 +202,7 @@ public class ReviewService(
         {
             // The insert lost, so nothing points at the promoted photos: they belong back in temp staging so
             // the caller can retry with the same uploads.
-            await RestorePromotedImagesAsync(promotionResult.Data!, cancellationToken);
+            await RestorePromotedImagesAsync(promotionResult.Data!);
 
             var winner = key is null
                 ? null
@@ -322,7 +322,7 @@ public class ReviewService(
             // The rows never reached the database, so the promoted files are orphans and a retry would fail on
             // uploads that are no longer in temp staging. Moving them back leaves storage and the database as
             // they were before the edit.
-            await RestorePromotedImagesAsync(promotionResult.Data!, cancellationToken);
+            await RestorePromotedImagesAsync(promotionResult.Data!);
             throw;
         }
 
@@ -491,8 +491,7 @@ public class ReviewService(
     ///     save failure is what the caller needs to see.
     /// </summary>
     private async Task RestorePromotedImagesAsync(
-        IReadOnlyList<CreateReviewImageDto> promotedImages,
-        CancellationToken cancellationToken)
+        IReadOnlyList<CreateReviewImageDto> promotedImages)
     {
         if (promotedImages.Count == 0)
         {
@@ -518,7 +517,7 @@ public class ReviewService(
     private static void ReconcileImages(
         Review review,
         IReadOnlyList<CreateReviewImageDto> images,
-        ICollection<string> removedImageFiles)
+        List<string> removedImageFiles)
     {
         var requested = images.ToDictionary(
             image => image.ImagePath.Trim(),
@@ -529,15 +528,6 @@ public class ReviewService(
         {
             if (requested.TryGetValue(existing.ImagePath, out var image))
             {
-                // A different thumbnail leaves the old file behind unless it is deleted with the row.
-                if (!string.Equals(
-                        existing.ThumbnailPath,
-                        image.ThumbnailPath.Trim(),
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    removedImageFiles.Add(existing.ThumbnailPath);
-                }
-
                 existing.ThumbnailPath = image.ThumbnailPath.Trim();
                 existing.Caption = image.Caption.Trim();
                 requested.Remove(existing.ImagePath);
@@ -574,10 +564,11 @@ public class ReviewService(
         IEnumerable<ReviewImage> storedImages,
         CancellationToken cancellationToken)
     {
-        var storedImagePaths = storedImages
+        var stored = storedImages.ToList();
+        var storedImagePaths = stored
             .Select(image => image.ImagePath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var storedThumbnailPaths = storedImages
+        var storedThumbnailPaths = stored
             .Select(image => image.ThumbnailPath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 

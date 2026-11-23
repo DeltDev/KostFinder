@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using KostFinder.Domain.Enums;
 
 namespace KostFinder.Domain.Models;
 
+[SuppressMessage("ReSharper", "PropertyCanBeMadeInitOnly.Global")]
 public class Facility
 {
     public int Id { get; set; }

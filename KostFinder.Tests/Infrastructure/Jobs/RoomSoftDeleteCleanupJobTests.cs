@@ -1,7 +1,6 @@
 using FluentAssertions;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
-using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
@@ -148,7 +147,7 @@ public class RoomSoftDeleteCleanupJobTests
         _context.Rooms.Add(expiredRoom);
         await _context.SaveChangesAsync();
 
-        using var failingContext = new AppDbContext(
+        await using var failingContext = new AppDbContext(
             new DbContextOptionsBuilder<AppDbContext>()
                 .UseSqlite(_connection)
                 .AddInterceptors(new FailOnSaveInterceptor(typeof(Room)))

@@ -32,7 +32,6 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -55,6 +54,10 @@ builder.Services.AddScoped<IValidator<UpdateKostRequestDto>, UpdateKostRequestDt
 builder.Services.AddScoped<
     IValidator<UpdateKostStatusRequestDto>,
     UpdateKostStatusRequestDtoValidator
+>();
+builder.Services.AddScoped<
+    IValidator<UpdateKostRecommendationRequestDto>,
+    UpdateKostRecommendationRequestDtoValidator
 >();
 builder.Services.AddScoped<
     IValidator<AssignKostOwnerRequestDto>,
@@ -197,7 +200,7 @@ builder.Services.AddSwaggerGen(options =>
             Title = "KostFinder API",
             Version = "v1",
             Description =
-                "API for KostFinder with Role-based Microsoft Identity Authentication (Admin, HumanResources, KostOwner).",
+                "API for KostFinder with Role-based Microsoft Identity Authentication (Admin, HumanResources, KostOwner)."
         }
     );
 
@@ -210,7 +213,7 @@ builder.Services.AddSwaggerGen(options =>
             Scheme = "Bearer",
             BearerFormat = "JWT",
             In = ParameterLocation.Header,
-            Description = "Enter JWT Bearer token.",
+            Description = "Enter JWT Bearer token."
         }
     );
 
@@ -223,11 +226,11 @@ builder.Services.AddSwaggerGen(options =>
                     Reference = new OpenApiReference
                     {
                         Type = ReferenceType.SecurityScheme,
-                        Id = "Bearer",
-                    },
+                        Id = "Bearer"
+                    }
                 },
                 Array.Empty<string>()
-            },
+            }
         }
     );
 
@@ -245,7 +248,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
-if (builder.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+if (builder.Configuration.GetValue("Hangfire:Enabled", true))
     builder.Services.AddHangfireServices(builder.Configuration);
 
 var app = builder.Build();
@@ -263,7 +266,7 @@ using (var scope = app.Services.CreateScope())
     else
         await database.Database.EnsureCreatedAsync();
 
-    if (builder.Configuration.GetValue<bool>("Seeding:Enabled", true))
+    if (builder.Configuration.GetValue("Seeding:Enabled", true))
     {
         var useJson = builder.Configuration.GetValue<bool>("Seeding:UseJson");
         services.GetRequiredService<ILogger<Program>>()
@@ -303,10 +306,10 @@ app.UseCors();
 
 var storageRootPath =
     app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RootPath")
-    ?? FileStorageOptions.DefaultRootPath;
+    ?? FileStorageOptions.Defaults.RootPath;
 var storageRequestPath =
     app.Configuration.GetValue<string>($"{FileStorageOptions.SectionName}:RequestPath")
-    ?? FileStorageOptions.DefaultRequestPath;
+    ?? FileStorageOptions.Defaults.RequestPath;
 
 var imagesPath = Path.IsPathRooted(storageRootPath)
     ? storageRootPath
@@ -318,7 +321,7 @@ app.UseStaticFiles(
     new StaticFileOptions
     {
         FileProvider = new PhysicalFileProvider(imagesPath),
-        RequestPath = "/" + storageRequestPath.Trim('/'),
+        RequestPath = "/" + storageRequestPath.Trim('/')
     }
 );
 
@@ -329,9 +332,10 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-if (app.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+if (app.Configuration.GetValue("Hangfire:Enabled", true))
     app.UseHangfireWithRecurringJobs();
 
 app.Run();
 
-public partial class Program { }
+// ReSharper disable once ClassNeverInstantiated.Global
+public partial class Program;

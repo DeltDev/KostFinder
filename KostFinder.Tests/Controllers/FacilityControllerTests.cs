@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using KostFinder.API.Controllers;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
@@ -32,8 +32,8 @@ public class FacilityControllerTests
         // Arrange
         IReadOnlyList<FacilityDto> facilities =
         [
-            new FacilityDto { Id = 1, Name = "AC", IconName = "air-vent", FacilityCategory = "Room" },
-            new FacilityDto { Id = 2, Name = "Wi-Fi", IconName = "wifi", FacilityCategory = "Shared" }
+            new() { Id = 1, Name = "AC", IconName = "air-vent", FacilityCategory = "Room" },
+            new() { Id = 2, Name = "Wi-Fi", IconName = "wifi", FacilityCategory = "Shared" }
         ];
 
         _facilityServiceMock
@@ -178,6 +178,7 @@ public class FacilityControllerTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
         var query = new FacilityQueryDto
         {
             SearchTerm = "ac",
@@ -192,11 +193,11 @@ public class FacilityControllerTests
             .ReturnsAsync(ServiceResult<PagedResult<FacilityDto>>.Success(CreatePage()));
 
         // Act
-        await _controller.GetAllFacilitiesAsync(query, cancellationTokenSource.Token);
+        await _controller.GetAllFacilitiesAsync(query, token);
 
         // Assert
         _facilityServiceMock.Verify(
-            service => service.GetFacilitiesAsync(query, cancellationTokenSource.Token),
+            service => service.GetFacilitiesAsync(query, token),
             Times.Once);
     }
 
@@ -295,19 +296,20 @@ public class FacilityControllerTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
 
         _facilityServiceMock
             .Setup(service => service.CreateFacilityAsync(It.IsAny<CreateFacilityDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<CreateFacilityDtoResponse>.Success(new CreateFacilityDtoResponse { Id = 1 }));
 
         // Act
-        await _controller.CreateFacilityAsync(CreateFacilityRequest(), cancellationTokenSource.Token);
+        await _controller.CreateFacilityAsync(CreateFacilityRequest(), token);
 
         // Assert
         _facilityServiceMock.Verify(
             service => service.CreateFacilityAsync(
                 It.IsAny<CreateFacilityDto>(),
-                cancellationTokenSource.Token),
+                token),
             Times.Once);
     }
 
@@ -413,6 +415,7 @@ public class FacilityControllerTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
 
         _facilityServiceMock
             .Setup(service => service.UpdateFacilityAsync(
@@ -423,14 +426,14 @@ public class FacilityControllerTests
                 new UpdateFacilityDtoResponse { Id = 21 }));
 
         // Act
-        await _controller.UpdateFacilityAsync(21, UpdateFacilityRequest(), cancellationTokenSource.Token);
+        await _controller.UpdateFacilityAsync(21, UpdateFacilityRequest(), token);
 
         // Assert
         _facilityServiceMock.Verify(
             service => service.UpdateFacilityAsync(
                 21,
                 It.IsAny<UpdateFacilityDto>(),
-                cancellationTokenSource.Token),
+                token),
             Times.Once);
     }
 
@@ -512,17 +515,18 @@ public class FacilityControllerTests
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
 
         _facilityServiceMock
             .Setup(service => service.DeleteFacilityAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<bool>.Success(true));
 
         // Act
-        await _controller.DeleteFacilityAsync(21, cancellationTokenSource.Token);
+        await _controller.DeleteFacilityAsync(21, token);
 
         // Assert
         _facilityServiceMock.Verify(
-            service => service.DeleteFacilityAsync(21, cancellationTokenSource.Token),
+            service => service.DeleteFacilityAsync(21, token),
             Times.Once);
     }
 

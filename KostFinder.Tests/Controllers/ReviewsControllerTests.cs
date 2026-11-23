@@ -392,8 +392,8 @@ public class ReviewsControllerTests
         _reviewServiceMock
             .Setup(service => service.CreateReviewAsync(
                 It.IsAny<CreateReviewRequestDto>(),
-                It.IsAny<CancellationToken>(),
-                It.IsAny<string?>()))
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<ReviewDto>.Success(review));
 
         // Act
@@ -415,8 +415,8 @@ public class ReviewsControllerTests
         _reviewServiceMock
             .Setup(service => service.CreateReviewAsync(
                 It.IsAny<CreateReviewRequestDto>(),
-                It.IsAny<CancellationToken>(),
-                It.IsAny<string?>()))
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<ReviewDto>.Failure("Validation failed.", ServiceErrorType.Validation));
 
         // Act
@@ -438,8 +438,8 @@ public class ReviewsControllerTests
         _reviewServiceMock
             .Setup(service => service.CreateReviewAsync(
                 It.IsAny<CreateReviewRequestDto>(),
-                It.IsAny<CancellationToken>(),
-                It.IsAny<string?>()))
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<ReviewDto>.Failure("Kost was not found.", ServiceErrorType.NotFound));
 
         // Act
@@ -486,10 +486,10 @@ public class ReviewsControllerTests
         _reviewServiceMock
             .Setup(service => service.CreateReviewAsync(
                 It.IsAny<CreateReviewRequestDto>(),
-                It.IsAny<CancellationToken>(),
-                It.IsAny<string?>()))
-            .Callback<CreateReviewRequestDto, CancellationToken, string?>(
-                (_, _, key) => forwardedKey = key)
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<CreateReviewRequestDto, string?, CancellationToken>(
+                (_, key, _) => forwardedKey = key)
             .ReturnsAsync(ServiceResult<ReviewDto>.Success(new ReviewDto()));
 
         // Act

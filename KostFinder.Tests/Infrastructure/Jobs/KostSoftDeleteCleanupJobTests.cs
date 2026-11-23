@@ -1,12 +1,12 @@
 using FluentAssertions;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.Configurations;
-using KostFinder.Application.Interfaces.Jobs;
 using KostFinder.Application.Interfaces.Services;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Jobs;
+using KostFinder.Infrastructure.Models;
 using KostFinder.Tests.Support;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -132,7 +132,7 @@ public class KostSoftDeleteCleanupJobTests
         _context.KostProperties.Add(expiredKost);
         await _context.SaveChangesAsync();
 
-        using var failingContext = new AppDbContext(
+        await using var failingContext = new AppDbContext(
             new DbContextOptionsBuilder<AppDbContext>()
                 .UseSqlite(_connection)
                 .AddInterceptors(new FailOnSaveInterceptor(typeof(KostProperty)))
@@ -189,5 +189,111 @@ public class KostSoftDeleteCleanupJobTests
 
         var remainingKosts = await _context.KostProperties.IgnoreQueryFilters().ToListAsync();
         remainingKosts.Should().HaveCount(1);
+    }
+
+    [Test]
+    public async Task ExecuteAsync_ExpiredKostWithRoomAndReviewImages_CollectsAllImagePaths()
+    {
+        // Arrange
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "reviewer@test.com",
+            FullName = "Reviewer"
+        };
+        _context.Users.Add(user);
+
+        List<string>? capturedPaths = null;
+        _fileStorageServiceMock
+            .Setup(s => s.DeleteStoredFilesAsync(
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<string>, CancellationToken>(
+                (paths, _) => capturedPaths = paths.ToList())
+            .ReturnsAsync(ServiceResult<int>.Success(4));
+
+        var kostId = Guid.NewGuid();
+        var expiredKost = new KostProperty
+        {
+            Id = kostId,
+            Name = "Expired Kost With Rooms And Reviews",
+            Description = "Desc",
+            Address = "Address",
+            ContactName = "Owner",
+            ContactNumber = "08123456789",
+            Type = KostType.Mixed,
+            DeletedAt = DateTime.UtcNow.AddDays(-31),
+            Images =
+            [
+                new KostImage
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    ImagePath = "/images/kosts/cover.webp",
+                    ThumbnailPath = "   "
+                }
+            ],
+            Rooms =
+            [
+                new Room
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    Name = "Standard",
+                    AvailableRooms = 1,
+                    PriceMonthly = 1000000m,
+                    Images =
+                    [
+                        new RoomImage
+                        {
+                            Id = Guid.NewGuid(),
+                            ImagePath = "/images/rooms/room.webp",
+                            ThumbnailPath = "/images/rooms/room_thumb.webp"
+                        }
+                    ]
+                }
+            ],
+            Reviews =
+            [
+                new Review
+                {
+                    Id = Guid.NewGuid(),
+                    KostId = kostId,
+                    UserId = user.Id,
+                    Rating = 5,
+                    Images =
+                    [
+                        new ReviewImage
+                        {
+                            Id = Guid.NewGuid(),
+                            ImagePath = "/images/reviews/review.webp",
+                            ThumbnailPath = ""
+                        }
+                    ]
+                }
+            ]
+        };
+        _context.KostProperties.Add(expiredKost);
+        await _context.SaveChangesAsync();
+
+        var job = new KostSoftDeleteCleanupJob(
+            _context,
+            _fileStorageServiceMock.Object,
+            Options.Create(_options),
+            _loggerMock.Object);
+
+        // Act
+        var result = await job.ExecuteAsync(CancellationToken.None);
+
+        // Assert
+        result.Should().Be(1);
+        capturedPaths.Should().NotBeNull();
+        capturedPaths.Should().BeEquivalentTo<string>(
+        [
+            "/images/kosts/cover.webp",
+            "/images/rooms/room.webp",
+            "/images/rooms/room_thumb.webp",
+            "/images/reviews/review.webp"
+        ]);
     }
 }

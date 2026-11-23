@@ -17,6 +17,7 @@ public class KostService(
     IValidator<CreateKostRequestDto> createValidator,
     IValidator<UpdateKostRequestDto> updateValidator,
     IValidator<UpdateKostStatusRequestDto> updateStatusValidator,
+    IValidator<UpdateKostRecommendationRequestDto> updateRecommendationValidator,
     IValidator<AssignKostOwnerRequestDto> assignOwnerValidator,
     IValidator<KostFilterQueryDto> filterValidator,
     IValidator<ManageKostFilterQueryDto> manageFilterValidator,
@@ -146,7 +147,7 @@ public class KostService(
                     OfficeName = office?.Name ?? string.Empty,
                     City = office?.City ?? string.Empty,
                     DistanceMeters = d.DistanceMeters,
-                    UpdatedAt = d.UpdatedAt,
+                    UpdatedAt = d.UpdatedAt
                 };
             })
             .ToList();
@@ -154,7 +155,7 @@ public class KostService(
         var response = mapper.Map<KostDetailResponseDto>(kost) with
         {
             Facilities = mappedFacilities,
-            OfficeDistances = mappedDistances,
+            OfficeDistances = mappedDistances
         };
 
         return ServiceResult<KostDetailResponseDto>.Success(
@@ -725,11 +726,15 @@ public class KostService(
                 ServiceErrorType.Validation
             );
 
-        if (request.IsRecommended is null)
+        var validationResult = await updateRecommendationValidator.ValidateAsync(
+            request,
+            cancellationToken
+        );
+        if (!validationResult.IsValid)
             return ServiceResult<KostRecommendationResponseDto>.Failure(
                 "Validation failed.",
                 ServiceErrorType.Validation,
-                ["IsRecommended is required."]
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
             );
 
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
@@ -745,7 +750,7 @@ public class KostService(
             );
 
         var currentUserId = currentUserService.UserId.Value;
-        var isRecommended = request.IsRecommended.Value;
+        var isRecommended = request.IsRecommended!.Value;
         var now = DateTime.UtcNow;
 
         bool updated;
@@ -779,7 +784,7 @@ public class KostService(
                 Id = id,
                 IsRecommended = isRecommended,
                 UpdatedByUserId = currentUserId,
-                UpdatedAt = now,
+                UpdatedAt = now
             },
             "Kost recommendation updated successfully."
         );
@@ -849,7 +854,7 @@ public class KostService(
             SortBy = sortBy,
             SortDirection = sortDirection,
             PageNumber = query.PageNumber,
-            PageSize = query.PageSize,
+            PageSize = query.PageSize
         };
 
         var result = await kostRepository.GetPagedAsync(normalizedQuery, cancellationToken);
@@ -902,7 +907,7 @@ public class KostService(
                 : query.SearchTerm.Trim(),
             SortBy = string.IsNullOrWhiteSpace(query.SortBy)
                 ? "newest"
-                : query.SortBy.Trim().ToLowerInvariant(),
+                : query.SortBy.Trim().ToLowerInvariant()
         };
 
         var result = await kostRepository.GetManagedPagedAsync(
@@ -1059,7 +1064,7 @@ public class KostService(
                     ImagePath = promoted.ImagePath,
                     ThumbnailPath = promoted.ThumbnailPath,
                     Caption = dto.Caption,
-                    DisplayOrder = dto.DisplayOrder,
+                    DisplayOrder = dto.DisplayOrder
                 },
             cancellationToken
         );

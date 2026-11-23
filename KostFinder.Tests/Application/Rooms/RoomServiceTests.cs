@@ -1221,6 +1221,63 @@ public class RoomServiceTests
     }
 
     [Test]
+    public async Task UpdateAvailabilityAsync_RepositoryUpdateReturnsFalse_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
+        _roomRepositoryMock
+            .Setup(r => r.UpdateAvailabilityAsync(roomId, 2, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.UpdateAvailabilityAsync(
+            roomId,
+            new UpdateRoomAvailabilityRequestDto { AvailableRooms = 2 },
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Room '{roomId}' was not found.");
+    }
+
+    [Test]
+    public async Task UpdateAvailabilityAsync_HydratedRoomMissingAfterUpdate_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
+        _roomRepositoryMock
+            .Setup(r => r.UpdateAvailabilityAsync(roomId, 2, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Room?)null);
+
+        // Act
+        var result = await _service.UpdateAvailabilityAsync(
+            roomId,
+            new UpdateRoomAvailabilityRequestDto { AvailableRooms = 2 },
+            CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Room '{roomId}' was not found.");
+    }
+
+    [Test]
     public async Task UpdateAvailabilityAsync_KostOwnerNotOwningKost_ReturnsForbiddenWithoutPersisting()
     {
         // Arrange
@@ -1482,6 +1539,67 @@ public class RoomServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task UpdateAsync_RepositoryUpdateReturnsFalse_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
+        _roomRepositoryMock
+            .Setup(r => r.ExistsByNameAsync(kostId, "Deluxe AC Updated", roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _roomRepositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<Room>(), ownerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var request = CreateValidUpdateRequest(facilityIds: [], images: []);
+
+        // Act
+        var result = await _service.UpdateAsync(roomId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Room '{roomId}' was not found.");
+    }
+
+    [Test]
+    public async Task UpdateAsync_HydratedRoomMissingAfterUpdate_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
+        _roomRepositoryMock
+            .Setup(r => r.ExistsByNameAsync(kostId, "Deluxe AC Updated", roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _roomRepositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<Room>(), ownerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithDetailsAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Room?)null);
+
+        var request = CreateValidUpdateRequest(facilityIds: [], images: []);
+
+        // Act
+        var result = await _service.UpdateAsync(roomId, request, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Room '{roomId}' was not found.");
     }
 
     [Test]
@@ -1789,6 +1907,30 @@ public class RoomServiceTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+    }
+
+    [Test]
+    public async Task DeleteAsync_RepositoryDeleteReturnsFalse_ReturnsNotFound()
+    {
+        // Arrange
+        var ownerId = Guid.NewGuid();
+        var kostId = Guid.NewGuid();
+        var roomId = Guid.NewGuid();
+        SetupCurrentUser(ownerId, nameof(UserRole.KostOwner));
+        _roomRepositoryMock
+            .Setup(r => r.GetByIdWithKostAsync(roomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateRoomWithKost(roomId, kostId, ownerId, PublicationStatus.Public));
+        _roomRepositoryMock
+            .Setup(r => r.DeleteAsync(roomId, ownerId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.DeleteAsync(roomId, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be($"Room '{roomId}' was not found.");
     }
 
     [Test]

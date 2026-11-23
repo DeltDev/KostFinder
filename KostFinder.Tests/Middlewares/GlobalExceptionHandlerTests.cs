@@ -5,13 +5,17 @@ using KostFinder.Application.Common.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Moq;
-using NUnit.Framework;
 
 namespace KostFinder.Tests.Middlewares;
 
 [TestFixture]
 public class GlobalExceptionHandlerTests
 {
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private Mock<ILogger<GlobalExceptionHandler>> _loggerMock = null!;
     private GlobalExceptionHandler _handler = null!;
 
@@ -26,8 +30,10 @@ public class GlobalExceptionHandlerTests
     public async Task TryHandleAsync_UnhandledException_ReturnsTrueAndSetsStatusCode500()
     {
         // Arrange
-        var context = new DefaultHttpContext();
-        context.Response.Body = new MemoryStream();
+        var context = new DefaultHttpContext
+        {
+            Response = { Body = new MemoryStream() }
+        };
         var exception = new InvalidOperationException("Database connection failed.");
 
         // Act
@@ -40,7 +46,7 @@ public class GlobalExceptionHandlerTests
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         var responseBody = await JsonSerializer.DeserializeAsync<ErrorResponse>(
             context.Response.Body,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            SerializerOptions);
         responseBody.Should().NotBeNull();
         responseBody!.Message.Should().Be("An unexpected error occurred while processing your request.");
     }
@@ -49,8 +55,10 @@ public class GlobalExceptionHandlerTests
     public async Task TryHandleAsync_UnhandledException_LogsErrorWithExceptionDetails()
     {
         // Arrange
-        var context = new DefaultHttpContext();
-        context.Response.Body = new MemoryStream();
+        var context = new DefaultHttpContext
+        {
+            Response = { Body = new MemoryStream() }
+        };
         var exception = new NullReferenceException("Object reference not set.");
 
         // Act

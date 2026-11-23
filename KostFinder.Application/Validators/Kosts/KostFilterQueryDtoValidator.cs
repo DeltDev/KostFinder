@@ -6,19 +6,21 @@ namespace KostFinder.Application.Validators.Kosts;
 
 public class KostFilterQueryDtoValidator : AbstractValidator<KostFilterQueryDto>
 {
-    public static readonly IReadOnlySet<string> AllowedSortByValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "distance",
-        "price",
-        "createdAt",
-        "newest"
-    };
+    private static readonly HashSet<string> AllowedSortByValues =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "distance",
+            "price",
+            "createdAt",
+            "newest"
+        };
 
-    public static readonly IReadOnlySet<string> AllowedSortDirectionValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "asc",
-        "desc"
-    };
+    private static readonly HashSet<string> AllowedSortDirectionValues =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "asc",
+            "desc"
+        };
 
     public KostFilterQueryDtoValidator()
     {

@@ -1,7 +1,7 @@
-﻿using Microsoft.Playwright;
-using KostFinder.E2ETests.Pages;
+﻿using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
+using Microsoft.Playwright;
 
 namespace KostFinder.E2ETests.Tests;
 
@@ -41,8 +41,8 @@ public class CatalogTests : BaseTest
     {
         await using var lease = await CreateLeaseAsync("KostOwner", "Discovery Owner");
         var prefix = TestDataFactory.UniqueName("Disc Type");
-        await CreateDiscoveryKostAsync(lease, prefix + " Female", type: "Female");
-        await CreateDiscoveryKostAsync(lease, prefix + " Male", type: "Male");
+        await CreateDiscoveryKostAsync(lease, prefix + " Female", "Female");
+        await CreateDiscoveryKostAsync(lease, prefix + " Male", "Male");
 
         var catalog = new KostExplorerPage(Page, Settings.BaseUrl);
         await catalog.OpenAsync();

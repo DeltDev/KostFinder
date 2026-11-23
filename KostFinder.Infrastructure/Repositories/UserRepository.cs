@@ -19,11 +19,11 @@ public class UserRepository(AppDbContext context) : IUserRepository
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var term = query.Search.Trim().ToLower();
+            var pattern = LikePattern.Contains(query.Search.Trim());
             queryable = queryable.Where(u =>
-                u.FullName.ToLower().Contains(term)
-                || (u.Email != null && u.Email.ToLower().Contains(term))
-                || (u.PhoneNumber != null && u.PhoneNumber.Contains(term))
+                EF.Functions.Like(u.FullName, pattern, "\\")
+                || (u.Email != null && EF.Functions.Like(u.Email, pattern, "\\"))
+                || (u.PhoneNumber != null && EF.Functions.Like(u.PhoneNumber, pattern, "\\"))
             );
         }
 
@@ -108,7 +108,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
                     CreatedAt = u.CreatedAt,
                     UpdatedAt = u.UpdatedAt,
                     IsDeleted = u.IsDeleted,
-                    DeletedAt = u.DeletedAt,
+                    DeletedAt = u.DeletedAt
                 };
             })
             .ToList();
@@ -118,7 +118,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
             Items = items,
             PageNumber = pageNumber,
             PageSize = pageSize,
-            TotalCount = totalCount,
+            TotalCount = totalCount
         };
     }
 
@@ -169,12 +169,26 @@ public class UserRepository(AppDbContext context) : IUserRepository
             where targetRole.Name == roleName
             select user;
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (string.IsNullOrWhiteSpace(search))
+            return await query
+                .OrderBy(u => u.FullName)
+                .Select(u => new User
+                {
+                    Id = u.Id,
+                    Email = u.Email ?? string.Empty,
+                    FullName = u.FullName,
+                    Role = role,
+                    CreatedAt = u.CreatedAt,
+                    UpdatedAt = u.UpdatedAt,
+                    IsDeleted = u.IsDeleted,
+                    DeletedAt = u.DeletedAt
+                })
+                .ToListAsync(cancellationToken);
         {
-            var term = search.Trim().ToLower();
+            var pattern = LikePattern.Contains(search.Trim());
             query = query.Where(u =>
-                u.FullName.ToLower().Contains(term)
-                || (u.Email != null && u.Email.ToLower().Contains(term))
+                EF.Functions.Like(u.FullName, pattern, "\\")
+                || (u.Email != null && EF.Functions.Like(u.Email, pattern, "\\"))
             );
         }
 
@@ -189,7 +203,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
                 CreatedAt = u.CreatedAt,
                 UpdatedAt = u.UpdatedAt,
                 IsDeleted = u.IsDeleted,
-                DeletedAt = u.DeletedAt,
+                DeletedAt = u.DeletedAt
             })
             .ToListAsync(cancellationToken);
     }

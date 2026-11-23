@@ -1,5 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace KostFinder.Application.DTOs.Kosts;
 
+[SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
 public record FeaturedOfficeGroupDto
 {
     public Guid OfficeId { get; init; }

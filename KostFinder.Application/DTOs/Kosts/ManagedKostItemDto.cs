@@ -1,7 +1,9 @@
-﻿using KostFinder.Domain.Enums;
+﻿using System.Diagnostics.CodeAnalysis;
+using KostFinder.Domain.Enums;
 
 namespace KostFinder.Application.DTOs.Kosts;
 
+[SuppressMessage("ReSharper", "NotAccessedPositionalProperty.Global")]
 public record ManagedKostItemDto(
     Guid Id,
     string Name,

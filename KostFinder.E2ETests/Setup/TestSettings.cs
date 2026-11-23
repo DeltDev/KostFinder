@@ -5,8 +5,8 @@ namespace KostFinder.E2ETests.Setup;
 
 public sealed class TestSettings
 {
-    public string BaseUrl { get; set; } = "http://localhost:3000";
-    public string ApiBaseUrl { get; set; } = "http://localhost:5144";
+    public string BaseUrl { get; init; } = "http://localhost:3000";
+    public string ApiBaseUrl { get; init; } = "http://localhost:5144";
 
     public static TestSettings Load()
     {
@@ -17,22 +17,17 @@ public sealed class TestSettings
         if (!string.Equals(environment, "Testing", StringComparison.OrdinalIgnoreCase))
         {
             var envFile = FindEnvFile();
-            if (envFile is not null)
-            {
-                Env.Load(envFile);
-            }
+            if (envFile is not null) Env.Load(envFile);
         }
 
         var configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: false)
-            .AddJsonFile($"appsettings.{environment}.json", optional: true)
+            .AddJsonFile("appsettings.json", false)
+            .AddJsonFile($"appsettings.{environment}.json", true)
             .AddEnvironmentVariables()
             .Build();
 
-        var settings = new TestSettings();
-        configuration.GetSection(nameof(TestSettings)).Bind(settings);
-        return settings;
+        return configuration.GetSection(nameof(TestSettings)).Get<TestSettings>() ?? new TestSettings();
     }
 
     private static string? FindEnvFile()
@@ -41,10 +36,7 @@ public sealed class TestSettings
         while (directory is not null)
         {
             var candidate = Path.Combine(directory.FullName, ".env");
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
+            if (File.Exists(candidate)) return candidate;
 
             directory = directory.Parent;
         }

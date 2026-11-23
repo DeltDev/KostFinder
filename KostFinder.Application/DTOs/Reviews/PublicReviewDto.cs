@@ -1,9 +1,12 @@
-﻿namespace KostFinder.Application.DTOs.Reviews;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace KostFinder.Application.DTOs.Reviews;
 
 /// <summary>
 ///     A review as the public kost page sees it: the ratings, the comment and the photos, without the
 ///     reviewer's account details.
 /// </summary>
+[SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
 public record PublicReviewDto
 {
     public Guid Id { get; init; }

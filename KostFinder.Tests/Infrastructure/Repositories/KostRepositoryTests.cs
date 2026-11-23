@@ -14,6 +14,8 @@ namespace KostFinder.Tests.Infrastructure.Repositories;
 [TestFixture]
 public class KostRepositoryTests
 {
+    private static readonly string[] OrderedKostNames = ["Nearest", "Second", "Third", "Fourth"];
+
     private SqliteConnection _connection = null!;
     private AppDbContext _context = null!;
     private KostRepository _repository = null!;
@@ -48,7 +50,7 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "owner@test.com",
-            FullName = "Owner",
+            FullName = "Owner"
         };
         var office = new Office
         {
@@ -58,13 +60,13 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         var facility = new Facility
         {
             Name = "Wi-Fi",
             Category = FacilityCategory.Shared,
-            IconName = "wifi",
+            IconName = "wifi"
         };
 
         _context.Users.Add(owner);
@@ -98,7 +100,7 @@ public class KostRepositoryTests
                     ImagePath = "/images/Kosts/second.webp",
                     ThumbnailPath = "/images/Kosts/second-thumb.webp",
                     Caption = "Second",
-                    DisplayOrder = 1,
+                    DisplayOrder = 1
                 },
                 new KostImage
                 {
@@ -107,8 +109,8 @@ public class KostRepositoryTests
                     ImagePath = "/images/Kosts/first.webp",
                     ThumbnailPath = "/images/Kosts/first-thumb.webp",
                     Caption = "First",
-                    DisplayOrder = 0,
-                },
+                    DisplayOrder = 0
+                }
             ],
             KostFacilities = [new KostFacility { KostId = kostId, FacilityId = facility.Id }],
             KostOfficeDistances =
@@ -118,9 +120,9 @@ public class KostRepositoryTests
                     KostId = kostId,
                     OfficeId = office.Id,
                     DistanceMeters = 850,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-            ],
+                    UpdatedAt = DateTime.UtcNow
+                }
+            ]
         };
 
         // Act
@@ -158,7 +160,7 @@ public class KostRepositoryTests
             BasePriceMonthly = 900000m,
             ContactName = "Bu Melati",
             ContactNumber = "6281234567890",
-            Status = PublicationStatus.Public,
+            Status = PublicationStatus.Public
         };
 
         await _repository.AddAsync(kost);
@@ -194,19 +196,19 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         var sharedFacility = new Facility
         {
             Name = "Wi-Fi",
             Category = FacilityCategory.Shared,
-            IconName = "wifi",
+            IconName = "wifi"
         };
         var roomFacility = new Facility
         {
             Name = "AC",
             Category = FacilityCategory.Room,
-            IconName = "air-vent",
+            IconName = "air-vent"
         };
 
         _context.Offices.Add(office);
@@ -237,8 +239,8 @@ public class KostRepositoryTests
                     KostId = kostId,
                     OfficeId = office.Id,
                     DistanceMeters = 600,
-                    UpdatedAt = DateTime.UtcNow,
-                },
+                    UpdatedAt = DateTime.UtcNow
+                }
             ],
             Rooms =
             [
@@ -261,7 +263,7 @@ public class KostRepositoryTests
                             ImagePath = "/images/Rooms/second.webp",
                             ThumbnailPath = "/images/Rooms/second-thumb.webp",
                             Caption = "Second",
-                            DisplayOrder = 1,
+                            DisplayOrder = 1
                         },
                         new RoomImage
                         {
@@ -270,15 +272,15 @@ public class KostRepositoryTests
                             ImagePath = "/images/Rooms/first.webp",
                             ThumbnailPath = "/images/Rooms/first-thumb.webp",
                             Caption = "First",
-                            DisplayOrder = 0,
-                        },
+                            DisplayOrder = 0
+                        }
                     ],
                     RoomFacilities =
                     [
-                        new RoomFacility { RoomId = roomId, FacilityId = roomFacility.Id },
-                    ],
-                },
-            ],
+                        new RoomFacility { RoomId = roomId, FacilityId = roomFacility.Id }
+                    ]
+                }
+            ]
         };
 
         await _repository.AddAsync(kost);
@@ -307,7 +309,7 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         var inactiveOffice = new Office
         {
@@ -317,7 +319,7 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.370000m,
             Longitude = 110.520000m,
-            IsActive = false,
+            IsActive = false
         };
 
         _context.Offices.AddRange(activeOffice, inactiveOffice);
@@ -344,15 +346,15 @@ public class KostRepositoryTests
                 {
                     KostId = kostId,
                     OfficeId = activeOffice.Id,
-                    DistanceMeters = 500,
+                    DistanceMeters = 500
                 },
                 new KostOfficeDistance
                 {
                     KostId = kostId,
                     OfficeId = inactiveOffice.Id,
-                    DistanceMeters = 300,
-                },
-            ],
+                    DistanceMeters = 300
+                }
+            ]
         };
 
         await _repository.AddAsync(kost);
@@ -393,7 +395,7 @@ public class KostRepositoryTests
         result
             .Items.Select(i => i.Name)
             .Should()
-            .BeEquivalentTo(["Kost Anggrek", "Kost Mawar", "Kost Melati"]);
+            .BeEquivalentTo<string>(["Kost Anggrek", "Kost Mawar", "Kost Melati"]);
         result
             .Items.Should()
             .NotContain(i => i.Name.Contains("Draft") || i.Name.Contains("Archived"));
@@ -428,7 +430,7 @@ public class KostRepositoryTests
                 MinPrice = 900000m,
                 MaxPrice = 1500000m,
                 SortBy = "price",
-                SortDirection = "asc",
+                SortDirection = "asc"
             }
         );
 
@@ -459,7 +461,7 @@ public class KostRepositoryTests
 
         // Assert: Kost Mawar (has Wi-Fi + Room AC) and Kost Anggrek (has Wi-Fi + Room AC) match; Kost Melati (Wi-Fi only) does not
         result.TotalCount.Should().Be(2);
-        result.Items.Select(i => i.Name).Should().BeEquivalentTo(["Kost Mawar", "Kost Anggrek"]);
+        result.Items.Select(i => i.Name).Should().BeEquivalentTo<string>(["Kost Mawar", "Kost Anggrek"]);
     }
 
     [Test]
@@ -474,7 +476,7 @@ public class KostRepositoryTests
             {
                 MaxDistanceKm = 2,
                 SortBy = "distance",
-                SortDirection = "asc",
+                SortDirection = "asc"
             }
         );
 
@@ -513,7 +515,7 @@ public class KostRepositoryTests
             {
                 AvailableOnly = true,
                 SortBy = "createdAt",
-                SortDirection = "desc",
+                SortDirection = "desc"
             }
         );
 
@@ -550,7 +552,7 @@ public class KostRepositoryTests
                 SortBy = "price",
                 SortDirection = "asc",
                 PageNumber = 2,
-                PageSize = 2,
+                PageSize = 2
             }
         );
 
@@ -610,7 +612,7 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         var semarangOffice = new Office
         {
@@ -620,7 +622,7 @@ public class KostRepositoryTests
             City = "Semarang",
             Latitude = -6.965279m,
             Longitude = 110.332662m,
-            IsActive = true,
+            IsActive = true
         };
         var inactiveOffice = new Office
         {
@@ -630,7 +632,7 @@ public class KostRepositoryTests
             City = "Yogyakarta",
             Latitude = -7.800000m,
             Longitude = 110.360000m,
-            IsActive = false,
+            IsActive = false
         };
         _context.Offices.AddRange(salatigaOffice, semarangOffice, inactiveOffice);
         await _context.SaveChangesAsync();
@@ -644,7 +646,7 @@ public class KostRepositoryTests
                 NormalizedUserName = "USER@KOSTFINDER.COM",
                 Email = "user@kostfinder.com",
                 NormalizedEmail = "USER@KOSTFINDER.COM",
-                FullName = "Normal User Demo",
+                FullName = "Normal User Demo"
             }
         );
         await _context.SaveChangesAsync();
@@ -699,7 +701,7 @@ public class KostRepositoryTests
                 UserId = authorId,
                 Rating = 5,
                 Comment = "Sangat nyaman.",
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow
             },
             new Review
             {
@@ -708,7 +710,7 @@ public class KostRepositoryTests
                 UserId = authorId,
                 Rating = 4,
                 Comment = "Nyaman.",
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow
             }
         );
         await _context.SaveChangesAsync();
@@ -768,7 +770,7 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.360000m,
             Longitude = 110.510000m,
-            IsActive = false,
+            IsActive = false
         };
         _context.Offices.Add(office);
         await _context.SaveChangesAsync();
@@ -817,7 +819,7 @@ public class KostRepositoryTests
                 KostId = publicKost.Id,
                 Name = "Deluxe",
                 AvailableRooms = 0,
-                PriceMonthly = 1600000m,
+                PriceMonthly = 1600000m
             }
         );
         await _repository.AddAsync(publicKost);
@@ -940,7 +942,7 @@ public class KostRepositoryTests
                     {
                         KostId = kostId,
                         OfficeId = distance.OfficeId,
-                        DistanceMeters = distance.DistanceMeters,
+                        DistanceMeters = distance.DistanceMeters
                     })
                     .ToList()
                 ?? [],
@@ -952,9 +954,9 @@ public class KostRepositoryTests
                     KostId = kostId,
                     Name = "Standard",
                     AvailableRooms = availableRooms,
-                    PriceMonthly = basePriceMonthly,
-                },
-            ],
+                    PriceMonthly = basePriceMonthly
+                }
+            ]
         };
     }
 
@@ -967,7 +969,7 @@ public class KostRepositoryTests
             NormalizedUserName = email.ToUpperInvariant(),
             Email = email,
             NormalizedEmail = email.ToUpperInvariant(),
-            FullName = fullName,
+            FullName = fullName
         };
 
         _context.Users.Add(owner);
@@ -991,7 +993,7 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         var semarangOffice = new Office
         {
@@ -1001,7 +1003,7 @@ public class KostRepositoryTests
             City = "Semarang",
             Latitude = -6.965279m,
             Longitude = 110.332662m,
-            IsActive = true,
+            IsActive = true
         };
         var inactiveOffice = new Office
         {
@@ -1011,20 +1013,20 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.360000m,
             Longitude = 110.510000m,
-            IsActive = false,
+            IsActive = false
         };
 
         var ac = new Facility
         {
             Name = "AC",
             Category = FacilityCategory.Room,
-            IconName = "air-vent",
+            IconName = "air-vent"
         };
         var wifi = new Facility
         {
             Name = "Wi-Fi",
             Category = FacilityCategory.Shared,
-            IconName = "wifi",
+            IconName = "wifi"
         };
 
         _context.Offices.AddRange(salatigaOffice, semarangOffice, inactiveOffice);
@@ -1057,14 +1059,14 @@ public class KostRepositoryTests
                     {
                         KostId = melatiId,
                         OfficeId = salatigaOffice.Id,
-                        DistanceMeters = 600,
+                        DistanceMeters = 600
                     },
                     new KostOfficeDistance
                     {
                         KostId = melatiId,
                         OfficeId = semarangOffice.Id,
-                        DistanceMeters = 45000,
-                    },
+                        DistanceMeters = 45000
+                    }
                 ],
                 Rooms =
                 [
@@ -1075,9 +1077,9 @@ public class KostRepositoryTests
                         Name = "Standard",
                         AvailableRooms = 0,
                         PriceMonthly = 900000m,
-                        CreatedAt = now.AddDays(-3),
-                    },
-                ],
+                        CreatedAt = now.AddDays(-3)
+                    }
+                ]
             }
         );
 
@@ -1107,7 +1109,7 @@ public class KostRepositoryTests
                         KostId = mawarId,
                         ImagePath = "/images/Kosts/mawar-2.webp",
                         ThumbnailPath = "/images/Kosts/mawar-2-thumb.webp",
-                        DisplayOrder = 1,
+                        DisplayOrder = 1
                     },
                     new KostImage
                     {
@@ -1115,8 +1117,8 @@ public class KostRepositoryTests
                         KostId = mawarId,
                         ImagePath = "/images/Kosts/mawar-1.webp",
                         ThumbnailPath = "/images/Kosts/mawar-1-thumb.webp",
-                        DisplayOrder = 0,
-                    },
+                        DisplayOrder = 0
+                    }
                 ],
                 KostFacilities = [new KostFacility { KostId = mawarId, FacilityId = wifi.Id }],
                 KostOfficeDistances =
@@ -1125,14 +1127,14 @@ public class KostRepositoryTests
                     {
                         KostId = mawarId,
                         OfficeId = salatigaOffice.Id,
-                        DistanceMeters = 1500,
+                        DistanceMeters = 1500
                     },
                     new KostOfficeDistance
                     {
                         KostId = mawarId,
                         OfficeId = semarangOffice.Id,
-                        DistanceMeters = 44000,
-                    },
+                        DistanceMeters = 44000
+                    }
                 ],
                 Rooms =
                 [
@@ -1146,10 +1148,10 @@ public class KostRepositoryTests
                         CreatedAt = now.AddDays(-2),
                         RoomFacilities =
                         [
-                            new RoomFacility { RoomId = mawarRoomId, FacilityId = ac.Id },
-                        ],
-                    },
-                ],
+                            new RoomFacility { RoomId = mawarRoomId, FacilityId = ac.Id }
+                        ]
+                    }
+                ]
             }
         );
 
@@ -1178,20 +1180,20 @@ public class KostRepositoryTests
                     {
                         KostId = anggrekId,
                         OfficeId = salatigaOffice.Id,
-                        DistanceMeters = 46000,
+                        DistanceMeters = 46000
                     },
                     new KostOfficeDistance
                     {
                         KostId = anggrekId,
                         OfficeId = semarangOffice.Id,
-                        DistanceMeters = 2500,
+                        DistanceMeters = 2500
                     },
                     new KostOfficeDistance
                     {
                         KostId = anggrekId,
                         OfficeId = inactiveOffice.Id,
-                        DistanceMeters = 100,
-                    },
+                        DistanceMeters = 100
+                    }
                 ],
                 Rooms =
                 [
@@ -1205,10 +1207,10 @@ public class KostRepositoryTests
                         CreatedAt = now.AddDays(-1),
                         RoomFacilities =
                         [
-                            new RoomFacility { RoomId = anggrekRoomId, FacilityId = ac.Id },
-                        ],
-                    },
-                ],
+                            new RoomFacility { RoomId = anggrekRoomId, FacilityId = ac.Id }
+                        ]
+                    }
+                ]
             }
         );
 
@@ -1222,7 +1224,7 @@ public class KostRepositoryTests
                 Address = "Jl. Soekarno Hatta",
                 BasePriceMonthly = 800000m,
                 ContactNumber = "6281234567804",
-                Status = PublicationStatus.Private,
+                Status = PublicationStatus.Private
             }
         );
 
@@ -1235,7 +1237,7 @@ public class KostRepositoryTests
                 Address = "Jl. Soekarno Hatta",
                 BasePriceMonthly = 800000m,
                 ContactNumber = "6281234567805",
-                Status = PublicationStatus.Private,
+                Status = PublicationStatus.Private
             }
         );
 
@@ -1250,13 +1252,13 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "creator@test.com",
-            FullName = "Creator",
+            FullName = "Creator"
         };
         var newOwner = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "newowner@test.com",
-            FullName = "New Owner",
+            FullName = "New Owner"
         };
         var office = new Office
         {
@@ -1266,25 +1268,25 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         var wifi = new Facility
         {
             Name = "Wi-Fi",
             Category = FacilityCategory.Shared,
-            IconName = "wifi",
+            IconName = "wifi"
         };
         var cctv = new Facility
         {
             Name = "CCTV",
             Category = FacilityCategory.Environment,
-            IconName = "cctv",
+            IconName = "cctv"
         };
         var curfew = new Facility
         {
             Name = "Jam Malam",
             Category = FacilityCategory.Policy,
-            IconName = "moon",
+            IconName = "moon"
         };
 
         _context.Users.AddRange(creator, newOwner);
@@ -1322,13 +1324,13 @@ public class KostRepositoryTests
                         ImagePath = "/images/Kosts/old.webp",
                         ThumbnailPath = "/images/Kosts/old-thumb.webp",
                         Caption = "Old",
-                        DisplayOrder = 0,
-                    },
+                        DisplayOrder = 0
+                    }
                 ],
                 KostFacilities =
                 [
                     new KostFacility { KostId = kostId, FacilityId = wifi.Id },
-                    new KostFacility { KostId = kostId, FacilityId = cctv.Id },
+                    new KostFacility { KostId = kostId, FacilityId = cctv.Id }
                 ],
                 KostOfficeDistances =
                 [
@@ -1337,8 +1339,8 @@ public class KostRepositoryTests
                         KostId = kostId,
                         OfficeId = office.Id,
                         DistanceMeters = 850,
-                        UpdatedAt = createdAt,
-                    },
+                        UpdatedAt = createdAt
+                    }
                 ],
                 Rooms =
                 [
@@ -1349,9 +1351,9 @@ public class KostRepositoryTests
                         Name = "Standard",
                         AvailableRooms = 2,
                         PriceMonthly = 1250000m,
-                        CreatedAt = createdAt,
-                    },
-                ],
+                        CreatedAt = createdAt
+                    }
+                ]
             }
         );
 
@@ -1382,14 +1384,14 @@ public class KostRepositoryTests
                     ImagePath = "/images/Kosts/new.webp",
                     ThumbnailPath = "/images/Kosts/new-thumb.webp",
                     Caption = "New",
-                    DisplayOrder = 0,
-                },
+                    DisplayOrder = 0
+                }
             ],
             KostFacilities =
             [
                 new KostFacility { KostId = kostId, FacilityId = wifi.Id },
-                new KostFacility { KostId = kostId, FacilityId = curfew.Id },
-            ],
+                new KostFacility { KostId = kostId, FacilityId = curfew.Id }
+            ]
         };
 
         // Act
@@ -1401,8 +1403,8 @@ public class KostRepositoryTests
                     KostId = kostId,
                     OfficeId = office.Id,
                     DistanceMeters = 740,
-                    UpdatedAt = updatedAt,
-                },
+                    UpdatedAt = updatedAt
+                }
             ]
         );
         var loaded = await _repository.GetByIdWithDetailsAsync(kostId);
@@ -1455,7 +1457,7 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         _context.Offices.Add(office);
         await _context.SaveChangesAsync();
@@ -1480,9 +1482,9 @@ public class KostRepositoryTests
                         KostId = kostId,
                         OfficeId = office.Id,
                         DistanceMeters = 910,
-                        UpdatedAt = originalTimestamp,
-                    },
-                ],
+                        UpdatedAt = originalTimestamp
+                    }
+                ]
             }
         );
 
@@ -1497,7 +1499,7 @@ public class KostRepositoryTests
             Latitude = -7.360000m,
             Longitude = 110.510000m,
             ContactNumber = "6281111111111",
-            UpdatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
         };
 
         // Act
@@ -1532,7 +1534,7 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "creator@test.com",
-            FullName = "Creator",
+            FullName = "Creator"
         };
         _context.Users.Add(creator);
         await _context.SaveChangesAsync();
@@ -1545,7 +1547,7 @@ public class KostRepositoryTests
             CreatedByUserId = creator.Id,
             Name = "Kost Original",
             Address = "Alamat Asli",
-            ConcurrencyStamp = "original-stamp-1234",
+            ConcurrencyStamp = "original-stamp-1234"
         };
         await _repository.AddAsync(kost);
 
@@ -1553,7 +1555,7 @@ public class KostRepositoryTests
         {
             Id = kostId,
             Name = "Kost Updated",
-            ConcurrencyStamp = "stale-stamp-9999",
+            ConcurrencyStamp = "stale-stamp-9999"
         };
 
         // Act & Assert
@@ -1571,12 +1573,12 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "creator@test.com",
-            FullName = "Creator",
+            FullName = "Creator"
         };
         _context.Users.Add(creator);
         await _context.SaveChangesAsync();
 
-        var initialStamp = "initial-concurrency-stamp";
+        const string initialStamp = "initial-concurrency-stamp";
         var kostId = Guid.NewGuid();
         var kost = new KostProperty
         {
@@ -1585,7 +1587,7 @@ public class KostRepositoryTests
             CreatedByUserId = creator.Id,
             Name = "Kost Original",
             Address = "Alamat Asli",
-            ConcurrencyStamp = initialStamp,
+            ConcurrencyStamp = initialStamp
         };
         await _repository.AddAsync(kost);
 
@@ -1593,7 +1595,7 @@ public class KostRepositoryTests
         {
             Id = kostId,
             Name = "Kost Updated",
-            ConcurrencyStamp = initialStamp,
+            ConcurrencyStamp = initialStamp
         };
 
         // Act
@@ -1624,7 +1626,7 @@ public class KostRepositoryTests
                 Latitude = -7.361234m,
                 Longitude = 110.511234m,
                 ContactNumber = "6281111111111",
-                Status = PublicationStatus.Public,
+                Status = PublicationStatus.Public
             },
             new KostProperty
             {
@@ -1634,7 +1636,7 @@ public class KostRepositoryTests
                 Latitude = -6.961234m,
                 Longitude = 110.331234m,
                 ContactNumber = "6282222222222",
-                Status = PublicationStatus.Private,
+                Status = PublicationStatus.Private
             }
         );
         await _context.SaveChangesAsync();
@@ -1649,7 +1651,7 @@ public class KostRepositoryTests
                 new KostCoordinateDto[]
                 {
                     new(kost1Id, -7.361234m, 110.511234m),
-                    new(kost2Id, -6.961234m, 110.331234m),
+                    new(kost2Id, -6.961234m, 110.331234m)
                 }
             );
     }
@@ -1677,9 +1679,9 @@ public class KostRepositoryTests
                         KostId = kostId,
                         Name = "Standard",
                         AvailableRooms = 2,
-                        PriceMonthly = 1000000m,
-                    },
-                ],
+                        PriceMonthly = 1000000m
+                    }
+                ]
             }
         );
 
@@ -1704,7 +1706,7 @@ public class KostRepositoryTests
                 Address = "Jl. Kosong",
                 Latitude = -7.360000m,
                 Longitude = 110.510000m,
-                ContactNumber = "6281111111111",
+                ContactNumber = "6281111111111"
             }
         );
 
@@ -1723,7 +1725,7 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "modifier@test.com",
-            FullName = "Modifier",
+            FullName = "Modifier"
         };
         _context.Users.Add(modifier);
         await _context.SaveChangesAsync();
@@ -1752,9 +1754,9 @@ public class KostRepositoryTests
                         Name = "Standard",
                         AvailableRooms = 1,
                         PriceMonthly = 1200000m,
-                        CreatedAt = createdAt,
-                    },
-                ],
+                        CreatedAt = createdAt
+                    }
+                ]
             }
         );
 
@@ -1789,13 +1791,13 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "orig@test.com",
-            FullName = "Orig",
+            FullName = "Orig"
         };
         var caller = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "caller@test.com",
-            FullName = "Caller",
+            FullName = "Caller"
         };
         _context.Users.AddRange(originalModifier, caller);
         await _context.SaveChangesAsync();
@@ -1814,7 +1816,7 @@ public class KostRepositoryTests
                 ContactNumber = "6281111111111",
                 Status = PublicationStatus.Private,
                 UpdatedByUserId = originalModifier.Id,
-                UpdatedAt = originalUpdatedAt,
+                UpdatedAt = originalUpdatedAt
             }
         );
 
@@ -1859,13 +1861,13 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "assign-owner@test.com",
-            FullName = "Assign Owner",
+            FullName = "Assign Owner"
         };
         var modifier = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "assign-modifier@test.com",
-            FullName = "Assign Modifier",
+            FullName = "Assign Modifier"
         };
         _context.Users.AddRange(owner, modifier);
         await _context.SaveChangesAsync();
@@ -1882,7 +1884,7 @@ public class KostRepositoryTests
                 Longitude = 110.510000m,
                 BasePriceMonthly = 1200000m,
                 ContactNumber = "6281111111111",
-                Status = PublicationStatus.Private,
+                Status = PublicationStatus.Private
             }
         );
 
@@ -1917,19 +1919,19 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "previous-owner@test.com",
-            FullName = "Previous Owner",
+            FullName = "Previous Owner"
         };
         var newOwner = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "new-owner@test.com",
-            FullName = "New Owner",
+            FullName = "New Owner"
         };
         var modifier = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "replace-modifier@test.com",
-            FullName = "Replace Modifier",
+            FullName = "Replace Modifier"
         };
         _context.Users.AddRange(previousOwner, newOwner, modifier);
         await _context.SaveChangesAsync();
@@ -1945,7 +1947,7 @@ public class KostRepositoryTests
                 Latitude = -7.360000m,
                 Longitude = 110.510000m,
                 ContactNumber = "6281111111111",
-                OwnerId = previousOwner.Id,
+                OwnerId = previousOwner.Id
             }
         );
 
@@ -1973,13 +1975,13 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "clear-owner@test.com",
-            FullName = "Clear Owner",
+            FullName = "Clear Owner"
         };
         var modifier = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "clear-modifier@test.com",
-            FullName = "Clear Modifier",
+            FullName = "Clear Modifier"
         };
         _context.Users.AddRange(owner, modifier);
         await _context.SaveChangesAsync();
@@ -1995,7 +1997,7 @@ public class KostRepositoryTests
                 Latitude = -7.360000m,
                 Longitude = 110.510000m,
                 ContactNumber = "6281111111111",
-                OwnerId = owner.Id,
+                OwnerId = owner.Id
             }
         );
 
@@ -2023,13 +2025,13 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "same-owner@test.com",
-            FullName = "Same Owner",
+            FullName = "Same Owner"
         };
         var modifier = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "same-modifier@test.com",
-            FullName = "Same Modifier",
+            FullName = "Same Modifier"
         };
         _context.Users.AddRange(owner, modifier);
         await _context.SaveChangesAsync();
@@ -2045,7 +2047,7 @@ public class KostRepositoryTests
                 Latitude = -7.360000m,
                 Longitude = 110.510000m,
                 ContactNumber = "6281111111111",
-                OwnerId = owner.Id,
+                OwnerId = owner.Id
             }
         );
 
@@ -2093,13 +2095,13 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "deleted-kost-owner@test.com",
-            FullName = "Deleted Kost Owner",
+            FullName = "Deleted Kost Owner"
         };
         var modifier = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "deleted-kost-modifier@test.com",
-            FullName = "Deleted Kost Modifier",
+            FullName = "Deleted Kost Modifier"
         };
         _context.Users.AddRange(owner, modifier);
         await _context.SaveChangesAsync();
@@ -2114,7 +2116,7 @@ public class KostRepositoryTests
                 Address = "Jl. Deleted",
                 Latitude = -7.360000m,
                 Longitude = 110.510000m,
-                ContactNumber = "6281111111111",
+                ContactNumber = "6281111111111"
             }
         );
         await _repository.DeleteAsync(kostId, modifier.Id, DateTime.UtcNow);
@@ -2140,7 +2142,7 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "owner-del@test.com",
-            FullName = "Owner",
+            FullName = "Owner"
         };
         var office = new Office
         {
@@ -2150,13 +2152,13 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         var wifi = new Facility
         {
             Name = "Wi-Fi",
             Category = FacilityCategory.Shared,
-            IconName = "wifi",
+            IconName = "wifi"
         };
         _context.Users.Add(owner);
         _context.Offices.Add(office);
@@ -2189,8 +2191,8 @@ public class KostRepositoryTests
                         KostId = kostId,
                         ImagePath = "/images/Kosts/del.webp",
                         ThumbnailPath = "/images/Kosts/del-thumb.webp",
-                        DisplayOrder = 0,
-                    },
+                        DisplayOrder = 0
+                    }
                 ],
                 KostFacilities = [new KostFacility { KostId = kostId, FacilityId = wifi.Id }],
                 KostOfficeDistances =
@@ -2200,8 +2202,8 @@ public class KostRepositoryTests
                         KostId = kostId,
                         OfficeId = office.Id,
                         DistanceMeters = 800,
-                        UpdatedAt = createdAt,
-                    },
+                        UpdatedAt = createdAt
+                    }
                 ],
                 Rooms =
                 [
@@ -2212,9 +2214,9 @@ public class KostRepositoryTests
                         Name = "Standard",
                         AvailableRooms = 2,
                         PriceMonthly = 1200000m,
-                        CreatedAt = createdAt,
-                    },
-                ],
+                        CreatedAt = createdAt
+                    }
+                ]
             }
         );
 
@@ -2266,7 +2268,7 @@ public class KostRepositoryTests
                 Latitude = -7.360000m,
                 Longitude = 110.510000m,
                 ContactNumber = "6281111111111",
-                DeletedAt = DateTime.UtcNow.AddDays(-1),
+                DeletedAt = DateTime.UtcNow.AddDays(-1)
             }
         );
 
@@ -2299,7 +2301,7 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "restorer@test.com",
-            FullName = "Restorer",
+            FullName = "Restorer"
         };
         _context.Users.Add(restorer);
         await _context.SaveChangesAsync();
@@ -2318,7 +2320,7 @@ public class KostRepositoryTests
                 Latitude = -7.35m,
                 Longitude = 110.50m,
                 ContactNumber = "08123456789",
-                DeletedAt = DateTime.UtcNow.AddDays(-1),
+                DeletedAt = DateTime.UtcNow.AddDays(-1)
             }
         );
         await _context.SaveChangesAsync();
@@ -2346,7 +2348,7 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "restorer-dist@test.com",
-            FullName = "Restorer Dist",
+            FullName = "Restorer Dist"
         };
         _context.Users.Add(restorer);
         await _context.SaveChangesAsync();
@@ -2365,7 +2367,7 @@ public class KostRepositoryTests
                 City = "Salatiga",
                 Latitude = -7.36m,
                 Longitude = 110.51m,
-                IsActive = true,
+                IsActive = true
             }
         );
         _context.KostProperties.Add(
@@ -2378,7 +2380,7 @@ public class KostRepositoryTests
                 Latitude = -7.35m,
                 Longitude = 110.50m,
                 ContactNumber = "08123456789",
-                DeletedAt = DateTime.UtcNow.AddDays(-1),
+                DeletedAt = DateTime.UtcNow.AddDays(-1)
             }
         );
         await _context.SaveChangesAsync();
@@ -2391,8 +2393,8 @@ public class KostRepositoryTests
                 KostId = kostId,
                 OfficeId = officeId,
                 DistanceMeters = 850,
-                UpdatedAt = restoredAt,
-            },
+                UpdatedAt = restoredAt
+            }
         };
 
         // Act
@@ -2431,7 +2433,7 @@ public class KostRepositoryTests
                 Address = "Jl. Aktif",
                 Latitude = -7.35m,
                 Longitude = 110.50m,
-                ContactNumber = "08123456789",
+                ContactNumber = "08123456789"
             }
         );
         await _context.SaveChangesAsync();
@@ -2469,7 +2471,7 @@ public class KostRepositoryTests
                 Latitude = -7.35m,
                 Longitude = 110.50m,
                 ContactNumber = "08123456789",
-                DeletedAt = DateTime.UtcNow.AddDays(-2),
+                DeletedAt = DateTime.UtcNow.AddDays(-2)
             }
         );
         await _context.SaveChangesAsync();
@@ -2511,9 +2513,9 @@ public class KostRepositoryTests
                         KostId = deletedKostId,
                         Name = "Standard",
                         AvailableRooms = 2,
-                        PriceMonthly = 900000m,
-                    },
-                ],
+                        PriceMonthly = 900000m
+                    }
+                ]
             }
         );
         await _repository.AddAsync(
@@ -2527,7 +2529,7 @@ public class KostRepositoryTests
                 Longitude = 110.510000m,
                 BasePriceMonthly = 1000000m,
                 ContactNumber = "6281111111112",
-                Status = PublicationStatus.Public,
+                Status = PublicationStatus.Public
             }
         );
 
@@ -2543,7 +2545,7 @@ public class KostRepositoryTests
                 {
                     Id = deletedKostId,
                     Name = "Changed",
-                    ContactNumber = "6281111111111",
+                    ContactNumber = "6281111111111"
                 },
                 recalculatedDistances: null
             )
@@ -2572,7 +2574,7 @@ public class KostRepositoryTests
         {
             Name = "AC",
             Category = FacilityCategory.Room,
-            IconName = "air-vent",
+            IconName = "air-vent"
         };
         _context.Facilities.Add(ac);
         await _context.SaveChangesAsync();
@@ -2600,7 +2602,7 @@ public class KostRepositoryTests
                         KostId = kostId,
                         Name = "Standard",
                         AvailableRooms = 2,
-                        PriceMonthly = 1000000m,
+                        PriceMonthly = 1000000m
                     },
                     new Room
                     {
@@ -2612,10 +2614,10 @@ public class KostRepositoryTests
                         DeletedAt = DateTime.UtcNow,
                         RoomFacilities =
                         [
-                            new RoomFacility { RoomId = deletedRoomId, FacilityId = ac.Id },
-                        ],
-                    },
-                ],
+                            new RoomFacility { RoomId = deletedRoomId, FacilityId = ac.Id }
+                        ]
+                    }
+                ]
             }
         );
 
@@ -2650,7 +2652,7 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "budi@test.com",
-            FullName = "Budi Santoso",
+            FullName = "Budi Santoso"
         };
         _context.Users.Add(owner);
 
@@ -2662,7 +2664,7 @@ public class KostRepositoryTests
             City = "Salatiga",
             Latitude = -7.366327m,
             Longitude = 110.514347m,
-            IsActive = true,
+            IsActive = true
         };
         _context.Offices.Add(office);
 
@@ -2675,7 +2677,7 @@ public class KostRepositoryTests
             Address = "Jl. Alpha 1",
             BasePriceMonthly = 800000m,
             Status = PublicationStatus.Private,
-            CreatedAt = DateTime.UtcNow.AddDays(-2),
+            CreatedAt = DateTime.UtcNow.AddDays(-2)
         };
         var publishedAssigned = new KostProperty
         {
@@ -2696,8 +2698,8 @@ public class KostRepositoryTests
                     Id = Guid.NewGuid(),
                     Name = "Standard",
                     AvailableRooms = 3,
-                    PriceMonthly = 1200000m,
-                },
+                    PriceMonthly = 1200000m
+                }
             ],
             KostOfficeDistances =
             [
@@ -2705,9 +2707,9 @@ public class KostRepositoryTests
                 {
                     OfficeId = office.Id,
                     DistanceMeters = 450,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-            ],
+                    UpdatedAt = DateTime.UtcNow
+                }
+            ]
         };
         var archivedAssigned = new KostProperty
         {
@@ -2718,7 +2720,7 @@ public class KostRepositoryTests
             Address = "Jl. Gamma 3",
             BasePriceMonthly = 1500000m,
             Status = PublicationStatus.Private,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
         };
         var deletedKost = new KostProperty
         {
@@ -2729,7 +2731,7 @@ public class KostRepositoryTests
             Address = "Jl. Deleted 4",
             BasePriceMonthly = 900000m,
             Status = PublicationStatus.Public,
-            DeletedAt = DateTime.UtcNow,
+            DeletedAt = DateTime.UtcNow
         };
 
         _context.KostProperties.AddRange(
@@ -2788,13 +2790,13 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "owner.a@test.com",
-            FullName = "Owner A",
+            FullName = "Owner A"
         };
         var ownerB = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "owner.b@test.com",
-            FullName = "Owner B",
+            FullName = "Owner B"
         };
         _context.Users.AddRange(ownerA, ownerB);
 
@@ -2807,7 +2809,7 @@ public class KostRepositoryTests
             Address = "Jl. Owner A",
             BasePriceMonthly = 900000m,
             Status = PublicationStatus.Private,
-            CreatedAt = DateTime.UtcNow.AddDays(-1),
+            CreatedAt = DateTime.UtcNow.AddDays(-1)
         };
         var kostB = new KostProperty
         {
@@ -2818,7 +2820,7 @@ public class KostRepositoryTests
             Address = "Jl. Owner B",
             BasePriceMonthly = 1000000m,
             Status = PublicationStatus.Public,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
         };
         var unassigned = new KostProperty
         {
@@ -2829,7 +2831,7 @@ public class KostRepositoryTests
             Address = "Jl. Unassigned",
             BasePriceMonthly = 800000m,
             Status = PublicationStatus.Private,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
         };
 
         _context.KostProperties.AddRange(kostA, kostB, unassigned);
@@ -2854,7 +2856,7 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "summary-owner@test.com",
-            FullName = "Owner Satu",
+            FullName = "Owner Satu"
         };
         _context.Users.Add(owner);
 
@@ -2874,9 +2876,9 @@ public class KostRepositoryTests
                     Id = Guid.NewGuid(),
                     Name = "Room 1",
                     AvailableRooms = 2,
-                    PriceMonthly = 1000000m,
-                },
-            },
+                    PriceMonthly = 1000000m
+                }
+            }
         };
 
         var publishedAssigned = new KostProperty
@@ -2895,9 +2897,9 @@ public class KostRepositoryTests
                     Id = Guid.NewGuid(),
                     Name = "Room 2",
                     AvailableRooms = 3,
-                    PriceMonthly = 1200000m,
-                },
-            },
+                    PriceMonthly = 1200000m
+                }
+            }
         };
 
         var archivedAssigned = new KostProperty
@@ -2908,7 +2910,7 @@ public class KostRepositoryTests
             Type = KostType.Female,
             Address = "Jl. Gamma",
             BasePriceMonthly = 800000m,
-            Status = PublicationStatus.Private,
+            Status = PublicationStatus.Private
         };
 
         var deletedKost = new KostProperty
@@ -2920,7 +2922,7 @@ public class KostRepositoryTests
             Address = "Jl. Deleted",
             BasePriceMonthly = 900000m,
             Status = PublicationStatus.Public,
-            DeletedAt = DateTime.UtcNow,
+            DeletedAt = DateTime.UtcNow
         };
 
         _context.KostProperties.AddRange(
@@ -2951,13 +2953,13 @@ public class KostRepositoryTests
         {
             Id = Guid.NewGuid(),
             Email = "owner1@test.com",
-            FullName = "Owner 1",
+            FullName = "Owner 1"
         };
         var owner2 = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             Email = "owner2@test.com",
-            FullName = "Owner 2",
+            FullName = "Owner 2"
         };
         _context.Users.AddRange(owner1, owner2);
 
@@ -2977,9 +2979,9 @@ public class KostRepositoryTests
                     Id = Guid.NewGuid(),
                     Name = "Room 1",
                     AvailableRooms = 4,
-                    PriceMonthly = 1000000m,
-                },
-            },
+                    PriceMonthly = 1000000m
+                }
+            }
         };
 
         var kost2 = new KostProperty
@@ -2998,9 +3000,9 @@ public class KostRepositoryTests
                     Id = Guid.NewGuid(),
                     Name = "Room 2",
                     AvailableRooms = 1,
-                    PriceMonthly = 1000000m,
-                },
-            },
+                    PriceMonthly = 1000000m
+                }
+            }
         };
 
         _context.KostProperties.AddRange(kost1, kost2);
@@ -3044,7 +3046,7 @@ public class KostRepositoryTests
             Address = "Salatiga",
             City = "Salatiga",
             Latitude = -7.36m,
-            Longitude = 110.51m,
+            Longitude = 110.51m
         };
         var bandung = new Office
         {
@@ -3053,7 +3055,7 @@ public class KostRepositoryTests
             Address = "Bandung",
             City = "Bandung",
             Latitude = -6.89m,
-            Longitude = 107.58m,
+            Longitude = 107.58m
         };
         var inactive = new Office
         {
@@ -3063,14 +3065,14 @@ public class KostRepositoryTests
             City = "Semarang",
             Latitude = -6.96m,
             Longitude = 110.33m,
-            IsActive = false,
+            IsActive = false
         };
         var wifi = new Facility { Id = 1, Name = "Wi-Fi", Category = FacilityCategory.Shared };
         _context.AddRange(salatiga, bandung, inactive, wifi);
         await _context.SaveChangesAsync();
 
         var now = DateTime.UtcNow;
-        foreach (var (name, distance) in new[] { "Nearest", "Second", "Third", "Fourth" }.Select(
+        foreach (var (name, distance) in OrderedKostNames.Select(
                      (name, index) => (name, distance: (index + 1) * 100)
                  ))
         {
@@ -3091,8 +3093,8 @@ public class KostRepositoryTests
                             Name = "Standard",
                             AvailableRooms = 1,
                             PriceMonthly = 1000000m,
-                            CreatedAt = now,
-                        },
+                            CreatedAt = now
+                        }
                     ],
                     KostFacilities = [new KostFacility { KostId = kostId, FacilityId = wifi.Id }],
                     KostOfficeDistances =
@@ -3101,9 +3103,9 @@ public class KostRepositoryTests
                         {
                             KostId = kostId,
                             OfficeId = salatiga.Id,
-                            DistanceMeters = distance,
-                        },
-                    ],
+                            DistanceMeters = distance
+                        }
+                    ]
                 }
             );
         }
@@ -3119,5 +3121,204 @@ public class KostRepositoryTests
         salatigaGroup.Kosts[0].Facilities.Should().ContainSingle().Which.Should().Be("Wi-Fi");
         salatigaGroup.Kosts[0].ContactNumber.Should().Be("6281234567890");
         result.Single(g => g.OfficeId == bandung.Id).Kosts.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_ExistingKost_UpdatesFlagAuditFieldsAndRotatesStamp()
+    {
+        // Arrange
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "recommendation-modifier@test.com",
+            FullName = "Recommendation Modifier"
+        };
+        _context.Users.Add(modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Recommendation",
+                Type = KostType.Mixed,
+                Address = "Jl. Recommendation",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111",
+                Status = PublicationStatus.Private,
+                IsRecommended = false
+            }
+        );
+
+        var originalStamp = (await _repository.GetByIdAsync(kostId))!.ConcurrencyStamp;
+        _context.ChangeTracker.Clear();
+        var updatedAt = new DateTime(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var updated = await _repository.UpdateHrRecommendationAsync(
+            kostId,
+            true,
+            modifier.Id,
+            updatedAt,
+            CancellationToken.None
+        );
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded.Should().NotBeNull();
+        loaded!.IsRecommended.Should().BeTrue();
+        loaded.UpdatedByUserId.Should().Be(modifier.Id);
+        loaded.UpdatedAt.Should().Be(updatedAt);
+        loaded.ConcurrencyStamp.Should().NotBeNullOrWhiteSpace();
+        loaded.ConcurrencyStamp.Should().NotBe(originalStamp);
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_FalseFlag_ClearsRecommendation()
+    {
+        // Arrange
+        var modifier = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "recommendation-clearer@test.com",
+            FullName = "Recommendation Clearer"
+        };
+        _context.Users.Add(modifier);
+        await _context.SaveChangesAsync();
+
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Clear Recommendation",
+                Type = KostType.Male,
+                Address = "Jl. Clear Recommendation",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111",
+                Status = PublicationStatus.Private,
+                IsRecommended = true
+            }
+        );
+
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var updated = await _repository.UpdateHrRecommendationAsync(
+            kostId,
+            false,
+            modifier.Id,
+            DateTime.UtcNow,
+            CancellationToken.None
+        );
+        var loaded = await _repository.GetByIdAsync(kostId);
+
+        // Assert
+        updated.Should().BeTrue();
+        loaded!.IsRecommended.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_NonExistentId_ReturnsFalse()
+    {
+        // Act
+        var updated = await _repository.UpdateHrRecommendationAsync(
+            Guid.NewGuid(),
+            true,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            CancellationToken.None
+        );
+
+        // Assert
+        updated.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_CancelledToken_ThrowsOperationCanceledException()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Cancelled",
+                Type = KostType.Female,
+                Address = "Jl. Cancelled",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111"
+            }
+        );
+
+        _context.ChangeTracker.Clear();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var token = cancellationTokenSource.Token;
+        await cancellationTokenSource.CancelAsync();
+
+        // Act
+        var act = () => _repository.UpdateHrRecommendationAsync(
+            kostId,
+            true,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            token
+        );
+
+        // Assert
+        await act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Test]
+    public async Task UpdateHrRecommendationAsync_SaveChangesThrowsConcurrencyException_WrapsInConcurrencyConflictException()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        await _repository.AddAsync(
+            new KostProperty
+            {
+                Id = kostId,
+                Name = "Kost Conflicting Recommendation",
+                Type = KostType.Mixed,
+                Address = "Jl. Conflicting",
+                Latitude = -7.360000m,
+                Longitude = 110.510000m,
+                ContactNumber = "6281111111111"
+            }
+        );
+
+        _context.ChangeTracker.Clear();
+
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options;
+        await using var failingContext = new ConcurrencyFailingDbContext(options);
+        var repository = new KostRepository(failingContext);
+
+        // Act
+        var act = () => repository.UpdateHrRecommendationAsync(
+            kostId,
+            true,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            CancellationToken.None
+        );
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<ConcurrencyConflictException>()
+            .WithMessage("*modified by another user*");
+    }
+
+    private sealed class ConcurrencyFailingDbContext(DbContextOptions<AppDbContext> options)
+        : AppDbContext(options)
+    {
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            throw new DbUpdateConcurrencyException("Simulated concurrency conflict.");
+        }
     }
 }

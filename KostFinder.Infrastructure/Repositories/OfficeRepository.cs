@@ -25,16 +25,19 @@ public class OfficeRepository(AppDbContext context) : IOfficeRepository
 
         if (!string.IsNullOrWhiteSpace(query?.Search))
         {
-            var term = query.Search.Trim().ToLower();
+            var pattern = LikePattern.Contains(query.Search.Trim());
             queryable = queryable.Where(o =>
-                o.Name.ToLower().Contains(term) ||
-                o.City.ToLower().Contains(term) ||
-                o.Address.ToLower().Contains(term));
+                EF.Functions.Like(o.Name, pattern, "\\") ||
+                EF.Functions.Like(o.City, pattern, "\\") ||
+                EF.Functions.Like(o.Address, pattern, "\\"));
         }
 
-        if (query?.IsActive.HasValue == true)
+        if (query?.IsActive.HasValue != true)
+            return await queryable
+                .OrderBy(o => o.Name)
+                .ToListAsync(cancellationToken);
         {
-            var isActive = query.IsActive.Value;
+            var isActive = query.IsActive != null && query.IsActive.Value;
             queryable = queryable.Where(o => o.IsActive == isActive);
         }
 
@@ -88,11 +91,11 @@ public class OfficeRepository(AppDbContext context) : IOfficeRepository
 
     public async Task<bool> ExistsByNameAsync(string name, CancellationToken cancellationToken = default)
     {
-        var normalizedName = name.Trim().ToLowerInvariant();
+        var pattern = LikePattern.Escape(name.Trim());
 
         return await context.Offices
             .AsNoTracking()
-            .AnyAsync(o => o.Name.Trim().ToLower() == normalizedName, cancellationToken);
+            .AnyAsync(o => EF.Functions.Like(o.Name.Trim(), pattern, "\\"), cancellationToken);
     }
 
     public async Task AddAsync(Office office, CancellationToken cancellationToken = default)

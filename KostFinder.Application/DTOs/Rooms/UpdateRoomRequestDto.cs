@@ -1,6 +1,4 @@
 namespace KostFinder.Application.DTOs.Rooms;
 
-public class UpdateRoomRequestDto : RoomUpsertRequestDto
-{
-}
+public class UpdateRoomRequestDto : RoomUpsertRequestDto;
 

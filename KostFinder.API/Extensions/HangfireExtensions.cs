@@ -16,7 +16,7 @@ public static class HangfireExtensions
     /// <summary>
     /// Registers Hangfire services and dedicated SQLite storage with worker configuration.
     /// </summary>
-    public static IServiceCollection AddHangfireServices(
+    public static void AddHangfireServices(
         this IServiceCollection services,
         IConfiguration configuration
     )
@@ -41,27 +41,25 @@ public static class HangfireExtensions
         );
 
         services.AddHangfireServer(options => { options.WorkerCount = 2; });
-
-        return services;
     }
 
     /// <summary>
     /// Configures the Hangfire Dashboard and schedules recurring background jobs.
     /// </summary>
-    public static IApplicationBuilder UseHangfireWithRecurringJobs(this WebApplication app)
+    public static void UseHangfireWithRecurringJobs(this WebApplication app)
     {
         app.UseHangfireDashboard(
             "/hangfire",
             new DashboardOptions
             {
-                Authorization = [new HangfireDashboardAuthorizationFilter(app.Environment)],
+                Authorization = [new HangfireDashboardAuthorizationFilter(app.Environment)]
             }
         );
 
         var tempCleanupCron =
             app.Configuration.GetValue<string>(
                 $"{FileStorageOptions.SectionName}:TempCleanupCronExpression"
-            ) ?? FileStorageOptions.DefaultTempCleanupCronExpression;
+            ) ?? FileStorageOptions.Defaults.TempCleanupCronExpression;
 
         var cleanupTimeZone = ResolveTimeZone();
 
@@ -103,21 +101,22 @@ public static class HangfireExtensions
             cronExpression: softDeleteOptions.User.CronExpression,
             options: new RecurringJobOptions { TimeZone = cleanupTimeZone }
         );
-
-        return app;
     }
 
-    private static TimeZoneInfo ResolveTimeZone()
+    private static TimeZoneInfo ResolveTimeZone() =>
+        ResolveTimeZone(TimeZoneInfo.FindSystemTimeZoneById);
+
+    internal static TimeZoneInfo ResolveTimeZone(Func<string, TimeZoneInfo> findTimeZone)
     {
         try
         {
-            return TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+            return findTimeZone("SE Asia Standard Time");
         }
         catch (TimeZoneNotFoundException)
         {
             try
             {
-                return TimeZoneInfo.FindSystemTimeZoneById("Asia/Jakarta");
+                return findTimeZone("Asia/Jakarta");
             }
             catch (TimeZoneNotFoundException)
             {

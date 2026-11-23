@@ -25,7 +25,7 @@ public sealed class CleanupTemporaryStorageJob(
         imageReferenceRepository ?? throw new ArgumentNullException(nameof(imageReferenceRepository));
 
     private readonly FileStorageOptions _options =
-        options?.Value ?? throw new ArgumentNullException(nameof(options));
+        (options ?? throw new ArgumentNullException(nameof(options))).Value;
 
     private readonly ILogger<CleanupTemporaryStorageJob> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
@@ -38,7 +38,7 @@ public sealed class CleanupTemporaryStorageJob(
         var retention = TimeSpan.FromHours(
             _options.TempFileRetentionHours > 0
                 ? _options.TempFileRetentionHours
-                : FileStorageOptions.DefaultTempFileRetentionHours
+                : FileStorageOptions.Defaults.TempFileRetentionHours
         );
 
         // The sweeps only ever see paths, so they cannot know which files are still in use on their own.

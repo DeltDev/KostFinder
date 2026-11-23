@@ -100,6 +100,7 @@ public class KostDetailTests : BaseTest
 
         return kostId;
     }
+
     [Test]
     [Category("Role:KostOwner")]
     public async Task KostDetail_Gallery_OpensNavigatesAndCloses()
@@ -120,7 +121,8 @@ public class KostDetailTests : BaseTest
         await gallery.ActiveCaptionAsync("Foto Utama");
         await gallery.SelectThumbnailAsync(3, "Foto 3");
         await gallery.ActiveCaptionAsync("Foto 3");
-        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tutup galeri" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tutup galeri" }))
+            .ToBeVisibleAsync();
     }
 
     [Test]
@@ -138,7 +140,8 @@ public class KostDetailTests : BaseTest
 
         await gallery.CloseAsync();
 
-        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tutup galeri" })).ToHaveCountAsync(0);
+        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tutup galeri" }))
+            .ToHaveCountAsync(0);
     }
 
     [Test]

@@ -1,4 +1,4 @@
-﻿using KostFinder.Application.Common.Models;
+using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Kosts;
 using KostFinder.Application.Interfaces.Services;
@@ -31,10 +31,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     )
     {
         var result = await kostService.GetAllAsync(query, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -47,10 +46,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     public async Task<IActionResult> GetFeatured(CancellationToken cancellationToken)
     {
         var result = await kostService.GetFeaturedAsync(cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -72,10 +70,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     )
     {
         var result = await kostService.GetManagedAsync(query, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -93,10 +90,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     public async Task<IActionResult> GetManageSummary(CancellationToken cancellationToken)
     {
         var result = await kostService.GetManageSummaryAsync(cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -112,10 +108,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await kostService.GetByIdAsync(id, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -137,10 +132,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     )
     {
         var result = await kostService.CreateAsync(request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Created($"/api/kosts/{result.Data!.Id}", result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Created($"/api/kosts/{result.Data!.Id}", result.Data);
     }
 
     /// <summary>
@@ -164,10 +158,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     )
     {
         var result = await kostService.UpdateAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -190,10 +183,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     )
     {
         var result = await kostService.UpdateStatusAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -215,10 +207,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     )
     {
         var result = await kostService.AssignOwnerAsync(id, request, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -236,10 +227,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var result = await kostService.DeleteAsync(id, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return NoContent();
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : NoContent();
     }
 
     /// <summary>
@@ -259,10 +249,9 @@ public class KostsController(IKostService kostService) : ControllerBase
     public async Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken)
     {
         var result = await kostService.RestoreAsync(id, cancellationToken);
-        if (!result.IsSuccess)
-            return MapErrorResult(result);
-
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
 
     /// <summary>
@@ -342,11 +331,12 @@ public class KostsController(IKostService kostService) : ControllerBase
     )
     {
         var result = await kostService.UpdateHrRecommendationAsync(id, request, cancellationToken);
-        if (!result.IsSuccess) return MapErrorResult(result);
-        return Ok(result.Data);
+        return !result.IsSuccess
+            ? MapErrorResult(result)
+            : Ok(result.Data);
     }
     
-    private IActionResult MapErrorResult<T>(ServiceResult<T> result)
+    private ObjectResult MapErrorResult<T>(ServiceResult<T> result)
     {
         return result.ErrorType switch
         {
@@ -360,7 +350,7 @@ public class KostsController(IKostService kostService) : ControllerBase
                 StatusCodes.Status409Conflict,
                 result.ToErrorResponse()
             ),
-            _ => BadRequest(result.ToErrorResponse()),
+            _ => BadRequest(result.ToErrorResponse())
         };
     }
 }

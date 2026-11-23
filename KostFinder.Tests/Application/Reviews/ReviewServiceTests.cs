@@ -1,14 +1,14 @@
 ﻿using FluentAssertions;
 using KostFinder.Application.Common.Models;
 using KostFinder.Application.Common.Result;
-using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.DTOs.Files;
+using KostFinder.Application.DTOs.Reviews;
 using KostFinder.Application.Interfaces.Repositories;
 using KostFinder.Application.Interfaces.Services;
+using KostFinder.Application.Services;
 using KostFinder.Application.Validators.Reviews;
 using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
-using KostFinder.Application.Services;
 using Moq;
 
 namespace KostFinder.Tests.Application.Reviews;
@@ -16,20 +16,6 @@ namespace KostFinder.Tests.Application.Reviews;
 [TestFixture]
 public class ReviewServiceTests
 {
-    private Mock<IReviewRepository> _reviewRepositoryMock = null!;
-    private ReviewService _service = null!;
-    private Mock<ICurrentUserService> _currentUserServiceMock = null!;
-    private Mock<IFileStorageService> _fileStorageServiceMock = null!;
-    private static readonly Guid AuthorId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
-    private const string ValidHexId = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
-    private const string ValidImagePath = "/images/temp/reviews/" + ValidHexId + ".webp";
-    private const string ValidThumbnailPath = "/images/temp/reviews/" + ValidHexId + "_thumb.webp";
-    private const string SecondHexId = "1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d";
-    private const string SecondImagePath = "/images/temp/reviews/" + SecondHexId + ".webp";
-    private const string SecondThumbnailPath = "/images/temp/reviews/" + SecondHexId + "_thumb.webp";
-    private const string PermanentImagePath = "/images/reviews/" + ValidHexId + ".webp";
-    private const string PermanentThumbnailPath = "/images/reviews/" + ValidHexId + "_thumb.webp";
-
     [SetUp]
     public void SetUp()
     {
@@ -70,6 +56,20 @@ public class ReviewServiceTests
             new KostReviewQueryDtoValidator(),
             _currentUserServiceMock.Object);
     }
+
+    private Mock<IReviewRepository> _reviewRepositoryMock = null!;
+    private ReviewService _service = null!;
+    private Mock<ICurrentUserService> _currentUserServiceMock = null!;
+    private Mock<IFileStorageService> _fileStorageServiceMock = null!;
+    private static readonly Guid AuthorId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+    private const string ValidHexId = "9f2c4a1b7d8e4f3aa1b2c3d4e5f60718";
+    private const string ValidImagePath = "/images/temp/reviews/" + ValidHexId + ".webp";
+    private const string ValidThumbnailPath = "/images/temp/reviews/" + ValidHexId + "_thumb.webp";
+    private const string SecondHexId = "1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d";
+    private const string SecondImagePath = "/images/temp/reviews/" + SecondHexId + ".webp";
+    private const string SecondThumbnailPath = "/images/temp/reviews/" + SecondHexId + "_thumb.webp";
+    private const string PermanentImagePath = "/images/reviews/" + ValidHexId + ".webp";
+    private const string PermanentThumbnailPath = "/images/reviews/" + ValidHexId + "_thumb.webp";
 
     [Test]
     public async Task GetReviewsAsync_InvalidQuery_ReturnsValidationFailure()
@@ -396,6 +396,61 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task CreateReviewAsync_CreatedReviewMissingAfterInsert_ReturnsNotFound()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReviewDto?)null);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be("The review was created but could not be read back.");
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_PromotionFails_ReturnsPromotionFailure()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _fileStorageServiceMock
+            .Setup(storage => storage.PromoteTempImagesAsync(
+                "reviews",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                "Storage is unavailable.",
+                ServiceErrorType.Conflict));
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("Storage is unavailable.");
+        _reviewRepositoryMock.Verify(
+            repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task CreateReviewAsync_InsertFailsAfterPromotion_RestoresPromotedImages()
     {
         // Arrange
@@ -504,7 +559,7 @@ public class ReviewServiceTests
             .ReturnsAsync(stored);
 
         // Act
-        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "retry-key");
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), "retry-key");
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -536,11 +591,60 @@ public class ReviewServiceTests
             .ReturnsAsync(false);
 
         // Act
-        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "race-key");
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), "race-key");
 
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().BeSameAs(stored);
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_IdempotencyKeyRaceLostWithoutWinner_ReturnsConflict()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .SetupSequence(repository => repository.GetByIdempotencyKeyAsync(
+                AuthorId,
+                "race-key",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReviewDto?)null)
+            .ReturnsAsync((ReviewDto?)null);
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId), "race-key");
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("The review could not be created.");
+    }
+
+    [Test]
+    public async Task CreateReviewAsync_RepositoryRejectsInsert_ReturnsConflict()
+    {
+        // Arrange
+        var kostId = Guid.NewGuid();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetKostAsync(kostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreatePublicKost(kostId));
+        _reviewRepositoryMock
+            .Setup(repository => repository.TryAddAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.CreateReviewAsync(CreateValidRequest(kostId));
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("The review could not be created.");
     }
 
     [Test]
@@ -552,7 +656,7 @@ public class ReviewServiceTests
         // Act
         var result = await _service.CreateReviewAsync(
             request,
-            idempotencyKey: new string('k', 65));
+            new string('k', 65));
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -577,7 +681,7 @@ public class ReviewServiceTests
             .ReturnsAsync((Guid id, CancellationToken _) => new ReviewDto { Id = id, KostId = kostId });
 
         // Act
-        await _service.CreateReviewAsync(CreateValidRequest(kostId), idempotencyKey: "  submit-42  ");
+        await _service.CreateReviewAsync(CreateValidRequest(kostId), "  submit-42  ");
 
         // Assert
         persisted.Should().NotBeNull();
@@ -835,6 +939,53 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task UpdateReviewAsync_PromotionFails_ReturnsPromotionFailure()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _fileStorageServiceMock
+            .Setup(storage => storage.PromoteTempImagesAsync(
+                "reviews",
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                "Storage is unavailable.",
+                ServiceErrorType.Conflict));
+        var request = CreateValidUpdateRequest() with
+        {
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = ValidImagePath,
+                    ThumbnailPath = ValidThumbnailPath,
+                    Caption = "Caption lama"
+                },
+                new CreateReviewImageDto
+                {
+                    ImagePath = SecondImagePath,
+                    ThumbnailPath = SecondThumbnailPath,
+                    Caption = "Foto baru"
+                }
+            ]
+        };
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Conflict);
+        result.Message.Should().Be("Storage is unavailable.");
+        _reviewRepositoryMock.Verify(
+            repository => repository.UpdateAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task UpdateReviewAsync_StoredPhotoOnly_DoesNotPromoteAnyPhoto()
     {
         // Arrange
@@ -912,6 +1063,25 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task UpdateReviewAsync_UnauthenticatedCaller_ReturnsUnauthorized()
+    {
+        // Arrange
+        _currentUserServiceMock.SetupGet(service => service.IsAuthenticated).Returns(false);
+        _currentUserServiceMock.SetupGet(service => service.UserId).Returns((Guid?)null);
+
+        // Act
+        var result = await _service.UpdateReviewAsync(Guid.NewGuid(), CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Unauthorized);
+        result.Message.Should().Be("Authentication is required to edit a review.");
+        _reviewRepositoryMock.Verify(
+            repository => repository.GetForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task UpdateReviewAsync_NotAuthor_ReturnsForbidden()
     {
         // Arrange
@@ -949,6 +1119,30 @@ public class ReviewServiceTests
         result.IsSuccess.Should().BeFalse();
         result.ErrorType.Should().Be(ServiceErrorType.NotFound);
         result.Message.Should().Contain(reviewId.ToString());
+    }
+
+    [Test]
+    public async Task UpdateReviewAsync_UpdatedReviewMissingAfterUpdate_ReturnsNotFound()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetReviewDtoAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReviewDto?)null);
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.NotFound);
+        result.Message.Should().Be("The review was updated but could not be read back.");
     }
 
     [Test]
@@ -1000,6 +1194,45 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task UpdateReviewAsync_NewPhotoWithPermanentThumbnail_ReturnsValidationFailure()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        var request = CreateValidUpdateRequest() with
+        {
+            Images =
+            [
+                new CreateReviewImageDto
+                {
+                    ImagePath = SecondImagePath,
+                    ThumbnailPath = PermanentThumbnailPath,
+                    Caption = "Foto baru"
+                }
+            ]
+        };
+
+        // Act
+        var result = await _service.UpdateReviewAsync(review.Id, request);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorType.Should().Be(ServiceErrorType.Validation);
+        result.Message.Should().Contain(PermanentThumbnailPath);
+        _fileStorageServiceMock.Verify(
+            storage => storage.PromoteTempImagesAsync(
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyList<ImagePathPairDto>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+        _reviewRepositoryMock.Verify(
+            repository => repository.UpdateAsync(It.IsAny<Review>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task UpdateReviewAsync_NewPhotoAlreadyPermanent_ReturnsValidationFailureWithoutPromoting()
     {
         // Arrange
@@ -1010,8 +1243,8 @@ public class ReviewServiceTests
 
         // The second photo is a permanent file, e.g. one another review already stores. Only a fresh temp
         // upload may be attached, so the edit must not adopt that file by reference.
-        var permanentImagePath = "/images/reviews/" + SecondHexId + ".webp";
-        var permanentThumbnailPath = "/images/reviews/" + SecondHexId + "_thumb.webp";
+        const string permanentImagePath = "/images/reviews/" + SecondHexId + ".webp";
+        const string permanentThumbnailPath = "/images/reviews/" + SecondHexId + "_thumb.webp";
         var request = CreateValidUpdateRequest() with
         {
             Images =
@@ -1110,6 +1343,31 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task UpdateReviewAsync_SaveFailsWithoutPromotedPhotos_DoesNotRestoreFiles()
+    {
+        // Arrange
+        var review = CreateStoredReview();
+        _reviewRepositoryMock
+            .Setup(repository => repository.GetForUpdateAsync(review.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(review);
+        _reviewRepositoryMock
+            .Setup(repository => repository.UpdateAsync(review, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The database is unavailable."));
+
+        // Act
+        var act = () => _service.UpdateReviewAsync(review.Id, CreateValidUpdateRequest());
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _fileStorageServiceMock.Verify(
+            storage => storage.RestoreTempImagesAsync(
+                It.IsAny<string>(),
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task UpdateReviewAsync_StoredPhotoFileMissing_KeepsTheStoredPhoto()
     {
         // Arrange
@@ -1152,8 +1410,10 @@ public class ReviewServiceTests
         {
             Images =
             [
-                new CreateReviewImageDto { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Satu" },
-                new CreateReviewImageDto { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Dua" }
+                new CreateReviewImageDto
+                    { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Satu" },
+                new CreateReviewImageDto
+                    { ImagePath = ValidImagePath, ThumbnailPath = ValidThumbnailPath, Caption = "Dua" }
             ]
         };
 
@@ -1181,11 +1441,11 @@ public class ReviewServiceTests
                 .Select(index => new CreateReviewImageDto
                 {
                     ImagePath = CreateReviewImageDtoValidator.TempReviewImagesPrefix
-                        + index.ToString("x32")
-                        + ".webp",
+                                + index.ToString("x32")
+                                + ".webp",
                     ThumbnailPath = CreateReviewImageDtoValidator.TempReviewImagesPrefix
-                        + index.ToString("x32")
-                        + "_thumb.webp",
+                                    + index.ToString("x32")
+                                    + "_thumb.webp",
                     Caption = $"Foto {index}"
                 })
                 .ToList()
@@ -1205,11 +1465,13 @@ public class ReviewServiceTests
             Times.Never);
     }
 
-    private static string PromoteTestPath(string path) =>
-        path.StartsWith(CreateReviewImageDtoValidator.TempReviewImagesPrefix, StringComparison.Ordinal)
+    private static string PromoteTestPath(string path)
+    {
+        return path.StartsWith(CreateReviewImageDtoValidator.TempReviewImagesPrefix, StringComparison.Ordinal)
             ? CreateReviewImageDtoValidator.PermanentReviewImagesPrefix
-                + path[CreateReviewImageDtoValidator.TempReviewImagesPrefix.Length..]
+              + path[CreateReviewImageDtoValidator.TempReviewImagesPrefix.Length..]
             : path;
+    }
 
     private static Review CreateStoredReview()
     {
