@@ -1,12 +1,14 @@
 namespace KostFinder.E2ETests.Models;
 
 public sealed record TestUser(
+// ReSharper disable NotAccessedPositionalProperty.Global
     string Key,
     string Email,
     string Password,
     string Role,
     string FullName = "",
     Guid Id = default)
+// ReSharper restore NotAccessedPositionalProperty.Global
 {
     public static TestUser FromEnvironment(string key, string role)
     {
