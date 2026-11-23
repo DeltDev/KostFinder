@@ -24,7 +24,7 @@ import {
   publicKostValueMessages,
 } from "@/i18n/messages/public-kosts";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpDown, Filter, Search } from "lucide-react";
+import { ArrowUpDown, Filter, Search, X } from "lucide-react";
 import type {
   KostExplorerFilterState,
   KostSortBy,
@@ -112,7 +112,7 @@ export function KostExplorerSidebarHeader({
     });
   };
   return (
-    <SidebarHeader className="border-b bg-card/60 p-4 flex flex-col gap-3">
+    <SidebarHeader className="border-b bg-card/60 p-3 flex flex-col gap-2.5">
       {/* Brand & Quick Home Navigation */}
       <div className="flex items-center justify-between">
         <Link
@@ -194,7 +194,7 @@ export function KostExplorerSidebarHeader({
                   publicKostMessages.filterClearSearch
                 )}
               >
-                ✕
+                <X className="size-3" />
               </InputGroupButton>
             </InputGroupAddon>
           )}
@@ -234,92 +234,96 @@ export function KostExplorerSidebarHeader({
         </Button>
       </div>
 
-      {/* Active Filter Badges */}
+      {/* Active Filter Badges: a single scrollable row keeps the header compact */}
       {hasActiveModifiers && (
-        <div className="flex items-center gap-1.5 flex-wrap pt-0.5 text-[11px]">
-          {isSorted && (
-            <Badge
-              variant="secondary"
-              className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
-              onClick={onRemoveSort}
-            >
-              <span>
-                {intl.formatMessage(publicKostValueMessages.sidebarSortBadge, {
-                  sort: getSortLabel(intl, sortBy, sortDirection),
-                })}
-              </span>
-              <span>✕</span>
-            </Badge>
-          )}
-          {activeFilter.type !== "All" && (
-            <Badge
-              variant="secondary"
-              className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
-              onClick={onRemoveTypeFilter}
-            >
-              <span>
-                {intl.formatMessage(publicKostValueMessages.sidebarTypeBadge, {
-                  type: activeFilter.type,
-                })}
-              </span>
-              <span>✕</span>
-            </Badge>
-          )}
-          {activeFilter.onlyAvailable && (
-            <Badge
-              variant="secondary"
-              className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
-              onClick={onRemoveOnlyAvailableFilter}
-            >
-              <span>
-                {intl.formatMessage(publicKostMessages.sidebarAvailableRooms)}
-              </span>
-              <span>✕</span>
-            </Badge>
-          )}
-          {activeFilter.maxDistanceMeters != null && (
-            <Badge
-              variant="secondary"
-              className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
-              onClick={onRemoveMaxDistanceFilter}
-            >
-              <span>≤ {formatDistance(activeFilter.maxDistanceMeters)}</span>
-              <span>✕</span>
-            </Badge>
-          )}
-          {activeFilter.maxPrice != null && (
-            <Badge
-              variant="secondary"
-              className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
-              onClick={onRemoveMaxPriceFilter}
-            >
-              <span>≤ {formatPrice(activeFilter.maxPrice)}</span>
-              <span>✕</span>
-            </Badge>
-          )}
-          {activeFilter.facilities.map((facId) => (
-            <Badge
-              key={facId}
-              variant="secondary"
-              className="gap-1 pr-1 cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
-              onClick={() => onRemoveFacilityFilter(facId)}
-            >
-              <span>
-                {facilityMap[facId] ??
-                  intl.formatMessage(
-                    publicKostValueMessages.sidebarFacilityFallback,
-                    { id: facId }
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto py-0.5 text-[11px]">
+            {isSorted && (
+              <Badge
+                variant="secondary"
+                className="shrink-0 gap-1 pr-1 whitespace-nowrap cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
+                onClick={onRemoveSort}
+              >
+                <span>
+                  {intl.formatMessage(
+                    publicKostValueMessages.sidebarSortBadge,
+                    { sort: getSortLabel(intl, sortBy, sortDirection) }
                   )}
-              </span>
-              <span>✕</span>
-            </Badge>
-          ))}
+                </span>
+                <X className="size-2.5" />
+              </Badge>
+            )}
+            {activeFilter.type !== "All" && (
+              <Badge
+                variant="secondary"
+                className="shrink-0 gap-1 pr-1 whitespace-nowrap cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
+                onClick={onRemoveTypeFilter}
+              >
+                <span>
+                  {intl.formatMessage(
+                    publicKostValueMessages.sidebarTypeBadge,
+                    { type: activeFilter.type }
+                  )}
+                </span>
+                <X className="size-2.5" />
+              </Badge>
+            )}
+            {activeFilter.onlyAvailable && (
+              <Badge
+                variant="secondary"
+                className="shrink-0 gap-1 pr-1 whitespace-nowrap cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
+                onClick={onRemoveOnlyAvailableFilter}
+              >
+                <span>
+                  {intl.formatMessage(publicKostMessages.sidebarAvailableRooms)}
+                </span>
+                <X className="size-2.5" />
+              </Badge>
+            )}
+            {activeFilter.maxDistanceMeters != null && (
+              <Badge
+                variant="secondary"
+                className="shrink-0 gap-1 pr-1 whitespace-nowrap cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
+                onClick={onRemoveMaxDistanceFilter}
+              >
+                <span>≤ {formatDistance(activeFilter.maxDistanceMeters)}</span>
+                <X className="size-2.5" />
+              </Badge>
+            )}
+            {activeFilter.maxPrice != null && (
+              <Badge
+                variant="secondary"
+                className="shrink-0 gap-1 pr-1 whitespace-nowrap cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
+                onClick={onRemoveMaxPriceFilter}
+              >
+                <span>≤ {formatPrice(activeFilter.maxPrice)}</span>
+                <X className="size-2.5" />
+              </Badge>
+            )}
+            {activeFilter.facilities.map((facId) => (
+              <Badge
+                key={facId}
+                variant="secondary"
+                className="shrink-0 gap-1 pr-1 whitespace-nowrap cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-[10px]"
+                onClick={() => onRemoveFacilityFilter(facId)}
+              >
+                <span>
+                  {facilityMap[facId] ??
+                    intl.formatMessage(
+                      publicKostValueMessages.sidebarFacilityFallback,
+                      { id: facId }
+                    )}
+                </span>
+                <X className="size-2.5" />
+              </Badge>
+            ))}
+          </div>
 
           <Button
             variant="ghost"
             size="sm"
             onClick={onResetFilters}
-            className="h-5 px-1.5 text-[10px] text-muted-foreground hover:text-destructive ml-auto cursor-pointer"
+            className="shrink-0 h-6 px-1.5 text-[10px] text-muted-foreground hover:text-destructive cursor-pointer"
           >
             {intl.formatMessage(publicKostMessages.sidebarResetAll)}
           </Button>

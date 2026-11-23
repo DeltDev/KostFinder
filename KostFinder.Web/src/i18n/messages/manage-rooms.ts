@@ -205,7 +205,7 @@ export const manageRoomMessages = defineMessages({
   },
   deleteTitle: {
     id: "manageRooms.deleteDialog.title",
-    defaultMessage: "Hapus Tipe Kamar",
+    defaultMessage: "Hapus Tipe kamar?",
   },
   deleteSubtitle: {
     id: "manageRooms.deleteDialog.subtitle",
@@ -221,7 +221,7 @@ export const manageRoomMessages = defineMessages({
   },
   confirmDelete: {
     id: "manageRooms.deleteDialog.confirmDelete",
-    defaultMessage: "Ya, Hapus Kamar",
+    defaultMessage: "Hapus Kamar",
   },
   formCreateTitle: {
     id: "manageRooms.form.createTitle",
@@ -535,6 +535,15 @@ export const manageRoomValueMessages = {
   deleteSuccessDescription: {
     id: "manageRooms.deleteDialog.successDescription",
     defaultMessage: 'Tipe kamar "{roomName}" berhasil dihapus.',
+  },
+  deleteDescriptionPrefix: {
+    id: "manageRooms.deleteDialog.descriptionPrefix",
+    defaultMessage: 'Apakah Anda yakin ingin menghapus tipe kamar "',
+  },
+  deleteDescriptionSuffix: {
+    id: "manageRooms.deleteDialog.descriptionSuffix",
+    defaultMessage:
+      '". Harga termurah kost (Base Price Monthly) akan otomatis dikalkulasi ulang berdasarkan sisa tipe kamar yang masih aktif.',
   },
   deleteConfirmation: {
     id: "manageRooms.deleteDialog.confirmation",

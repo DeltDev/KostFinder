@@ -3,7 +3,8 @@ import { Images, Maximize2, MessageCircle } from "lucide-react";
 import type { RoomDetailResponseDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { getImageUrl } from "@/lib/image";
 import {
   kostDetailMessages,
@@ -13,9 +14,9 @@ import { useIntl } from "react-intl";
 import type { MockRoomItem } from "../mock-kosts";
 import { cn } from "cn";
 import {
-  KostDetailGalleryLightbox,
-  type KostDetailGalleryImage,
-} from "./kost-detail-gallery-lightbox";
+  KostGalleryDialog,
+  type KostGalleryImage,
+} from "../kost-gallery-dialog";
 
 export interface KostDetailRoomsProps {
   rooms?: Array<RoomDetailResponseDto | MockRoomItem> | null;
@@ -35,7 +36,7 @@ export function KostDetailRooms({
   const intl = useIntl();
   const roomList = rooms ?? [];
   const [roomViewer, setRoomViewer] = useState<{
-    images: KostDetailGalleryImage[];
+    images: KostGalleryImage[];
     index: number;
     title: string;
   } | null>(null);
@@ -98,7 +99,7 @@ export function KostDetailRooms({
             .filter(Boolean);
 
           // Full-size photos for the lightbox
-          const roomGalleryImages: KostDetailGalleryImage[] = (
+          const roomGalleryImages: KostGalleryImage[] = (
             "image" in room
               ? [{ src: getImageUrl(room.image as string) }]
               : (room.images ?? []).map((image) => ({
@@ -117,6 +118,8 @@ export function KostDetailRooms({
 
           const roomPrice = room.priceMonthly ?? 0;
           const roomType = "type" in room ? room.type : undefined;
+          const roomDescription =
+            ("description" in room ? room.description : undefined)?.trim();
 
           const waUrl = cleanPhone
             ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
@@ -135,11 +138,11 @@ export function KostDetailRooms({
           return (
             <Card
               key={room.id}
-              className="overflow-hidden border-border/80 shadow-sm"
+              className="flex flex-col overflow-hidden border-border/80 shadow-sm sm:h-[320px]"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-5">
+              <CardContent className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:flex-row sm:p-5">
                 {/* Room Thumbnail */}
-                <div className="relative aspect-[4/3] sm:aspect-auto rounded-xl overflow-hidden border bg-muted">
+                <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl border bg-muted sm:aspect-auto sm:h-full sm:w-1/3">
                   {roomGalleryImages.length > 0 ? (
                     <button
                       type="button"
@@ -203,8 +206,8 @@ export function KostDetailRooms({
                 </div>
 
                 {/* Room Information */}
-                <div className="sm:col-span-2 flex flex-col justify-between space-y-3">
-                  <div className="space-y-1.5">
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+                  <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-bold text-base text-foreground">
                         {room.name ||
@@ -245,6 +248,12 @@ export function KostDetailRooms({
                       )}
                     </div>
 
+                    {roomDescription && (
+                      <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-line">
+                        {roomDescription}
+                      </p>
+                    )}
+
                     {/* Room Amenities Badges */}
                     {roomFacilities.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
@@ -261,7 +270,8 @@ export function KostDetailRooms({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                  <Separator />
+                  <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="text-xs text-muted-foreground">
                         {intl.formatMessage(kostDetailMessages.roomPriceLabel)}
@@ -284,23 +294,23 @@ export function KostDetailRooms({
                         <Button
                           size="sm"
                           disabled={!isAvailable}
-                          className="gap-1.5 font-semibold cursor-pointer"
+                          className="font-semibold cursor-pointer"
                         >
-                          <MessageCircle className="size-4" />
+                          <MessageCircle data-icon="inline-start" />
                           <span>{intl.formatMessage(kostDetailMessages.askRoom)}</span>
                         </Button>
                       </a>
                     )}
                   </div>
                 </div>
-              </div>
+              </CardContent>
             </Card>
           );
         })}
       </div>
 
       {roomViewer && (
-        <KostDetailGalleryLightbox
+        <KostGalleryDialog
           images={roomViewer.images}
           index={roomViewer.index}
           open

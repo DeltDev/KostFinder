@@ -17,6 +17,7 @@ public class ReviewService(
     IValidator<CreateReviewRequestDto> createValidator,
     IValidator<UpdateReviewRequestDto> updateValidator,
     IValidator<ReviewQueryDto> queryValidator,
+    IValidator<KostReviewQueryDto> kostQueryValidator,
     ICurrentUserService currentUserService) : IReviewService
 {
     private const string ReviewImageStorageCategory = "reviews";
@@ -47,6 +48,14 @@ public class ReviewService(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
+
+        var validationResult = await kostQueryValidator.ValidateAsync(query, cancellationToken);
+        if (!validationResult.IsValid)
+            return ServiceResult<PagedResult<PublicReviewDto>>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
+            );
 
         if (!await reviewRepository.KostExistsAsync(kostId, cancellationToken))
         {
@@ -177,8 +186,24 @@ public class ReviewService(
             });
         }
 
-        if (!await reviewRepository.TryAddAsync(review, cancellationToken))
+        bool added;
+        try
         {
+            added = await reviewRepository.TryAddAsync(review, cancellationToken);
+        }
+        catch
+        {
+            // The row never reached the database, so the promoted files belong back in temp staging.
+            await RestorePromotedImagesAsync(promotionResult.Data!);
+            throw;
+        }
+
+        if (!added)
+        {
+            // The insert lost, so nothing points at the promoted photos: they belong back in temp staging so
+            // the caller can retry with the same uploads.
+            await RestorePromotedImagesAsync(promotionResult.Data!);
+
             var winner = key is null
                 ? null
                 : await reviewRepository.GetByIdempotencyKeyAsync(userId, key, cancellationToken);

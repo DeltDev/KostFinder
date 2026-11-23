@@ -9,6 +9,7 @@ using KostFinder.Domain.Enums;
 using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Services;
+using KostFinder.Tests.Support;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -49,6 +50,7 @@ public class AuthServiceTests
             _jwtTokenServiceMock.Object,
             _jwtOptions,
             _refreshTokenRepositoryMock.Object,
+            new NoOpTransactionManager(),
             new UpdateProfileRequestDtoValidator(),
             new ChangePasswordRequestDtoValidator()
         );

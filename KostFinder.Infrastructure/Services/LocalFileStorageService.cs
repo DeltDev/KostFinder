@@ -50,7 +50,7 @@ public sealed class LocalFileStorageService : IFileStorageService
     /// </summary>
     internal SemaphoreSlim PhotoGateFor(string category, string fileName)
     {
-        var baseName = Path.GetFileNameWithoutExtension(fileName);
+        var baseName = Path.GetFileNameWithoutExtension(fileName ?? string.Empty);
         if (baseName.EndsWith(ThumbnailSuffix, StringComparison.Ordinal))
         {
             baseName = baseName[..^ThumbnailSuffix.Length];
@@ -65,7 +65,7 @@ public sealed class LocalFileStorageService : IFileStorageService
     {
         ["kosts"] = "kosts",
         ["rooms"] = "rooms",
-        ["reviews"] = "reviews"
+        ["reviews"] = "reviews",
     };
 
     private static readonly Dictionary<string, ImageFormat> FormatsByContentType = new(
@@ -75,7 +75,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         ["image/jpeg"] = ImageFormat.Jpeg,
         ["image/jpg"] = ImageFormat.Jpeg,
         ["image/png"] = ImageFormat.Png,
-        ["image/webp"] = ImageFormat.Webp
+        ["image/webp"] = ImageFormat.Webp,
     };
 
     private static readonly Dictionary<string, ImageFormat> FormatsByExtension = new(
@@ -85,7 +85,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         [".jpg"] = ImageFormat.Jpeg,
         [".jpeg"] = ImageFormat.Jpeg,
         [".png"] = ImageFormat.Png,
-        [".webp"] = ImageFormat.Webp
+        [".webp"] = ImageFormat.Webp,
     };
 
     private static readonly Dictionary<SKEncodedImageFormat, ImageFormat> FormatsByEncodedFormat =
@@ -93,7 +93,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             [SKEncodedImageFormat.Jpeg] = ImageFormat.Jpeg,
             [SKEncodedImageFormat.Png] = ImageFormat.Png,
-            [SKEncodedImageFormat.Webp] = ImageFormat.Webp
+            [SKEncodedImageFormat.Webp] = ImageFormat.Webp,
         };
 
     private readonly FileStorageOptions _options;
@@ -226,12 +226,14 @@ public sealed class LocalFileStorageService : IFileStorageService
                 cancellationToken
             );
 
-            switch (copiedBytes)
+            if (copiedBytes < 0)
             {
-                case < 0:
-                    return Failure(SizeExceededMessage(maxFileSizeBytes));
-                case 0:
-                    return Failure("The uploaded file is empty.");
+                return Failure(SizeExceededMessage(maxFileSizeBytes));
+            }
+
+            if (copiedBytes == 0)
+            {
+                return Failure("The uploaded file is empty.");
             }
 
             var bytesWritten = await ConvertToWebpAsync(
@@ -292,7 +294,7 @@ public sealed class LocalFileStorageService : IFileStorageService
             return Failure(category.Message!);
         }
 
-        var imageName = Path.GetFileName(fileName);
+        var imageName = Path.GetFileName(fileName ?? string.Empty);
         if (
             !ImagePathValidatorHelper.IsStrictStoredWebpFileName(
                 imageName,
@@ -376,7 +378,7 @@ public sealed class LocalFileStorageService : IFileStorageService
             );
         }
 
-        var imageName = Path.GetFileName(fileName);
+        var imageName = Path.GetFileName(fileName ?? string.Empty);
         if (!ImagePathValidatorHelper.IsStrictStoredWebpFileName(imageName))
         {
             return ServiceResult<StoredImageDto>.Failure(
@@ -434,7 +436,7 @@ public sealed class LocalFileStorageService : IFileStorageService
             return Task.FromResult(false);
         }
 
-        var imageName = Path.GetFileName(fileName);
+        var imageName = Path.GetFileName(fileName ?? string.Empty);
         if (!ImagePathValidatorHelper.IsStrictStoredWebpFileName(imageName))
         {
             return Task.FromResult(false);
@@ -533,34 +535,39 @@ public sealed class LocalFileStorageService : IFileStorageService
             promotedPairs.Add(new ImagePathPairDto(resolvedImage.Data!, resolvedThumbnail.Data!));
         }
 
-        if (pendingMoves.Count == 0)
+        if (pendingMoves.Count > 0)
         {
-            return Task.FromResult(
-                ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(promotedPairs)
-            );
-        }
+            Directory.CreateDirectory(permanentDirectory);
+            var completedMoves = new List<(string SourcePath, string DestPath)>(pendingMoves.Count);
 
-        Directory.CreateDirectory(permanentDirectory);
-        var completedMoves = new List<(string SourcePath, string DestPath)>(pendingMoves.Count);
-
-        try
-        {
-            foreach (var (sourcePath, destPath) in pendingMoves)
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                File.Move(sourcePath, destPath, overwrite: true);
-                completedMoves.Add((sourcePath, destPath));
+                foreach (var (sourcePath, destPath) in pendingMoves)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    File.Move(sourcePath, destPath, overwrite: true);
+                    completedMoves.Add((sourcePath, destPath));
+                }
             }
-        }
-        catch
-        {
-            for (var i = completedMoves.Count - 1; i >= 0; i--)
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
             {
-                var (sourcePath, destPath) = completedMoves[i];
-                TryMoveBack(destPath, sourcePath);
-            }
+                // The scheduled cleanup can prune a temporary image between the existence check and the
+                // move. The upload is simply gone, so the caller can answer with a fresh upload instead
+                // of the request failing with a server error.
+                RollBackMoves(completedMoves);
 
-            throw;
+                return Task.FromResult(
+                    ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                        "A temporary image was removed before it could be stored. Upload the photo again.",
+                        ServiceErrorType.Validation
+                    )
+                );
+            }
+            catch
+            {
+                RollBackMoves(completedMoves);
+                throw;
+            }
         }
 
         return Task.FromResult(
@@ -703,6 +710,19 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>
+    ///     Undoes the moves that already happened, newest first, so a failed promotion leaves the
+    ///     images where they were.
+    /// </summary>
+    private static void RollBackMoves(List<(string SourcePath, string DestPath)> completedMoves)
+    {
+        for (var i = completedMoves.Count - 1; i >= 0; i--)
+        {
+            var (sourcePath, destPath) = completedMoves[i];
+            TryMoveBack(destPath, sourcePath);
+        }
     }
 
     /// <summary>
@@ -1060,19 +1080,13 @@ public sealed class LocalFileStorageService : IFileStorageService
 
     /// <inheritdoc />
     public Task<ServiceResult<int>> CleanupExpiredTempFilesAsync(
+        IReadOnlyCollection<string> referencedPaths,
         TimeSpan? olderThan = null,
         CancellationToken cancellationToken = default
     )
     {
-        var retention =
-            olderThan
-            ?? TimeSpan.FromHours(
-                _options.TempFileRetentionHours > 0
-                    ? _options.TempFileRetentionHours
-                    : FileStorageOptions.Defaults.TempFileRetentionHours
-            );
-
-        var cutoffUtc = DateTime.UtcNow - retention;
+        var cutoffUtc = DateTime.UtcNow - RetentionOrDefault(olderThan);
+        var referenced = ToReferenceSet(referencedPaths);
         var deletedCount = 0;
 
         // 1. Clean temporary image subfolders: _rootPath/temp/{category}/*
@@ -1087,6 +1101,7 @@ public sealed class LocalFileStorageService : IFileStorageService
                     deletedCount += DeleteExpiredFilesInDirectory(
                         categoryDir,
                         cutoffUtc,
+                        referenced,
                         cancellationToken
                     );
                 }
@@ -1097,17 +1112,79 @@ public sealed class LocalFileStorageService : IFileStorageService
         // 2. Clean spool folder: _spoolPath/*
         if (Directory.Exists(_spoolPath))
         {
-            deletedCount += DeleteExpiredFilesInDirectory(_spoolPath, cutoffUtc, cancellationToken);
+            deletedCount += DeleteExpiredFilesInDirectory(
+                _spoolPath,
+                cutoffUtc,
+                referenced,
+                cancellationToken
+            );
         }
 
         return Task.FromResult(ServiceResult<int>.Success(deletedCount));
     }
+
+    /// <inheritdoc />
+    public Task<ServiceResult<int>> CleanupOrphanedPermanentFilesAsync(
+        IReadOnlyCollection<string> referencedPaths,
+        TimeSpan? olderThan = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var cutoffUtc = DateTime.UtcNow - RetentionOrDefault(olderThan);
+        var referenced = ToReferenceSet(referencedPaths);
+        var deletedCount = 0;
+
+        foreach (var category in SupportedCategories.Values)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var categoryDirectory = Path.Combine(_rootPath, category);
+            if (!Directory.Exists(categoryDirectory))
+            {
+                continue;
+            }
+
+            deletedCount += DeleteExpiredFilesInDirectory(
+                categoryDirectory,
+                cutoffUtc,
+                referenced,
+                cancellationToken
+            );
+        }
+
+        return Task.FromResult(ServiceResult<int>.Success(deletedCount));
+    }
+
+    private TimeSpan RetentionOrDefault(TimeSpan? olderThan) =>
+        olderThan
+        ?? TimeSpan.FromHours(
+            _options.TempFileRetentionHours > 0
+                ? _options.TempFileRetentionHours
+                : FileStorageOptions.Defaults.TempFileRetentionHours
+        );
+
+    private static HashSet<string> ToReferenceSet(IReadOnlyCollection<string>? referencedPaths) =>
+        referencedPaths is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(referencedPaths, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    ///     Public request path of a stored file, e.g. <c>/images/temp/kosts/{name}.webp</c>. The database
+    ///     stores its image paths in this form, so a file on disk can be matched against them.
+    /// </summary>
+    private string ToRequestPath(string fullPath) =>
+        $"{_requestPath}/{Path.GetRelativePath(_rootPath, fullPath).Replace('\\', '/')}";
 
     public Task<ServiceResult<int>> DeleteStoredFilesAsync(
         IEnumerable<string> relativePaths,
         CancellationToken cancellationToken = default
     )
     {
+        if (relativePaths is null)
+        {
+            return Task.FromResult(ServiceResult<int>.Success(0));
+        }
+
         var deletedCount = 0;
         foreach (var relativePath in relativePaths)
         {
@@ -1119,9 +1196,15 @@ public sealed class LocalFileStorageService : IFileStorageService
             }
 
             var cleanPath = relativePath.Trim();
-            var subPath = cleanPath.StartsWith(_requestPath, StringComparison.OrdinalIgnoreCase)
-                ? cleanPath[_requestPath.Length..].TrimStart('/', '\\')
-                : cleanPath.TrimStart('/', '\\');
+            string subPath;
+            if (cleanPath.StartsWith(_requestPath, StringComparison.OrdinalIgnoreCase))
+            {
+                subPath = cleanPath.Substring(_requestPath.Length).TrimStart('/', '\\');
+            }
+            else
+            {
+                subPath = cleanPath.TrimStart('/', '\\');
+            }
 
             var fullPath = Path.GetFullPath(Path.Combine(_rootPath, subPath));
 
@@ -1137,26 +1220,25 @@ public sealed class LocalFileStorageService : IFileStorageService
                 continue;
             }
 
-            if (!File.Exists(fullPath))
+            if (File.Exists(fullPath))
             {
-                continue;
+                try
+                {
+                    File.Delete(fullPath);
+                    deletedCount++;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
-
-            try
-            {
-                File.Delete(fullPath);
-                deletedCount++;
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
         }
 
         return Task.FromResult(ServiceResult<int>.Success(deletedCount));
     }
 
-    private static int DeleteExpiredFilesInDirectory(
+    private int DeleteExpiredFilesInDirectory(
         string directoryPath,
         DateTime cutoffUtc,
+        HashSet<string> referencedPaths,
         CancellationToken cancellationToken
     )
     {
@@ -1175,18 +1257,22 @@ public sealed class LocalFileStorageService : IFileStorageService
                     continue;
                 }
 
-                if (file.LastWriteTimeUtc >= cutoffUtc)
+                // A file a stored row still points at is live data; the clock alone may not remove it.
+                if (referencedPaths.Contains(ToRequestPath(file.FullName)))
                 {
                     continue;
                 }
 
-                try
+                if (file.LastWriteTimeUtc < cutoffUtc)
                 {
-                    file.Delete();
-                    deletedCount++;
+                    try
+                    {
+                        file.Delete();
+                        deletedCount++;
+                    }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
                 }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
             }
         }
         catch (DirectoryNotFoundException) { }

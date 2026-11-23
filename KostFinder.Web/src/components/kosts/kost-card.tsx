@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { kostDetailMessages } from "@/i18n/messages/kost-detail";
 import {
   publicKostMessages,
   publicKostValueMessages,
@@ -28,10 +29,16 @@ import { useIntl } from "react-intl";
 export interface KostCardProps {
   kost: KostItem;
   onSelect?: (kost: KostItem) => void;
+  onOpenGallery?: (kost: KostItem) => void;
   className?: string;
 }
 
-export function KostCard({ kost, onSelect, className }: KostCardProps) {
+export function KostCard({
+  kost,
+  onSelect,
+  onOpenGallery,
+  className,
+}: KostCardProps) {
   const intl = useIntl();
 
   const formatPrice = (price: number) => {
@@ -121,7 +128,19 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
       className={`group flex flex-col overflow-hidden transition-all duration-200 hover:shadow-md hover:border-primary/40 ${className ?? ""}`}
     >
       {/* Image & Badges Container */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          if (onOpenGallery) onOpenGallery(kost);
+          else onSelect?.(kost);
+        }}
+        aria-label={intl.formatMessage(
+          publicKostValueMessages.listOpenGallery,
+          { name: kost.name },
+        )}
+        className="relative block aspect-[16/10] w-full cursor-zoom-in overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
         <img
           src={getImageUrl(kost.primaryImage)}
           alt={kost.name}
@@ -130,10 +149,16 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
         />
 
         {/* Top Floating Badges */}
-        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5 backdrop-blur-md rounded-md bg-background/80 p-0.5">
+        <span className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
+          <span className="flex items-center gap-1.5 backdrop-blur-md rounded-md bg-background/80 p-0.5">
             {getKostTypeBadge(kost.type)}
-          </div>
+            {kost.isRecommended && (
+              <Badge className="shrink-0 gap-0.5 px-1.5 text-[10px]">
+                <Sparkles className="size-2.5" />
+                <span>{intl.formatMessage(kostDetailMessages.recommended)}</span>
+              </Badge>
+            )}
+          </span>
 
           <Badge
             variant={kost.availableRooms > 0 ? "default" : "destructive"}
@@ -148,14 +173,14 @@ export function KostCard({ kost, onSelect, className }: KostCardProps) {
                 )
               : intl.formatMessage(publicKostMessages.commonRoomsFull)}
           </Badge>
-        </div>
+        </span>
 
         {/* Distance Badge on Image Bottom */}
-        <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur-md">
+        <span className="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur-md">
           <Compass className="size-3.5 text-primary" />
           <span>{formatDistance(kost.distanceMeters)}</span>
-        </div>
-      </div>
+        </span>
+      </button>
 
       {/* Header Info */}
       <CardHeader className="p-4 pb-2">

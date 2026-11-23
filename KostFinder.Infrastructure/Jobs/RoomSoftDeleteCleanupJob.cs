@@ -34,23 +34,30 @@ public class RoomSoftDeleteCleanupJob(
             return 0;
         }
 
+        var filePaths = new List<string>();
         if (config.DeletePhysicalFiles)
         {
-            var filePaths = expiredRooms
-                .SelectMany(room => room.Images)
-                .SelectMany(img => new[] { img.ImagePath, img.ThumbnailPath })
-                .Where(path => !string.IsNullOrWhiteSpace(path))
-                .ToList();
-
-            if (filePaths.Count > 0)
+            foreach (var room in expiredRooms)
             {
-                var fileDeleteResult = await fileStorageService.DeleteStoredFilesAsync(filePaths, cancellationToken);
-                logger.LogInformation("Deleted {Count} physical image files for purged Rooms.", fileDeleteResult.Data);
+                foreach (var img in room.Images)
+                {
+                    if (!string.IsNullOrWhiteSpace(img.ImagePath)) filePaths.Add(img.ImagePath);
+                    if (!string.IsNullOrWhiteSpace(img.ThumbnailPath)) filePaths.Add(img.ThumbnailPath);
+                }
             }
         }
 
+        // The rows are still in the database until this save commits, so deleting the files first would leave
+        // every row pointing at a file that no longer exists if the purge fails. Orphan files are recoverable;
+        // dangling rows are not.
         context.Rooms.RemoveRange(expiredRooms);
         await context.SaveChangesAsync(cancellationToken);
+
+        if (filePaths.Count > 0)
+        {
+            var fileDeleteResult = await fileStorageService.DeleteStoredFilesAsync(filePaths, cancellationToken);
+            logger.LogInformation("Deleted {Count} physical image files for purged Rooms.", fileDeleteResult.Data);
+        }
 
         logger.LogInformation("Successfully purged {Count} soft-deleted Rooms older than {CutoffUtc}.",
             expiredRooms.Count, cutoffUtc);

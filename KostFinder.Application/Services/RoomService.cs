@@ -25,7 +25,6 @@ public class RoomService(
 ) : IRoomService
 {
     private const string RoomImageStorageCategory = "rooms";
-
     public async Task<ServiceResult<RoomDetailResponseDto>> CreateAsync(
         CreateRoomRequestDto request,
         CancellationToken cancellationToken = default)
@@ -34,54 +33,74 @@ public class RoomService(
 
         var validationFailure = ValidateDto<RoomDetailResponseDto>(
             await createValidator.ValidateAsync(request, cancellationToken));
-        if (validationFailure is not null) return validationFailure;
+        if (validationFailure is not null)
+        {
+            return validationFailure;
+        }
 
         var callerAccess = ValidateCaller(
             "Authentication is required to create a room.",
             "You do not have permission to create a room.");
         if (!callerAccess.IsSuccess)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 callerAccess.Message ?? "Operation failed.",
                 callerAccess.ErrorType,
                 callerAccess.Errors);
+        }
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
 
-        var accessValidation =
-            await ValidateParentKostAccessAsync(request.KostId, currentUserId, isPrivileged, cancellationToken);
+        var accessValidation = await ValidateParentKostAccessAsync(request.KostId, currentUserId, isPrivileged, cancellationToken);
         if (!accessValidation.IsSuccess)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 accessValidation.Message ?? "Operation failed.",
                 accessValidation.ErrorType,
                 accessValidation.Errors);
+        }
 
         var normalizedName = request.Name.Trim();
-        var duplicateNameExists =
-            await roomRepository.ExistsByNameAsync(request.KostId, normalizedName, cancellationToken);
+        var duplicateNameExists = await roomRepository.ExistsByNameAsync(request.KostId, normalizedName, cancellationToken);
         if (duplicateNameExists)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"A room with the name '{normalizedName}' already exists for this kost property.",
                 ServiceErrorType.Conflict);
+        }
 
         var distinctFacilityIds = request.FacilityIds.Distinct().ToList();
         var facilityValidation = await LoadValidatedRoomFacilitiesAsync(distinctFacilityIds, cancellationToken);
         if (!facilityValidation.IsSuccess)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 facilityValidation.Message ?? "Operation failed.",
                 facilityValidation.ErrorType,
                 facilityValidation.Errors);
+        }
 
         var imagePromotion = await PromoteRoomImagesAsync(request.Images, cancellationToken);
         if (!imagePromotion.IsSuccess)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 imagePromotion.Message ?? "Operation failed.",
                 imagePromotion.ErrorType,
                 imagePromotion.Errors);
+        }
 
         var now = DateTime.UtcNow;
         var room = BuildRoomEntity(request, imagePromotion.Data!, now, distinctFacilityIds);
 
-        await roomRepository.AddAsync(room, currentUserId, cancellationToken);
+        try
+        {
+            await roomRepository.AddAsync(room, currentUserId, cancellationToken);
+        }
+        catch
+        {
+            // The row never reached the database, so the promoted files belong back in temp staging.
+            await RestoreRoomImagesAsync(imagePromotion.Data!);
+            throw;
+        }
 
         var response = BuildResponseDto(room, facilityValidation.Data!);
         return ServiceResult<RoomDetailResponseDto>.Success(
@@ -94,15 +113,19 @@ public class RoomService(
         CancellationToken cancellationToken = default)
     {
         if (id == Guid.Empty)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 "Room ID is required.",
                 ServiceErrorType.Validation);
+        }
 
         var room = await roomRepository.GetByIdWithDetailsAsync(id, cancellationToken);
-        if (room?.Kost is null || !KostVisibilityHelper.CanView(room.Kost, currentUserService))
+        if (room is null || room.Kost is null || !KostVisibilityHelper.CanView(room.Kost, currentUserService))
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"Room '{id}' was not found.",
                 ServiceErrorType.NotFound);
+        }
 
         var response = mapper.Map<RoomDetailResponseDto>(room);
         return ServiceResult<RoomDetailResponseDto>.Success(response);
@@ -116,13 +139,18 @@ public class RoomService(
         ArgumentNullException.ThrowIfNull(request);
 
         if (id == Guid.Empty)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 "Room ID is required.",
                 ServiceErrorType.Validation);
+        }
 
         var validationFailure = ValidateDto<RoomDetailResponseDto>(
             await updateAvailabilityValidator.ValidateAsync(request, cancellationToken));
-        if (validationFailure is not null) return validationFailure;
+        if (validationFailure is not null)
+        {
+            return validationFailure;
+        }
 
         var access = await LoadAuthorizedRoomAsync(
             id,
@@ -131,10 +159,12 @@ public class RoomService(
             "You do not have permission to update availability for this room.",
             cancellationToken);
         if (!access.IsSuccess)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 access.Message ?? "Operation failed.",
                 access.ErrorType,
                 access.Errors);
+        }
 
         var updated = await roomRepository.UpdateAvailabilityAsync(
             id,
@@ -142,15 +172,19 @@ public class RoomService(
             DateTime.UtcNow,
             cancellationToken);
         if (!updated)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"Room '{id}' was not found.",
                 ServiceErrorType.NotFound);
+        }
 
         var hydratedRoom = await roomRepository.GetByIdWithDetailsAsync(id, cancellationToken);
         if (hydratedRoom is null)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"Room '{id}' was not found.",
                 ServiceErrorType.NotFound);
+        }
 
         return ServiceResult<RoomDetailResponseDto>.Success(
             mapper.Map<RoomDetailResponseDto>(hydratedRoom),
@@ -165,13 +199,18 @@ public class RoomService(
         ArgumentNullException.ThrowIfNull(request);
 
         if (id == Guid.Empty)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 "Room ID is required.",
                 ServiceErrorType.Validation);
+        }
 
         var validationFailure = ValidateDto<RoomDetailResponseDto>(
             await updateValidator.ValidateAsync(request, cancellationToken));
-        if (validationFailure is not null) return validationFailure;
+        if (validationFailure is not null)
+        {
+            return validationFailure;
+        }
 
         var access = await LoadAuthorizedRoomAsync(
             id,
@@ -180,10 +219,12 @@ public class RoomService(
             "You do not have permission to update this room.",
             cancellationToken);
         if (!access.IsSuccess)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 access.Message ?? "Operation failed.",
                 access.ErrorType,
                 access.Errors);
+        }
 
         var (existingRoom, currentUserId) = access.Data;
 
@@ -194,24 +235,30 @@ public class RoomService(
             id,
             cancellationToken);
         if (duplicateNameExists)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"A room with the name '{normalizedName}' already exists for this kost property.",
                 ServiceErrorType.Conflict);
+        }
 
         var distinctFacilityIds = request.FacilityIds.Distinct().ToList();
         var facilityValidation = await LoadValidatedRoomFacilitiesAsync(distinctFacilityIds, cancellationToken);
         if (!facilityValidation.IsSuccess)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 facilityValidation.Message ?? "Operation failed.",
                 facilityValidation.ErrorType,
                 facilityValidation.Errors);
+        }
 
         var imagePromotion = await PromoteRoomImagesAsync(request.Images, cancellationToken);
         if (!imagePromotion.IsSuccess)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 imagePromotion.Message ?? "Operation failed.",
                 imagePromotion.ErrorType,
                 imagePromotion.Errors);
+        }
 
         var updatedRoom = mapper.Map<Room>(request);
         updatedRoom.Id = id;
@@ -219,17 +266,34 @@ public class RoomService(
         updatedRoom.UpdatedAt = DateTime.UtcNow;
         PopulateImagesAndFacilities(updatedRoom, imagePromotion.Data!, distinctFacilityIds);
 
-        var updated = await roomRepository.UpdateAsync(updatedRoom, currentUserId, cancellationToken);
-        if (!updated)
+        var persisted = false;
+        try
+        {
+            persisted = await roomRepository.UpdateAsync(updatedRoom, currentUserId, cancellationToken);
+        }
+        finally
+        {
+            if (!persisted)
+            {
+                // The update did not reach the database, so the promoted files belong back in temp staging.
+                await RestoreRoomImagesAsync(imagePromotion.Data!);
+            }
+        }
+
+        if (!persisted)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"Room '{id}' was not found.",
                 ServiceErrorType.NotFound);
+        }
 
         var hydratedRoom = await roomRepository.GetByIdWithDetailsAsync(id, cancellationToken);
         if (hydratedRoom is null)
+        {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"Room '{id}' was not found.",
                 ServiceErrorType.NotFound);
+        }
 
         return ServiceResult<RoomDetailResponseDto>.Success(
             mapper.Map<RoomDetailResponseDto>(hydratedRoom),
@@ -241,9 +305,11 @@ public class RoomService(
         CancellationToken cancellationToken = default)
     {
         if (id == Guid.Empty)
+        {
             return ServiceResult<bool>.Failure(
                 "Room ID is required.",
                 ServiceErrorType.Validation);
+        }
 
         var access = await LoadAuthorizedRoomAsync(
             id,
@@ -252,17 +318,21 @@ public class RoomService(
             "You do not have permission to delete this room.",
             cancellationToken);
         if (!access.IsSuccess)
+        {
             return ServiceResult<bool>.Failure(
                 access.Message ?? "Operation failed.",
                 access.ErrorType,
                 access.Errors);
+        }
 
         var (_, currentUserId) = access.Data;
         var deleted = await roomRepository.DeleteAsync(id, currentUserId, DateTime.UtcNow, cancellationToken);
         if (!deleted)
+        {
             return ServiceResult<bool>.Failure(
                 $"Room '{id}' was not found.",
                 ServiceErrorType.NotFound);
+        }
 
         return ServiceResult<bool>.Success(true, "Room deleted successfully.");
     }
@@ -272,17 +342,21 @@ public class RoomService(
         string forbiddenRoleMessage)
     {
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
+        {
             return ServiceResult<(Guid UserId, bool IsPrivileged)>.Failure(
                 unauthenticatedMessage,
                 ServiceErrorType.Unauthorized);
+        }
 
         var isPrivileged = currentUserService.IsInRole(nameof(UserRole.Admin))
-                           || currentUserService.IsInRole(nameof(UserRole.HumanResources));
+            || currentUserService.IsInRole(nameof(UserRole.HumanResources));
 
         if (!isPrivileged && !currentUserService.IsInRole(nameof(UserRole.KostOwner)))
+        {
             return ServiceResult<(Guid UserId, bool IsPrivileged)>.Failure(
                 forbiddenRoleMessage,
                 ServiceErrorType.Forbidden);
+        }
 
         return ServiceResult<(Guid UserId, bool IsPrivileged)>.Success((currentUserService.UserId.Value, isPrivileged));
     }
@@ -296,23 +370,29 @@ public class RoomService(
     {
         var callerAccess = ValidateCaller(unauthenticatedMessage, forbiddenRoleMessage);
         if (!callerAccess.IsSuccess)
+        {
             return ServiceResult<(Room Room, Guid UserId)>.Failure(
                 callerAccess.Message ?? "Operation failed.",
                 callerAccess.ErrorType,
                 callerAccess.Errors);
+        }
 
         var (currentUserId, isPrivileged) = callerAccess.Data;
 
         var room = await roomRepository.GetByIdWithKostAsync(id, cancellationToken);
-        if (room?.Kost is null)
+        if (room is null || room.Kost is null)
+        {
             return ServiceResult<(Room Room, Guid UserId)>.Failure(
                 $"Room '{id}' was not found.",
                 ServiceErrorType.NotFound);
+        }
 
         if (!isPrivileged && room.Kost.OwnerId != currentUserId)
+        {
             return ServiceResult<(Room Room, Guid UserId)>.Failure(
                 forbiddenOwnerMessage,
                 ServiceErrorType.Forbidden);
+        }
 
         return ServiceResult<(Room Room, Guid UserId)>.Success((room, currentUserId));
     }
@@ -325,14 +405,21 @@ public class RoomService(
     {
         var kost = await kostRepository.GetByIdAsync(kostId, cancellationToken);
         if (kost is null)
+        {
             return ServiceResult<KostProperty>.Failure(
                 $"Kost property '{kostId}' was not found.",
                 ServiceErrorType.NotFound);
+        }
 
-        if (!isPrivileged && kost.OwnerId != currentUserId)
-            return ServiceResult<KostProperty>.Failure(
-                "You do not have permission to add rooms to this kost property.",
-                ServiceErrorType.Forbidden);
+        if (!isPrivileged)
+        {
+            if (kost.OwnerId != currentUserId)
+            {
+                return ServiceResult<KostProperty>.Failure(
+                    "You do not have permission to add rooms to this kost property.",
+                    ServiceErrorType.Forbidden);
+            }
+        }
 
         return ServiceResult<KostProperty>.Success(kost);
     }
@@ -341,16 +428,21 @@ public class RoomService(
         IReadOnlyList<int> distinctFacilityIds,
         CancellationToken cancellationToken)
     {
-        if (distinctFacilityIds.Count == 0) return ServiceResult<IReadOnlyList<Facility>>.Success([]);
+        if (distinctFacilityIds.Count == 0)
+        {
+            return ServiceResult<IReadOnlyList<Facility>>.Success([]);
+        }
 
         var facilities = await facilityRepository.GetByIdsAsync(distinctFacilityIds, cancellationToken);
         var foundIds = facilities.Select(f => f.Id).ToHashSet();
         var missingIds = distinctFacilityIds.Where(id => !foundIds.Contains(id)).ToList();
 
         if (missingIds.Count > 0)
+        {
             return ServiceResult<IReadOnlyList<Facility>>.Failure(
                 $"Facility ID(s) not found: {string.Join(", ", missingIds)}.",
                 ServiceErrorType.Validation);
+        }
 
         var invalidFacilities = facilities
             .Where(f => f.Category != FacilityCategory.Room)
@@ -358,18 +450,28 @@ public class RoomService(
             .ToList();
 
         if (invalidFacilities.Count > 0)
+        {
             return ServiceResult<IReadOnlyList<Facility>>.Failure(
                 $"Only Room-category facilities can be assigned to a room: {string.Join(", ", invalidFacilities)}.",
                 ServiceErrorType.Validation);
+        }
 
         return ServiceResult<IReadOnlyList<Facility>>.Success(facilities);
     }
 
+    private Task RestoreRoomImagesAsync(IReadOnlyList<CreateRoomImageDto> images)
+    {
+        return ImagePromotionHelper.RestoreAsync(
+            fileStorageService,
+            RoomImageStorageCategory,
+            images,
+            i => new ImagePathPairDto(i.ImagePath, i.ThumbnailPath));
+    }
+
     private Task<ServiceResult<IReadOnlyList<CreateRoomImageDto>>> PromoteRoomImagesAsync(
         IReadOnlyList<CreateRoomImageDto> images,
-        CancellationToken cancellationToken)
-    {
-        return ImagePromotionHelper.PromoteAsync(
+        CancellationToken cancellationToken) =>
+        ImagePromotionHelper.PromoteAsync(
             fileStorageService,
             RoomImageStorageCategory,
             images,
@@ -382,7 +484,6 @@ public class RoomService(
                 DisplayOrder = dto.DisplayOrder
             },
             cancellationToken);
-    }
 
     private Room BuildRoomEntity(
         CreateRoomRequestDto request,
@@ -413,11 +514,13 @@ public class RoomService(
         }
 
         foreach (var facilityId in distinctFacilityIds)
+        {
             room.RoomFacilities.Add(new RoomFacility
             {
                 RoomId = room.Id,
                 FacilityId = facilityId
             });
+        }
     }
 
     private RoomDetailResponseDto BuildResponseDto(

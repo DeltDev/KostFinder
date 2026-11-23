@@ -1,0 +1,22 @@
+services:
+  kostfinder-web:
+    image: your-kostfinder-web-image
+    ports:
+      - "8080:80"
+
+  kostfinder-api:
+    image: your-kostfinder-api-image
+    ports:
+      - "8081:8080"
+
+  e2e:
+    build:
+      context: .
+      dockerfile: KostFinder.E2ETests/Dockerfile
+    depends_on:
+      - kostfinder-web
+      - kostfinder-api
+    environment:
+      DOTNET_ENVIRONMENT: Testing
+      TestSettings__BaseUrl: http://kostfinder-web:80
+      TestSettings__ApiBaseUrl: http://kostfinder-api:8080

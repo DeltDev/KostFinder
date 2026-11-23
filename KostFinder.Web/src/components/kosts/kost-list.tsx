@@ -9,11 +9,13 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
-import { KostCard } from "./kost-card";
-import { KostMapPreview } from "./kost-map-preview";
-import type { KostItem } from "./types";
+import { cn } from "cn";
 import { useState } from "react";
 import { useIntl } from "react-intl";
+import { KostCard } from "./kost-card";
+import { KostGalleryDialog } from "./kost-gallery-dialog";
+import { KostMapPreview } from "./kost-map-preview";
+import type { KostItem } from "./types";
 
 export type ViewMode = "grid" | "split" | "map";
 
@@ -33,9 +35,21 @@ export function KostList({
   const intl = useIntl();
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [selectedKost, setSelectedKost] = useState<KostItem | null>(null);
+  const [gallery, setGallery] = useState<{ kost: KostItem; index: number } | null>(
+    null,
+  );
+
+  const openGallery = (kost: KostItem) => setGallery({ kost, index: 0 });
+  const galleryImages = gallery
+    ? [
+        ...new Set(
+          [gallery.kost.primaryImage, ...gallery.kost.images].filter(Boolean),
+        ),
+      ]
+    : [];
 
   return (
-    <div className={`flex flex-col gap-6 ${className ?? ""}`}>
+    <div className={cn("flex flex-col gap-6", className)}>
       {/* View Switcher & Result Counter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-baseline gap-2">
@@ -55,11 +69,12 @@ export function KostList({
           <button
             type="button"
             onClick={() => setViewMode("grid")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all",
               viewMode === "grid"
                 ? "bg-primary text-primary-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+                : "text-muted-foreground hover:text-foreground",
+            )}
           >
             <Grid3X3 className="size-3.5" />
             <span>{intl.formatMessage(publicKostMessages.listGridView)}</span>
@@ -68,11 +83,12 @@ export function KostList({
           <button
             type="button"
             onClick={() => setViewMode("split")}
-            className={`hidden md:inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+            className={cn(
+              "hidden md:inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all",
               viewMode === "split"
                 ? "bg-primary text-primary-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+                : "text-muted-foreground hover:text-foreground",
+            )}
           >
             <SlidersHorizontal className="size-3.5" />
             <span>{intl.formatMessage(publicKostMessages.listSplitView)}</span>
@@ -81,11 +97,12 @@ export function KostList({
           <button
             type="button"
             onClick={() => setViewMode("map")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all",
               viewMode === "map"
                 ? "bg-primary text-primary-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+                : "text-muted-foreground hover:text-foreground",
+            )}
           >
             <Map className="size-3.5" />
             <span>{intl.formatMessage(publicKostMessages.listMapView)}</span>
@@ -128,6 +145,7 @@ export function KostList({
                   key={kost.id}
                   kost={kost}
                   onSelect={(k) => setSelectedKost(k)}
+                  onOpenGallery={openGallery}
                 />
               ))}
             </div>
@@ -142,9 +160,10 @@ export function KostList({
                     key={kost.id}
                     kost={kost}
                     onSelect={(k) => setSelectedKost(k)}
-                    className={
-                      selectedKost?.id === kost.id ? "ring-2 ring-primary" : ""
-                    }
+                    onOpenGallery={openGallery}
+                    className={cn(
+                      selectedKost?.id === kost.id && "ring-2 ring-primary",
+                    )}
                   />
                 ))}
               </div>
@@ -179,11 +198,10 @@ export function KostList({
                       key={kost.id}
                       kost={kost}
                       onSelect={(k) => setSelectedKost(k)}
-                      className={
-                        selectedKost?.id === kost.id
-                          ? "ring-2 ring-primary"
-                          : ""
-                      }
+                      onOpenGallery={openGallery}
+                      className={cn(
+                        selectedKost?.id === kost.id && "ring-2 ring-primary",
+                      )}
                     />
                   ))}
                 </div>
@@ -191,6 +209,23 @@ export function KostList({
             </div>
           )}
         </>
+      )}
+
+      {gallery && (
+        <KostGalleryDialog
+          images={galleryImages}
+          index={gallery.index}
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setGallery(null);
+          }}
+          onIndexChange={(index) =>
+            setGallery((current) =>
+              current ? { ...current, index } : null,
+            )
+          }
+          title={gallery.kost.name}
+        />
       )}
     </div>
   );

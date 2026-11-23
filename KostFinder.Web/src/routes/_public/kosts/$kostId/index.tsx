@@ -35,6 +35,8 @@ function KostDetailPage() {
   const {
     data: liveKost,
     isLoading,
+    isError,
+    refetch,
   } = useQuery({
     ...getApiKostsByIdOptions({ path: { id: kostId } }),
     enabled: !!kostId,
@@ -94,6 +96,37 @@ function KostDetailPage() {
     );
   }
 
+  // Error state
+  if (isError && !mockFallback) {
+    return (
+      <div className="container max-w-lg mx-auto px-4 py-20 text-center space-y-4">
+        <h2 className="text-2xl font-bold text-foreground">
+          {intl.formatMessage(kostDetailMessages.notFoundTitle)}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {intl.formatMessage(kostDetailMessages.notFoundDescription)}
+        </p>
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <Button
+            variant="outline"
+            render={<Link to="/kosts" />}
+            className="gap-2 cursor-pointer"
+          >
+            <ArrowLeft className="size-4" />
+            <span>{intl.formatMessage(kostDetailMessages.backToSearchMap)}</span>
+          </Button>
+          <Button
+            variant="default"
+            onClick={() => refetch()}
+            className="cursor-pointer"
+          >
+            {intl.formatMessage(kostDetailMessages.retry)}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   // Not found state
   if (!kost) {
     return (
@@ -128,7 +161,9 @@ function KostDetailPage() {
       {/* Top Header, Breadcrumbs & Kost Title Info */}
       <KostDetailHeader
         kost={kost}
-        averageRating={Number(reviewQuery.summary.averageRating.toFixed(1))}
+        averageRating={Number(
+          (reviewQuery.summary?.averageRating ?? 0).toFixed(1),
+        )}
         totalReviews={reviewQuery.totalCount}
       />
 

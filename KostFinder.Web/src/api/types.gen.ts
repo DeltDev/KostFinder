@@ -1567,6 +1567,7 @@ export type GetApiKostsManageData = {
         Status?: PublicationStatus;
         Type?: KostType;
         IsAssigned?: boolean;
+        IsRecommended?: boolean;
         OfficeId?: string;
         SortBy?: string;
         PageNumber?: number;
@@ -2363,6 +2364,10 @@ export type GetApiReviewsKostByKostIdData = {
         kostId: string;
     };
     query?: {
+        /**
+         * Number of reviews returned per page. Defaults to 25 and cannot exceed 50.
+         */
+        PageSize?: number;
         /**
          * Free-text search over the reviewer's name, the kost name and the comment, case-insensitive and trimmed.
          * Null, empty or whitespace returns every review of the kost.

@@ -88,6 +88,7 @@ builder.Services.AddScoped<IValidator<UpdateOfficeRequestDto>, UpdateOfficeReque
 builder.Services.AddScoped<IValidator<CreateReviewRequestDto>, CreateReviewRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateReviewRequestDto>, UpdateReviewRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<ReviewQueryDto>, ReviewQueryDtoValidator>();
+builder.Services.AddScoped<IValidator<KostReviewQueryDto>, KostReviewQueryDtoValidator>();
 builder.Services.AddScoped<IKostService, KostService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IOfficeService, OfficeService>();

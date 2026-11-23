@@ -16,7 +16,7 @@
   "manageKosts.kostType.maleOption": "Male (Men Only)",
   "manageKosts.kostType.femaleOption": "Female (Women Only)",
   "manageKosts.kostType.mixedOption": "Mixed (Men & Women)",
-  "manageKosts.common.distanceFromOffice": "{distance} m from {officeName}",
+  "manageKosts.common.distanceFromOffice": "{distance} from {officeName}",
   "manageKosts.common.notAssigned": "Not Assigned",
   "manageKosts.common.notLinked": "Not Linked",
   "manageKosts.common.perMonth": "/ mo",

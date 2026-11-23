@@ -7,6 +7,7 @@ using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Jobs;
 using KostFinder.Infrastructure.Models;
+using KostFinder.Tests.Support;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -102,6 +103,58 @@ public class KostSoftDeleteCleanupJobTests
         _fileStorageServiceMock.Verify(s => s.DeleteStoredFilesAsync(
             It.Is<IEnumerable<string>>(paths => paths.Contains("/images/kosts/expired.webp")),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task ExecuteAsync_KostDeletionSaveFails_DoesNotDeletePhysicalFiles()
+    {
+        // Arrange
+        var expiredKost = new KostProperty
+        {
+            Id = Guid.NewGuid(),
+            Name = "Expired Kost",
+            Description = "Desc",
+            Address = "Address",
+            ContactName = "Owner",
+            ContactNumber = "08123456789",
+            Type = KostType.Mixed,
+            DeletedAt = DateTime.UtcNow.AddDays(-31),
+            Images = new List<KostImage>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    ImagePath = "/images/kosts/expired.webp",
+                    ThumbnailPath = "/images/kosts/expired_thumb.webp"
+                }
+            }
+        };
+        _context.KostProperties.Add(expiredKost);
+        await _context.SaveChangesAsync();
+
+        using var failingContext = new AppDbContext(
+            new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite(_connection)
+                .AddInterceptors(new FailOnSaveInterceptor(typeof(KostProperty)))
+                .Options);
+
+        var job = new KostSoftDeleteCleanupJob(
+            failingContext,
+            _fileStorageServiceMock.Object,
+            Options.Create(_options),
+            _loggerMock.Object);
+
+        // Act
+        var act = () => job.ExecuteAsync(CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<SimulatedDatabaseFailureException>();
+
+        // The rows are still in the database, so deleting the files first would leave the row pointing at
+        // nothing and lose the photos even though the purge never happened.
+        _fileStorageServiceMock.Verify(
+            s => s.DeleteStoredFilesAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]

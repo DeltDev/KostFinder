@@ -1,5 +1,6 @@
 using FluentValidation;
 using KostFinder.Application.Common.Result;
+using KostFinder.Application.Common.Transactions;
 using KostFinder.Application.Configurations;
 using KostFinder.Application.DTOs.Auth;
 using KostFinder.Application.Interfaces.Repositories;
@@ -16,6 +17,7 @@ public class AuthService(
     IJwtTokenService jwtTokenService,
     IOptions<JwtOptions> jwtOptions,
     IRefreshTokenRepository refreshTokenRepository,
+    ITransactionManager transactionManager,
     IValidator<UpdateProfileRequestDto> updateProfileValidator,
     IValidator<ChangePasswordRequestDto> changePasswordValidator
 ) : IAuthService
@@ -223,6 +225,8 @@ public class AuthService(
         if (user == null || user.IsDeleted)
             return ServiceResult<bool>.Failure("User not found.", ServiceErrorType.NotFound);
 
+        await using var transaction = await transactionManager.BeginAsync(cancellationToken);
+
         var changeResult = await userManager.ChangePasswordAsync(
             user,
             request.CurrentPassword,
@@ -244,6 +248,8 @@ public class AuthService(
             DateTime.UtcNow,
             cancellationToken
         );
+
+        await transaction.CommitAsync(cancellationToken);
 
         return ServiceResult<bool>.Success(true, "Password changed successfully.");
     }

@@ -1,19 +1,15 @@
-﻿using System.Diagnostics.CodeAnalysis;
-
-namespace KostFinder.Application.DTOs.Reviews;
+﻿namespace KostFinder.Application.DTOs.Reviews;
 
 /// <summary>
-///     Query parameters of the public per-kost review listing. The kost comes from the route, so only the search
-///     and the page are caller-controlled.
+///     Query parameters of the public per-kost review listing. The kost comes from the route, so the search,
+///     the page and the page size are caller-controlled.
 /// </summary>
-[SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
-[SuppressMessage("ReSharper", "AutoPropertyCanBeMadeGetOnly.Global")]
 public class KostReviewQueryDto
 {
     /// <summary>
-    ///     Number of reviews returned per page. Fixed so every page of the public listing has the same size.
+    ///     Number of reviews returned per page. Defaults to 25 and cannot exceed 50.
     /// </summary>
-    public const int PageSize = 5;
+    public int PageSize { get; init; } = 25;
 
     /// <summary>
     ///     Free-text search over the reviewer's name, the kost name and the comment, case-insensitive and trimmed.

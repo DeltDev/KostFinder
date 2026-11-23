@@ -90,6 +90,10 @@ export const hrMessages = defineMessages({
     id: "hr.table.actionTitle",
     defaultMessage: "Aksi Kurasi HR",
   },
+  tableRowsPerPage: {
+    id: "hr.table.rowsPerPage",
+    defaultMessage: "Baris per halaman:",
+  },
   tablePaginationPrevious: {
     id: "hr.table.paginationPrevious",
     defaultMessage: "Sebelumnya",

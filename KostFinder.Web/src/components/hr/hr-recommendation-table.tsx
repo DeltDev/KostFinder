@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { formatDistance } from "@/lib/format";
 import { getImageUrl } from "@/lib/image";
 import {
   DropdownMenu,
@@ -42,6 +43,7 @@ import { commonMessages } from "@/i18n/messages";
 import { hrMessages, hrValueMessages } from "@/i18n/messages/hr";
 import { publicKostValueMessages } from "@/i18n/messages/public-kosts";
 import {
+  Building2,
   Compass,
   Filter,
   MapPin,
@@ -52,26 +54,42 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { HrKostListing } from "./types";
 
-export interface HrVerificationTableProps {
+export type HrRecommendationStatusFilter = "all" | "recommended" | "regular";
+
+export interface HrRecommendationTableProps {
   listings: HrKostListing[];
+  searchQuery: string;
+  statusFilter: HrRecommendationStatusFilter;
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  onSearchChange: (value: string) => void;
+  onStatusFilterChange: (value: HrRecommendationStatusFilter) => void;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   onToggleRecommend: (id: string) => void;
   className?: string;
 }
 
-export function HrVerificationTable({
+export function HrRecommendationTable({
   listings,
+  searchQuery,
+  statusFilter,
+  pageNumber,
+  pageSize,
+  totalCount,
+  onSearchChange,
+  onStatusFilterChange,
+  onPageChange,
+  onPageSizeChange,
   onToggleRecommend,
   className,
-}: HrVerificationTableProps) {
+}: HrRecommendationTableProps) {
   const intl = useIntl();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "recommended" | "regular">("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
 
   // Confirmation Alert Dialog State
   const [kostToConfirm, setKostToConfirm] = useState<HrKostListing | null>(null);
@@ -84,35 +102,6 @@ export function HrVerificationTable({
     });
   };
 
-  const filteredListings = useMemo(() => {
-    return listings.filter((k) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchSearch =
-        q === "" ||
-        k.name.toLowerCase().includes(q) ||
-        k.address.toLowerCase().includes(q) ||
-        k.officeName.toLowerCase().includes(q);
-
-      const matchStatus =
-        statusFilter === "all" ||
-        (statusFilter === "recommended" && k.isRecommended) ||
-        (statusFilter === "regular" && !k.isRecommended);
-
-      return matchSearch && matchStatus;
-    });
-  }, [listings, searchQuery, statusFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredListings.length / itemsPerPage));
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
-
-  const paginatedListings = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredListings.slice(start, start + itemsPerPage);
-  }, [filteredListings, currentPage, itemsPerPage]);
-
   const handleConfirmToggle = () => {
     if (!kostToConfirm) return;
     onToggleRecommend(kostToConfirm.id);
@@ -123,12 +112,9 @@ export function HrVerificationTable({
     <FormattedMessage
       {...hrValueMessages.tablePaginationRange}
       values={{
-        start:
-          filteredListings.length === 0
-            ? 0
-            : (currentPage - 1) * itemsPerPage + 1,
-        end: Math.min(currentPage * itemsPerPage, filteredListings.length),
-        total: filteredListings.length,
+        start: totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1,
+        end: Math.min(pageNumber * pageSize, totalCount),
+        total: totalCount,
         strong: (chunks) => (
           <span className="font-medium text-foreground">{chunks}</span>
         ),
@@ -147,14 +133,14 @@ export function HrVerificationTable({
             </InputGroupAddon>
             <InputGroupInput
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => onSearchChange(e.target.value)}
               placeholder={intl.formatMessage(hrMessages.tableSearchPlaceholder)}
             />
             {searchQuery && (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   size="icon-xs"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => onSearchChange("")}
                 >
                   <X />
                   <span className="sr-only">
@@ -189,7 +175,7 @@ export function HrVerificationTable({
                 <DropdownMenuRadioGroup
                   value={statusFilter}
                   onValueChange={(v) =>
-                    setStatusFilter(v as "all" | "recommended" | "regular")
+                    onStatusFilterChange(v as HrRecommendationStatusFilter)
                   }
                 >
                   <DropdownMenuRadioItem value="all">
@@ -207,7 +193,7 @@ export function HrVerificationTable({
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onClick={() => setStatusFilter("all")}
+                    onClick={() => onStatusFilterChange("all")}
                     className="cursor-pointer justify-center text-xs text-muted-foreground"
                   >
                     {intl.formatMessage(hrMessages.tableResetFilter)}
@@ -245,7 +231,7 @@ export function HrVerificationTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedListings.length === 0 ? (
+            {listings.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={6}
@@ -255,7 +241,7 @@ export function HrVerificationTable({
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedListings.map((kost) => (
+              listings.map((kost) => (
                 <TableRow
                   key={kost.id}
                   className="hover:bg-muted/50 transition-colors"
@@ -263,20 +249,30 @@ export function HrVerificationTable({
                   {/* Property Info */}
                   <TableCell className="px-4 py-3.5">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={getImageUrl(kost.primaryImage)}
-                        alt={kost.name}
-                        className="size-10 rounded-lg object-cover shrink-0 bg-muted"
-                      />
-                      <div className="flex flex-col min-w-0">
+                      <div className="size-10 rounded-lg shrink-0 bg-muted flex items-center justify-center text-muted-foreground">
+                        {kost.primaryImage ? (
+                          <img
+                            src={getImageUrl(kost.primaryImage)}
+                            alt={kost.name}
+                            className="size-full rounded-lg object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Building2 className="size-5 opacity-30" />
+                        )}
+                      </div>
+                      <div className="flex flex-col min-w-0 max-w-xs">
                         <span className="font-semibold text-foreground text-sm truncate">
                           {kost.name}
                         </span>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <Badge variant="outline" className="text-[10px] py-0 px-1">
+                        <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] py-0 px-1 shrink-0"
+                          >
                             {kost.type}
                           </Badge>
-                          <span className="text-muted-foreground text-[11px] truncate">
+                          <span className="text-muted-foreground text-[11px] truncate min-w-0">
                             {kost.address}
                           </span>
                         </div>
@@ -290,12 +286,17 @@ export function HrVerificationTable({
                       <span className="font-medium text-foreground flex items-center gap-1">
                         <Compass className="size-3 text-muted-foreground" />
                         {kost.distanceMeters != null
-                          ? `${kost.distanceMeters} m`
+                          ? formatDistance(kost.distanceMeters)
                           : "—"}
                       </span>
-                      <span className="text-muted-foreground text-[11px] flex items-center gap-1">
-                        <MapPin className="size-3 text-muted-foreground" />
-                        {kost.officeName || "—"}
+                      <span className="text-muted-foreground text-[11px] flex items-center gap-1 min-w-0">
+                        <MapPin className="size-3 text-muted-foreground shrink-0" />
+                        <span
+                          className="truncate"
+                          title={kost.officeName || undefined}
+                        >
+                          {kost.officeName || "—"}
+                        </span>
                       </span>
                     </div>
                   </TableCell>
@@ -397,11 +398,12 @@ export function HrVerificationTable({
 
       {/* Pagination */}
       <TablePagination
-        pageNumber={currentPage}
-        pageSize={itemsPerPage}
-        totalCount={filteredListings.length}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
+        pageNumber={pageNumber}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        rowsPerPageLabel={intl.formatMessage(hrMessages.tableRowsPerPage)}
         range={range}
         previousText={intl.formatMessage(hrMessages.tablePaginationPrevious)}
         nextText={intl.formatMessage(hrMessages.tablePaginationNext)}

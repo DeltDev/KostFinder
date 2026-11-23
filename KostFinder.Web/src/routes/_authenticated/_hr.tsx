@@ -1,11 +1,12 @@
 import { useAuth } from "@/hooks";
+import { redirectToLogin } from "@/lib/auth-redirect";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_hr")({
-  beforeLoad: () => {
+  beforeLoad: ({ location }) => {
     const { isAuthenticated, user } = useAuth.getState();
     if (!isAuthenticated) {
-      throw redirect({ to: "/auth/login" });
+      redirectToLogin(location);
     }
 
     // Role check: HumanResources/HR only
