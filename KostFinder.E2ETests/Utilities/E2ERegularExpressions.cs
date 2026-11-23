@@ -38,6 +38,9 @@ public static partial class E2ERegularExpressions
     [GeneratedRegex("/manage/kosts/?$")]
     public static partial Regex ManageKostsRoute();
 
+    [GeneratedRegex(@"/kosts(\?|$)")]
+    public static partial Regex KostsRoute();
+
     [GeneratedRegex("/auth/login/?$")]
     public static partial Regex LoginRoute();
 

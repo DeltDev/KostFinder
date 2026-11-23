@@ -25,10 +25,10 @@ public class MyReviewsTests : BaseTest
     {
         var page = new MyReviewsPage(Page, Settings.BaseUrl);
         await page.OpenAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login\?redirect="));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.LoginRedirectPrefix());
 
         await Page.GotoAsync(Settings.BaseUrl.TrimEnd('/') + "/account/reviews");
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/auth/login\?redirect="));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.LoginRedirectPrefix());
     }
 
     [Test]
@@ -135,7 +135,7 @@ public class MyReviewsTests : BaseTest
         await Expect(Page.GetByText("Ulasan yang Anda tulis akan muncul di sini setelah Anda menginap dan memberikan penilaian."))
             .ToBeVisibleAsync();
         await Page.GetByText("Jelajahi Kost", new PageGetByTextOptions { Exact = true }).ClickAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/kosts(\?|$)"));
+        await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.KostsRoute());
     }
 
     [Test]
