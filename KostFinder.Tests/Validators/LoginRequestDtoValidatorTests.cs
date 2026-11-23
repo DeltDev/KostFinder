@@ -47,7 +47,7 @@ public class LoginRequestDtoValidatorTests
     public void Validate_EmptyPassword_HasValidationError()
     {
         // Arrange
-        var dto = new LoginRequestDto("admin@kostfinder.com", "");
+        var dto = new LoginRequestDto("admin@kostfinder.com");
 
         // Act
         var result = _validator.Validate(dto);

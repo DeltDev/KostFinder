@@ -9,7 +9,6 @@ using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Repositories;
 using KostFinder.Infrastructure.Services;
 using KostFinder.Tests.Support;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -54,7 +53,7 @@ public class AuthServiceAtomicityTests
         // Arrange
         var userId = await SeedUserWithActiveRefreshTokenAsync();
 
-        using var context = _database.CreateContext(
+        await using var context = _database.CreateContext(
             new FailOnSaveInterceptor(typeof(RefreshToken)));
         var service = new AuthService(
             IdentityTestFactory.CreateUserManager(context),
@@ -73,7 +72,7 @@ public class AuthServiceAtomicityTests
         // Assert
         await act.Should().ThrowAsync<SimulatedDatabaseFailureException>();
 
-        using var assertionContext = _database.CreateContext();
+        await using var assertionContext = _database.CreateContext();
         var assertionUserManager = IdentityTestFactory.CreateUserManager(assertionContext);
         var storedUser = await assertionUserManager.FindByIdAsync(userId.ToString());
 
@@ -87,7 +86,7 @@ public class AuthServiceAtomicityTests
         // Arrange
         var userId = await SeedUserWithActiveRefreshTokenAsync();
 
-        using var context = _database.CreateContext();
+        await using var context = _database.CreateContext();
         var service = new AuthService(
             IdentityTestFactory.CreateUserManager(context),
             _jwtTokenServiceMock.Object,
@@ -105,7 +104,7 @@ public class AuthServiceAtomicityTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        using var assertionContext = _database.CreateContext();
+        await using var assertionContext = _database.CreateContext();
         var assertionUserManager = IdentityTestFactory.CreateUserManager(assertionContext);
         var storedUser = await assertionUserManager.FindByIdAsync(userId.ToString());
 
@@ -122,7 +121,7 @@ public class AuthServiceAtomicityTests
 
     private async Task<Guid> SeedUserWithActiveRefreshTokenAsync()
     {
-        using var context = _database.CreateContext();
+        await using var context = _database.CreateContext();
         var userManager = IdentityTestFactory.CreateUserManager(context);
 
         var user = new ApplicationUser

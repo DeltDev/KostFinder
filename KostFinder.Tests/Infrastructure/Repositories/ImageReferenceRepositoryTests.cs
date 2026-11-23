@@ -108,14 +108,12 @@ public class ImageReferenceRepositoryTests
 
         // Assert
         referenced.Should().BeEquivalentTo(
-            [
-                "/images/kosts/a.webp",
-                "/images/kosts/a_thumb.webp",
-                "/images/rooms/b.webp",
-                "/images/rooms/b_thumb.webp",
-                "/images/temp/reviews/c.webp",
-                "/images/temp/reviews/c_thumb.webp"
-            ]
+            "/images/kosts/a.webp",
+            "/images/kosts/a_thumb.webp",
+            "/images/rooms/b.webp",
+            "/images/rooms/b_thumb.webp",
+            "/images/temp/reviews/c.webp",
+            "/images/temp/reviews/c_thumb.webp"
         );
     }
 }

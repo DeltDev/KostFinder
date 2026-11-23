@@ -32,10 +32,12 @@ public class AuthControllerTests
                 SameSite = "Lax",
                 Secure = false
             })
-        );
-        _controller.ControllerContext = new ControllerContext
+        )
         {
-            HttpContext = new DefaultHttpContext()
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext()
+            }
         };
     }
 

@@ -147,7 +147,7 @@ public class RoomSoftDeleteCleanupJobTests
         _context.Rooms.Add(expiredRoom);
         await _context.SaveChangesAsync();
 
-        using var failingContext = new AppDbContext(
+        await using var failingContext = new AppDbContext(
             new DbContextOptionsBuilder<AppDbContext>()
                 .UseSqlite(_connection)
                 .AddInterceptors(new FailOnSaveInterceptor(typeof(Room)))

@@ -894,7 +894,7 @@ public class LocalFileStorageServiceTests
     {
         // Arrange
         var storedFile = AssertSuccess(await _service.SaveFileAsync(
-            CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg", "kosts")));
+            CreateRequest(CreateJpeg(), "photo.jpg", "image/jpeg")));
 
         // Act
         var exists = await _service.ImageExistsAsync("kosts", storedFile.FileName);
@@ -1018,12 +1018,9 @@ public class LocalFileStorageServiceTests
             secondFile.ThumbnailFileName.ToLowerInvariant());
         Directory.CreateDirectory(blockedDestination);
 
-        // Act
-        var act = () => _service.PromoteTempImagesAsync("rooms", pairs);
-
-        // Assert
+        // Act & Assert
         Assert.That(
-            async () => await act(),
+            async () => await _service.PromoteTempImagesAsync("rooms", pairs),
             Throws.InstanceOf<IOException>().Or.InstanceOf<UnauthorizedAccessException>());
         Assert.Multiple(() =>
         {

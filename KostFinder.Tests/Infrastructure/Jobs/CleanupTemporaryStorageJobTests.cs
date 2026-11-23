@@ -123,7 +123,7 @@ public class CleanupTemporaryStorageJobTests
     }
 
     [Test]
-    public async Task ExecuteAsync_TemporarySweepFails_ThrowsInvalidOperationException()
+    public void ExecuteAsync_TemporarySweepFails_ThrowsInvalidOperationException()
     {
         // Arrange
         _fileStorageServiceMock
@@ -138,15 +138,13 @@ public class CleanupTemporaryStorageJobTests
 
         var job = CreateJob();
 
-        // Act
-        AsyncTestDelegate act = () => job.ExecuteAsync(CancellationToken.None);
-
-        // Assert
-        Assert.ThrowsAsync<InvalidOperationException>(act);
+        // Act & Assert
+        Assert.ThrowsAsync<InvalidOperationException>(
+            () => job.ExecuteAsync(CancellationToken.None));
     }
 
     [Test]
-    public async Task ExecuteAsync_PermanentSweepFails_ThrowsInvalidOperationException()
+    public void ExecuteAsync_PermanentSweepFails_ThrowsInvalidOperationException()
     {
         // Arrange
         _fileStorageServiceMock
@@ -171,11 +169,9 @@ public class CleanupTemporaryStorageJobTests
 
         var job = CreateJob();
 
-        // Act
-        AsyncTestDelegate act = () => job.ExecuteAsync(CancellationToken.None);
-
-        // Assert
-        Assert.ThrowsAsync<InvalidOperationException>(act);
+        // Act & Assert
+        Assert.ThrowsAsync<InvalidOperationException>(
+            () => job.ExecuteAsync(CancellationToken.None));
     }
 
     [Test]

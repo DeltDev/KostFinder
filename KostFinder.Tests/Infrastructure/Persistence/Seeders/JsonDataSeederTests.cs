@@ -2,7 +2,6 @@ using FluentAssertions;
 using KostFinder.Application.Common.Result;
 using KostFinder.Application.DTOs.Files;
 using KostFinder.Application.Interfaces.Services;
-using KostFinder.Domain.Models;
 using KostFinder.Infrastructure.Models;
 using KostFinder.Infrastructure.Persistence;
 using KostFinder.Infrastructure.Persistence.Seeders;

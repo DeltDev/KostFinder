@@ -132,7 +132,7 @@ public class KostSoftDeleteCleanupJobTests
         _context.KostProperties.Add(expiredKost);
         await _context.SaveChangesAsync();
 
-        using var failingContext = new AppDbContext(
+        await using var failingContext = new AppDbContext(
             new DbContextOptionsBuilder<AppDbContext>()
                 .UseSqlite(_connection)
                 .AddInterceptors(new FailOnSaveInterceptor(typeof(KostProperty)))
