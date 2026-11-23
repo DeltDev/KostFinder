@@ -19,7 +19,8 @@ public class FacilityManagementTests : BaseTest
         await page.CreateAsync(
             name,
             "Fasilitas Bersama (Shared) - Digunakan bersama");
-        await Expect(Page.GetByText("Fasilitas Ditambahkan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Fasilitas Ditambahkan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         await page.SearchAsync(name);
         await Expect(page.RowByName(name)).ToBeVisibleAsync();
@@ -50,7 +51,8 @@ public class FacilityManagementTests : BaseTest
         await Expect(page.RowByName(original)).ToBeVisibleAsync();
 
         await page.RenameAsync(original, renamed);
-        await Expect(Page.GetByText("Fasilitas Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Fasilitas Diperbarui", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await page.SearchAsync(renamed);
         await Expect(page.RowByName(renamed)).ToBeVisibleAsync();
         Assert.That(await lease.Api.FindFacilityIdAsync(original), Is.Null);
@@ -93,7 +95,8 @@ public class FacilityManagementTests : BaseTest
         await page.OpenCreateAsync();
         await page.FillCreateAsync(name, "Fasilitas Bersama (Shared) - Digunakan bersama");
         await page.SubmitCreateAsync();
-        await Expect(Page.GetByText("Gagal Menambahkan Fasilitas", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Gagal Menambahkan Fasilitas", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await Expect(Page.GetByRole(AriaRole.Dialog, new PageGetByRoleOptions { Name = "Tambah Fasilitas Baru" }))
             .ToBeVisibleAsync();
         Assert.That(await lease.Api.FindFacilityIdAsync(name), Is.Not.Null,

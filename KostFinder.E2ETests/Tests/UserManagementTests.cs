@@ -46,10 +46,7 @@ public class UserManagementTests : BaseTest
         }
         finally
         {
-            if (createdId.HasValue)
-            {
-                await api.DeleteUserAsync(createdId.Value);
-            }
+            if (createdId.HasValue) await api.DeleteUserAsync(createdId.Value);
         }
     }
 
@@ -73,8 +70,10 @@ public class UserManagementTests : BaseTest
             var newName = TestDataFactory.UniqueName("Edited Name");
             await page.EditUserProfileAsync(email, newName, email);
 
-            await Expect(Page.GetByText("Data Pengguna Diperbarui", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
-            await Expect(page.RowByEmail(email).GetByText(newName, new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+            await Expect(Page.GetByText("Data Pengguna Diperbarui", new PageGetByTextOptions { Exact = true }))
+                .ToBeVisibleAsync();
+            await Expect(page.RowByEmail(email).GetByText(newName, new LocatorGetByTextOptions { Exact = true }))
+                .ToBeVisibleAsync();
         }
         finally
         {
@@ -101,7 +100,8 @@ public class UserManagementTests : BaseTest
 
             await page.DeleteUserAsync(email);
 
-            await Expect(Page.GetByText("Pengguna Dihapus", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+            await Expect(Page.GetByText("Pengguna Dihapus", new PageGetByTextOptions { Exact = true }))
+                .ToBeVisibleAsync();
             await Expect(page.RowByEmail(email)).ToHaveCountAsync(0);
             Assert.That(await api.FindUserIdAsync(email), Is.Null);
         }
@@ -223,4 +223,3 @@ public class UserManagementTests : BaseTest
         await Expect(Page).ToHaveURLAsync(E2ERegularExpressions.DashboardRoute());
     }
 }
-

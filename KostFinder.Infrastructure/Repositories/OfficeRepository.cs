@@ -32,9 +32,12 @@ public class OfficeRepository(AppDbContext context) : IOfficeRepository
                 o.Address.ToLower().Contains(term));
         }
 
-        if (query?.IsActive.HasValue == true)
+        if (query?.IsActive.HasValue != true)
+            return await queryable
+                .OrderBy(o => o.Name)
+                .ToListAsync(cancellationToken);
         {
-            var isActive = query.IsActive.Value;
+            var isActive = query.IsActive != null && query.IsActive.Value;
             queryable = queryable.Where(o => o.IsActive == isActive);
         }
 

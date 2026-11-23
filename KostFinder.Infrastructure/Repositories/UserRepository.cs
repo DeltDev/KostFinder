@@ -169,12 +169,26 @@ public class UserRepository(AppDbContext context) : IUserRepository
             where targetRole.Name == roleName
             select user;
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (string.IsNullOrWhiteSpace(search))
+            return await query
+                .OrderBy(u => u.FullName)
+                .Select(u => new User
+                {
+                    Id = u.Id,
+                    Email = u.Email ?? string.Empty,
+                    FullName = u.FullName,
+                    Role = role,
+                    CreatedAt = u.CreatedAt,
+                    UpdatedAt = u.UpdatedAt,
+                    IsDeleted = u.IsDeleted,
+                    DeletedAt = u.DeletedAt
+                })
+                .ToListAsync(cancellationToken);
         {
             var term = search.Trim().ToLower();
             query = query.Where(u =>
-                u.FullName.ToLower().Contains(term)
-                || (u.Email != null && u.Email.ToLower().Contains(term))
+                u.FullName.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                || (u.Email != null && u.Email.Contains(term, StringComparison.CurrentCultureIgnoreCase))
             );
         }
 

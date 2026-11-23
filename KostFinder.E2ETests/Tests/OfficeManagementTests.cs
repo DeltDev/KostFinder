@@ -24,7 +24,8 @@ public class OfficeManagementTests : BaseTest
             "-7.752411",
             "110.391285",
             "https://www.google.com/maps/@-7.752411,110.391285,17z");
-        await Expect(Page.GetByText("Cabang Ditambahkan", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Cabang Ditambahkan", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
 
         await page.SearchAsync(name);
         await Expect(page.CardByName(name)).ToBeVisibleAsync();

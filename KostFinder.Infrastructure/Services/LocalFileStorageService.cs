@@ -50,7 +50,7 @@ public sealed class LocalFileStorageService : IFileStorageService
     /// </summary>
     internal SemaphoreSlim PhotoGateFor(string category, string fileName)
     {
-        var baseName = Path.GetFileNameWithoutExtension(fileName ?? string.Empty);
+        var baseName = Path.GetFileNameWithoutExtension(fileName);
         if (baseName.EndsWith(ThumbnailSuffix, StringComparison.Ordinal))
         {
             baseName = baseName[..^ThumbnailSuffix.Length];
@@ -65,7 +65,7 @@ public sealed class LocalFileStorageService : IFileStorageService
     {
         ["kosts"] = "kosts",
         ["rooms"] = "rooms",
-        ["reviews"] = "reviews",
+        ["reviews"] = "reviews"
     };
 
     private static readonly Dictionary<string, ImageFormat> FormatsByContentType = new(
@@ -75,7 +75,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         ["image/jpeg"] = ImageFormat.Jpeg,
         ["image/jpg"] = ImageFormat.Jpeg,
         ["image/png"] = ImageFormat.Png,
-        ["image/webp"] = ImageFormat.Webp,
+        ["image/webp"] = ImageFormat.Webp
     };
 
     private static readonly Dictionary<string, ImageFormat> FormatsByExtension = new(
@@ -85,7 +85,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         [".jpg"] = ImageFormat.Jpeg,
         [".jpeg"] = ImageFormat.Jpeg,
         [".png"] = ImageFormat.Png,
-        [".webp"] = ImageFormat.Webp,
+        [".webp"] = ImageFormat.Webp
     };
 
     private static readonly Dictionary<SKEncodedImageFormat, ImageFormat> FormatsByEncodedFormat =
@@ -93,7 +93,7 @@ public sealed class LocalFileStorageService : IFileStorageService
         {
             [SKEncodedImageFormat.Jpeg] = ImageFormat.Jpeg,
             [SKEncodedImageFormat.Png] = ImageFormat.Png,
-            [SKEncodedImageFormat.Webp] = ImageFormat.Webp,
+            [SKEncodedImageFormat.Webp] = ImageFormat.Webp
         };
 
     private readonly FileStorageOptions _options;
@@ -226,14 +226,12 @@ public sealed class LocalFileStorageService : IFileStorageService
                 cancellationToken
             );
 
-            if (copiedBytes < 0)
+            switch (copiedBytes)
             {
-                return Failure(SizeExceededMessage(maxFileSizeBytes));
-            }
-
-            if (copiedBytes == 0)
-            {
-                return Failure("The uploaded file is empty.");
+                case < 0:
+                    return Failure(SizeExceededMessage(maxFileSizeBytes));
+                case 0:
+                    return Failure("The uploaded file is empty.");
             }
 
             var bytesWritten = await ConvertToWebpAsync(
@@ -294,7 +292,7 @@ public sealed class LocalFileStorageService : IFileStorageService
             return Failure(category.Message!);
         }
 
-        var imageName = Path.GetFileName(fileName ?? string.Empty);
+        var imageName = Path.GetFileName(fileName);
         if (
             !ImagePathValidatorHelper.IsStrictStoredWebpFileName(
                 imageName,
@@ -378,7 +376,7 @@ public sealed class LocalFileStorageService : IFileStorageService
             );
         }
 
-        var imageName = Path.GetFileName(fileName ?? string.Empty);
+        var imageName = Path.GetFileName(fileName);
         if (!ImagePathValidatorHelper.IsStrictStoredWebpFileName(imageName))
         {
             return ServiceResult<StoredImageDto>.Failure(
@@ -436,7 +434,7 @@ public sealed class LocalFileStorageService : IFileStorageService
             return Task.FromResult(false);
         }
 
-        var imageName = Path.GetFileName(fileName ?? string.Empty);
+        var imageName = Path.GetFileName(fileName);
         if (!ImagePathValidatorHelper.IsStrictStoredWebpFileName(imageName))
         {
             return Task.FromResult(false);
@@ -535,39 +533,43 @@ public sealed class LocalFileStorageService : IFileStorageService
             promotedPairs.Add(new ImagePathPairDto(resolvedImage.Data!, resolvedThumbnail.Data!));
         }
 
-        if (pendingMoves.Count > 0)
+        if (pendingMoves.Count == 0)
         {
-            Directory.CreateDirectory(permanentDirectory);
-            var completedMoves = new List<(string SourcePath, string DestPath)>(pendingMoves.Count);
+            return Task.FromResult(
+                ServiceResult<IReadOnlyList<ImagePathPairDto>>.Success(promotedPairs)
+            );
+        }
 
-            try
-            {
-                foreach (var (sourcePath, destPath) in pendingMoves)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    File.Move(sourcePath, destPath, overwrite: true);
-                    completedMoves.Add((sourcePath, destPath));
-                }
-            }
-            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
-            {
-                // The scheduled cleanup can prune a temporary image between the existence check and the
-                // move. The upload is simply gone, so the caller can answer with a fresh upload instead
-                // of the request failing with a server error.
-                RollBackMoves(completedMoves);
+        Directory.CreateDirectory(permanentDirectory);
+        var completedMoves = new List<(string SourcePath, string DestPath)>(pendingMoves.Count);
 
-                return Task.FromResult(
-                    ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
-                        "A temporary image was removed before it could be stored. Upload the photo again.",
-                        ServiceErrorType.Validation
-                    )
-                );
-            }
-            catch
+        try
+        {
+            foreach (var (sourcePath, destPath) in pendingMoves)
             {
-                RollBackMoves(completedMoves);
-                throw;
+                cancellationToken.ThrowIfCancellationRequested();
+                File.Move(sourcePath, destPath, overwrite: true);
+                completedMoves.Add((sourcePath, destPath));
             }
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // The scheduled cleanup can prune a temporary image between the existence check and the
+            // move. The upload is simply gone, so the caller can answer with a fresh upload instead
+            // of the request failing with a server error.
+            RollBackMoves(completedMoves);
+
+            return Task.FromResult(
+                ServiceResult<IReadOnlyList<ImagePathPairDto>>.Failure(
+                    "A temporary image was removed before it could be stored. Upload the photo again.",
+                    ServiceErrorType.Validation
+                )
+            );
+        }
+        catch
+        {
+            RollBackMoves(completedMoves);
+            throw;
         }
 
         return Task.FromResult(
@@ -1180,11 +1182,6 @@ public sealed class LocalFileStorageService : IFileStorageService
         CancellationToken cancellationToken = default
     )
     {
-        if (relativePaths is null)
-        {
-            return Task.FromResult(ServiceResult<int>.Success(0));
-        }
-
         var deletedCount = 0;
         foreach (var relativePath in relativePaths)
         {
@@ -1196,15 +1193,9 @@ public sealed class LocalFileStorageService : IFileStorageService
             }
 
             var cleanPath = relativePath.Trim();
-            string subPath;
-            if (cleanPath.StartsWith(_requestPath, StringComparison.OrdinalIgnoreCase))
-            {
-                subPath = cleanPath.Substring(_requestPath.Length).TrimStart('/', '\\');
-            }
-            else
-            {
-                subPath = cleanPath.TrimStart('/', '\\');
-            }
+            var subPath = cleanPath.StartsWith(_requestPath, StringComparison.OrdinalIgnoreCase)
+                ? cleanPath[_requestPath.Length..].TrimStart('/', '\\')
+                : cleanPath.TrimStart('/', '\\');
 
             var fullPath = Path.GetFullPath(Path.Combine(_rootPath, subPath));
 
@@ -1220,16 +1211,18 @@ public sealed class LocalFileStorageService : IFileStorageService
                 continue;
             }
 
-            if (File.Exists(fullPath))
+            if (!File.Exists(fullPath))
             {
-                try
-                {
-                    File.Delete(fullPath);
-                    deletedCount++;
-                }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                continue;
             }
+
+            try
+            {
+                File.Delete(fullPath);
+                deletedCount++;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         return Task.FromResult(ServiceResult<int>.Success(deletedCount));
@@ -1263,16 +1256,18 @@ public sealed class LocalFileStorageService : IFileStorageService
                     continue;
                 }
 
-                if (file.LastWriteTimeUtc < cutoffUtc)
+                if (file.LastWriteTimeUtc >= cutoffUtc)
                 {
-                    try
-                    {
-                        file.Delete();
-                        deletedCount++;
-                    }
-                    catch (IOException) { }
-                    catch (UnauthorizedAccessException) { }
+                    continue;
                 }
+
+                try
+                {
+                    file.Delete();
+                    deletedCount++;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
         }
         catch (DirectoryNotFoundException) { }

@@ -46,9 +46,11 @@ public class ReviewModerationTests : BaseTest
             await page.SearchAsync(comment);
             await Expect(page.RowByComment(comment)).ToBeVisibleAsync();
 
-            await page.RowByComment(comment).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Menu Aksi" }).ClickAsync();
+            await page.RowByComment(comment)
+                .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Menu Aksi" }).ClickAsync();
 
-            await Expect(Page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Ulasan" })).ToHaveCountAsync(0);
+            await Expect(Page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Hapus Ulasan" }))
+                .ToHaveCountAsync(0);
         }
         finally
         {
@@ -62,7 +64,7 @@ public class ReviewModerationTests : BaseTest
         await using var adminLease = await CreateLeaseAsync("Admin", "Filter Admin", seedBrowserAuth: false);
         var kostId = await CreateDiscoveryKostAsync(adminLease, TestDataFactory.UniqueName("Filter Kost"));
         var comment = TestDataFactory.UniqueName("Five star review");
-        var reviewId = await adminLease.Api.CreateReviewAsync(kostId, comment, rating: 5);
+        var reviewId = await adminLease.Api.CreateReviewAsync(kostId, comment);
         adminLease.TrackReview(reviewId);
 
         await SeedAuthAsync(UserForRole("Admin"));

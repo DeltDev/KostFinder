@@ -1,5 +1,6 @@
 using KostFinder.E2ETests.Models;
 using KostFinder.E2ETests.Utilities;
+using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
@@ -8,9 +9,8 @@ namespace KostFinder.E2ETests.Setup;
 
 public abstract class BaseTest : PageTest
 {
-    protected TestSettings Settings { get; private set; } = null!;
-
     private bool _traceEnabled;
+    protected TestSettings Settings { get; private set; } = null!;
 
     [SetUp]
     public async Task BaseSetupAsync()
@@ -23,20 +23,18 @@ public abstract class BaseTest : PageTest
             Environment.GetEnvironmentVariable("E2E_TRACE"), "1",
             StringComparison.Ordinal);
         if (_traceEnabled)
-        {
-            await Context.Tracing.StartAsync(new Microsoft.Playwright.TracingStartOptions
+            await Context.Tracing.StartAsync(new TracingStartOptions
             {
                 Title = TestContext.CurrentContext.Test.Name,
                 Screenshots = true,
                 Snapshots = true,
                 Sources = true
             });
-        }
     }
 
     /// <summary>
-    /// Seeds a real authenticated session for journeys where login is not the subject.
-    /// The token comes from a supported API endpoint, never from committed state.
+    ///     Seeds a real authenticated session for journeys where login is not the subject.
+    ///     The token comes from a supported API endpoint, never from committed state.
     /// </summary>
     protected async Task<AuthResult> SeedAuthAsync(TestUser user)
     {
@@ -56,22 +54,25 @@ public abstract class BaseTest : PageTest
     }
 
     /// <summary>
-    /// Resolves a stable account from .env for the given role.
-    /// Role strings match the backend enum; AuthSeed lowercases them for the UI.
+    ///     Resolves a stable account from .env for the given role.
+    ///     Role strings match the backend enum; AuthSeed lowercases them for the UI.
     /// </summary>
-    protected static TestUser UserForRole(string role) => role switch
+    protected static TestUser UserForRole(string role)
     {
-        "Admin" => TestUser.FromEnvironment("Admin", "Admin"),
-        "HumanResources" => TestUser.FromEnvironment("HR", "HumanResources"),
-        "KostOwner" => TestUser.FromEnvironment("Owner", "KostOwner"),
-        "User" => TestUser.FromEnvironment("User", "User"),
-        _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown test role.")
-    };
+        return role switch
+        {
+            "Admin" => TestUser.FromEnvironment("Admin", "Admin"),
+            "HumanResources" => TestUser.FromEnvironment("HR", "HumanResources"),
+            "KostOwner" => TestUser.FromEnvironment("Owner", "KostOwner"),
+            "User" => TestUser.FromEnvironment("User", "User"),
+            _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown test role.")
+        };
+    }
 
     /// <summary>
-    /// Creates a lease for a role account. By default the account comes from .env and
-    /// is never deleted. Set throwaway only for tests that create a second identity
-    /// of the same role (e.g. owner-vs-owner scoping).
+    ///     Creates a lease for a role account. By default the account comes from .env and
+    ///     is never deleted. Set throwaway only for tests that create a second identity
+    ///     of the same role (e.g. owner-vs-owner scoping).
     /// </summary>
     protected async Task<TestLease> CreateLeaseAsync(
         string role,
@@ -100,14 +101,12 @@ public abstract class BaseTest : PageTest
         api.Authenticate(auth.AccessToken);
 
         if (seedBrowserAuth)
-        {
             await AuthSeed.SeedAsync(
                 Context,
                 user with { Id = auth.UserId, FullName = auth.FullName },
                 auth.AccessToken);
-        }
 
-        return new TestLease(api, adminApi, auth.UserId, ownsUser: throwaway);
+        return new TestLease(api, adminApi, auth.UserId, throwaway);
     }
 
     protected static async Task<Guid> CreatePrivateKostAsync(TestLease lease, string name)
@@ -151,9 +150,9 @@ public abstract class BaseTest : PageTest
     }
 
     /// <summary>
-    /// Creates a configurable, publicly visible kost for discovery edge tests.
-    /// Coordinates are relative to the Salatiga office by default so distance
-    /// filters can be asserted deterministically.
+    ///     Creates a configurable, publicly visible kost for discovery edge tests.
+    ///     Coordinates are relative to the Salatiga office by default so distance
+    ///     filters can be asserted deterministically.
     /// </summary>
     protected static async Task<Guid> CreateDiscoveryKostAsync(
         TestLease lease,
@@ -206,10 +205,7 @@ public abstract class BaseTest : PageTest
             [1],
             [new KostImagePayload(roomImage.Url, roomImage.ThumbnailUrl, "Foto Kamar", 0)]));
 
-        if (publish)
-        {
-            await lease.Api.SetKostStatusAsync(kostId, "Public");
-        }
+        if (publish) await lease.Api.SetKostStatusAsync(kostId, "Public");
 
         return kostId;
     }
@@ -230,10 +226,10 @@ public abstract class BaseTest : PageTest
         var reviewId = await lease.Api.CreateReviewAsync(
             kostId,
             comment,
-            rating: 5,
-            cleanlinessRating: 4,
-            safetyRating: 3,
-            images: images);
+            5,
+            4,
+            3,
+            images);
 
         lease.TrackReview(reviewId);
     }
@@ -266,7 +262,7 @@ public abstract class BaseTest : PageTest
             if (failed)
             {
                 Directory.CreateDirectory(directory);
-                await Page.ScreenshotAsync(new Microsoft.Playwright.PageScreenshotOptions
+                await Page.ScreenshotAsync(new PageScreenshotOptions
                 {
                     Path = Path.Combine(directory, safeName + ".png"),
                     FullPage = true
@@ -280,10 +276,9 @@ public abstract class BaseTest : PageTest
         finally
         {
             if (_traceEnabled)
-            {
                 try
                 {
-                    await Context.Tracing.StopAsync(new Microsoft.Playwright.TracingStopOptions
+                    await Context.Tracing.StopAsync(new TracingStopOptions
                     {
                         Path = failed ? Path.Combine(directory, safeName + ".zip") : null
                     });
@@ -292,7 +287,6 @@ public abstract class BaseTest : PageTest
                 {
                     // Never mask the original test result.
                 }
-            }
         }
     }
 }

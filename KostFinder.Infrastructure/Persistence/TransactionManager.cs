@@ -1,5 +1,4 @@
 using KostFinder.Application.Common.Transactions;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace KostFinder.Infrastructure.Persistence;

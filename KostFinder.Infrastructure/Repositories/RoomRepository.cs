@@ -15,11 +15,11 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
     {
         await SyncKostBasePriceAsync(
             room.KostId,
-            excludeRoomId: null,
-            candidatePrice: room.PriceMonthly,
+            null,
+            room.PriceMonthly,
             updatedByUserId,
             room.CreatedAt,
-            revertPublishedToDraftIfNoRooms: false,
+            false,
             cancellationToken);
 
         await context.Rooms.AddAsync(room, cancellationToken);
@@ -29,31 +29,18 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
     public Task<bool> ExistsByNameAsync(
         Guid kostId,
         string name,
-        CancellationToken cancellationToken = default) =>
-        ExistsByNameInternalAsync(kostId, name, null, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        return ExistsByNameInternalAsync(kostId, name, null, cancellationToken);
+    }
 
     public Task<bool> ExistsByNameAsync(
         Guid kostId,
         string name,
         Guid excludeRoomId,
-        CancellationToken cancellationToken = default) =>
-        ExistsByNameInternalAsync(kostId, name, excludeRoomId, cancellationToken);
-
-    private async Task<bool> ExistsByNameInternalAsync(
-        Guid kostId,
-        string name,
-        Guid? excludeRoomId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
-        var normalizedName = name.Trim().ToLowerInvariant();
-
-        return await context.Rooms
-            .AsNoTracking()
-            .AnyAsync(
-                r => r.KostId == kostId
-                     && (!excludeRoomId.HasValue || r.Id != excludeRoomId.Value)
-                     && r.Name.ToLower() == normalizedName,
-                cancellationToken);
+        return ExistsByNameInternalAsync(kostId, name, excludeRoomId, cancellationToken);
     }
 
     public async Task<Room?> GetByIdWithKostAsync(
@@ -75,7 +62,7 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
             .Include(r => r.Kost)
             .Include(r => r.Images.OrderBy(i => i.DisplayOrder))
             .Include(r => r.RoomFacilities)
-                .ThenInclude(rf => rf.Facility)
+            .ThenInclude(rf => rf.Facility)
             .AsSplitQuery()
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
     }
@@ -89,10 +76,7 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
         var existing = await context.Rooms
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-        if (existing is null)
-        {
-            return false;
-        }
+        if (existing is null) return false;
 
         existing.AvailableRooms = availableRooms;
         existing.UpdatedAt = updatedAt;
@@ -111,10 +95,7 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
             .Include(r => r.RoomFacilities)
             .FirstOrDefaultAsync(r => r.Id == room.Id, cancellationToken);
 
-        if (existing is null)
-        {
-            return false;
-        }
+        if (existing is null) return false;
 
         existing.Name = room.Name;
         existing.AvailableRooms = room.AvailableRooms;
@@ -125,24 +106,15 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
         existing.UpdatedAt = room.UpdatedAt;
 
         var existingImages = existing.Images.ToList();
-        if (existingImages.Count > 0)
-        {
-            context.RoomImages.RemoveRange(existingImages);
-        }
+        if (existingImages.Count > 0) context.RoomImages.RemoveRange(existingImages);
 
-        if (room.Images.Count > 0)
-        {
-            await context.RoomImages.AddRangeAsync(room.Images, cancellationToken);
-        }
+        if (room.Images.Count > 0) await context.RoomImages.AddRangeAsync(room.Images, cancellationToken);
 
         var targetFacilityIds = room.RoomFacilities.Select(rf => rf.FacilityId).ToHashSet();
         var facilitiesToRemove = existing.RoomFacilities
             .Where(rf => !targetFacilityIds.Contains(rf.FacilityId))
             .ToList();
-        if (facilitiesToRemove.Count > 0)
-        {
-            context.RoomFacilities.RemoveRange(facilitiesToRemove);
-        }
+        if (facilitiesToRemove.Count > 0) context.RoomFacilities.RemoveRange(facilitiesToRemove);
 
         var existingFacilityIds = existing.RoomFacilities.Select(rf => rf.FacilityId).ToHashSet();
         var facilitiesToAdd = targetFacilityIds
@@ -153,18 +125,15 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
                 FacilityId = facilityId
             })
             .ToList();
-        if (facilitiesToAdd.Count > 0)
-        {
-            await context.RoomFacilities.AddRangeAsync(facilitiesToAdd, cancellationToken);
-        }
+        if (facilitiesToAdd.Count > 0) await context.RoomFacilities.AddRangeAsync(facilitiesToAdd, cancellationToken);
 
         await SyncKostBasePriceAsync(
             existing.KostId,
-            excludeRoomId: existing.Id,
-            candidatePrice: existing.PriceMonthly,
+            existing.Id,
+            existing.PriceMonthly,
             updatedByUserId,
             existing.UpdatedAt ?? DateTime.UtcNow,
-            revertPublishedToDraftIfNoRooms: false,
+            false,
             cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);
@@ -180,10 +149,7 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
         var existing = await context.Rooms
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-        if (existing is null)
-        {
-            return false;
-        }
+        if (existing is null) return false;
 
         var kostId = existing.KostId;
         existing.DeletedAt = deletedAt;
@@ -191,15 +157,32 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
 
         await SyncKostBasePriceAsync(
             kostId,
-            excludeRoomId: id,
-            candidatePrice: null,
+            id,
+            null,
             updatedByUserId,
             deletedAt,
-            revertPublishedToDraftIfNoRooms: true,
+            true,
             cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    private async Task<bool> ExistsByNameInternalAsync(
+        Guid kostId,
+        string name,
+        Guid? excludeRoomId,
+        CancellationToken cancellationToken)
+    {
+        var normalizedName = name.Trim().ToLowerInvariant();
+
+        return await context.Rooms
+            .AsNoTracking()
+            .AnyAsync(
+                r => r.KostId == kostId
+                     && (!excludeRoomId.HasValue || r.Id != excludeRoomId.Value)
+                     && r.Name.Equals(normalizedName, StringComparison.CurrentCultureIgnoreCase),
+                cancellationToken);
     }
 
     private async Task SyncKostBasePriceAsync(
@@ -215,20 +198,14 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
             .AsNoTracking()
             .Where(r => r.KostId == kostId);
 
-        if (excludeRoomId.HasValue)
-        {
-            pricesQuery = pricesQuery.Where(r => r.Id != excludeRoomId.Value);
-        }
+        if (excludeRoomId.HasValue) pricesQuery = pricesQuery.Where(r => r.Id != excludeRoomId.Value);
 
         // Load prices in memory because SQLite stores decimal as TEXT and compares lexicographically in SQL MIN().
         var remainingPrices = await pricesQuery
             .Select(r => r.PriceMonthly)
             .ToListAsync(cancellationToken);
 
-        if (candidatePrice.HasValue)
-        {
-            remainingPrices.Add(candidatePrice.Value);
-        }
+        if (candidatePrice.HasValue) remainingPrices.Add(candidatePrice.Value);
 
         var hasRooms = remainingPrices.Count > 0;
         var targetBasePrice = hasRooms ? remainingPrices.Min() : 0m;
@@ -236,22 +213,16 @@ public class RoomRepository(AppDbContext context) : IRoomRepository
         var kost = await context.KostProperties
             .FirstOrDefaultAsync(k => k.Id == kostId, cancellationToken);
 
-        if (kost is null)
-        {
-            return;
-        }
+        if (kost is null) return;
 
         var shouldRevertToPrivate = revertPublishedToDraftIfNoRooms
-            && !hasRooms
-            && kost.Status == PublicationStatus.Public;
+                                    && !hasRooms
+                                    && kost.Status == PublicationStatus.Public;
 
         if (kost.BasePriceMonthly != targetBasePrice || shouldRevertToPrivate)
         {
             kost.BasePriceMonthly = targetBasePrice;
-            if (shouldRevertToPrivate)
-            {
-                kost.Status = PublicationStatus.Private;
-            }
+            if (shouldRevertToPrivate) kost.Status = PublicationStatus.Private;
 
             kost.UpdatedAt = timestamp;
             kost.UpdatedByUserId = updatedByUserId;
