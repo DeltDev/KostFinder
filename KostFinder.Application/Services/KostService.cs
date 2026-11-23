@@ -92,38 +92,41 @@ public class KostService(
                 imagePromotion.Errors
             );
 
-        var activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
-        var now = DateTime.UtcNow;
-
-        var kost = mapper.Map<KostProperty>(request);
-        kost.Id = Guid.NewGuid();
-        kost.OwnerId = ownerResolution.Data;
-        kost.BasePriceMonthly = 0m;
-        kost.Status = PublicationStatus.Private;
-        kost.CreatedByUserId = currentUserId;
-        kost.CreatedAt = now;
-        kost.UpdatedAt = null;
-
-        PopulateImagesAndFacilities(kost, imagePromotion.Data!, distinctFacilityIds);
-
-        foreach (
-            var distance in KostOfficeDistanceHelper.BuildForKost(
-                kost.Id,
-                kost.Latitude,
-                kost.Longitude,
-                activeOffices,
-                now
-            )
-        )
-            kost.KostOfficeDistances.Add(distance);
-
+        IReadOnlyList<Office> activeOffices;
+        KostProperty kost;
         try
         {
+            activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
+
+            var now = DateTime.UtcNow;
+
+            kost = mapper.Map<KostProperty>(request);
+            kost.Id = Guid.NewGuid();
+            kost.OwnerId = ownerResolution.Data;
+            kost.BasePriceMonthly = 0m;
+            kost.Status = PublicationStatus.Private;
+            kost.CreatedByUserId = currentUserId;
+            kost.CreatedAt = now;
+            kost.UpdatedAt = null;
+
+            PopulateImagesAndFacilities(kost, imagePromotion.Data!, distinctFacilityIds);
+
+            foreach (
+                var distance in KostOfficeDistanceHelper.BuildForKost(
+                    kost.Id,
+                    kost.Latitude,
+                    kost.Longitude,
+                    activeOffices,
+                    now
+                )
+            )
+                kost.KostOfficeDistances.Add(distance);
+
             await kostRepository.AddAsync(kost, cancellationToken);
         }
         catch
         {
-            // The row never reached the database, so the promoted files belong back in temp staging.
+            // Everything after promotion and before the insert must be undone on failure.
             await RestoreKostImagesAsync(imagePromotion.Data!);
             throw;
         }
@@ -262,30 +265,30 @@ public class KostService(
             || existingKost.Longitude != request.Longitude;
 
         IReadOnlyList<KostOfficeDistance>? recalculatedDistances = null;
-        if (coordinatesChanged)
-        {
-            var activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
-            recalculatedDistances = KostOfficeDistanceHelper.BuildForKost(
-                id,
-                request.Latitude,
-                request.Longitude,
-                activeOffices,
-                now
-            );
-        }
-
-        var updatedKost = mapper.Map<KostProperty>(request);
-        updatedKost.Id = id;
-        updatedKost.OwnerId = ownerResolution.Data;
-        updatedKost.UpdatedByUserId = currentUserId;
-        updatedKost.UpdatedAt = now;
-        updatedKost.ConcurrencyStamp = request.ConcurrencyStamp ?? string.Empty;
-        PopulateImagesAndFacilities(updatedKost, imagePromotion.Data!, distinctFacilityIds);
-
         bool updated;
         var persisted = false;
         try
         {
+            if (coordinatesChanged)
+            {
+                var activeOffices = await officeRepository.GetActiveAsync(cancellationToken);
+                recalculatedDistances = KostOfficeDistanceHelper.BuildForKost(
+                    id,
+                    request.Latitude,
+                    request.Longitude,
+                    activeOffices,
+                    now
+                );
+            }
+
+            var updatedKost = mapper.Map<KostProperty>(request);
+            updatedKost.Id = id;
+            updatedKost.OwnerId = ownerResolution.Data;
+            updatedKost.UpdatedByUserId = currentUserId;
+            updatedKost.UpdatedAt = now;
+            updatedKost.ConcurrencyStamp = request.ConcurrencyStamp ?? string.Empty;
+            PopulateImagesAndFacilities(updatedKost, imagePromotion.Data!, distinctFacilityIds);
+
             updated = await kostRepository.UpdateAsync(
                 updatedKost,
                 recalculatedDistances,
