@@ -1,5 +1,6 @@
 import {
   getApiReviewsKostByKostIdQueryKey,
+  getApiReviewsMeQueryKey,
   getApiReviewsQueryKey,
 } from "@/api/@tanstack/react-query.gen";
 import { deleteApiReviewsById } from "@/api/sdk.gen";
@@ -62,6 +63,7 @@ export function DeleteKostReviewDialog({
       queryKey: getApiReviewsKostByKostIdQueryKey({ path: { kostId } }),
     });
     queryClient.invalidateQueries({ queryKey: getApiReviewsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getApiReviewsMeQueryKey() });
   };
 
   const deleteMutation = useMutation({

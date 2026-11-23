@@ -7,6 +7,8 @@ export interface UseInfiniteScrollOptions {
   enabled?: boolean;
   /** How early to fire before the sentinel is fully visible. */
   rootMargin?: string;
+  /** Delay in milliseconds to debounce load-more invocations. */
+  debounceMs?: number;
 }
 
 /**
@@ -18,14 +20,28 @@ export interface UseInfiniteScrollOptions {
  */
 export function useInfiniteScroll(
   targetRef: RefObject<Element | null>,
-  { onLoadMore, enabled = true, rootMargin = "200px" }: UseInfiniteScrollOptions,
+  {
+    onLoadMore,
+    enabled = true,
+    rootMargin = "200px",
+    debounceMs = 0,
+  }: UseInfiniteScrollOptions,
 ) {
   // Held in a ref so a new callback identity does not rebuild the observer on every render.
   const onLoadMoreRef = useRef(onLoadMore);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     onLoadMoreRef.current = onLoadMore;
   }, [onLoadMore]);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const target = targetRef.current;
@@ -37,7 +53,16 @@ export function useInfiniteScroll(
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          onLoadMoreRef.current();
+          if (debounceMs > 0) {
+            if (timeoutRef.current) {
+              clearTimeout(timeoutRef.current);
+            }
+            timeoutRef.current = setTimeout(() => {
+              onLoadMoreRef.current();
+            }, debounceMs);
+          } else {
+            onLoadMoreRef.current();
+          }
         }
       },
       { rootMargin },
@@ -45,6 +70,11 @@ export function useInfiniteScroll(
 
     observer.observe(target);
 
-    return () => observer.disconnect();
-  }, [targetRef, enabled, rootMargin]);
+    return () => {
+      observer.disconnect();
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, [targetRef, enabled, rootMargin, debounceMs]);
 }
