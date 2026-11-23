@@ -1,8 +1,12 @@
 # KostFinder.E2ETests
 
 Browser end-to-end tests for KostFinder (NUnit + `Microsoft.Playwright.NUnit`, Chromium).
-Coverage: 106 scenarios across auth, discovery, kost/room management, reviews,
-HR recommendations, admin master data, dashboards, and navigation/locale.
+Coverage: 123 scenarios across auth, discovery, kost/room management, reviews,
+my reviews, HR recommendations, admin master data, dashboards, and navigation/locale.
+
+`MyReviewsTests` covers `/my-reviews` (and the `/account/reviews` alias): role-access
+matrix for Admin, HR, KostOwner and User, plus all-input create/edit journeys
+(`PRD_E2E.md` §5 F12 / `E2E_TEST_PLAN.md` Phase 7).
 
 ## Prerequisites
 
@@ -121,7 +125,7 @@ dotnet test KostFinder.E2ETests/KostFinder.E2ETests.csproj `
   --settings KostFinder.E2ETests/KostFinder.E2ETests.runsettings `
   --filter "FullyQualifiedName~OfficeManagementTests"
 
-# full suite (106 tests)
+# full suite (123 tests)
 dotnet test KostFinder.E2ETests/KostFinder.E2ETests.csproj `
   --settings KostFinder.E2ETests/KostFinder.E2ETests.runsettings
 ```
