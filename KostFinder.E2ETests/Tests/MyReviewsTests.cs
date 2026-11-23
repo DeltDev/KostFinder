@@ -5,7 +5,6 @@ using KostFinder.E2ETests.Pages;
 using KostFinder.E2ETests.Setup;
 using KostFinder.E2ETests.Utilities;
 using Microsoft.Playwright;
-using static Microsoft.Playwright.Assertions;
 
 namespace KostFinder.E2ETests.Tests;
 
@@ -151,10 +150,10 @@ public class MyReviewsTests : BaseTest
         var reviewId = await userLease.Api.CreateReviewAsync(
             kostId,
             original,
-            images: new[]
-            {
+            images:
+            [
                 new KostImagePayload(photo.Url, photo.ThumbnailUrl, "Foto awal", 0)
-            });
+            ]);
         userLease.TrackReview(reviewId);
 
         var page = new MyReviewsPage(Page, Settings.BaseUrl);
@@ -224,7 +223,7 @@ public class MyReviewsTests : BaseTest
         userLease.TrackReview(await userLease.Api.CreateReviewAsync(
             kostId,
             comment,
-            images: new[] { new KostImagePayload(photo.Url, photo.ThumbnailUrl, "Foto my reviews", 0) }));
+            images: [new KostImagePayload(photo.Url, photo.ThumbnailUrl, "Foto my reviews", 0)]));
 
         var page = new MyReviewsPage(Page, Settings.BaseUrl);
         await page.OpenAsync();

@@ -11,9 +11,9 @@ public sealed class MyReviewsPage(IPage page, string baseUrl)
         Exact = true
     });
 
-    public ILocator SearchBox => page.GetByPlaceholder("Cari ulasan atau nama kost...");
+    private ILocator SearchBox => page.GetByPlaceholder("Cari ulasan atau nama kost...");
 
-    public ILocator RatingSelect => page.GetByRole(AriaRole.Combobox).First;
+    private ILocator RatingSelect => page.GetByRole(AriaRole.Combobox).First;
 
     public Task OpenAsync() => page.GotoAsync(baseUrl.TrimEnd('/') + "/my-reviews");
 
