@@ -120,7 +120,7 @@ public class RoomService(
         }
 
         var room = await roomRepository.GetByIdWithDetailsAsync(id, cancellationToken);
-        if (room is null || room.Kost is null || !KostVisibilityHelper.CanView(room.Kost, currentUserService))
+        if (room?.Kost is not { } kost || !KostVisibilityHelper.CanView(kost, currentUserService))
         {
             return ServiceResult<RoomDetailResponseDto>.Failure(
                 $"Room '{id}' was not found.",
@@ -380,7 +380,7 @@ public class RoomService(
         var (currentUserId, isPrivileged) = callerAccess.Data;
 
         var room = await roomRepository.GetByIdWithKostAsync(id, cancellationToken);
-        if (room is null || room.Kost is null)
+        if (room?.Kost is null)
         {
             return ServiceResult<(Room Room, Guid UserId)>.Failure(
                 $"Room '{id}' was not found.",
@@ -411,17 +411,14 @@ public class RoomService(
                 ServiceErrorType.NotFound);
         }
 
-        if (!isPrivileged)
+        if (isPrivileged || kost.OwnerId == currentUserId)
         {
-            if (kost.OwnerId != currentUserId)
-            {
-                return ServiceResult<KostProperty>.Failure(
-                    "You do not have permission to add rooms to this kost property.",
-                    ServiceErrorType.Forbidden);
-            }
+            return ServiceResult<KostProperty>.Success(kost);
         }
 
-        return ServiceResult<KostProperty>.Success(kost);
+        return ServiceResult<KostProperty>.Failure(
+            "You do not have permission to add rooms to this kost property.",
+            ServiceErrorType.Forbidden);
     }
 
     private async Task<ServiceResult<IReadOnlyList<Facility>>> LoadValidatedRoomFacilitiesAsync(
