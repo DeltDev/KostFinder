@@ -263,12 +263,65 @@ export const accountMessages = defineMessages({
     id: "account.reviews.explore",
     defaultMessage: "Jelajahi Kost",
   },
+  reviewsSearchPlaceholder: {
+    id: "account.reviews.searchPlaceholder",
+    defaultMessage: "Cari ulasan atau nama kost...",
+  },
+  reviewsFilterAll: {
+    id: "account.reviews.filterAll",
+    defaultMessage: "Semua Rating",
+  },
+  reviewsLoadingMore: {
+    id: "account.reviews.loadingMore",
+    defaultMessage: "Memuat lebih banyak ulasan...",
+  },
+  reviewsLoadMore: {
+    id: "account.reviews.loadMore",
+    defaultMessage: "Muat Lebih Banyak",
+  },
+  reviewsLoadError: {
+    id: "account.reviews.loadError",
+    defaultMessage: "Gagal memuat ulasan. Silakan coba lagi.",
+  },
+  reviewsRetry: {
+    id: "account.reviews.retry",
+    defaultMessage: "Coba Lagi",
+  },
+  reviewsNoResultsTitle: {
+    id: "account.reviews.noResultsTitle",
+    defaultMessage: "Ulasan tidak ditemukan",
+  },
+  reviewsNoResultsDescription: {
+    id: "account.reviews.noResultsDescription",
+    defaultMessage:
+      "Tidak ada ulasan yang sesuai dengan kriteria pencarian Anda.",
+  },
+  reviewsResetFilters: {
+    id: "account.reviews.resetFilters",
+    defaultMessage: "Reset Filter",
+  },
+  reviewsVisitKost: {
+    id: "account.reviews.visitKost",
+    defaultMessage: "Lihat Kost",
+  },
 });
 
 export const accountValueMessages = {
   nameUpdatedDescription: {
     id: "account.name.updatedDescription",
     defaultMessage: "Nama lengkap berhasil diubah menjadi {name}.",
+  },
+  reviewsFilterStars: {
+    id: "account.reviews.filterStars",
+    defaultMessage: "{rating} Bintang",
+  },
+  reviewsTotalCount: {
+    id: "account.reviews.totalCount",
+    defaultMessage: "{count, plural, =0 {Tidak ada ulasan} other {# ulasan}}",
+  },
+  reviewsAllLoaded: {
+    id: "account.reviews.allLoaded",
+    defaultMessage: "Semua ulasan telah dimuat ({count})",
   },
 } satisfies Record<string, MessageDescriptor>;
 

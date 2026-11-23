@@ -148,8 +148,8 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         var items = await reviews
             .OrderByDescending(review => review.CreatedAt)
             .ThenBy(review => review.Id)
-            .Skip((pageNumber - 1) * KostReviewQueryDto.PageSize)
-            .Take(KostReviewQueryDto.PageSize)
+            .Skip((pageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
             .Select(review => new PublicReviewDto
             {
                 Id = review.Id,
@@ -180,7 +180,7 @@ public class ReviewRepository(AppDbContext context) : IReviewRepository
         {
             Items = items,
             PageNumber = pageNumber,
-            PageSize = KostReviewQueryDto.PageSize,
+            PageSize = query.PageSize,
             TotalCount = totalCount
         };
     }

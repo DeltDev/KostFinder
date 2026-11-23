@@ -1,12 +1,17 @@
 ﻿import {
+  getApiDashboardHrOptions,
+  getApiDashboardHrQueryKey,
   getApiKostsManageOptions,
   getApiKostsManageQueryKey,
   getApiKostsManageSummaryQueryKey,
   patchApiKostsByIdRecommendationMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { ManagedKostItemDto } from "@/api/types.gen";
-import { HrVerificationTable } from "@/components/hr";
-import type { HrKostListing } from "@/components/hr";
+import {
+  HrRecommendationTable,
+  type HrKostListing,
+  type HrRecommendationStatusFilter,
+} from "@/components/hr";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
@@ -16,14 +21,36 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { z } from "zod";
+
+const hrRecommendationsSearchSchema = z.object({
+  search: z.string().optional().catch(undefined),
+  status: z
+    .enum(["all", "recommended", "regular"] as const)
+    .optional()
+    .catch(undefined),
+  page: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .transform((val) => (val && val > 1 ? val : undefined))
+    .catch(undefined),
+  pageSize: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .transform((val) => (val && val !== 10 ? val : undefined))
+    .catch(undefined),
+});
 
 export const Route = createFileRoute(
   "/_authenticated/_hr/hr/recommendations/"
 )({
+  validateSearch: hrRecommendationsSearchSchema,
   component: HrRecommendationsPage,
 });
-
-const PAGE_SIZE = 50;
 
 function toHrListing(kost: ManagedKostItemDto): HrKostListing {
   return {
@@ -44,11 +71,31 @@ function toHrListing(kost: ManagedKostItemDto): HrKostListing {
 function HrRecommendationsPage() {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const searchParams = Route.useSearch();
+  const navigate = Route.useNavigate();
+
+  const activeSearch = searchParams.search ?? "";
+  const statusFilter: HrRecommendationStatusFilter =
+    searchParams.status ?? "all";
+  const pageNumber = searchParams.page ?? 1;
+  const pageSize = searchParams.pageSize ?? 10;
 
   const { data, isLoading, isError, refetch } = useQuery({
     ...getApiKostsManageOptions({
-      query: { PageSize: PAGE_SIZE, SortBy: "newest" },
+      query: {
+        SearchTerm: activeSearch || undefined,
+        IsRecommended:
+          statusFilter === "all" ? undefined : statusFilter === "recommended",
+        PageNumber: pageNumber,
+        PageSize: pageSize,
+        SortBy: "newest",
+      },
     }),
+    placeholderData: (previousData) => previousData,
+  });
+
+  const { data: dashboardData } = useQuery({
+    ...getApiDashboardHrOptions(),
   });
 
   const listings = useMemo<HrKostListing[]>(
@@ -63,6 +110,7 @@ function HrRecommendationsPage() {
       queryClient.invalidateQueries({
         queryKey: getApiKostsManageSummaryQueryKey(),
       });
+      queryClient.invalidateQueries({ queryKey: getApiDashboardHrQueryKey() });
 
       const nextVal =
         result?.isRecommended ?? variables.body?.isRecommended ?? false;
@@ -96,8 +144,10 @@ function HrRecommendationsPage() {
     },
   });
 
-  const recommendedCount = listings.filter((l) => l.isRecommended).length;
-  const regularCount = listings.length - recommendedCount;
+  const totalCount = data?.totalCount ?? 0;
+  const recommendedCount = dashboardData?.summary?.recommendedCount ?? 0;
+  const regularCount =
+    (dashboardData?.summary?.totalKosts ?? 0) - recommendedCount;
 
   const handleToggleRecommend = (id: string) => {
     const listing = listings.find((l) => l.id === id);
@@ -106,6 +156,21 @@ function HrRecommendationsPage() {
     updateRecommendationMutation.mutate({
       path: { id },
       body: { isRecommended: !listing.isRecommended },
+    });
+  };
+
+  const updateSearch = (patch: {
+    search?: string;
+    status?: HrRecommendationStatusFilter;
+    page?: number;
+    pageSize?: number;
+  }) => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        ...patch,
+        page: patch.page ?? undefined,
+      }),
     });
   };
 
@@ -132,7 +197,7 @@ function HrRecommendationsPage() {
               {intl.formatMessage(hrMessages.recommendationsMetricsTotal)}
             </span>
             <div className="text-2xl font-bold tracking-tight text-foreground">
-              {listings.length}
+              {dashboardData?.summary?.totalKosts ?? totalCount}
             </div>
           </CardContent>
         </Card>
@@ -183,9 +248,30 @@ function HrRecommendationsPage() {
         </Card>
       )}
 
-      {/* Verification / Recommendation Table */}
-      <HrVerificationTable
+      {/* Recommendation Table */}
+      <HrRecommendationTable
         listings={listings}
+        searchQuery={activeSearch}
+        statusFilter={statusFilter}
+        pageNumber={pageNumber}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        onSearchChange={(search) =>
+          updateSearch({ search: search || undefined })
+        }
+        onStatusFilterChange={(status) =>
+          updateSearch({ status: status === "all" ? undefined : status })
+        }
+        onPageChange={(page) => updateSearch({ page })}
+        onPageSizeChange={(size) =>
+          navigate({
+            search: (prev) => ({
+              ...prev,
+              pageSize: size === 10 ? undefined : size,
+              page: undefined,
+            }),
+          })
+        }
         onToggleRecommend={handleToggleRecommend}
       />
     </div>

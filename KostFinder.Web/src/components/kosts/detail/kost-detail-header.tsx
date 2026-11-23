@@ -46,26 +46,7 @@ export function KostDetailHeader({
     setTimeout(() => setIsCopied(false), 2000);
   };
 
-  const typeLabel =
-    kost.type === "Male"
-      ? intl.formatMessage(kostDetailMessages.kostTypeMale)
-      : kost.type === "Female"
-        ? intl.formatMessage(kostDetailMessages.kostTypeFemale)
-        : intl.formatMessage(kostDetailMessages.kostTypeMixed);
-
   const isRecommended = "isRecommended" in kost ? kost.isRecommended : false;
-
-  const rooms = "rooms" in kost ? kost.rooms : undefined;
-
-  const totalRooms =
-    "totalRooms" in kost && typeof kost.totalRooms === "number"
-      ? kost.totalRooms
-      : (rooms?.length ?? 0);
-
-  const availableRooms =
-    "availableRooms" in kost && typeof kost.availableRooms === "number"
-      ? kost.availableRooms
-      : (rooms?.reduce((acc, r) => acc + (r.availableRooms ?? 0), 0) ?? 0);
 
   const nearestOffice =
     "officeDistances" in kost ? kost.officeDistances?.[0] : undefined;
@@ -115,23 +96,12 @@ export function KostDetailHeader({
       {/* Kost Header Title & Badges */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary" className="font-semibold text-xs">
-            {intl.formatMessage(kostDetailValueMessages.typeBadge, {
-              type: typeLabel,
-            })}
-          </Badge>
           {isRecommended && (
             <Badge className="bg-primary text-primary-foreground font-semibold text-xs gap-1">
               <Sparkles className="size-3" />{" "}
               {intl.formatMessage(kostDetailMessages.recommended)}
             </Badge>
           )}
-          <Badge variant="outline" className="text-xs">
-            {intl.formatMessage(kostDetailValueMessages.roomsAvailable, {
-              available: availableRooms,
-              total: totalRooms,
-            })}
-          </Badge>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">

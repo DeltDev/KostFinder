@@ -1025,6 +1025,11 @@ public class KostRepository(AppDbContext context) : IKostRepository
                 : query.Where(k => k.OwnerId == null);
         }
 
+        if (filter.IsRecommended.HasValue)
+        {
+            query = query.Where(k => k.IsRecommended == filter.IsRecommended.Value);
+        }
+
         return query;
     }
 

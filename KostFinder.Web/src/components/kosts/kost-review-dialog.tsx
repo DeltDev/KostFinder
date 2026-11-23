@@ -1,5 +1,6 @@
 import {
   getApiReviewsKostByKostIdQueryKey,
+  getApiReviewsMeQueryKey,
   getApiReviewsQueryKey,
   postApiReviewsMutation,
   putApiReviewsByIdMutation,
@@ -71,6 +72,7 @@ export function KostReviewDialog({
     });
     // The moderation table lists the same reviews and should reflect the change too.
     queryClient.invalidateQueries({ queryKey: getApiReviewsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getApiReviewsMeQueryKey() });
 
     toast.add({
       title: isEdit

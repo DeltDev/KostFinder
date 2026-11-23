@@ -20,22 +20,12 @@ import {
 } from "@/components/ui/select";
 import { adminMessages } from "@/i18n/messages/admin";
 import { commonMessages } from "@/i18n/messages/common";
-import {
-  Bath,
-  Bike,
-  Car,
-  Clock,
-  Loader2,
-  ShieldAlert,
-  Sparkles,
-  Utensils,
-  Video,
-  Wifi,
-  Wind,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
-import type { AdminFacility } from "../types";
+import type { AdminFacility } from "@/components/admin";
+import { normalizeIconName } from "./facility-icon";
+import { FacilityIconPicker } from "./facility-icon-picker";
 
 export interface FacilityDialogProps {
   open: boolean;
@@ -44,19 +34,6 @@ export interface FacilityDialogProps {
   onCreate: (input: CreateFacilityDto) => Promise<void>;
   onUpdate: (id: number, input: UpdateFacilityDto) => Promise<void>;
 }
-
-const AVAILABLE_ICONS = [
-  { name: "Sparkles", labelKey: "facilitiesIconFeature", icon: Sparkles },
-  { name: "Bath", labelKey: "facilitiesIconBathroom", icon: Bath },
-  { name: "Wind", labelKey: "facilitiesIconClimate", icon: Wind },
-  { name: "Wifi", labelKey: "facilitiesIconWifi", icon: Wifi },
-  { name: "Car", labelKey: "facilitiesIconCar", icon: Car },
-  { name: "Bike", labelKey: "facilitiesIconMotorcycle", icon: Bike },
-  { name: "Utensils", labelKey: "facilitiesIconKitchen", icon: Utensils },
-  { name: "Clock", labelKey: "facilitiesIconHours24", icon: Clock },
-  { name: "ShieldAlert", labelKey: "facilitiesIconSecurity", icon: ShieldAlert },
-  { name: "Video", labelKey: "facilitiesIconCctv", icon: Video },
-] as const;
 
 const FACILITY_CATEGORY_VALUES: AdminFacility["category"][] = [
   "Room",
@@ -82,7 +59,7 @@ export function FacilityDialog({
   const intl = useIntl();
   const [facilityName, setFacilityName] = useState("");
   const [category, setCategory] = useState<AdminFacility["category"]>("Room");
-  const [icon, setIcon] = useState<string>("Sparkles");
+  const [icon, setIcon] = useState<string>("sparkles");
   const [isSaving, setIsSaving] = useState(false);
 
   const facilityCategoryLabels = FACILITY_CATEGORY_VALUES.reduce(
@@ -100,11 +77,11 @@ export function FacilityDialog({
       if (facility) {
         setFacilityName(facility.name);
         setCategory(facility.category);
-        setIcon(facility.iconName);
+        setIcon(normalizeIconName(facility.iconName) || "sparkles");
       } else {
         setFacilityName("");
         setCategory("Room");
-        setIcon("Sparkles");
+        setIcon("sparkles");
       }
     }
   }, [open, facility]);
@@ -221,30 +198,7 @@ export function FacilityDialog({
               <FieldLabel>
                 {intl.formatMessage(adminMessages.facilitiesDialogIconLabel)}
               </FieldLabel>
-              <div className="grid grid-cols-5 gap-2">
-                {AVAILABLE_ICONS.map(({ name, labelKey, icon: IconComponent }) => {
-                  const isSelected = icon === name;
-                  const label = intl.formatMessage(adminMessages[labelKey]);
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      onClick={() => setIcon(name)}
-                      title={label}
-                      className={`flex flex-col items-center justify-center gap-1 p-2 rounded-lg border text-xs transition-colors ${
-                        isSelected
-                          ? "border-primary bg-primary text-primary-foreground font-medium"
-                          : "border-border hover:bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      <IconComponent className="size-4" />
-                      <span className="text-[10px] truncate max-w-full">
-                        {label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <FacilityIconPicker value={icon} onChange={setIcon} />
             </Field>
           </FieldGroup>
 

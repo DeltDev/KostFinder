@@ -48,7 +48,7 @@ export function KostExplorerItemCard({
       size="sm"
       onClick={() => onSelect(kost)}
       className={cn(
-        "cursor-pointer transition-all group hover:border-foreground/25 hover:bg-muted/15 select-none",
+        "cursor-pointer transition-all hover:border-foreground/25 hover:bg-muted/15 select-none",
         isSelected
           ? "border-primary bg-primary/[0.04] ring-1 ring-primary shadow-xs"
           : "border-border/70 bg-card",
@@ -64,7 +64,7 @@ export function KostExplorerItemCard({
                 kost.name ??
                 intl.formatMessage(publicKostMessages.commonKostImageAlt)
               }
-              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+              className="h-full w-full object-cover transition-transform duration-300"
               loading="lazy"
               onError={(e) => {
                 (e.currentTarget as HTMLElement).style.display = "none";
@@ -87,7 +87,7 @@ export function KostExplorerItemCard({
         <div className="flex flex-col justify-between flex-1 min-w-0">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <h3 className="font-heading font-semibold text-sm text-foreground truncate group-hover:text-primary transition-colors">
+              <h3 className="font-heading font-semibold text-sm text-foreground truncate transition-colors">
                 {kost.name}
               </h3>
               {kost.isRecommended && (

@@ -14,30 +14,70 @@ interface RouteWithGuard {
   };
 }
 
+interface GuardLocation {
+  pathname: string;
+  searchStr: string;
+  search?: Record<string, unknown>;
+}
+
+const guestLocation: GuardLocation = {
+  pathname: "/manage/kosts",
+  searchStr: "",
+  search: {},
+};
+
+type RedirectOptions = {
+  to?: string;
+  href?: string;
+  search?: { redirect?: string };
+};
+
 /**
- * Runs a route's beforeLoad guard and returns the redirect target, or null
+ * Runs a route's beforeLoad guard and returns its redirect options, or null
  * when the guard lets the navigation through.
  *
  * `throw redirect(...)` throws a Response carrying its options, so the check
  * must use `isRedirect` instead of `toThrow`.
  */
-function redirectTarget(route: RouteWithGuard): string | null {
+function redirectResult(
+  route: RouteWithGuard,
+  location: GuardLocation = guestLocation,
+): RedirectOptions | null {
   const beforeLoad = route.options.beforeLoad;
   const guard = (
     Array.isArray(beforeLoad) ? beforeLoad[0] : beforeLoad
-  ) as (() => void) | undefined;
+  ) as
+    | ((options: {
+        location: GuardLocation;
+        search: Record<string, unknown>;
+      }) => void)
+    | undefined;
 
   if (!guard) {
     throw new Error("Route has no beforeLoad guard");
   }
 
   try {
-    guard();
+    guard({ location, search: location.search ?? {} });
     return null;
   } catch (error) {
     if (!isRedirect(error)) throw error;
-    return String(error.options.to);
+    return error.options as RedirectOptions;
   }
+}
+
+function redirectTarget(
+  route: RouteWithGuard,
+  location?: GuardLocation,
+): string | null {
+  return redirectResult(route, location)?.to ?? null;
+}
+
+function redirectSearch(
+  route: RouteWithGuard,
+  location?: GuardLocation,
+): string | null {
+  return redirectResult(route, location)?.search?.redirect ?? null;
 }
 
 function signIn(roles?: Array<string> | null) {
@@ -72,6 +112,22 @@ describe("_authenticated route guard", () => {
     expect(redirectTarget(AuthenticatedRoute)).toBe("/auth/login");
   });
 
+  it("adds the current path as the login redirect param", () => {
+    expect(redirectSearch(AuthenticatedRoute)).toBe("/manage/kosts");
+  });
+
+  it("preserves the current query string in the redirect param", () => {
+    const location = {
+      pathname: "/manage/kosts",
+      searchStr: "?status=Public",
+      search: {},
+    };
+
+    expect(redirectSearch(AuthenticatedRoute, location)).toBe(
+      "/manage/kosts?status=Public",
+    );
+  });
+
   it("allows authenticated visitors through", () => {
     signIn(["User"]);
 
@@ -95,6 +151,28 @@ describe("login route guard", () => {
     signIn(["User"]);
 
     expect(redirectTarget(LoginRoute)).toBe("/");
+  });
+
+  it("sends already authenticated visitors to the redirect target", () => {
+    signIn(["User"]);
+    const location = {
+      pathname: "/auth/login",
+      searchStr: "?redirect=%2Fmanage%2Fkosts",
+      search: { redirect: "/manage/kosts" },
+    };
+
+    expect(redirectResult(LoginRoute, location)?.href).toBe("/manage/kosts");
+  });
+
+  it("ignores unsafe redirect targets for authenticated visitors", () => {
+    signIn(["User"]);
+    const location = {
+      pathname: "/auth/login",
+      searchStr: "",
+      search: { redirect: "https://evil.example" },
+    };
+
+    expect(redirectTarget(LoginRoute, location)).toBe("/");
   });
 
   it("allows guests to see the login page", () => {

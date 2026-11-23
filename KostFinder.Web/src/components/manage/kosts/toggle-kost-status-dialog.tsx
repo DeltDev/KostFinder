@@ -1,18 +1,21 @@
 import {
+  getApiKostsByIdQueryKey,
   getApiKostsManageQueryKey,
   getApiKostsManageSummaryQueryKey,
+  getApiKostsQueryKey,
   patchApiKostsByIdStatusMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { PublicationStatus } from "@/api/types.gen";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -61,13 +64,24 @@ export function ToggleKostStatusDialog({
     }
   }, [kost, open]);
 
+  const invalidateKostQueries = (kostId?: string) => {
+    queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
+    queryClient.invalidateQueries({
+      queryKey: getApiKostsManageSummaryQueryKey(),
+    });
+    queryClient.invalidateQueries({ queryKey: getApiKostsQueryKey() });
+    if (kostId) {
+      queryClient.invalidateQueries({
+        queryKey: getApiKostsByIdQueryKey({ path: { id: kostId } }),
+      });
+    }
+  };
+
   const updateStatusMutation = useMutation({
     ...patchApiKostsByIdStatusMutation(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: getApiKostsManageQueryKey() });
-      queryClient.invalidateQueries({
-        queryKey: getApiKostsManageSummaryQueryKey(),
-      });
+    onSuccess: (updatedKost) => {
+      invalidateKostQueries(updatedKost?.id);
+
       toast.add({
         title: intl.formatMessage(manageKostMessages.statusDialogSuccessTitle),
         description: intl.formatMessage(
@@ -96,7 +110,7 @@ export function ToggleKostStatusDialog({
   });
 
   const handleSave = () => {
-    if (!kost?.id) return;
+    if (!kost?.id || updateStatusMutation.isPending) return;
 
     updateStatusMutation.mutate({
       path: { id: kost.id },
@@ -105,23 +119,30 @@ export function ToggleKostStatusDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!updateStatusMutation.isPending) {
+          onOpenChange(nextOpen);
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
             {intl.formatMessage(manageKostMessages.statusDialogTitle)}
-          </DialogTitle>
-          <DialogDescription>
+          </AlertDialogTitle>
+          <AlertDialogDescription>
             {intl.formatMessage(
               manageKostMessages.statusDialogDescriptionPrefix,
             )}{" "}
-            <strong>
+            <span className="font-medium text-foreground">
               {kost?.name ||
                 intl.formatMessage(manageKostMessages.statusDialogFallbackName)}
-            </strong>
+            </span>
             .
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <FieldGroup className="py-2">
           <Field>
@@ -163,25 +184,21 @@ export function ToggleKostStatusDialog({
           </Field>
         </FieldGroup>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            variant="outline"
-            disabled={updateStatusMutation.isPending}
-            onClick={() => onOpenChange(false)}
-          >
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={updateStatusMutation.isPending}>
             {intl.formatMessage(commonMessages.cancel)}
-          </Button>
-          <Button
+          </AlertDialogCancel>
+          <AlertDialogAction
             onClick={handleSave}
             disabled={updateStatusMutation.isPending}
           >
             {updateStatusMutation.isPending && (
-              <Loader2 className="size-4 animate-spin mr-2" />
+              <Loader2 className="animate-spin" data-icon="inline-start" />
             )}
             {intl.formatMessage(manageKostMessages.statusDialogSave)}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

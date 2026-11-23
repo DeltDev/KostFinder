@@ -17,6 +17,7 @@ public class ReviewService(
     IValidator<CreateReviewRequestDto> createValidator,
     IValidator<UpdateReviewRequestDto> updateValidator,
     IValidator<ReviewQueryDto> queryValidator,
+    IValidator<KostReviewQueryDto> kostQueryValidator,
     ICurrentUserService currentUserService) : IReviewService
 {
     private const string ReviewImageStorageCategory = "reviews";
@@ -47,6 +48,14 @@ public class ReviewService(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
+
+        var validationResult = await kostQueryValidator.ValidateAsync(query, cancellationToken);
+        if (!validationResult.IsValid)
+            return ServiceResult<PagedResult<PublicReviewDto>>.Failure(
+                "Validation failed.",
+                ServiceErrorType.Validation,
+                validationResult.Errors.Select(e => e.ErrorMessage).Distinct()
+            );
 
         if (!await reviewRepository.KostExistsAsync(kostId, cancellationToken))
         {

@@ -8,7 +8,8 @@ import {
   kostDetailValueMessages,
 } from "@/i18n/messages/kost-detail";
 import { cn } from "cn";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { getLoginRedirectTarget } from "@/lib/auth-redirect";
 import {
   AlertCircle,
   Loader2,
@@ -64,6 +65,7 @@ export function KostDetailReviews({
   const intl = useIntl();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const currentLocation = useRouterState({ select: (s) => s.location });
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -85,7 +87,10 @@ export function KostDetailReviews({
 
   const openWriteDialog = () => {
     if (!permissions.isAuthenticated) {
-      navigate({ to: "/auth/login" });
+      navigate({
+        to: "/auth/login",
+        search: { redirect: getLoginRedirectTarget(currentLocation) },
+      });
       return;
     }
 
