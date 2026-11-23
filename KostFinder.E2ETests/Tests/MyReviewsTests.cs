@@ -227,7 +227,9 @@ public class MyReviewsTests : BaseTest
 
         var page = new MyReviewsPage(Page, Settings.BaseUrl);
         await page.OpenAsync();
-        await page.SearchAsync(comment);
+        // The throwaway author has exactly one review; searching here would add
+        // a 300 ms debounce and a list re-render that can swallow the photo click.
+        await Expect(page.CardByComment(comment)).ToBeVisibleAsync();
         await page.OpenFirstPhotoAsync();
 
         var dialog = Page.GetByRole(AriaRole.Dialog).Filter(new LocatorFilterOptions

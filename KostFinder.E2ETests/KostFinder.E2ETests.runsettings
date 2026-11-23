@@ -4,7 +4,7 @@
     <ExpectTimeout>5000</ExpectTimeout>
     <LaunchOptions>
       <Headless>false</Headless>
-      <SlowMo>200</SlowMo>
+      <SlowMo>250</SlowMo>
     </LaunchOptions>
   </Playwright>
   <RunConfiguration>

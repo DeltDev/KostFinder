@@ -52,6 +52,13 @@ public sealed class MyReviewsPage(IPage page, string baseUrl)
         }).ClickAsync();
     }
 
-    public Task OpenFirstPhotoAsync() =>
-        page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Perbesar foto ulasan 1" }).ClickAsync();
+    public async Task OpenFirstPhotoAsync()
+    {
+        var photo = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions
+        {
+            Name = "Perbesar foto ulasan 1"
+        });
+        await Expect(photo).ToBeVisibleAsync();
+        await photo.ClickAsync();
+    }
 }
